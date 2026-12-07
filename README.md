@@ -1,0 +1,68 @@
+# The Ashen Road (working title)
+
+A roguelike deck builder crossed with a souls-like real-time duel, on a Mega Man Battle Network–style 3×6 grid. You play as a knight on the left 3×3 and fight on the right 3×3. Cards cost energy. You can guard, deflect, dodge and drink flasks, and holding A charges a Focus that pauses the fight for a card draft.
+
+This repo is a **vertical slice**: one act, four floors.
+- **Main menu:** New Run, History, Testing Grounds.
+- **Oath:** pick a starter deck and a bonus card.
+- **Fight:** a normal enemy, then a reward screen.
+- **? floor:** a random event.
+- **Boss:** the Ashen Revenant.
+- **Run summary**, then back to the menu.
+
+## Run it
+There's no build step. It's plain HTML, CSS and JS.
+```
+python3 -m http.server 8000
+# open http://localhost:8000
+```
+It has to be served from a local server, not opened as a file, because the game fetches `assets/backgrounds.json`.
+
+## Controls
+| | Keyboard | Xbox pad |
+|---|---|---|
+| Move | WASD / arrows | D-pad / left stick |
+| Play selected card / play slot | Space / 1–5 | X or RT |
+| Select card | Q / E, wheel | LB / RB |
+| Guard (hold) / deflect (press on impact) | K / Shift | LT |
+| Dodge | L | B |
+| Flask (tap) / Focus (hold) | F | A |
+| Pause | Esc / P | Menu |
+| **Testing:** skip fight as a win | N | Pause → Skip fight |
+
+Holding guard while you're in the enemy's row and playing a sword card does a **blink strike**: you teleport in front of the enemy, hit, and blink back. The tuning rack beside the game changes most combat numbers live, and the values are saved in localStorage.
+
+## Layout
+```
+index.html            stage, overlays, tuning rack, script tags
+js/engine.js          combat: grid, cards, enemies, guard/deflect/blockstun, relic mods
+js/run.js             run flow: floors, rewards, event ops, history (localStorage)
+js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
+js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
+js/content/           cards.js, enemies.js, events.js (content data)
+assets/               backgrounds and enemy sprite sheets
+CONTRACT.md           data formats and APIs every part is built against
+tools/                generators and test scripts (see below)
+qa/                   screenshots from test scripts (git-ignored)
+```
+
+## Generated files: edit the source, not the output
+| Output | Source | Regenerate |
+|---|---|---|
+| `js/content/cards.js` | `tools/cards/cards.src.js` + `tools/cards/card_icons.py` | `python3 tools/cards/build.py`, then `node tools/cards/validate.js` |
+| `js/content/enemies.js` | `tools/enemy/gen_js.py` | `python3 tools/enemy/gen_js.py` |
+| `assets/enemy_*.png` | `tools/enemy/` (render_set.py, then build_sheet.py) | see `tools/enemy/` |
+| `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
+| `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
+
+`js/content/events.js` is hand-written. Check it with `node tools/events/validate.js`.
+
+Python tools need `numpy`, `scipy` and `Pillow`. The browser tests need Playwright for Python (`pip install playwright && playwright install chromium`).
+
+## Tests
+- `python3 tools/lead/fullrun.py` plays a whole run through the real UI in headless Chromium and prints any console errors. It serves the repo on port 8765.
+- `tools/review/` holds the product-lead review scripts: events, rewards, relic mods, input, defeat paths.
+- `node tools/cards/validate.js` and `node tools/events/validate.js` check the content data.
+
+## Working together
+See `CLAUDE.md`. In short: `main` is always playable, work happens on short feature branches, and changes merge through pull requests.

@@ -1,0 +1,185 @@
+# Vertical Slice: shared contract
+
+Read this whole file before you write anything. Every agent builds against it. If you need something it doesn't define, pick the simplest thing that fits, write it down in your report, and keep going. **Don't edit files owned by another agent.**
+
+## The game in one paragraph
+A roguelike deck builder crossed with a souls-like real-time duel on a Mega Man Battle Network 3×6 grid. The player (a knight) stands on the left 3×3 (cols 0–2), the enemy on the right 3×3 (cols 3–5). Combat is real time: move on your 3×3, play cards from a 5-slot hand (they cost energy, which regenerates), parry (any telegraphed enemy attack can be parried), dodge, and drink a flask (3 charges). Holding A charges a **Focus**, which pauses the fight and opens a draft. The draft deals 6 cards from the draw pile and you pick some to fill empty hand slots. Focus unlocks 8 s into each bout. The tone is grim, quiet dark fantasy: ash, embers, tarnished gold, moonlit ruins. All art is **original**; never imitate Elden Ring, Dark Souls or any other existing IP.
+
+## The slice we're building: one act, five floors
+1. **Main menu**: New Run · History · Testing Grounds (the old sandbox).
+2. **Floor 1: Oath (setup)**: choose a starter deck (3 options), then choose 1 bonus card from 3.
+3. **Floor 2: Fight**: a normal, *not intimidating* first enemy (random from the normal pool).
+4. **Reward** (after each won normal fight): pick **one** of 3 cards or 1 relic, or skip.
+5. **Floor 3: ? (event)**: a random event with choices that modify the deck or run.
+6. **Floor 4: Boss**: Ashen Revenant (the existing enemy).
+7. **Run summary**: a floor-by-floor log of what happened and the result. Then back to the menu.
+- Defeat at any point ends the run and goes to the summary (result `defeat`). History lists past runs (localStorage).
+- A **map** screen between floors shows the 4 floors as a vertical path, StS-style, with the current node highlighted.
+- HP carries between fights. Flasks refill at the start of every fight. Max HP starts at 200.
+
+## Files and owners
+```
+ashen-road/   (repo root)
+  index.html            lead (shell: stage, overlays, tuning rack, script tags)
+  js/assets.js          lead (existing knight/revenant/tiles sprites: window.ASSET)
+  js/engine.js          lead (combat, generalized from the old lab)
+  js/run.js             lead (run state machine, history, glue)
+  js/ui.js, css/ui.css  UI agent  → window.UI
+  js/content/cards.js   cards agent → CONTENT.cards, CONTENT.starters, CONTENT.relics, CONTENT.cardIcons, CONTENT.relicIcons
+  js/content/events.js  events agent → CONTENT.events
+  js/content/enemies.js enemy agent → CONTENT.enemies, CONTENT.encounters
+  assets/enemy_<id>.png enemy agent (sprite sheets)
+  assets/bg_<id>.png    art agent (480×270 backgrounds) + assets/backgrounds.json manifest
+  qa/                   product lead (reports, screenshots)
+  tools/<agent>/        each agent's scratch scripts (keep your generators here so they can be rerun)
+```
+Every content file starts with `window.CONTENT=window.CONTENT||{};` and only assigns its own keys. Plain browser JS: no modules, no build step, no external libraries, no network.
+
+The sprite pipeline that made the knight and the revenant is `tools/sprites/`. Key files in it: `px3d.py` (3D SDF raymarch → pixel art renderer), `knight3d.py`, `rev3d.py`, `rposes.py`, `ranim.py` (how the revenant was built and animated), `anim.py`, `scene.py` (the current backdrop, tiles and flames), `icons.py` and `px.py` (22×22 card icons), `pal.py`.
+
+## Shared visual language
+- Low-res pixel art. The game renders at **480×270** and scales up with nearest-neighbour. Hard pixels only: no anti-aliasing, no soft blur. Use ordered (Bayer 4×4) dithering for gradients, as `scene.py` does.
+- Palette anchors: ink `#0b090e`, bg `#0d0b10`, panel `#16131a`, line `#2c2630` / `#4a3d33`, text `#ece6d8`, muted `#a39a8c`, gold `#e0bf62` / `#e6bb55` / `#d9a843`, ember `#ff8a2a` / `#ec6418` / `#c2501c`, blood `#86262a` / `#b8382f`, teal-steel `#5f858c`, focus mint `#c8f2e6`, heal green `#b9e07a`.
+- Fonts in DOM UI: "Pixelify Sans" (headings, numbers) and Inter (body), already loaded by the page.
+
+## Arena layout (art and enemy agents)
+- Board origin x0=60, y0=137. Tile pitch 60×33, tile face 58×25. Columns 0..5, rows 0..2. Tile centre x = 60+(c+.5)*60; a sprite's **foot point** for row r is y = 137+r*33+19.
+- The board covers roughly x 60–420, y 137–236. The bottom band y 238–270 holds the boss bar and fog. The top-left x 8–200, y 8–50 holds the player HUD. Backgrounds must keep these areas calm enough to read over.
+
+## Data formats
+
+### Cards (`CONTENT.cards[id]`)
+```js
+{
+  id:'cleave', n:'Cleave', cost:1,            // energy cost 0..5
+  dmg:80,                                     // damage per hit (0 for none)
+  hits:1,                                     // optional; multi-hit, ~90 ms apart
+  shape:'ahead1',                             // see shapes below
+  anim:'slash',                               // knight animation: 'slash' | 'thrust' | 'cast'
+  fx:'slash',                                 // effect: 'slash' | 'wide' | 'thrust' | 'beam' | 'lob' | 'burst' | 'heal' | 'ward'
+  c:'#e0bf62',                                // accent colour
+  area:'1 tile ahead',                        // short shape text shown on the card
+  text:'',                                    // optional rules text for extra effects, keep it under ~60 chars
+  heal:0, guard:0, guardMs:0, posture:0, energy:0, flask:0, step:0, vsBroken:1, exhaust:false,
+  rarity:'starter'|'common'|'uncommon'|'rare'|'curse',
+  unplayable:false,                           // curses: sit in the draft and in the hand, do nothing
+  up:{dmg:110}                                // upgraded version: overrides merged on top. Deck entry 'cleave+' means upgraded.
+}
+```
+Shapes (relative to the player's tile; anything off the board is dropped; the enemy occupies one tile and is hit if any listed tile matches it):
+- `'ahead1'` [[1,0]] · `'ahead2'` [[1,0],[2,0]] · `'column'` the whole column one ahead · `'row'` beam along the row, hits the first enemy · `'lob3'` lands 3 ahead after 380 ms · `'lob2'` lands 2 ahead · `'self'` no target
+- or an explicit `tiles:[[dc,dr],...]` array (e.g. `[[2,-1],[2,0],[2,1]]`), with `shape:'tiles'`
+Extra effects (all optional, all resolve when the card is played):
+- `heal`: HP restored · `guard`+`guardMs`: incoming damage reduced by `guard` (0..1) for `guardMs` · `posture`: posture added to the enemy on hit · `energy`: energy refunded on play · `flask`: +n flask charges this fight
+- `step`: move ±1 column before the effect (stays on your side) · `vsBroken`: damage multiplier vs a posture-broken enemy (base game already doubles; this multiplies again) · `exhaust`: removed for the rest of the fight
+Balance anchors: player max HP 200; the boss has 600 HP; a normal enemy has 260–340 HP; energy regenerates 1 per 1.5 s, max 5. Cleave (1 energy, 80, ahead1) is the baseline: 80 dmg per energy at the shortest range.
+
+### Starter decks (`CONTENT.starters`, an array of 3)
+```js
+{ id:'vanguard', n:'Vanguard', blurb:'Close-range steel. Hits hard if you stand your ground.', deck:['cleave','cleave',...], relic:'oath_ring'|null, c:'#e0bf62' }
+```
+Each starter has about 10 cards (8–12). `CONTENT.bonusPool` is an array of card ids offered on floor 1 (3 are drawn at random).
+
+### Relics (`CONTENT.relics[id]`)
+```js
+{ id:'ember_locket', n:'Ember Locket', text:'Start each fight with 1 more energy.', rarity:'common'|'uncommon'|'rare'|'boss', mods:{energyStart:1} }
+```
+`mods` keys the engine understands (values add, except `*Mult` keys, which multiply):
+`maxHp, flasks, flaskHeal, energyStart, energyMax, regenMult` (<1 is faster), `parryWin` (+ms), `postGain`, `breakMs`, `boutMs` (± ms), `dmgMult, winHeal` (heal after winning a fight), `parryEnergy` (energy on a successful parry), `parryHeal, dodgeCd` (± ms), `dealt` (+ cards dealt per draft, base 6), `guardStart` (a guard 0..1 for the first 5 s of each fight).
+
+### Icons
+`CONTENT.cardIcons[id]` and `CONTENT.relicIcons[id]` are `data:image/png;base64,...` URIs, 22×22 pixel art (relics may be 16×16 or 22×22), drawn in the `icons.py` / `px.py` style. Every card and relic needs one.
+
+### Enemies (`CONTENT.enemies[id]`)
+```js
+{
+  id:'hollow', name:'Hollow Squire', hp:300, tier:'normal'|'boss',
+  sheet:'assets/enemy_hollow.png', w:120, h:110, ax:58, foot:102, cols:8,   // frame size, anchor x, foot y, frames per sheet row
+  frames:['idle0',...],                                                      // frame names in sheet order (row-major)
+  anim:{
+    idle:{frames:['idle0','idle1',...], ms:200},
+    wind:['wind1','wind2','windhold'],      // default wind-up: frame 0 for 100 ms, frame 1 until 220 ms, then alternates 1 and 2
+    strike:[['strike1',70],['strike2',110],['strike3',60],['rec',150]],   // default strike sequence (plays once the telegraph lands)
+    hurt:['hurt','hurt_rec'],               // heavy, light
+    broken:['kneel_in','kneel','kneel2'],   // posture break / death pose
+    move:null                               // optional frame shown while sliding between tiles
+  },
+  move:{every:[800,1700], ms:130},          // or null to stay still
+  gap:[1900,3400],                          // ms between attacks (random in range)
+  postureMult:1,                            // multiplies posture gained from parries
+  breakMs:2000,
+  attacks:[
+    { id:'chop', name:'Chop', w:3, pattern:'target', windup:780, dmg:20, parryable:true, kind:'physical',
+      fx:'slash'|'flame'|'shock'|'thrust', anim:{wind:[...], strike:[...]},   // anim optional: override the defaults
+      repeat:{n:2, gap:260} },               // optional follow-up hits of the same pattern
+  ],
+  phase2:{at:.5, gapMult:.8, banner:'The revenant burns brighter', attacks:[...]}  // optional; attacks are added at 50% HP
+}
+```
+Reach and recovery (added after the review): `range:'melee'|'ranged'` (default: melee if fx is slash/thrust, else ranged). A guarded melee hit locks the player for a short blockstun (~120 ms), a guarded ranged hit for a long one (~450 ms); `blockstun` (ms) overrides it per attack. `recovery` (ms) is the minimum time the enemy stays committed after the hit lands; if it outlasts the player's blockstun, the player acts first.
+Pattern `'blink'`: telegraphs the player's tile, then the enemy teleports to the tile in front of it (one column toward the enemy side, which may be on the player's side), strikes, and blinks home when its recovery ends.
+Attack patterns (always tiles on the player's 3×3, cols 0..2):
+`'target'` (the player's tile when the telegraph starts) · `'enemyRow'` (the enemy's row, all 3 player columns) · `'playerRow'` · `'playerCol'` · `'cross'` (target + orthogonal neighbours) · `'around'` (target + 8 neighbours) · `'random3'` / `'random4'` (n random tiles) · `'checker'` (alternating tiles) · `'col0'` / `'col1'` / `'col2'` · `'front'` (col 2, all rows) · or an explicit `tiles:[[c,r],...]`.
+`CONTENT.encounters = { normal:['hollow',...], boss:['revenant'] }`.
+The revenant entry (reusing the old sheet in `window.ASSET.rev`) is written by the **lead** in engine.js; enemy agents don't redefine it.
+
+### Events (`CONTENT.events[id]`)
+```js
+{
+  id:'drowned_chapel', title:'The Drowned Chapel', bg:'shrine',          // bg = a key in assets/backgrounds.json
+  body:'Two or three short paragraphs of prose. Second person, present tense. \n\n separates paragraphs.',
+  choices:[
+    { label:'Kneel at the font', hint:'Lose 20 HP. Upgrade a card.', req:{minHp:21},     // hint = plain outcome text shown on the button
+      ops:[{op:'hp',n:-20},{op:'upgrade',pick:true}], result:'Short text shown after choosing.' },
+    { label:'Leave', ops:[], result:'...' }
+  ]
+}
+```
+Ops (the lead's run.js executes them in order):
+`{op:'hp',n}` (+heal / −damage, never below 1) · `{op:'maxHp',n}` · `{op:'addCard',id}` · `{op:'addCard',pool:'common'|'uncommon'|'rare'|'curse'}` (random by rarity) ·
+`{op:'removeCard',pick:true}` / `{op:'removeCard',random:true}` · `{op:'upgrade',pick:true}` / `{op:'upgrade',random:true}` / `{op:'upgrade',all:'cleave'}` ·
+`{op:'transform',pick:true}` (replace with a random non-starter, non-curse card) · `{op:'duplicate',pick:true}` · `{op:'relic',id}` / `{op:'relic',pool:'common'}` ·
+`{op:'flasks',n}` (permanent extra flask charges, +/-) · `{op:'chance',p:.5,then:[ops],else:[ops],thenText:'',elseText:''}` · `{op:'fight',enemy:id}` (optional: starts a fight; rewards as normal).
+`req` keys: `minHp`, `hasCard` (card id), `minDeck` (deck size). A choice whose req fails is shown disabled with the reason.
+
+### Backgrounds (`assets/backgrounds.json`)
+```json
+{ "menu":"assets/bg_menu.png", "map":"assets/bg_map.png", "shrine":"assets/bg_shrine.png", "road":"assets/bg_road.png", ... }
+```
+Arena backgrounds (`road`, and any others) are drawn under the board in combat, so they follow the arena layout above and leave the board area as ground. The engine still draws the tiles, braziers (optional per encounter) and fog over them. Menu and event backgrounds sit behind DOM panels, so a darker centre band or vignette helps.
+
+## UI API (`window.UI`, built by the UI agent)
+The stage is `<div class="fig" id="fig">` (16:9, contains the game canvas). The UI agent renders screens into `<div id="screen" class="screen" hidden></div>`, an absolutely positioned overlay inside `.fig` that the lead adds. Screens are DOM, styled by `css/ui.css`, pixel-styled to match the game. They must work at the stage's real size (roughly 640–1100 px wide) and below 700 px wide too.
+```js
+UI.init({root:document.getElementById('screen'), content:CONTENT, backgrounds:{...}})
+UI.show(name, props)   // replaces the current screen
+UI.hide()
+UI.input(action)       // the lead forwards every input while a screen is open; return true if handled
+UI.card(id, opts)      // returns an HTML string for one card (deck entry ids may end in '+'); reused by the lead
+```
+Input actions forwarded by the lead: `'up','down','left','right','use','flask','dodge','go','pause','prev','next'`.
+Keyboard: arrows/WASD move, Space/J = `use`, F = `flask`, L = `dodge`, Enter = `go`, Esc/P = `pause`. Xbox: D-pad/stick, A = `flask`, B = `dodge`, X = `use`, Menu = `pause`.
+**Confirm** = `use`, `flask` or `go`. **Back** = `dodge` (also `pause` on sub-screens). Every screen must also work with the mouse (click) and touch. A visible focus ring (`#c8f2e6`) follows keyboard/pad focus.
+
+Screens and props (callbacks are how a screen reports back; it never mutates run state itself):
+- `'menu'` `{onNewRun, onHistory, onLab, hasHistory}`
+- `'history'` `{runs:[RunRecord...], onBack}`: newest first; each row shows the date, starter, floors cleared, result and the killer/boss; it expands to show the floor log.
+- `'oath'` `{starters, bonusIds:[3 ids], onConfirm({starterId, bonusId|null}), onBack}`: step 1 pick a starter (show its deck as a compact list and its relic), step 2 pick a bonus card (or skip).
+- `'map'` `{floors:[{type:'oath'|'fight'|'event'|'boss', label, state:'done'|'current'|'locked'}], run, onEnter}`: a vertical path, bottom to top. Shows run HP, deck size and relics. Confirm enters the current floor. Includes a "Deck" button that opens a deck viewer (read only).
+- `'reward'` `{cards:[3 ids], relic:id|null, run, onPick({type:'card'|'relic', id}|null)}`: pick one or skip.
+- `'event'` `{event, run, canChoose(choice)->{ok, why}, onChoose(index)}`, then `UI.show('eventResult', {event, text, onContinue})`.
+- `'cardPick'` `{title, prompt, deck:[entry ids], filter?(entry)->bool, preview?(entry)->entry (shows before→after for upgrades), onPick(index|null), cancellable}`: used by remove, upgrade, transform and duplicate.
+- `'summary'` `{run:RunRecord, onDone}`: a victory or defeat banner, then floor-by-floor rows (icon, floor name, what happened, HP after), final deck and relics, time, stats. Continue → menu.
+
+RunRecord (written by run.js, stored in localStorage `gridSlice.history.v1`):
+```js
+{ id, startedAt, endedAt, result:'victory'|'defeat'|'abandoned', starter:'vanguard', hp, maxHp,
+  deck:['cleave','cleave+',...], relics:['ember_locket'], floorsCleared:3, killedBy:'Ashen Revenant'|null,
+  log:[{floor:1, type:'oath', title:'Oath', text:'Chose Vanguard. Took Ember Bolt.', hpAfter:200}, ...],
+  stats:{parries, damageDealt, damageTaken, flasksUsed, cardsPlayed, timeMs} }
+```
+Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, starter}`.
+
+## Quality bar
+- Test your own output before reporting. Render previews and actually look at them (the Read tool shows images). For JS, load it in headless Chromium (Playwright for Python is installed: `from playwright.sync_api import sync_playwright`) and check for console errors.
+- In your final report: the files you wrote, every content id, anything in this contract you couldn't follow or had to extend, and known issues. Keep it short.

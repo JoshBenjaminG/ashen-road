@@ -1,0 +1,9 @@
+{
+  "menu": "assets/bg_menu.png",
+  "map": "assets/bg_map.png",
+  "road": "assets/bg_road.png",
+  "shrine": "assets/bg_shrine.png",
+  "oath": "assets/bg_oath.png",
+  "summary": "assets/bg_summary.png",
+  "boss": "assets/bg_boss.png"
+}

@@ -1,0 +1,192 @@
+/* Run flow: menu → oath → map → fight → reward → event → boss → summary, plus history. Owner: lead. */
+(()=>{
+const C=window.CONTENT=window.CONTENT||{};
+const HKEY='gridSlice.history.v1';
+const root=document.getElementById('screen');
+let BGS={menu:'assets/bg_menu.png',map:'assets/bg_map.png',road:'assets/bg_road.png',shrine:'assets/bg_shrine.png',oath:'assets/bg_oath.png',summary:'assets/bg_summary.png',boss:'assets/bg_boss.png'};
+const FLOORS=[{type:'oath',label:'Oath'},{type:'fight',label:'Fight'},{type:'event',label:'?'},{type:'boss',label:'Ashen Revenant'}];
+const rnd=a=>a[Math.random()*a.length|0];
+const shuffled=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const baseId=e=>String(e).replace(/\+$/,'');
+const cname=e=>{const d=Engine.cardDef(e);return d?d.n:e};
+const rname=id=>(C.relics&&C.relics[id]||{}).n||id;
+let run=null;
+
+/* ---------- history ---------- */
+function loadHistory(){try{return JSON.parse(localStorage.getItem(HKEY)||'[]')}catch(e){return []}}
+function saveHistory(rec){const h=loadHistory();h.unshift(rec);try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,40)))}catch(e){}}
+
+/* ---------- screens ---------- */
+function show(name,props){root.hidden=false;Engine.setScreen(true,a=>UI.input(a));UI.show(name,props)}
+function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
+const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:3+run.flasks,starter:run.starter};
+
+function menu(){
+ run=null;
+ show('menu',{hasHistory:loadHistory().length>0,onNewRun:newRun,onHistory:()=>show('history',{runs:loadHistory(),onBack:menu}),onLab:()=>{hideScreens();Engine.startLab()}});
+}
+
+/* ---------- run state ---------- */
+function newRun(){
+ run={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startedAt:Date.now(),hp:200,maxHp:200,deck:[],relics:[],floor:0,flasks:0,starter:null,
+  log:[],killedBy:null,floorsCleared:0,stats:{parries:0,damageDealt:0,damageTaken:0,flasksUsed:0,cardsPlayed:0,timeMs:0},pendingFight:null};
+ oath();
+}
+function log(type,title,text){run.log.push({floor:run.floor+1,type,title,text,hpAfter:run.hp})}
+function gainRelic(id){
+ if(!id||run.relics.includes(id))return '';run.relics.push(id);
+ const m=(C.relics&&C.relics[id]&&C.relics[id].mods)||{};
+ if(m.maxHp){run.maxHp+=m.maxHp;run.hp=Math.max(1,Math.min(run.maxHp,run.hp+Math.max(0,m.maxHp)))}
+ return rname(id);
+}
+function oath(){
+ const starters=C.starters||[];
+ const pool=shuffled((C.bonusPool||Object.keys(C.cards||{})).filter(id=>C.cards&&C.cards[id]));
+ show('oath',{starters,bonusIds:pool.slice(0,3),onBack:menu,onConfirm:({starterId,bonusId})=>{
+  const st=starters.find(s=>s.id===starterId)||starters[0];
+  run.starter=st?st.id:'none';run.deck=st?[...st.deck]:[...Engine.LAB_DECK];
+  let txt=`Swore the ${st?st.n:'Lab'} oath.`;
+  if(st&&st.relic){gainRelic(st.relic);txt+=` Carries ${rname(st.relic)}.`}
+  if(bonusId){run.deck.push(bonusId);txt+=` Took ${cname(bonusId)}.`}else txt+=' Took no bonus card.';
+  log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;map();
+ }});
+}
+function map(){
+ const floors=FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
+ show('map',{floors,run:runView(),onEnter:enterFloor});
+}
+function enterFloor(){
+ const f=FLOORS[run.floor];
+ if(f.type==='fight')fight(rnd((C.encounters&&C.encounters.normal&&C.encounters.normal.length)?C.encounters.normal:['revenant']),'road',false,'fight');
+ else if(f.type==='boss')fight('revenant','boss',true,'boss');
+ else if(f.type==='event')event();
+ else oath();
+}
+
+/* ---------- fights ---------- */
+function fight(enemy,bg,braziers,kind){
+ hideScreens();
+ Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,bg,braziers,onEnd:out=>afterFight(out,kind)});
+}
+function afterFight(out,kind){
+ run.hp=out.hp;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];
+ const st=out.stats,detail=out.skipped?'(Skipped for testing.)':`${st.damageDealt} dealt, ${st.damageTaken} taken, ${st.parries} parr${st.parries===1?'y':'ies'}, ${st.flasksUsed} flask${st.flasksUsed===1?'':'s'}.`;
+ const title=kind==='boss'?'Boss':kind==='event'?'Ambush':'Fight';
+ if(!out.won){run.killedBy=out.enemyName;log(kind==='boss'?'boss':'fight',title,`Fell to the ${out.enemyName}. ${detail}`);return finish('defeat')}
+ let heal=0;const wh=run.relics.reduce((s,id)=>s+((C.relics&&C.relics[id]&&C.relics[id].mods||{}).winHeal||0),0);
+ if(wh){heal=Math.min(wh,run.maxHp-run.hp);run.hp+=heal}
+ log(kind==='boss'?'boss':'fight',title,`Defeated the ${out.enemyName}. ${detail}${heal?` Healed ${heal}.`:''}`);
+ run.floorsCleared=run.floor+1;
+ if(kind==='boss')return finish('victory');
+ reward();
+}
+function cardsOf(r){return Object.values(C.cards||{}).filter(c=>c.rarity===r).map(c=>c.id||Object.keys(C.cards).find(k=>C.cards[k]===c))}
+function rollCard(exclude){
+ const roll=Math.random(),r=roll<.1?'rare':roll<.4?'uncommon':'common';
+ let p=cardsOf(r).filter(id=>!exclude.includes(id));if(!p.length)p=['common','uncommon','rare'].flatMap(cardsOf).filter(id=>!exclude.includes(id));
+ return p.length?rnd(p):null;
+}
+function rollRelic(pool){
+ const all=Object.values(C.relics||{}).filter(r=>r.rarity!=='boss'&&!run.relics.includes(r.id));
+ const p=pool?all.filter(r=>r.rarity===pool):all;return (p.length?rnd(p):all.length?rnd(all):null)?.id||null;
+}
+function reward(){
+ const cards=[];for(let i=0;i<3;i++){const c=rollCard(cards);if(c)cards.push(c)}
+ const relic=rollRelic();
+ show('reward',{cards,relic,run:runView(),onPick:pick=>{
+  let t='Took nothing.';
+  if(pick&&pick.type==='card'){run.deck.push(pick.id);t=`Took ${cname(pick.id)}.`}
+  else if(pick&&pick.type==='relic'){gainRelic(pick.id);t=`Took the relic ${rname(pick.id)}.`}
+  log('reward','Spoils',t);next();
+ }});
+}
+function next(){run.floor++;if(run.floor>=FLOORS.length)return finish('victory');map()}
+
+/* ---------- events ---------- */
+function reqCheck(ch){
+ const q=ch.req||{},why=[];
+ if(q.minHp&&run.hp<q.minHp)why.push(`more than ${q.minHp-1} HP`);
+ if(q.hasCard&&!run.deck.some(e=>baseId(e)===q.hasCard))why.push(`${cname(q.hasCard)} in your deck`);
+ if(q.minDeck&&run.deck.length<q.minDeck)why.push(`a deck of ${q.minDeck}+ cards`);
+ return why.length?{ok:false,why:'Needs '+why.join(' and ')}:{ok:true};
+}
+function event(){
+ const evs=Object.values(C.events||{});
+ if(!evs.length){log('event','?','The road was quiet.');run.floorsCleared=run.floor+1;return next()}
+ const ev=rnd(evs);run.floorsCleared=Math.max(run.floorsCleared,run.floor);
+ show('event',{event:ev,run:runView(),canChoose:reqCheck,onChoose:i=>{
+  const ch=ev.choices[i];if(!ch||!reqCheck(ch).ok)return;
+  const notes=[];
+  execOps(ch.ops||[],notes,()=>{
+   const text=[ch.result,...notes.filter(n=>n.prose)].map(n=>typeof n==='string'?n:n.prose).filter(Boolean).join(' ');
+   const mech=notes.filter(n=>!n.prose).join(' ');
+   log('event',ev.title,`${ch.label}. ${mech||'Nothing changed.'}`);
+   if(!run.pendingFight)run.floorsCleared=run.floor+1;
+   show('eventResult',{event:ev,run:runView(),text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{
+    if(run.pendingFight){const e=run.pendingFight;run.pendingFight=null;fight(e,'road',false,'event')}else next();
+   }});
+  });
+ }});
+}
+const canUp=e=>{const d=Engine.cardDef(e);return !String(e).endsWith('+')&&d&&d.up&&!d.unplayable&&d.rarity!=='curse'};
+function pickCard(title,prompt,filter,preview,cb){
+ const idx=run.deck.map((e,i)=>i).filter(i=>!filter||filter(run.deck[i]));
+ if(!idx.length)return cb(null);
+ show('cardPick',{title,prompt,deck:[...run.deck],filter,preview,cancellable:false,onPick:i=>cb(i==null?null:i)});
+}
+function addFromPool(pool){const ids=cardsOf(pool);return ids.length?rnd(ids):null}
+function execOps(ops,notes,done){
+ let i=0;
+ const step=()=>{
+  if(i>=ops.length)return done();
+  const o=ops[i++];
+  switch(o.op){
+   case 'hp':{const b=run.hp;run.hp=o.n>0?Math.min(run.maxHp,run.hp+o.n):Math.max(1,run.hp+o.n);notes.push(o.n>0?`Healed ${run.hp-b}.`:`Lost ${b-run.hp} HP.`);return step()}
+   case 'maxHp':{run.maxHp=Math.max(1,run.maxHp+o.n);if(o.n>0)run.hp+=o.n;run.hp=Math.min(run.hp,run.maxHp);notes.push(`Max HP ${o.n>0?'+':''}${o.n}.`);return step()}
+   case 'addCard':{const id=o.id||addFromPool(o.pool||'common');if(id){run.deck.push(id);notes.push(`${cname(id)} added to your deck.`)}return step()}
+   case 'removeCard':{
+    if(o.random){const k=Math.random()*run.deck.length|0;const e=run.deck.splice(k,1)[0];if(e)notes.push(`${cname(e)} removed.`);return step()}
+    return pickCard('Remove a card','Choose a card to remove from your deck.',null,null,k=>{if(k!=null){notes.push(`${cname(run.deck[k])} removed.`);run.deck.splice(k,1)}step()});
+   }
+   case 'upgrade':{
+    if(o.all){let n=0;run.deck=run.deck.map(e=>{if(baseId(e)===o.all&&canUp(e)){n++;return e+'+'}return e});if(n)notes.push(`${n}× ${cname(o.all)} upgraded.`);return step()}
+    if(o.random){const c=run.deck.map((e,k)=>k).filter(k=>canUp(run.deck[k]));if(c.length){const k=rnd(c);notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}return step()}
+    return pickCard('Upgrade a card','Choose a card to upgrade.',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}step()});
+   }
+   case 'transform':{
+    const into=()=>{const p=Object.values(C.cards||{}).filter(c=>c.rarity&&c.rarity!=='starter'&&c.rarity!=='curse').map(c=>c.id);return p.length?rnd(p):'cleave'};
+    const tf=k=>{const n=into();notes.push(`${cname(run.deck[k])} became ${cname(n)}.`);run.deck[k]=n};
+    if(o.random){if(run.deck.length)tf(Math.random()*run.deck.length|0);return step()}
+    return pickCard('Transform a card','Choose a card. It becomes a random card.',null,null,k=>{if(k!=null)tf(k);step()});
+   }
+   case 'duplicate':return pickCard('Duplicate a card','Choose a card to copy.',null,null,k=>{if(k!=null){run.deck.push(run.deck[k]);notes.push(`${cname(run.deck[k])} copied.`)}step()});
+   case 'relic':{const id=o.id||rollRelic(o.pool);if(id){gainRelic(id);notes.push(`Gained the relic ${rname(id)}.`)}return step()}
+   case 'flasks':{run.flasks=Math.max(-3,run.flasks+o.n);notes.push(`${o.n>0?'+':''}${o.n} flask charge${Math.abs(o.n)===1?'':'s'}.`);return step()}
+   case 'chance':{const win=Math.random()<(o.p??.5);const t=win?o.thenText:o.elseText;if(t)notes.push({prose:t});return execOps((win?o.then:o.else)||[],notes,step)}
+   case 'fight':{run.pendingFight=(C.enemies&&C.enemies[o.enemy])?o.enemy:rnd((C.encounters&&C.encounters.normal)||['revenant']);notes.push('Something stirs.');return step()}
+   default:console.warn('unknown op',o);return step();
+  }
+ };
+ step();
+}
+
+/* ---------- end of run ---------- */
+function finish(result){
+ run.stats.timeMs=Date.now()-run.startedAt;
+ const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],
+  floorsCleared:result==='victory'?FLOORS.length:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
+ saveHistory(rec);run=null;
+ show('summary',{run:rec,onDone:menu});
+}
+Engine.onQuit=m=>{
+ if(m==='lab'||!run)return menu();
+ const sn=Engine.snapshot();run.hp=sn.hp;for(const k in sn.stats)run.stats[k]=(run.stats[k]||0)+sn.stats[k];
+ const ft=FLOORS[run.floor].type;log(ft==='boss'?'boss':'fight',ft==='boss'?'Boss':ft==='event'?'Ambush':'Fight',`Abandoned the run mid-fight. ${sn.stats.damageDealt} dealt, ${sn.stats.damageTaken} taken.`);finish('abandoned');
+};
+window.__run=()=>run;
+
+/* ---------- boot ---------- */
+let booted=false;const boot=()=>{if(booted)return;booted=true;UI.init({root,content:C,backgrounds:BGS});Engine.setBackgrounds(BGS);menu()};
+const t=setTimeout(boot,900);
+fetch('assets/backgrounds.json').then(r=>r.ok?r.json():{}).then(m=>{BGS={...BGS,...m}}).catch(()=>{}).finally(()=>{clearTimeout(t);boot()});
+})();

@@ -1,0 +1,825 @@
+/* ui.js: out-of-combat screens for the vertical slice (owner: UI agent).
+   Defines window.UI. Plain browser JS, no modules, no network.
+   Screens render into the #screen overlay from props; they never mutate run state,
+   they only call the callbacks they were given. See CONTRACT.md > UI API. */
+(function () {
+  'use strict';
+
+  /* ---------- small helpers ---------- */
+  const ESC = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const COLOR = c => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)) ? c : '#a39a8c';
+  const CAP = s => String(s || '').replace(/(^|[_\s-])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase());
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const paras = t => String(t || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${ESC(p).replace(/\n/g, '<br>')}</p>`).join('');
+  const fmtTime = ms => { if (!(ms >= 0)) return '–'; const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
+  const fmtDate = t => { const d = new Date(t); if (isNaN(d)) return 'Unknown date'; return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
+  const UC = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const the = n => /^(the|a|an)\s/i.test(n) ? ESC(n) : 'the ' + ESC(n);
+  const num = n => (typeof n === 'number' && isFinite(n)) ? Math.round(n).toLocaleString('en-GB') : '–';
+
+  let R = null;            // the #screen root
+  let CONTENT_REF = null;  // content object passed to init (falls back to window.CONTENT)
+  let BG = {};             // background manifest key -> path
+  let S = null;            // the current screen instance
+  let tipEl = null;
+
+  const CT = () => CONTENT_REF || window.CONTENT || {};
+
+  /* ---------- card data ---------- */
+  function cardData(entry) {
+    entry = String(entry == null ? '' : entry);
+    const isUp = entry.endsWith('+'), id = isUp ? entry.slice(0, -1) : entry;
+    const b = (CT().cards || {})[id];
+    if (!b) return { id, n: CAP(id) || '?', cost: '?', dmg: 0, area: '', text: '', c: '#a39a8c', rarity: 'common', isUp, missing: true, base: {}, ups: {} };
+    const ups = (isUp && b.up) ? b.up : {};
+    const d = Object.assign({}, b, ups);
+    d.id = id; d.isUp = isUp; d.base = b; d.ups = ups;
+    return d;
+  }
+  function rulesText(d) {
+    let t = d.text || '';
+    const extra = [];
+    if (!t) {
+      if (d.heal > 0 && d.dmg > 0) extra.push(`Heal ${d.heal}.`);
+      if (d.guard > 0) extra.push(`Guard ${Math.round(d.guard * 100)}%${d.guardMs ? ` for ${+(d.guardMs / 1000).toFixed(1)}s` : ''}.`);
+      if (d.posture > 0) extra.push(`+${d.posture} posture.`);
+      if (d.energy > 0) extra.push(`Refund ${d.energy} energy.`);
+      if (d.flask > 0) extra.push(`+${d.flask} flask this fight.`);
+      if (d.step) extra.push(`Step ${d.step > 0 ? 'forward' : 'back'} first.`);
+      if (d.vsBroken > 1) extra.push(`×${d.vsBroken} vs broken.`);
+      if (d.unplayable) extra.push('Unplayable.');
+    }
+    if (d.exhaust && !/exhaust/i.test(t)) extra.push('Exhaust.');
+    return [t].concat(extra).filter(Boolean).join(' ');
+  }
+  function cardLine(entry) {
+    const d = cardData(entry), bits = [];
+    if (d.unplayable) bits.push('Unplayable'); else bits.push(`${d.cost} energy`);
+    if (d.dmg > 0) bits.push(`${d.dmg} damage${d.hits > 1 ? ` ×${d.hits}` : ''}`);
+    else if (d.heal > 0) bits.push(`heal ${d.heal}`);
+    if (d.area) bits.push(d.area);
+    const t = rulesText(d);
+    return `<b>${ESC(d.n)}${d.isUp ? '+' : ''}</b> <span>${ESC(bits.join(' · '))}${t ? '. ' + ESC(t) : ''}</span>`;
+  }
+  function cardHTML(entry, o) {
+    o = o || {};
+    const d = cardData(entry);
+    const curse = d.rarity === 'curse';
+    const unplay = !!d.unplayable;
+    const chg = (...ks) => ks.some(k => k in d.ups) ? ' ui-chg' : '';
+    const icon = (CT().cardIcons || {})[d.id];
+    let stat = '';
+    if (d.dmg > 0) stat = `<span class="ui-dmg${chg('dmg', 'hits')}">${d.dmg}${d.hits > 1 ? `<i>×${d.hits}</i>` : ''}</span>`;
+    else if (d.heal > 0) stat = `<span class="ui-dmg ui-heal${chg('heal')}">+${d.heal}</span>`;
+    else if (d.guard > 0) stat = `<span class="ui-dmg ui-guard${chg('guard')}">${Math.round(d.guard * 100)}%</span>`;
+    const txt = rulesText(d);
+    const cls = ['ui-card', 'r-' + (d.rarity || 'common')];
+    if (d.isUp) cls.push('is-up');
+    if (curse) cls.push('is-curse');
+    if (d.missing) cls.push('is-missing');
+    if (o.cls) cls.push(o.cls);
+    return `<div class="${cls.join(' ')}" style="--c:${COLOR(d.c)}"${o.attrs ? ' ' + o.attrs : ''}>` +
+      `<span class="ui-cost${chg('cost')}"><span>${unplay ? '–' : ESC(d.cost)}</span></span>` +
+      (o.count > 1 ? `<span class="ui-count">×${o.count}</span>` : '') +
+      `<span class="ui-art">${icon ? `<img class="ui-ico" src="${ESC(icon)}" alt="">` : '<span class="ui-ico ui-noico"></span>'}</span>` +
+      `<b class="ui-cn">${ESC(d.n)}${d.isUp ? '<em>+</em>' : ''}</b>` + stat +
+      (d.area ? `<small class="ui-area${chg('area', 'shape', 'tiles')}">${ESC(d.area)}</small>` : '') +
+      (txt ? `<span class="ui-txt${chg('text', 'heal', 'guard', 'guardMs', 'energy', 'exhaust', 'posture', 'flask', 'vsBroken')}">${ESC(txt)}</span>` : '') +
+      `</div>`;
+  }
+  function groupDeck(deck) {
+    const m = new Map();
+    (deck || []).forEach(e => m.set(e, (m.get(e) || 0) + 1));
+    return [...m].map(([entry, count]) => ({ entry, count, d: cardData(entry) }))
+      .sort((a, b) => ((a.d.rarity === 'curse') - (b.d.rarity === 'curse')) || ((+a.d.cost || 0) - (+b.d.cost || 0)) || a.d.n.localeCompare(b.d.n) || (a.d.isUp - b.d.isUp));
+  }
+  function miniStats(d) {
+    const v = d.dmg > 0 ? `${d.dmg}${d.hits > 1 ? '×' + d.hits : ''}` : d.heal > 0 ? `+${d.heal}` : d.guard > 0 ? `${Math.round(d.guard * 100)}%` : '';
+    return `<em class="ui-dls"><i class="ui-mc">${d.unplayable ? '–' : ESC(d.cost)}</i>${v ? `<span class="${d.heal > 0 && !(d.dmg > 0) ? 'is-heal' : ''}">${v}</span>` : ''}</em>`;
+  }
+  function relicData(id) {
+    const r = (CT().relics || {})[id];
+    return r ? r : { id, n: CAP(id), text: '', rarity: 'common', missing: true };
+  }
+  function relicIcon(id, cls) {
+    const src = (CT().relicIcons || {})[id];
+    return src ? `<img class="${cls || 'ui-ri'}" src="${ESC(src)}" alt="">` : `<span class="${cls || 'ui-ri'} ui-noico"></span>`;
+  }
+  function relicBtn(id, key) {
+    const r = relicData(id);
+    return `<button type="button" class="ui-relic" data-f="${key}" data-tipt="${ESC(r.n)}" data-tip="${ESC(r.text)}" data-info="${ESC(`<b>${ESC(r.n)}</b> ${ESC(r.text || '')}`)}" aria-label="${ESC(r.n + '. ' + (r.text || ''))}">${relicIcon(id)}</button>`;
+  }
+  function starterName(id) {
+    const s = (CT().starters || []).find(x => x.id === id);
+    return s ? s.n : CAP(id || 'Unknown');
+  }
+
+  /* ---------- pixel icons (inline SVG, crisp) ---------- */
+  const PIX = {
+    oath: [
+      '.....###.....',
+      '.....#o#.....',
+      '.....###.....',
+      '......#......',
+      '......#......',
+      '.####ooo####.',
+      '..##.#o#.##..',
+      '.....#o#.....',
+      '.....#o#.....',
+      '.....#o#.....',
+      '.....#o#.....',
+      '......#......',
+      '...#######...'],
+    fight: [
+      '#...........#',
+      '.#.........#.',
+      '..#.......#..',
+      '...#.....#...',
+      '....#...#....',
+      '.....#.#.....',
+      '..#...#...#..',
+      '...#.#.#.#...',
+      '....#...#....',
+      '...#.#.#.#...',
+      '..#...#...#..',
+      '##.........##',
+      '##.........##'],
+    event: [
+      '....#####....',
+      '...##...##...',
+      '...##...##...',
+      '........##...',
+      '.......##....',
+      '......##.....',
+      '......##.....',
+      '......##.....',
+      '.............',
+      '......##.....',
+      '......##.....',
+      '.............',
+      '.............'],
+    boss: [
+      '#...........#',
+      '##.........##',
+      '.##.......##.',
+      '..##.....##..',
+      '..#########..',
+      '.###########.',
+      '.##..###..##.',
+      '.##..###..##.',
+      '.###########.',
+      '..####.####..',
+      '...#######...',
+      '...#.#.#.#...',
+      '.............'],
+    reward: [
+      '.............',
+      '..#########..',
+      '.#ooooooooo#.',
+      '.###########.',
+      '.#ooooooooo#.',
+      '.#oooo#oooo#.',
+      '.#ooo###ooo#.',
+      '.#oooo#oooo#.',
+      '.#ooooooooo#.',
+      '.###########.',
+      '.............',
+      '.............',
+      '.............'],
+    dot: [
+      '.............', '.............', '.............', '.............',
+      '.....###.....', '....#####....', '....#####....', '....#####....', '.....###.....',
+      '.............', '.............', '.............', '.............'],
+    arrow: ['....#..', '....##.', '#######', '#######', '....##.', '....#..'],
+    check: ['......', '.....#', '....##', '#..##.', '####..', '.##...'],
+    lock: ['.####.', '##..##', '##..##', '######', '##..##', '######']
+  };
+  function pix(name, cls) {
+    const rows = PIX[name] || PIX.dot, h = rows.length, w = rows[0].length;
+    let r = '';
+    rows.forEach((row, y) => {
+      let x = 0;
+      while (x < w) {
+        const ch = row[x];
+        if (ch === '.') { x++; continue; }
+        let x2 = x; while (x2 < w && row[x2] === ch) x2++;
+        r += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1"${ch === 'o' ? ' class="p2"' : ''}/>`;
+        x = x2;
+      }
+    });
+    return `<svg class="ui-pix ${cls || ''}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
+  }
+  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'fight' };
+
+  /* ---------- shared chrome ---------- */
+  const K = s => `<kbd class="ui-k">${s}</kbd>`;
+  const PB = (b, cls) => `<i class="ui-xb ${cls || 'sh'}">${b}</i>`;
+  const HINT = {
+    move: [`${K('↑')}${K('↓')}${K('←')}${K('→')} move`, `${PB('D-pad')} move`],
+    vmove: [`${K('↑')}${K('↓')} move`, `${PB('D-pad')} move`],
+    choose: [`${K('Space')}/${K('Enter')} choose`, `${PB('A', 'a')} choose`],
+    take: [`${K('Space')}/${K('Enter')} take`, `${PB('A', 'a')} take`],
+    enter: [`${K('Space')}/${K('Enter')} enter`, `${PB('A', 'a')} enter`],
+    open: [`${K('Space')}/${K('Enter')} open`, `${PB('A', 'a')} open`],
+    cont: [`${K('Space')}/${K('Enter')} continue`, `${PB('A', 'a')} continue`],
+    scroll: [`${K('↑')}${K('↓')} scroll`, `${PB('D-pad')} scroll`],
+    back: [`${K('L')}/${K('Esc')} back`, `${PB('B', 'b')} back`],
+    close: [`${K('L')}/${K('Esc')} close`, `${PB('B', 'b')} close`],
+    cancel: [`${K('L')}/${K('Esc')} cancel`, `${PB('B', 'b')} cancel`],
+    skipb: [`${K('L')} to Skip`, `${PB('B', 'b')} to Skip`]
+  };
+  function hints(keys) {
+    const ks = keys.filter(k => HINT[k]);
+    return `<div class="ui-hints"><p class="kbonly">${ks.map(k => `<span>${HINT[k][0]}</span>`).join('')}</p><p class="padonly">${ks.map(k => `<span>${HINT[k][1]}</span>`).join('')}</p></div>`;
+  }
+  function foot(keys, buttons) {
+    return `<footer class="ui-foot">${hints(keys)}<div class="ui-fbtns">${buttons || ''}</div></footer>`;
+  }
+  function head(title, sub, aside) {
+    return `<header class="ui-head"><div class="ui-htxt"><h2 class="ui-h">${title}</h2>${sub ? `<p class="ui-sub">${sub}</p>` : ''}</div>${aside || ''}</header><i class="ui-rule" aria-hidden="true"></i>`;
+  }
+  const btn = (key, label, cls, extra) => `<button type="button" class="ui-btn ${cls || ''}" data-f="${key}"${extra ? ' ' + extra : ''}>${label}</button>`;
+  function runChip(run) {
+    if (!run) return '';
+    const hp = run.hp != null ? `<span><i>HP</i> <b>${num(run.hp)}</b><small>/${num(run.maxHp)}</small></span>` : '';
+    const dk = run.deck ? `<span><i>Deck</i> <b>${run.deck.length}</b></span>` : '';
+    return `<div class="ui-chip">${hp}${dk}</div>`;
+  }
+  function bgHTML(key, shade) {
+    const path = key && BG[key];
+    const img = path ? `--img:url('${String(new URL(path, document.baseURI).href).replace(/['\\()\s]/g, m => '\\' + m)}');` : '';
+    return `<div class="ui-bg ui-shade-${shade || 'std'}" style="${img}" aria-hidden="true"></div>`;
+  }
+
+  /* ---------- focus model ---------- */
+  function scope() { return (R && (R.querySelector('.ui-modal') || R)) || null; }
+  function focusables() {
+    const sc = scope(); if (!sc) return [];
+    return [...sc.querySelectorAll('[data-f]')].filter(e => {
+      if (sc === R && e.closest('.ui-modal')) return false;
+      const r = e.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  function curEl() {
+    if (!S || S.curKey == null) return null;
+    const sc = scope();
+    return sc ? sc.querySelector(`[data-f="${CSS.escape(S.curKey)}"]`) : null;
+  }
+  function setCur(el, o) {
+    o = o || {};
+    if (!S || !el) return;
+    R.querySelectorAll('.ui-cur').forEach(e => { if (e !== el) e.classList.remove('ui-cur'); });
+    el.classList.add('ui-cur');
+    const changed = S.curKey !== el.dataset.f;
+    S.curKey = el.dataset.f;
+    if (o.scroll !== false) reveal(el);
+    showTip(el);
+    if ((changed || o.force) && S.onCur) S.onCur(S.curKey, el);
+  }
+  function scrollParent(el) {
+    let p = el.parentElement;
+    while (p && p !== R) {
+      const cs = getComputedStyle(p);
+      if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p;
+      p = p.parentElement;
+    }
+    return null;
+  }
+  function reveal(el) {
+    let p = scrollParent(el);
+    while (p) {
+      const pr = p.getBoundingClientRect(), er = el.getBoundingClientRect(), m = 8;
+      if (er.height > pr.height - 2 * m || er.top < pr.top + m) p.scrollTop -= (pr.top + m - er.top);
+      else if (er.bottom > pr.bottom - m) p.scrollTop += (er.bottom - pr.bottom + m);
+      if (er.left < pr.left + m) p.scrollLeft -= (pr.left + m - er.left);
+      else if (er.right > pr.right - m) p.scrollLeft += (er.right - pr.right + m);
+      p = scrollParent(p);
+    }
+  }
+  function scrollStep(el, dir) {
+    if (!el) return false;
+    const d = dir === 'up' ? -1 : 1;
+    if (d < 0 && el.scrollTop <= 0) return false;
+    if (d > 0 && el.scrollTop + el.clientHeight >= el.scrollHeight - 1) return false;
+    el.scrollTop += d * Math.max(24, el.clientHeight * 0.45);
+    return true;
+  }
+  function spatial(from, dir) {
+    const els = focusables().filter(e => e !== from);
+    if (!from) return els[0] || null;
+    const a = from.getBoundingClientRect();
+    const acx = a.left + a.width / 2, acy = a.top + a.height / 2;
+    let best = null, bs = Infinity;
+    for (const e of els) {
+      const b = e.getBoundingClientRect();
+      const bcx = b.left + b.width / 2, bcy = b.top + b.height / 2;
+      let p, s;
+      if (dir === 'left' || dir === 'right') {
+        p = dir === 'right' ? bcx - acx : acx - bcx;
+        const edge = dir === 'right' ? b.left - a.left : a.right - b.right;
+        if (p <= 2 || edge <= 0) continue;
+        s = Math.max(0, Math.max(a.top, b.top) - Math.min(a.bottom, b.bottom));
+        if (s > 0) s += Math.abs(bcy - acy) * 0.25;
+      } else {
+        p = dir === 'down' ? bcy - acy : acy - bcy;
+        const edge = dir === 'down' ? b.top - a.top : a.bottom - b.bottom;
+        if (p <= 2 || edge <= 0) continue;
+        s = Math.max(0, Math.max(a.left, b.left) - Math.min(a.right, b.right));
+        s += Math.abs(bcx - acx) * 0.15;
+      }
+      const score = p + s * 3;
+      if (score < bs) { bs = score; best = e; }
+    }
+    return best;
+  }
+  function move(dir) {
+    const el = curEl();
+    const vert = dir === 'up' || dir === 'down';
+    const own = el && (el.hasAttribute('data-scroll') ? el : el.querySelector(':scope > [data-scroll]'));
+    if (own && vert && scrollStep(own, dir)) return;
+    const nx = spatial(el, dir);
+    if (nx) { setCur(nx); return; }
+    if (vert) {
+      const sc = (el && el.closest('[data-scroll]')) || (scope() && scope().querySelector('[data-scroll]'));
+      if (sc && scrollStep(sc, dir)) return;
+    }
+    if (el) nope(el);
+  }
+  function cycle(d) {
+    const els = focusables(); if (!els.length) return;
+    const i = els.indexOf(curEl());
+    setCur(els[(i + d + els.length) % els.length]);
+  }
+  function mark(el) {
+    if (!el || !el.classList) return;
+    const t = el.scrollTop > 2, b = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+    el.classList.toggle('ui-more-t', t); el.classList.toggle('ui-more-b', b);
+  }
+  function markAll() { if (R) R.querySelectorAll('[data-scroll]').forEach(mark); }
+  function nope(el) {
+    el.classList.remove('ui-nope'); void el.offsetWidth; el.classList.add('ui-nope');
+  }
+  function activate(el) {
+    if (!S || !el) return;
+    if (el.getAttribute('aria-disabled') === 'true' || el.disabled) { nope(el); return; }
+    if (S.act) S.act(el.dataset.f, el);
+  }
+
+  /* ---------- tooltip ---------- */
+  function showTip(el) {
+    if (!tipEl || !R) return;
+    if (!el || !el.hasAttribute('data-tipt')) { tipEl.hidden = true; return; }
+    tipEl.innerHTML = `<b>${ESC(el.dataset.tipt)}</b>${el.dataset.tip ? `<span>${ESC(el.dataset.tip)}</span>` : ''}`;
+    tipEl.hidden = false;
+    const rr = R.getBoundingClientRect(), er = el.getBoundingClientRect(), tr = tipEl.getBoundingClientRect();
+    const sx = R.offsetWidth ? rr.width / R.offsetWidth : 1; // stage may be CSS-scaled
+    let x = (er.left + er.width / 2 - rr.left) / sx - tr.width / sx / 2;
+    let y = (er.top - rr.top) / sx - tr.height / sx - 6;
+    if (y < 4) y = (er.bottom - rr.top) / sx + 6;
+    x = Math.max(4, Math.min(x, R.offsetWidth - tr.width / sx - 4));
+    tipEl.style.left = x + 'px'; tipEl.style.top = y + 'px';
+  }
+
+  /* ---------- rendering ---------- */
+  function render(keepKey) {
+    if (!R || !S) return;
+    const saved = {};
+    if (keepKey) R.querySelectorAll('[data-scroll]').forEach(e => { saved[e.dataset.scroll] = e.scrollTop; });
+    R.innerHTML = `<div class="ui-s ui-${S.name}">${bgHTML(S.bg, S.shade)}<div class="ui-c">${S.html()}</div></div><div class="ui-tip" role="tooltip" hidden></div>`;
+    tipEl = R.querySelector('.ui-tip');
+    if (keepKey) R.querySelectorAll('[data-scroll]').forEach(e => { if (saved[e.dataset.scroll] != null) e.scrollTop = saved[e.dataset.scroll]; });
+    const sc = scope();
+    const want = keepKey ? S.curKey : (S.first || null);
+    let el = want != null && sc.querySelector(`[data-f="${CSS.escape(want)}"]`);
+    if (!el || (sc === R && el.closest('.ui-modal'))) el = focusables()[0];
+    if (el) setCur(el, { force: true });
+    else S.curKey = null;
+    markAll();
+  }
+  function lock(scr) {
+    scr.locked = true;
+    setTimeout(() => { if (S === scr) scr.locked = false; }, 350);
+  }
+  function fire(fn, ...args) {
+    const scr = S;
+    if (typeof fn !== 'function') return;
+    lock(scr);
+    try { fn(...args); } catch (e) { scr.locked = false; throw e; }
+  }
+
+  /* ---------- deck viewer (modal layer, used by the map) ---------- */
+  function deckModal(deck, title) {
+    const g = groupDeck(deck);
+    return `<div class="ui-modal" data-modal="deck"><div class="ui-mbox ui-panel" role="dialog" aria-label="Deck">` +
+      head(title || 'Deck', `${(deck || []).length} cards · read only`) +
+      `<div class="ui-grid ui-dgrid" data-scroll="deck">${g.length ? g.map((x, i) => `<button type="button" class="ui-cbtn" data-f="dk${i}" data-entry="${ESC(x.entry)}" aria-label="${ESC(x.d.n)}">${cardHTML(x.entry, { count: x.count })}</button>`).join('') : '<p class="ui-empty">Your deck is empty.</p>'}</div>` +
+      `<p class="ui-detail" data-detail></p>` +
+      foot(['move', 'close'], btn('close', 'Close')) +
+      `</div></div>`;
+  }
+  function setDetail(el) {
+    const d = R.querySelector(S && S.modal ? '.ui-modal [data-detail]' : '[data-detail]');
+    if (!d) return;
+    const e = el && el.dataset.entry;
+    if (e != null) d.innerHTML = cardLine(e);
+    else if (el && el.dataset.info) d.innerHTML = el.dataset.info;
+    else d.innerHTML = '&nbsp;';
+  }
+
+  /* ======================================================================
+     SCREENS. Each factory returns {name, bg, shade, first, html(), act(key), back(), pauseBack, onCur()}
+     ====================================================================== */
+  const SCR = {};
+
+  /* ---- menu ---- */
+  SCR.menu = p => ({
+    name: 'menu', bg: 'menu', shade: 'left', first: 'new',
+    html() {
+      const items = [
+        ['new', 'New Run', 'Swear an oath and walk the road.', ''],
+        ['hist', 'History', p.hasHistory ? 'The runs that came before.' : 'No runs recorded yet.', p.hasHistory ? '' : ' is-dim'],
+        ['lab', 'Testing Grounds', 'The old sandbox.', '']
+      ];
+      return `<div class="ui-menu">` +
+        `<div class="ui-title"><span class="ui-kicker">${ESC(p.kicker || 'Act I · Four Floors')}</span><h1 class="ui-h1">${ESC(p.title || 'The Ashen Road')}</h1><i class="ui-rule" aria-hidden="true"></i><p class="ui-tag">${ESC(p.subtitle || 'A knight, a deck of steel and embers, and one long road to the Revenant.')}</p></div>` +
+        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c]) => `<button type="button" class="ui-mi${c}" data-f="${k}"><b>${l}</b><small>${s}</small></button>`).join('')}</nav>` +
+        `</div>` + foot(['vmove', 'choose']);
+    },
+    act(k) { if (k === 'new') fire(p.onNewRun); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
+    back() { return false; }
+  });
+
+  /* ---- history ---- */
+  SCR.history = p => {
+    const runs = (p.runs || []).slice().sort((a, b) => (new Date(b.startedAt || 0)) - (new Date(a.startedAt || 0)));
+    const open = new Set();
+    const total = p.totalFloors || 4;
+    const resLabel = r => r === 'victory' ? 'Victory' : r === 'defeat' ? 'Fallen' : 'Abandoned';
+    const fate = run => run.result === 'victory' ? `Felled ${the(run.killedBy || 'Ashen Revenant')}` : run.killedBy ? `Slain by ${the(run.killedBy)}` : run.result === 'abandoned' ? 'Left the road' : 'Fell on the road';
+    return {
+      name: 'history', bg: 'summary', shade: 'std', first: runs.length ? 'r0' : 'back',
+      html() {
+        const list = runs.length ? runs.map((run, i) => {
+          const isOpen = open.has(i);
+          const log = (run.log || []).map(l => `<li class="ui-tl t-${ESC(l.type)}">${pix(TYPE_ICON[l.type] || 'dot', 'ui-tli')}<span class="ui-tlf">${ROMAN[(l.floor || 1) - 1] || l.floor || ''}</span><span class="ui-tlt"><b>${ESC(l.title || CAP(l.type))}</b> <span>${ESC(l.text || '')}</span></span><span class="ui-tlhp">${l.hpAfter != null ? `HP ${num(l.hpAfter)}` : ''}</span></li>`).join('');
+          return `<li class="ui-hitem${isOpen ? ' is-open' : ''}">` +
+            `<button type="button" class="ui-hrow res-${ESC(run.result)}" data-f="r${i}" aria-expanded="${isOpen}">` +
+            `<span class="ui-res">${resLabel(run.result)}</span>` +
+            `<span class="ui-hmain"><b>${ESC(starterName(run.starter))}</b><span>${fate(run)}</span></span>` +
+            `<span class="ui-hmeta"><span>${num(run.floorsCleared || 0)}/${total} floors</span><span>${fmtDate(run.startedAt)}</span></span>` +
+            `<span class="ui-chev" aria-hidden="true">${isOpen ? '▴' : '▾'}</span></button>` +
+            (isOpen ? `<ol class="ui-tlist ui-hlog">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol>` : '') +
+            `</li>`;
+        }).join('') : '';
+        return head('History', runs.length ? `${runs.length} run${runs.length > 1 ? 's' : ''} recorded · newest first` : 'Past runs, newest first') +
+          `<div class="ui-body ui-hwrap">` +
+          (runs.length ? `<ol class="ui-hlist" data-scroll="main">${list}</ol>` :
+            `<div class="ui-panel ui-emptybox">${pix('event', 'ui-eicon')}<b>No runs recorded.</b><span>The road is still unwalked. Start a New Run from the menu.</span></div>`) +
+          `</div>` + foot(runs.length ? ['vmove', 'open', 'back'] : ['back'], btn('back', 'Back'));
+      },
+      act(k) {
+        if (k === 'back') return fire(p.onBack);
+        const i = +k.slice(1);
+        if (open.has(i)) open.delete(i); else open.add(i);
+        render(true);
+        const el = curEl(); if (el) { const li = el.closest('.ui-hitem'); if (li) reveal(li); }
+      },
+      back() { fire(p.onBack); return true; }, pauseBack: true
+    };
+  };
+
+  /* ---- oath (2 steps) ---- */
+  SCR.oath = p => {
+    const st = { step: 1, starter: null };
+    const starters = p.starters || CT().starters || [];
+    const bonus = p.bonusIds || [];
+    function starterHTML(s, i) {
+      const rel = s.relic ? relicData(s.relic) : null;
+      const g = groupDeck(s.deck);
+      return `<button type="button" class="ui-starter" data-f="s${i}" data-scroll="s${i}" style="--c:${COLOR(s.c)}">` +
+        `<span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b><span class="ui-scount">${(s.deck || []).length} cards</span></span>` +
+        `<span class="ui-sb">${ESC(s.blurb || '')}</span>` +
+        (rel ? `<span class="ui-srel">${relicIcon(s.relic)}<span><b>${ESC(rel.n)}</b><small>${ESC(rel.text)}</small></span></span>` : `<span class="ui-srel is-none"><span><small>No relic</small></span></span>`) +
+        `<span class="ui-dl">${g.map(x => `<span class="ui-dli${x.d.isUp ? ' is-up' : ''}">${(CT().cardIcons || {})[x.d.id] ? `<img src="${ESC(CT().cardIcons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span>${miniStats(x.d)}</span>`).join('')}</span>` +
+        `</button>`;
+    }
+    return {
+      name: 'oath', bg: 'oath', shade: 'std', first: 's0',
+      html() {
+        const steps = `<ol class="ui-steps" aria-label="Steps"><li class="${st.step === 1 ? 'is-on' : 'is-done'}">I · Oath</li><li class="${st.step === 2 ? 'is-on' : ''}">II · Gift</li></ol>`;
+        if (st.step === 1) {
+          return head('Swear an Oath', 'Choose the steel you carry onto the road.', steps) +
+            `<div class="ui-body ui-starters">${starters.map(starterHTML).join('') || '<p class="ui-empty">No starter decks are defined.</p>'}</div>` +
+            foot(['move', 'choose', 'back'], btn('back', 'Back'));
+        }
+        const s = starters[st.starter] || {};
+        return head('A Parting Gift', `${ESC(s.n || 'Oath')} sworn. Take one card into your deck, or go without.`, steps) +
+          `<div class="ui-body ui-row4">${bonus.map((id, i) => `<button type="button" class="ui-cbtn" data-f="b${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}</div>` +
+          `<p class="ui-detail" data-detail></p>` +
+          foot(['move', 'take', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
+      },
+      onCur(k, el) { setDetail(el); },
+      act(k) {
+        if (k === 'back') return this.back();
+        if (k[0] === 's' && k !== 'skip') { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; render(); return; }
+        const s = starters[st.starter];
+        if (!s) return;
+        if (k === 'skip') return fire(p.onConfirm, { starterId: s.id, bonusId: null });
+        if (k[0] === 'b') return fire(p.onConfirm, { starterId: s.id, bonusId: bonus[+k.slice(1)] });
+      },
+      back() {
+        if (st.step === 2) { st.step = 1; this.first = 's' + (st.starter || 0); render(); return true; }
+        if (typeof p.onBack === 'function') { fire(p.onBack); return true; }
+        return false;
+      },
+      pauseBack: true
+    };
+  };
+
+  /* ---- map ---- */
+  const NODE_LINE = {
+    oath: 'Swear to a path and choose your starting deck.',
+    fight: 'Something waits on the road. Steel decides it.',
+    event: 'An unknown place. What it asks of you is not yet clear.',
+    boss: 'The Ashen Revenant keeps the end of the road.'
+  };
+  const NODE_NAME = { oath: 'Oath', fight: 'Fight', event: 'Unknown', boss: 'Boss' };
+  SCR.map = p => {
+    const floors = p.floors || [];
+    const run = p.run || {};
+    const ci = Math.max(0, floors.findIndex(f => f.state === 'current'));
+    const st = { modal: false };
+    return {
+      name: 'map', bg: 'map', shade: 'map', first: 'n' + ci,
+      get modal() { return st.modal; },
+      html() {
+        const nodes = floors.map((f, i) => {
+          const lab = f.label || NODE_NAME[f.type] || CAP(f.type);
+          const state = f.state || 'locked';
+          const link = i < floors.length - 1 ? `<i class="ui-link${floors[i + 1].state !== 'locked' ? ' is-lit' : ''}" aria-hidden="true"></i>` : '';
+          const sr = state === 'done' ? 'cleared' : state === 'current' ? 'you are here' : 'locked';
+          return `<div class="ui-nwrap s-${state}"><button type="button" class="ui-node t-${ESC(f.type)} s-${state}" data-f="n${i}" ${state !== 'current' ? 'aria-disabled="true"' : ''} aria-label="Floor ${i + 1}, ${ESC(lab)}, ${sr}" data-info="${ESC(`<b>${ROMAN[i]} · ${ESC(lab)}</b> ${NODE_LINE[f.type] || ''}`)}">` +
+            `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[f.type] || 'dot', 'ui-nico')}` +
+            (state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') + `</button>` +
+            `<span class="ui-nl"><i>${ROMAN[i] || i + 1}</i><b>${ESC(lab)}</b><small>${state === 'done' ? 'Cleared' : state === 'current' ? 'You are here' : ''}</small></span></div>` + link;
+        }).join('');
+        const cur = floors[ci] || {};
+        const hp = Math.max(0, +run.hp || 0), mx = Math.max(1, +run.maxHp || 1);
+        const pct = Math.max(0, Math.min(100, hp / mx * 100));
+        const fl = Math.max(0, +run.flasks || 0);
+        const rel = (run.relics || []);
+        const strip = `<aside class="ui-strip ui-panel" aria-label="Run status">` +
+          `<p class="ui-kick">Act I · Floor ${ci + 1} of ${floors.length}</p>` +
+          (run.starter ? `<p class="ui-oathname">Oath of the ${ESC(starterName(run.starter))}</p>` : '') +
+          `<div class="ui-stat"><span>HP</span><b>${num(hp)}<small> / ${num(mx)}</small></b></div>` +
+          `<div class="ui-hpbar${pct <= 30 ? ' is-low' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${hp}" aria-label="HP"><i style="width:${pct}%"></i></div>` +
+          `<div class="ui-stat"><span>Flasks</span><span class="ui-flasks">${Array.from({ length: Math.min(fl, 8) }, () => '<i></i>').join('') || '<small>none</small>'}</span></div>` +
+          `<div class="ui-stat"><span>Deck</span><b>${(run.deck || []).length}<small> cards</small></b></div>` +
+          `<div class="ui-stat ui-relrow"><span>Relics</span><span class="ui-relics">${rel.length ? rel.map((id, i) => relicBtn(id, 'rel' + i)).join('') : '<small>none</small>'}</span></div>` +
+          `<div class="ui-ninfo" data-detail></div>` +
+          `<div class="ui-sbtns">${btn('deck', 'Deck', '', `data-info="${ESC('<b>Deck</b> Look through your cards. Read only.')}"`)}${btn('enter', `Enter <span class="ui-btnsub">${ESC(cur.label || NODE_NAME[cur.type] || '')}</span>`, 'ui-primary', `data-info="${ESC(`<b>${ROMAN[ci]} · ${ESC(cur.label || NODE_NAME[cur.type] || '')}</b> ${NODE_LINE[cur.type] || ''}`)}"`)}</div>` +
+          `</aside>`;
+        return `<div class="ui-mapgrid"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div>${strip}</div>` +
+          foot(['move', 'enter'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
+      },
+      onCur(k, el) { setDetail(el); },
+      act(k) {
+        if (k === 'close') { this.close(); return; }
+        if (k === 'deck') { st.modal = true; this.first = 'dk0'; render(); return; }
+        if (k === 'enter' || k === 'n' + ci) { fire(p.onEnter, ci); return; }
+        if (k.startsWith('rel')) return; // relic: tooltip only
+      },
+      close() { st.modal = false; this.first = 'deck'; render(); },
+      back() { if (st.modal) { this.close(); return true; } return false; },
+      get pauseBack() { return st.modal; }
+    };
+  };
+
+  /* ---- reward ---- */
+  SCR.reward = p => {
+    const cards = p.cards || [];
+    const rel = p.relic ? relicData(p.relic) : null;
+    return {
+      name: 'reward', bg: 'road', shade: 'center', first: 'c0',
+      html() {
+        const rb = rel ? `<button type="button" class="ui-cbtn ui-relpick" data-f="relic" data-info="${ESC(`<b>${ESC(rel.n)}</b> <span>Relic · ${ESC(CAP(rel.rarity || 'common'))}. ${ESC(rel.text || '')}</span>`)}" aria-label="Relic: ${ESC(rel.n)}">` +
+          `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(p.relic, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div></button>` : '';
+        return head('Spoils', 'Take one. The rest go to the ash.', runChip(p.run)) +
+          `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
+          `<p class="ui-detail" data-detail></p>` +
+          foot(['move', 'take', 'skipb'], btn('skip', 'Skip'));
+      },
+      onCur(k, el) { setDetail(el); },
+      act(k) {
+        if (k === 'skip') return fire(p.onPick, null);
+        if (k === 'relic') return fire(p.onPick, { type: 'relic', id: p.relic });
+        if (k[0] === 'c') return fire(p.onPick, { type: 'card', id: cards[+k.slice(1)] });
+      },
+      back() { const el = R.querySelector('[data-f="skip"]'); if (el) setCur(el); return true; },
+      pauseBack: false
+    };
+  };
+
+  /* ---- event + eventResult ---- */
+  function evLayout(ev, run, inner, keys) {
+    return `<div class="ui-evgrid"><div class="ui-evleft">${runChip(run)}</div>` +
+      `<section class="ui-evpanel ui-panel"><h2 class="ui-h">${ESC(ev.title || 'Unknown')}</h2><i class="ui-rule" aria-hidden="true"></i>${inner}${foot(keys, '')}</section></div>`;
+  }
+  SCR.event = p => {
+    const ev = p.event || {};
+    const ch = ev.choices || [];
+    const can = c => { try { const r = p.canChoose ? p.canChoose(c) : { ok: true }; return r && typeof r === 'object' ? r : { ok: !!r }; } catch (e) { return { ok: true }; } };
+    const firstOk = Math.max(0, ch.findIndex(c => can(c).ok));
+    return {
+      name: 'event', bg: ev.bg || 'shrine', shade: 'event', first: 'c' + firstOk,
+      html() {
+        const choices = ch.map((c, i) => {
+          const r = can(c);
+          return `<button type="button" class="ui-choice${r.ok ? '' : ' is-off'}" data-f="c${i}"${r.ok ? '' : ' aria-disabled="true"'}>` +
+            `<span class="ui-cl">${r.ok ? '<i class="ui-dot" aria-hidden="true"></i>' : `<i class="ui-lock" aria-hidden="true">${pix('lock')}</i>`}${ESC(c.label)}</span>` +
+            (c.hint ? `<span class="ui-ch">${ESC(c.hint)}</span>` : '') +
+            (!r.ok ? `<span class="ui-why">${ESC(r.why || 'Unavailable')}</span>` : '') + `</button>`;
+        }).join('');
+        return evLayout(ev, p.run, `<div class="ui-evbody" data-f="body" data-scroll="main" tabindex="0" aria-label="Event text">${paras(ev.body)}</div><div class="ui-choices">${choices}</div>`, ['vmove', 'choose']);
+      },
+      act(k) {
+        if (k === 'body') { const c = R.querySelector('[data-f="c0"]'); if (c) setCur(c); return; }
+        const i = +k.slice(1), c = ch[i];
+        if (!c) return;
+        if (!can(c).ok) { nope(curEl()); return; }
+        fire(p.onChoose, i);
+      },
+      back() { return false; }
+    };
+  };
+  SCR.eventResult = p => {
+    const ev = p.event || {};
+    return {
+      name: 'event', bg: ev.bg || 'shrine', shade: 'event', first: 'go',
+      html() {
+        return evLayout(ev, p.run, `<div class="ui-evbody ui-evres" data-f="body" data-scroll="main" tabindex="0" aria-label="Result">${paras(p.text || '')}</div><div class="ui-choices ui-evgo">${btn('go', 'Continue', 'ui-primary')}</div>`, ['cont']);
+      },
+      act(k) { if (k === 'go') fire(p.onContinue); else { const g = R.querySelector('[data-f="go"]'); if (g) setCur(g); } },
+      back() { return false; }
+    };
+  };
+
+  /* ---- cardPick ---- */
+  SCR.cardPick = p => {
+    const deck = p.deck || [];
+    const ok = deck.map(e => { try { return p.filter ? !!p.filter(e) : true; } catch (er) { return true; } });
+    const firstOk = ok.indexOf(true);
+    const hasPrev = typeof p.preview === 'function';
+    return {
+      name: 'cardPick', bg: p.bg || 'shrine', shade: 'center', first: firstOk >= 0 ? 'k' + firstOk : (p.cancellable ? 'cancel' : 'none'),
+      html() {
+        const grid = deck.map((e, i) => ok[i]
+          ? `<button type="button" class="ui-cbtn" data-f="k${i}" data-entry="${ESC(e)}" aria-label="${ESC(cardData(e).n)}">${cardHTML(e)}</button>`
+          : `<div class="ui-cbtn is-off" aria-hidden="true">${cardHTML(e)}</div>`).join('');
+        const btns = (p.cancellable ? btn('cancel', 'Cancel') : '') + (firstOk < 0 && !p.cancellable ? btn('none', 'Continue') : '');
+        return head(ESC(p.title || 'Choose a card'), ESC(p.prompt || ''), `<span class="ui-chip"><span><i>Deck</i> <b>${deck.length}</b></span></span>`) +
+          `<div class="ui-body ui-pick${hasPrev ? ' has-prev' : ''}">` +
+          `<div class="ui-grid" data-scroll="main">${firstOk < 0 ? '<p class="ui-empty">No card here can be chosen.</p>' : ''}${grid}</div>` +
+          (hasPrev ? `<aside class="ui-prev ui-panel" aria-live="polite"><p class="ui-kick">Preview</p><div class="ui-ba" data-ba></div></aside>` : '') +
+          `</div><p class="ui-detail" data-detail></p>` +
+          foot(p.cancellable ? ['move', 'choose', 'cancel'] : ['move', 'choose'], btns);
+      },
+      onCur(k, el) {
+        setDetail(el);
+        const ba = R.querySelector('[data-ba]');
+        if (!ba) return;
+        const e = el && el.dataset.entry;
+        if (e == null) { ba.innerHTML = '<p class="ui-empty">Select a card to see the change.</p>'; return; }
+        let after = null;
+        try { after = p.preview(e); } catch (er) { after = null; }
+        ba.innerHTML = `<div class="ui-bac">${cardHTML(e)}</div><span class="ui-arrow" aria-hidden="true">${pix('arrow')}</span><div class="ui-bac">${after != null ? cardHTML(after) : '<p class="ui-empty">No change</p>'}</div>`;
+      },
+      act(k) {
+        if (k === 'cancel') return fire(p.onPick, null);
+        if (k === 'none') return fire(p.onPick, null);
+        if (k[0] === 'k') return fire(p.onPick, +k.slice(1));
+      },
+      back() { if (p.cancellable) { fire(p.onPick, null); return true; } return false; },
+      get pauseBack() { return !!p.cancellable; }
+    };
+  };
+
+  /* ---- summary ---- */
+  SCR.summary = p => {
+    const run = p.run || {};
+    const total = p.totalFloors || 4;
+    return {
+      name: 'summary', bg: 'summary', shade: 'std', first: 'done',
+      html() {
+        const win = run.result === 'victory';
+        const word = win ? 'Victory' : run.result === 'abandoned' ? 'Abandoned' : 'Fallen';
+        const st = run.stats || {};
+        const time = st.timeMs != null ? st.timeMs : (run.endedAt && run.startedAt ? new Date(run.endedAt) - new Date(run.startedAt) : null);
+        const fate = win ? `${UC(the(run.killedBy || 'Ashen Revenant'))} is ash.` : run.killedBy ? `Slain by ${the(run.killedBy)}.` : run.result === 'abandoned' ? 'You left the road.' : 'The road claimed you.';
+        const log = (run.log || []).map((l, i, a) => `<li class="ui-tl t-${ESC(l.type)}${!win && i === a.length - 1 && run.result === 'defeat' ? ' is-death' : ''}">${pix(TYPE_ICON[l.type] || 'dot', 'ui-tli')}<span class="ui-tlf">${ROMAN[(l.floor || 1) - 1] || l.floor || ''}</span><span class="ui-tlt"><b>${ESC(l.title || CAP(l.type))}</b> <span>${ESC(l.text || '')}</span></span><span class="ui-tlhp">${l.hpAfter != null ? `HP ${num(l.hpAfter)}` : ''}</span></li>`).join('');
+        const g = groupDeck(run.deck);
+        const icons = CT().cardIcons || {};
+        const deckL = g.map(x => `<li class="ui-dli${x.d.isUp ? ' is-up' : ''}${x.d.rarity === 'curse' ? ' is-curse' : ''}">${icons[x.d.id] ? `<img src="${ESC(icons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span></li>`).join('');
+        const rels = (run.relics || []).map(id => { const r = relicData(id); return `<li>${relicIcon(id)}<span><b>${ESC(r.n)}</b><small>${ESC(r.text || '')}</small></span></li>`; }).join('');
+        const stats = [['Floors', `${num(run.floorsCleared || 0)} / ${total}`], ['HP left', `${num(run.hp)} / ${num(run.maxHp)}`], ['Time', fmtTime(time)], ['Parries', num(st.parries)], ['Damage dealt', num(st.damageDealt)], ['Damage taken', num(st.damageTaken)], ['Cards played', num(st.cardsPlayed)], ['Flasks drunk', num(st.flasksUsed)]];
+        return `<header class="ui-banner ${win ? 'is-win' : 'is-loss'}"><span class="ui-bword">${word}</span><span class="ui-bsub">${ESC(starterName(run.starter))} · ${fate}</span></header>` +
+          `<div class="ui-body ui-sumgrid">` +
+          `<section class="ui-panel ui-sumroad" data-f="road" tabindex="0" aria-label="Floor log"><div class="ui-scin" data-scroll="road"><h3 class="ui-h3">The Road</h3><ol class="ui-tlist">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol></div></section>` +
+          `<section class="ui-panel ui-sumside" data-f="side" tabindex="0" aria-label="Deck, relics and record"><div class="ui-scin" data-scroll="side">` +
+          `<h3 class="ui-h3">Record</h3><dl class="ui-stats">${stats.map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('')}</dl>` +
+          `<h3 class="ui-h3">Relics <small>${(run.relics || []).length}</small></h3><ul class="ui-rlist">${rels || '<li class="ui-empty">None</li>'}</ul>` +
+          `<h3 class="ui-h3">Deck <small>${(run.deck || []).length}</small></h3><ul class="ui-dl ui-dl2">${deckL || '<li class="ui-empty">Empty</li>'}</ul>` +
+          `</div></section></div>` +
+          foot(['move', 'scroll', 'cont'], btn('done', 'Continue', 'ui-primary'));
+      },
+      act(k) { if (k === 'done') fire(p.onDone); else { const d = R.querySelector('[data-f="done"]'); if (d) setCur(d); } },
+      back() { const d = R.querySelector('[data-f="done"]'); if (d) setCur(d); return true; },
+      pauseBack: false
+    };
+  };
+
+  /* ---------- events (pointer, touch, DOM focus) ---------- */
+  function bind() {
+    R.addEventListener('mousedown', e => { if (e.target.closest('[data-f]')) e.preventDefault(); });
+    R.addEventListener('pointermove', e => {
+      if (!S || e.pointerType === 'touch') return;
+      const el = e.target.closest('[data-f]');
+      if (!el || !R.contains(el) || el.closest('.ui-modal') !== (scope() === R ? null : scope())) return;
+      if (S.curKey !== el.dataset.f) setCur(el, { scroll: false });
+    });
+    R.addEventListener('click', e => {
+      if (!S || S.locked) return;
+      const el = e.target.closest('[data-f]');
+      if (!el) {
+        const m = e.target.closest('.ui-modal');
+        if (m && !e.target.closest('.ui-mbox') && S.back) S.back();
+        return;
+      }
+      // keyboard-generated clicks (detail 0) are ignored: the lead forwards keys through UI.input
+      if (e.detail === 0) return;
+      if (scope() !== R && !el.closest('.ui-modal')) return;
+      setCur(el, { scroll: false });
+      activate(el);
+    });
+    R.addEventListener('focusin', e => {
+      const el = e.target.closest && e.target.closest('[data-f]');
+      if (el && S && S.curKey !== el.dataset.f) setCur(el);
+    });
+    R.addEventListener('scroll', e => { mark(e.target); if (tipEl && !tipEl.hidden) showTip(curEl()); }, true);
+    if (window.ResizeObserver) new ResizeObserver(() => { if (!S) return; markAll(); const c = curEl(); if (c) { reveal(c); showTip(c); } }).observe(R);
+  }
+
+  /* ---------- public API ---------- */
+  const UI = {
+    init(o) {
+      o = o || {};
+      R = o.root || document.getElementById('screen');
+      CONTENT_REF = o.content || null;
+      BG = o.backgrounds || {};
+      if (!R) throw new Error('UI.init: no root element');
+      R.classList.add('screen');
+      if (!R.dataset.uiBound) { bind(); R.dataset.uiBound = '1'; }
+      return UI;
+    },
+    setBackgrounds(b) { BG = b || {}; },
+    show(name, props) {
+      if (!R) UI.init({});
+      const f = SCR[name];
+      if (!f) { console.warn('UI.show: unknown screen', name); return false; }
+      S = f(props || {});
+      S.screen = name;
+      S.curKey = null;
+      R.hidden = false;
+      R.dataset.ui = name;
+      render(false);
+      return true;
+    },
+    hide() {
+      S = null;
+      if (!R) return;
+      R.hidden = true;
+      R.innerHTML = '';
+      delete R.dataset.ui;
+    },
+    input(a) {
+      if (!S || !R || R.hidden) return false;
+      if (S.locked) return true;
+      switch (a) {
+        case 'up': case 'down': case 'left': case 'right': move(a); return true;
+        case 'prev': cycle(-1); return true;
+        case 'next': cycle(1); return true;
+        case 'use': case 'flask': case 'go': activate(curEl()); return true;
+        case 'dodge': return S.back ? S.back() !== false : false;
+        case 'pause': return (S.pauseBack && S.back) ? S.back() !== false : false;
+      }
+      return false;
+    },
+    card: cardHTML,
+    cardLine,
+    cardData,
+    get current() { return S ? S.screen : null; },
+    get focused() { return S ? S.curKey : null; }
+  };
+  window.UI = UI;
+})();

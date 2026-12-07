@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ashen Road: Vertical Slice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="css/ui.css">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: grim, quiet dark fantasy; a test bench in a ruined keep
+   IDEA: a souls-like duel rendered as true low-res pixel art, bolted to a tuning rack
+   PICTURE: the live 3x6 arena of slate and scorched stone, the card hand beneath
+   COLOUR and TYPE: ash-black housing, tarnished gold accent, ember orange; Pixelify Sans + Inter
+   LAYOUT: arena and hand on the left, tuning rack on the right; stacks below 900px */
+:root{color-scheme:dark;--bg:#0d0b10;--panel:#16131a;--panel2:#1e1a22;--line:#2c2630;--ink:#ece6d8;--mute:#a39a8c;--blue:#5f858c;--red:#86262a;--chip:#e0bf62}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.cp{font-family:"Pixelify Sans",Inter,sans-serif}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--chip);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.screen{position:absolute;inset:0;z-index:6}
+.screen[hidden]{display:none}
+body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;pointer-events:none;filter:saturate(.4)}
+.card.upg{border-color:#c9a24a;box-shadow:inset 0 0 0 1px #0b090e,inset 0 0 12px rgba(224,191,98,.18)}
+.card.upg b{color:#f0d68a}
+.card.curse{background:linear-gradient(170deg,#241a2a,#120d16 70%);border-color:#5a3d66}
+.card.curse b{color:#b9a3c9}
+</style></head><body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding:18px max(3vw,14px) 10px}
+.top h1{margin:0;font-size:clamp(24px,3vw,34px);line-height:1.05;font-weight:700}
+.top p{margin:0;color:var(--mute);font-size:14px}
+.top h1{font-family:"Pixelify Sans",Inter,sans-serif;color:var(--chip);letter-spacing:.01em}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;padding:0 max(3vw,14px) 28px;max-width:1500px}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;position:relative}
+.fig{position:relative;aspect-ratio:16/9;border-radius:4px;overflow:hidden;background:#08070d;outline:none;box-shadow:0 0 0 1px #3a3028,0 0 0 4px #0b090e,0 0 0 5px #2c2630}
+.fig canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.focus{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,9,14,.62);font-family:"Pixelify Sans",ui-monospace,monospace;font-size:clamp(16px,2.4vw,24px);cursor:pointer;letter-spacing:.02em}
+.focus[hidden],.pause[hidden],.draft[hidden]{display:none}
+.focus{z-index:5}
+.draft{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,7,12,.74);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);padding:8px;z-index:3}
+.dbox{width:min(96%,780px);background:#16131a;border:1px solid #4a3d33;border-radius:8px;padding:clamp(10px,2vw,18px)}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.dhead h2{margin:0;font:700 clamp(18px,2.6vw,26px)/1.1 "Pixelify Sans",sans-serif;color:#e0bf62}
+.dhead span{color:#a39a8c;font-size:13px}
+.dhand{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,1vw,10px);margin:12px 0 10px}
+.pc{position:relative;aspect-ratio:5/7;max-height:200px;cursor:pointer;transition:transform .1s cubic-bezier(.34,1.56,.64,1)}
+.pc.cur{transform:translateY(-7px)}.pc.cur .card{border-color:#c8f2e6}
+.pc.picked .card{border-color:#e0bf62;box-shadow:0 0 0 2px rgba(224,191,98,.35)}
+.pc.none{border:2px dashed #3a3030;border-radius:4px;cursor:default}
+.pc .ord{position:absolute;top:6px;right:6px;z-index:1;width:20px;height:20px;border-radius:50%;background:#e0bf62;color:#1a1205;font:700 12px "Pixelify Sans",sans-serif;display:grid;place-items:center}
+.dfoot{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.dq{display:flex;gap:6px}
+.qs{width:36px;height:36px;border:2px dashed #3a3030;border-radius:4px;display:grid;place-items:center}
+.qs img{width:26px;image-rendering:pixelated}
+.qs.keep{border-style:solid;border-color:#4a3d33}.qs.new{border-style:solid;border-color:#e0bf62}
+#draftGo{min-height:40px;padding:8px 20px;font-size:15px}#draftGo.cur{outline:2px solid #c8f2e6;outline-offset:2px}
+.dhelp{color:#a39a8c;font-size:12.5px;margin:8px 0 0}
+.dl{list-style:none;padding:0;margin:4px 0 2px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 10px;font-size:13.5px}
+.dl li{display:flex;align-items:center;gap:6px;white-space:nowrap}.dl img{width:18px;image-rendering:pixelated}.dl b{font-family:"Pixelify Sans",sans-serif;color:#e0bf62;min-width:1.6em}
+.dl .tot{grid-column:1/-1;color:#a39a8c;font-size:12.5px}.pause{position:absolute;inset:0;display:grid;place-items:center;background:rgba(8,9,14,.68);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:12px}
+.pbox{background:#16131a;border:1px solid #4a3d33;border-radius:14px;padding:clamp(14px,3vw,26px) clamp(16px,4vw,34px);text-align:center;max-width:420px}
+.pbox h2{margin:0 0 6px;font:700 clamp(26px,4vw,40px)/1.05 "Pixelify Sans",sans-serif;color:#e0bf62}
+.pbox p{margin:4px 0;font-size:14px}.pbox .sub{color:#9ba1b5;font-size:13px}
+.pbox kbd{font:500 12px "Pixelify Sans",ui-monospace,monospace;background:#262935;border:1px solid #3a3e50;border-bottom-width:2px;border-radius:5px;padding:1px 6px}
+.pbtns{display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap}.pbtns .btn{min-height:40px;padding:8px 16px;font-size:14px}
+body:not([data-dev=pad]) .padonly,body[data-dev=pad] .kbonly{display:none!important}body[data-dev=pad] .padonly{display:block}
+.pausebtn{display:inline-flex;align-items:center;gap:6px}body[data-dev=pad] .pausebtn .padonly{display:inline-grid}
+</style>
+<header class="top"><h1>Grid Feel Lab</h1><p>Vertical slice: one act, four floors. Oath, a fight, an event, the boss. The tuning rack still applies in every fight.</p></header>
+<main class="wrap">
+<section class="stage">
+ <div class="fig" id="fig" tabindex="0"><canvas id="cv"></canvas><div class="focus" id="focus">Click to play</div>
+  <div id="screen" class="screen" hidden></div>
+  <div class="draft" id="draft" hidden><div class="dbox">
+   <div class="dhead"><h2>Choose your cards</h2><span id="draftInfo"></span></div>
+   <div class="dhand" id="dhand"></div>
+   <div class="dfoot"><div class="dq" id="dq" aria-label="Your hand after this draft"></div><button class="btn on" id="draftGo">Fight</button></div>
+   <p class="dhelp kbonly">&larr; &rarr; move &middot; <kbd>F</kbd> / <kbd>Space</kbd> pick or unpick &middot; <kbd>Enter</kbd> fight &middot; click a card to pick it</p>
+   <p class="dhelp padonly"><i class="xb sh">D-pad</i> move &middot; <i class="xb a">A</i> pick &middot; <i class="xb b">B</i> undo &middot; select <b>Fight</b> to start &middot; <i class="xb sh">Menu</i> pause</p>
+  </div></div>
+  <div class="pause" id="pause" hidden><div class="pbox">
+   <h2>Paused</h2>
+   <p class="kbonly"><kbd>&uarr;</kbd><kbd>&darr;</kbd> choose &middot; <kbd>Enter</kbd> select &middot; <kbd>Esc</kbd> resume</p>
+   <p class="padonly"><i class="xb sh">D-pad</i> choose &middot; <i class="xb a">A</i> select &middot; <i class="xb b">B</i> or <i class="xb sh">Menu</i> resume</p>
+   <p class="sub">Tuning changes apply right away, so you can adjust while paused.</p>
+   <div class="pbtns"><button class="btn on" id="resume">Resume</button><button class="btn" id="restart">Restart round</button><button class="btn" id="skipwin">Skip fight: win</button><button class="btn" id="skiplose">Skip fight: lose</button><button class="btn" id="quit">Main menu</button></div>
+  </div></div>
+ </div>
+
+<style>
+.hud{display:flex;align-items:center;gap:12px;margin:12px 4px 6px;flex-wrap:wrap}
+.en{display:flex;gap:5px;align-items:center}
+.en b{font-family:"Pixelify Sans",ui-monospace,monospace;font-size:13px;color:var(--mute);margin-right:4px;font-weight:500}
+.pip{width:26px;height:12px;border-radius:1px;background:#231d24;overflow:hidden;box-shadow:inset 0 0 0 1px #3a3030}
+.pip i{display:block;height:100%;width:0;background:linear-gradient(#ffcf7a,#c2501c)}
+.pip.full i{background:linear-gradient(#ffe6a8,#ff8a2a);box-shadow:0 0 8px #ff8a2a}
+.deckinfo{margin-left:auto;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums}
+.hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(6px,1vw,12px);padding:22px 4px 8px}
+.slot{position:relative;aspect-ratio:5/7;max-height:190px;border-radius:10px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .12s cubic-bezier(.34,1.56,.64,1)}
+.slot.sel{transform:translateY(-14px) scale(1.05)}
+.slot.sel::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-7px;border:7px solid transparent;border-bottom-color:var(--chip)}
+.card{position:absolute;inset:0;border-radius:4px;background:linear-gradient(170deg,#2a2328,#17131a 70%);border:2px solid #4a3d33;box-shadow:inset 0 0 0 1px #0b090e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;overflow:hidden;text-align:center}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:28%;background:var(--c);opacity:.22}
+.slot.sel .card{border-color:var(--chip);box-shadow:0 0 0 2px rgba(255,216,74,.25),0 10px 24px rgba(0,0,0,.5)}
+.card .ico{width:46%;max-width:66px;height:auto;image-rendering:pixelated;position:relative;filter:drop-shadow(0 2px 0 #0b090e)}
+.card b{font-family:"Pixelify Sans",ui-monospace,monospace;font-size:clamp(11px,1.3vw,15px);line-height:1.1;position:relative}
+.card small{color:var(--mute);font-size:clamp(10px,1vw,12px);line-height:1.2}
+.card .dmg{font-family:"Pixelify Sans",ui-monospace,monospace;font-size:clamp(13px,1.5vw,18px);color:var(--c)}
+.cost{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 13px "Pixelify Sans",ui-monospace,monospace;background:#ff8a2a;color:#2a0f05;box-shadow:0 0 0 2px #0b090e}
+.poor .cost{background:#5a2730;color:#ffb3bb}.poor{filter:saturate(.45) brightness(.8)}
+.key{position:absolute;top:6px;right:8px;font:500 12px "Pixelify Sans",ui-monospace,monospace;color:var(--mute)}
+.empty{position:absolute;inset:0;border-radius:4px;border:2px dashed #3a3030;display:flex;align-items:flex-end;padding:8px}
+.empty i{display:block;height:4px;border-radius:0;background:#8a6a3a;width:0}
+.flyout{position:absolute;inset:0;pointer-events:none;animation:fly .2s ease-out forwards}
+@keyframes fly{to{transform:translateY(-46px) scale(1.15);opacity:0}}
+.nope{animation:nope .22s}
+@keyframes nope{20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--mute);font-size:13px;margin:8px 4px 2px}
+.legend.gp,body[data-dev=pad] .legend.kb,body[data-dev=pad] .key{display:none}
+body[data-dev=pad] .legend.gp{display:flex}
+.xb{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50%;font:700 12px "Pixelify Sans",ui-monospace,monospace;font-style:normal;color:#111;margin-right:3px;padding:0 4px}
+.xb.a{background:#5dc160}.xb.b{background:#e8504f}.xb.x{background:#3f8fe8}.xb.y{background:#f2c230}
+.xb.sh{border-radius:6px;background:#3a3e50;color:var(--ink);font-weight:500;padding:0 7px}
+.padst{font-size:13px;color:var(--mute)}.padst.on{color:#5dc160}
+.legend kbd{font:500 12px "Pixelify Sans",ui-monospace,monospace;background:#262935;border:1px solid #3a3e50;border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--ink)}
+.pad{display:none;gap:10px;justify-content:space-between;align-items:center;margin-top:10px}
+@media (pointer:coarse){.pad{display:flex}}
+.dpad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,52px);gap:4px}
+.dpad button,.pad .act{background:#262935;border:1px solid #3a3e50;border-radius:10px;touch-action:none;font-family:"Pixelify Sans",ui-monospace,monospace;font-size:18px}
+.pad .act{width:84px;height:84px;border-radius:50%;background:#3b3313;border-color:var(--chip);color:var(--chip)}
+.pad .acts{display:flex;gap:10px;align-items:flex-end}.pad .act.par{width:72px;height:72px;font-size:15px;background:#13283b;border-color:#5ec8ff;color:#5ec8ff}
+</style>
+ <div class="hud"><button class="btn pausebtn" id="pauseBtn">Pause <kbd class="kbonly" style="font:500 11px 'Pixelify Sans';background:#262935;border:1px solid #3a3e50;border-radius:4px;padding:0 5px">Esc</kbd><i class="xb sh padonly">Menu</i></button><div class="en" id="en"><b>Energy</b></div><span class="padst" id="padst">No controller found. Press a button on it.</span><div class="deckinfo" id="deckinfo"></div></div>
+ <div class="hand" id="hand"></div>
+ <div class="legend kb"><span><kbd>WASD</kbd>/<kbd>Arrows</kbd> move</span><span><kbd>Q</kbd><kbd>E</kbd> or wheel select</span><span><kbd>Space</kbd>/<kbd>J</kbd> use selected</span><span><kbd>1</kbd>–<kbd>5</kbd> use slot directly</span><span><kbd>K</kbd>/<kbd>Shift</kbd> hold to guard, tap on impact to deflect</span><span>guard + sword card in the enemy's row: blink strike</span><span><kbd>N</kbd> skip fight as a win (testing)</span><span><kbd>F</kbd> tap: flask &middot; hold: focus</span><span><kbd>L</kbd> dodge</span></div>
+ <div class="legend gp"><span><i class="xb sh">D-pad</i> or <i class="xb sh">L stick</i> move</span><span><i class="xb sh">LB</i><i class="xb sh">RB</i> select</span><span><i class="xb x">X</i> or <i class="xb sh">RT</i> use selected</span><span><i class="xb sh">LT</i> hold to guard, tap on impact to deflect</span><span><i class="xb sh">LT</i>+<i class="xb x">X</i> in the enemy's row: blink strike</span><span><i class="xb a">A</i> tap: flask &middot; hold: focus</span><span><i class="xb b">B</i> dodge</span></div>
+ <div class="pad" aria-label="Touch controls"><div class="dpad"><span></span><button data-d="up">▲</button><span></span><button data-d="left">◀</button><span></span><button data-d="right">▶</button><span></span><button data-d="down">▼</button><span></span></div><div class="acts"><button class="act par" id="tFl">FLASK</button><button class="act par" id="tDg">DODGE</button><button class="act par" id="tPar">GUARD</button><button class="act" id="tUse">USE</button></div></div>
+</section>
+
+<style>
+.rack{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;align-self:start}
+.rack h2{font-size:15px;margin:16px 0 6px;color:var(--chip);font-weight:700}
+.rack h2:first-of-type{margin-top:4px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;min-height:34px}
+.btn:hover{border-color:#4a4e62}.btn.on{border-color:var(--chip);color:var(--chip)}
+.row{padding:7px 0;border-bottom:1px solid #24262f}
+.row .l{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.row output{font:500 14px "Pixelify Sans",ui-monospace,monospace;color:var(--chip);white-space:nowrap}
+.row .h{color:var(--mute);font-size:12.5px;line-height:1.35;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--chip);height:26px;margin:2px 0 0}
+select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:6px 8px;margin-top:4px;font-size:14px}
+.tog{display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-size:14px;padding:7px 0;border-bottom:1px solid #24262f}
+.tog input{appearance:none;-webkit-appearance:none;width:38px;height:22px;border-radius:11px;background:#33364a;position:relative;flex:none;cursor:pointer;transition:background .12s;margin:0}
+.tog input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#c9cdda;transition:transform .12s}
+.tog input:checked{background:#8a7216}.tog input:checked::after{transform:translateX(16px);background:var(--chip)}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.stats div{background:var(--panel2);border-radius:8px;padding:7px 9px}
+.stats span{display:block;color:var(--mute);font-size:12px}
+.stats b{font:700 18px "Pixelify Sans",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.foot{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+</style>
+<aside class="rack">
+ <h2>Presets</h2><div class="presets" id="presets"></div>
+ <h2>Deck</h2><ul class="dl" id="decklist"></ul>
+ <div id="ctrls"></div>
+ <h2>Readout</h2>
+ <div class="stats">
+  <div><span>Steps</span><b id="s-moves">0</b></div>
+  <div><span>Wall bumps</span><b id="s-bonks">0</b></div>
+  <div><span>Saved by buffer</span><b id="s-buf">0</b></div>
+  <div><span>Inputs dropped</span><b id="s-drop">0</b></div>
+  <div><span>Avg input wait</span><b id="s-wait">0 ms</b></div>
+  <div><span>Cards hit / whiffed</span><b id="s-hits">0 / 0</b></div>
+  <div><span>Parries / whiffed</span><b id="s-par">0 / 0</b></div>
+  <div><span>Posture breaks</span><b id="s-brk">0</b></div>
+  <div><span>Evades</span><b id="s-ev">0</b></div>
+  <div><span>Flasks drunk</span><b id="s-fl">0</b></div>
+ </div>
+ <div class="foot"><button class="btn" id="copy">Copy settings</button><button class="btn" id="resetStats">Reset readout</button></div>
+</aside>
+</main>
+
+<script src="js/assets.js"></script>
+<script src="js/content/cards.js"></script>
+<script src="js/content/enemies.js"></script>
+<script src="js/content/events.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/run.js"></script>
+</body></html>

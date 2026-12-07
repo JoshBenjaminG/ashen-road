@@ -1,0 +1,7 @@
+qa/*
+!qa/.gitkeep
+__pycache__/
+*.pyc
+node_modules/
+tools/art/preview/
+.DS_Store
