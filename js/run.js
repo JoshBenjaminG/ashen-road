@@ -8,7 +8,7 @@ const FLOORS=[{type:'oath',label:'Oath'},{type:'fight',label:'Fight'},{type:'eve
 const set=k=>{const v=Engine.setting(k);return v==null?0:+v};
 const rnd=a=>a[Math.random()*a.length|0];
 const shuffled=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const baseId=e=>String(e).replace(/\+$/,'');
+const baseId=e=>Poker.baseId(e);
 const cname=e=>{const d=Engine.cardDef(e);return d?d.n:e};
 const rname=id=>(C.relics&&C.relics[id]||{}).n||id;
 let run=null;
@@ -28,7 +28,8 @@ function screenInput(a){
 }
 root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
 const floorView=()=>FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
-const barState=()=>({deck:run.deck,relics:run.relics,floors:floorView(),hp:run.hp,maxHp:run.maxHp,flasks:3+run.flasks,gold:run.gold});
+const tagDeck=()=>{if(run&&run.deck)run.deck=run.deck.map(Poker.ensure)};
+const barState=()=>({deck:(tagDeck(),run.deck),relics:run.relics,floors:floorView(),hp:run.hp,maxHp:run.maxHp,flasks:3+run.flasks,gold:run.gold});
 function show(name,props){if(window.DeckView)DeckView.set(run?barState():null);root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
 function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
 const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:3+run.flasks,gold:run.gold,starter:run.starter};
@@ -54,7 +55,7 @@ function gainRelic(id){
 function oath(){
  const starters=C.starters||[];
  const pool=shuffled((C.bonusPool||Object.keys(C.cards||{})).filter(id=>C.cards&&C.cards[id]));
- show('oath',{starters,bonusIds:pool.slice(0,3),onBack:menu,onConfirm:({starterId,bonusId})=>{
+ show('oath',{starters,bonusIds:pool.slice(0,3).map(Poker.ensure),onBack:menu,onConfirm:({starterId,bonusId})=>{
   const st=starters.find(s=>s.id===starterId)||starters[0];
   run.starter=st?st.id:'none';run.deck=st?[...st.deck]:[...Engine.LAB_DECK];
   const ch=st&&(C.characters||{})[st.id];run.char=ch||null;
@@ -108,7 +109,7 @@ function rollRelic(pool){
  const all=Object.values(C.relics||{}).filter(r=>r.rarity!=='boss'&&!run.relics.includes(r.id));
  const p=pool?all.filter(r=>r.rarity===pool):all;return (p.length?rnd(p):all.length?rnd(all):null)?.id||null;
 }
-function threeCards(){const cards=[];for(let i=0;i<3;i++){const c=rollCard(cards);if(c)cards.push(c)}return cards}
+function threeCards(){const cards=[];for(let i=0;i<3;i++){const c=rollCard(cards);if(c)cards.push(c)}return cards.map(Poker.ensure)}
 function reward(){
  const cards=threeCards();
  const relic=rollRelic();
@@ -147,7 +148,7 @@ function event(){
   });
  }});
 }
-const canUp=e=>{const d=Engine.cardDef(e);return !String(e).endsWith('+')&&d&&d.up&&!d.unplayable&&d.rarity!=='curse'};
+const canUp=e=>{const d=Engine.cardDef(e);return !Poker.isUp(e)&&d&&d.up&&!d.unplayable&&d.rarity!=='curse'};
 function pickCard(title,prompt,filter,preview,cb,cancellable,bg){
  const idx=run.deck.map((e,i)=>i).filter(i=>!filter||filter(run.deck[i]));
  if(!idx.length)return cb(null);
@@ -169,9 +170,9 @@ function execOps(ops,notes,done){
     return pickCard('Remove a card','',null,null,k=>{if(k!=null){notes.push(`${cname(run.deck[k])} removed.`);chg(notes,'remove',run.deck[k]);run.deck.splice(k,1)}step()});
    }
    case 'upgrade':{
-    if(o.all){let n=0;run.deck=run.deck.map(e=>{if(baseId(e)===o.all&&canUp(e)){n++;return e+'+'}return e});if(n){notes.push(`${n}× ${cname(o.all)} upgraded.`);chg(notes,'upgrade',o.all+'+')}return step()}
-    if(o.random){const c=run.deck.map((e,k)=>k).filter(k=>canUp(run.deck[k]));if(c.length){const k=rnd(c);notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+';chg(notes,'upgrade',run.deck[k])}return step()}
-    return pickCard('Upgrade a card','',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+';chg(notes,'upgrade',run.deck[k])}step()});
+    if(o.all){let n=0;run.deck=run.deck.map(e=>{if(baseId(e)===o.all&&canUp(e)){n++;return Poker.upgrade(e)}return e});if(n){notes.push(`${n}× ${cname(o.all)} upgraded.`);chg(notes,'upgrade',o.all+'+')}return step()}
+    if(o.random){const c=run.deck.map((e,k)=>k).filter(k=>canUp(run.deck[k]));if(c.length){const k=rnd(c);notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]=Poker.upgrade(run.deck[k]);chg(notes,'upgrade',run.deck[k])}return step()}
+    return pickCard('Upgrade a card','',canUp,e=>Poker.upgrade(e),k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]=Poker.upgrade(run.deck[k]);chg(notes,'upgrade',run.deck[k])}step()});
    }
    case 'transform':{
     const into=()=>{const p=Object.values(C.cards||{}).filter(c=>c.rarity&&c.rarity!=='starter'&&c.rarity!=='curse'&&c.rarity!=='fusion').map(c=>c.id);return p.length?rnd(p):'cleave'};

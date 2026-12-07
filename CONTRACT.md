@@ -208,3 +208,11 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - Campfire: shown with the event screens. Rest heals `restPct`% of max HP. Dig: `digRelic`% a relic, `digCard`% a pick of three cards ("Unearthed", the reward screen with `title`, `bg` and no relic), otherwise nothing.
 - All of those numbers are in DEF and the "Road" section of the tuning rack.
 - `CONTENT.sites`: `{shop:{title,bg,label,removeName}, campfire:{title,bg,label,body,rest:{label,result},dig:{label,relic,cards,nothing}}}`.
+
+## Poker suits, values and hands (`js/poker.js`)
+- Deck entries carry a per-copy suit and value: `'<id>[+][@<value><suit>|@W][#n]'`, e.g. `'cleave@7s'`, `'cleave+@12h'` (upgraded queen of hearts), `'second_wind@W'` (wild). Values 2–14 (J=11 … A=14), suits `s h d c`. Fused cards in the draft keep their first part's tag: `'ember_blade@7s#3'`.
+- Always parse entries with `Poker.parse(e)` → `{id, up, tag, fuse, rank, suit, wild}`; `Poker.baseId`, `Poker.isUp`, `Poker.upgrade(e)` (adds the '+' in the right place), `Poker.strip(e)` (id + '+'). Never test `endsWith('+')` or append '+' by hand.
+- `Poker.ensure(e)` gives an untagged entry its own random suit and value (or `@W` for cards with `wild:true`). run.js tags the deck on every screen and before each fight; rewards, the gift and the pedlar's cards are tagged when they're rolled, so you see a card's suit before you take it. The engine tags anything untagged when a fight starts (the lab deck rolls new tags each time).
+- Wild cards (`wild:true` in cards.src.js): Steady Breath, Second Wind, Ashen Draught. A wild counts as any suit and value.
+- Draft rule (rack: Poker hands → `poker`): the cards picked together must make a hand, exactly, with no kickers: one card (high card), pair, three of a kind, two pair or four of a kind (4 cards), straight, flush, full house, straight flush or five of a kind (5 cards; ace high or low). A card can be picked only if the picks can still grow into a hand with cards in the draft (`Poker.feasible`); Fight is refused on a half-built hand. Cards already held from earlier bouts don't count.
+- Bonus (rack `pokerBonus`, a scale): `Poker.HANDS[key].b` × scale added to card damage for the bout: pair 5%, two pair 10%, trips 15%, straight 20%, flush 22%, full house 30%, quads 40%, straight flush 50%, five of a kind 60%.
