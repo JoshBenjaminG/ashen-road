@@ -1,7 +1,7 @@
 import os as _os; ROOT_=_os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),"..", ".."))  # repo root
 """Write js/content/enemies.js from the sheet metadata produced by build_sheet.py."""
 import json
-M = {k: json.load(open('%s_meta.json' % k)) for k in ('conscript', 'gravepicker')}
+M = {k: json.load(open('%s_meta.json' % k)) for k in ('conscript', 'gravepicker', 'keybearer')}
 def sheet(k):
     m = M[k]; return dict(sheet='assets/enemy_%s.png' % k, w=m['w'], h=m['h'], ax=m['ax'], foot=m['foot'], cols=m['cols'], frames=m['frames'])
 E = {}
@@ -35,6 +35,20 @@ E['gravepicker'] = dict(id='gravepicker', name='Gravepicker', hp=270, tier='norm
   phase2=dict(at=.5, gapMult=.9, banner='The gravepicker grows frantic', attacks=[
     dict(id='frantic_jabs', name='Frantic Jabs', w=1, pattern='target', windup=660, dmg=10, parryable=True, kind='physical', range='melee', fx='thrust',
          repeat=dict(n=2, gap=280))]))
+E['keybearer'] = dict(id='keybearer', name='The Keybearer', hp=330, tier='normal', **sheet('keybearer'),
+  anim=dict(idle=dict(frames=['idle%d' % i for i in range(6)], ms=220), wind=['wind1', 'wind2', 'windhold'],
+            strike=[['strike1', 70], ['strike2', 110], ['strike3', 60], ['rec', 150]],
+            hurt=['hurt', 'hurt_rec'], broken=['kneel_in', 'kneel', 'kneel2'], move='move'),
+  move=dict(every=[1800, 3000], ms=160), gap=[2200, 3400], postureMult=1.0, breakMs=2200,
+  attacks=[
+    dict(id='key_slam', name='Key Slam', w=3, pattern='target', windup=840, dmg=20, parryable=True, kind='physical', range='melee', fx='slash'),
+    dict(id='key_sweep', name='Turning Sweep', w=2, pattern='enemyRow', windup=880, dmg=16, parryable=True, kind='physical', range='melee', fx='slash',
+         anim=dict(wind=['swind1', 'swind2', 'swindhold'], strike=[['sstrike1', 70], ['sstrike2', 110], ['sstrike3', 60], ['srec', 150]])),
+    dict(id='through_door', name='Through the Door', w=2, pattern='blink', windup=780, dmg=18, parryable=True, kind='physical', range='melee', fx='slash',
+         recovery=660),
+  ],
+  phase2=dict(at=.5, gapMult=.9, banner='Somewhere, a lock turns', attacks=[
+    dict(id='lockfall', name='Lockfall', w=2, pattern='random3', windup=820, dmg=14, parryable=True, kind='physical', range='ranged', fx='shock')]))
 for e in E.values():
     names = set(e['frames']); a = e['anim']
     used = list(a['idle']['frames']) + a['wind'] + [f for f, _ in a['strike']] + a['hurt'] + a['broken'] + [a['move']]
@@ -51,6 +65,6 @@ for k, e in E.items():
     body = body[:-1] + ',"frames":' + json.dumps(frames, separators=(',', ':')) + '}'
     js.append('  %s:%s,' % (k, body))
 js[-1] = js[-1].rstrip(',')
-js += ['});', "CONTENT.encounters={normal:['conscript','gravepicker'],boss:['revenant']};", '']
+js += ['});', "CONTENT.encounters={normal:['conscript','gravepicker','keybearer'],boss:['revenant']};", '']
 open(ROOT_+'/js/content/enemies.js', 'w').write('\n'.join(js))
 print(open(ROOT_+'/js/content/enemies.js').read()[:600])
