@@ -21,6 +21,7 @@ const T=fn=>window.Transitions?Transitions.run(fn):fn();
 function screenInput(a){
  if(window.Transitions&&Transitions.busy)return;
  if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go'].includes(a))CardInfo.hide();return}
+ if(a==='info'&&UI.current==='map'&&window.DeckView&&DeckView.focusBar())return;
  if(a==='info'){const k=UI.focused,el=k&&root.querySelector(`[data-f="${CSS.escape(k)}"]`),e=el&&el.dataset.entry;if(e&&window.CardInfo)CardInfo.show(e);return}
  UI.input(a);
 }

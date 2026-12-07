@@ -581,3 +581,10 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
 .ui-mapgrid.ui-mapsolo{grid-template-columns:minmax(0,1fr)}
 .ov .tb-btn img,.ov .tb-flask img{height:calc(var(--tbh)*.84);width:auto}
 .ov .tb-flask{height:auto}
+/* top bar focus (Y on the map): mint ring like the rest of the UI, relic info drops below the bar */
+.ov .tb-rel{padding:0;cursor:pointer;display:grid;place-items:center}
+.ov .tb-cur{outline:2px solid var(--mint);outline-offset:2px}
+.ov .tb-tip{position:absolute;top:calc(100% + 4px);max-width:min(240px,50cqw);padding:.45em .65em;background:#0f0c12;border:1px solid var(--gold3);border-radius:2px;
+ font:400 clamp(9px,1.4cqw,13px)/1.35 Inter,system-ui,sans-serif;color:var(--mute);display:grid;gap:.2em;pointer-events:none}
+.ov .tb-tip b{color:var(--gold);font:600 1.08em/1.2 "Pixelify Sans",Inter,sans-serif}
+.screen.tb-focus .ui-node.ui-cur .ui-dia{outline-color:transparent}

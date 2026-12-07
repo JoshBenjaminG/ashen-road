@@ -240,7 +240,7 @@ $('#restart').addEventListener('click',restartRound);
 $('#skipwin').addEventListener('click',()=>devEnd(true));$('#skiplose').addEventListener('click',()=>devEnd(false));
 $('#quit').addEventListener('click',()=>{setPause(false);if(onQuit)onQuit(mode)});
 function press(a){
- if(window.DeckView&&DeckView.open){DeckView.input(a);return}
+ if(window.DeckView&&DeckView.active){DeckView.input(a);return}
  if(a==='deck'||a==='map'){if(window.DeckView&&DeckView.visible){held.clear();P.block=false;DeckView.show(a)}else SFX.fail();return}
  if(screenOpen){if(screenInput)screenInput(a);return}
  if(fightOver>0)return;
