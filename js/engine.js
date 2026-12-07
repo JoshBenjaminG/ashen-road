@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -70,6 +70,17 @@ const CTRL=[
  {h:'Turn banner'},
  {k:'turnBanner',t:'tog',l:'Show a TURN banner after each draft'},
  {k:'turnMs',t:'rng',l:'Banner length',min:500,max:2500,step:50,u:' ms',hint:'The fight is frozen while it plays, then starts.'},
+ {h:'Road: gold, pedlar, campfire'},
+ {k:'goldStart',t:'rng',l:'Starting gold',min:0,max:300,step:5,u:' g',hint:'Takes effect on the next new run.'},
+ {k:'goldFight',t:'rng',l:'Gold per fight won',min:0,max:150,step:5,u:' g',hint:'Each win pays this, give or take 5.'},
+ {k:'priceCommon',t:'rng',l:'Pedlar: common card',min:5,max:300,step:5,u:' g'},
+ {k:'priceUncommon',t:'rng',l:'Pedlar: uncommon card',min:5,max:300,step:5,u:' g'},
+ {k:'priceRare',t:'rng',l:'Pedlar: rare card',min:5,max:300,step:5,u:' g'},
+ {k:'priceRelic',t:'rng',l:'Pedlar: relic',min:5,max:400,step:5,u:' g'},
+ {k:'priceRemove',t:'rng',l:'Pedlar: remove a card',min:5,max:300,step:5,u:' g'},
+ {k:'restPct',t:'rng',l:'Campfire: rest heals',min:5,max:100,step:5,u:'% max HP'},
+ {k:'digRelic',t:'rng',l:'Campfire: dig finds a relic',min:0,max:100,step:5,u:'%'},
+ {k:'digCard',t:'rng',l:'Campfire: dig finds cards',min:0,max:100,step:5,u:'%',hint:'Whatever is left of 100% after relic and cards finds nothing.'},
  {h:'Opponent'},
  {k:'atkGap',t:'rng',l:'Enemy attack gap',min:700,max:4000,step:100,u:' ms',hint:'Shortest time between enemy attacks. Lower it to drill parries.'},
  {k:'enemyMove',t:'tog',l:'Enemy moves'},{k:'enemyAtk',t:'tog',l:'Enemy attacks (telegraphed)'}

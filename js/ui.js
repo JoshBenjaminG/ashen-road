@@ -190,6 +190,46 @@
       '.............', '.............', '.............', '.............',
       '.....###.....', '....#####....', '....#####....', '....#####....', '.....###.....',
       '.............', '.............', '.............', '.............'],
+    shop: [
+      '......#......',
+      '....#####....',
+      '.....###.....',
+      '....#ooo#....',
+      '...#ooooo#...',
+      '..#ooooooo#..',
+      '.#oooo#oooo#.',
+      '.#ooo###ooo#.',
+      '.#oooo#oooo#.',
+      '.#ooooooooo#.',
+      '..#ooooooo#..',
+      '...#######...',
+      '.............'],
+    camp: [
+      '......#......',
+      '.....##......',
+      '.....##.#....',
+      '....###o#....',
+      '....#oo##....',
+      '...##ooo##...',
+      '...#ooooo#...',
+      '...#oo#oo#...',
+      '....#####....',
+      '.##.......##.',
+      '...##...##...',
+      '.....###.....',
+      '...##...##...'],
+    remove: [
+      '..#######....',
+      '..#.....#....',
+      '..#.....#....',
+      '..#.....#....',
+      '..#...#.#.#..',
+      '..#....###...',
+      '..#.....#....',
+      '..#....###...',
+      '..#...#.#.#..',
+      '..#######....',
+      '.............'],
     arrow: ['....#..', '....##.', '#######', '#######', '....##.', '....#..'],
     check: ['......', '.....#', '....##', '#..##.', '####..', '.##...'],
     lock: ['.####.', '##..##', '##..##', '######', '##..##', '######']
@@ -209,7 +249,7 @@
     });
     return `<svg class="ui-pix ${cls || ''}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
   }
-  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'fight' };
+  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'fight', shop: 'shop', camp: 'camp' };
 
   /* ---------- shared chrome ---------- */
   const K = s => `<kbd class="ui-k">${s}</kbd>`;
@@ -227,6 +267,8 @@
     close: [`${K('L')}/${K('Esc')} close`, `${PB('B', 'b')} close`],
     cancel: [`${K('L')}/${K('Esc')} cancel`, `${PB('B', 'b')} cancel`],
     skipb: [`${K('L')} to Skip`, `${PB('B', 'b')} to Skip`],
+    buy: [`${K('Space')}/${K('Enter')} buy`, `${PB('A', 'a')} buy`],
+    leave: [`${K('L')} leave`, `${PB('B', 'b')} leave`],
     info: [`${K('I')} info`, `${PB('Y', 'y')} info`]
   };
   function hints(keys) {
@@ -634,7 +676,7 @@
   const NODE_LINE = {
     oath: '', fight: '', event: '', boss: ''
   };
-  const NODE_NAME = { oath: 'Oath', fight: 'Fight', event: 'Unknown', boss: 'Boss' };
+  const NODE_NAME = { oath: 'Oath', fight: 'Fight', event: 'Unknown', boss: 'Boss', shop: 'Pedlar', camp: 'Campfire' };
   SCR.map = p => {
     const floors = p.floors || [];
     const run = p.run || {};
@@ -668,16 +710,64 @@
     };
   };
 
+  function relicCard(id) {
+    const rel = relicData(id);
+    return `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(id, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div>`;
+  }
+
+  /* ---- shop: the ash pedlar. Items: {kind:'card'|'relic'|'remove', id, price, sold} ---- */
+  SCR.shop = p => {
+    const items = p.items || [], site = p.site || {};
+    const gold = +p.gold || 0;
+    const poor = it => !it.sold && gold < it.price;
+    const blocked = it => it.sold || poor(it) || (it.kind === 'remove' && p.canRemove === false);
+    const coin = '<img class="ui-coin" src="assets/coin_icon.png" alt="">';
+    const firstOk = Math.max(0, items.findIndex(it => !blocked(it)));
+    return {
+      name: 'shop', bg: site.bg || 'shop', shade: 'center',
+      first: p.focus != null ? 's' + p.focus : (items.some(it => !blocked(it)) ? 's' + firstOk : 'leave'),
+      html() {
+        const tiles = items.map((it, i) => {
+          const inner = it.kind === 'card' ? cardHTML(it.id) : it.kind === 'relic' ? relicCard(it.id) :
+            `<div class="ui-card is-service"><span class="ui-rtag">Service</span><span class="ui-art">${pix('remove', 'ui-ico')}</span><b class="ui-cn">${ESC(site.removeName || 'Remove a card')}</b></div>`;
+          const name = it.kind === 'card' ? cardData(it.id).n : it.kind === 'relic' ? relicData(it.id).n : (site.removeName || 'Remove a card');
+          return `<div class="ui-sitem${it.sold ? ' is-sold' : ''}${poor(it) ? ' is-poor' : ''}${it.kind === 'relic' ? ' is-rel' : ''}">` +
+            `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="s${i}"${it.kind === 'card' ? ` data-entry="${ESC(it.id)}"` : ''}${blocked(it) ? ' aria-disabled="true"' : ''} aria-label="${ESC(name)}, ${it.sold ? 'sold' : it.price + ' gold'}">${inner}</button>` +
+            `<span class="ui-price">${it.sold ? '<b>Sold</b>' : `${coin}<b>${num(it.price)}</b>`}</span></div>`;
+        }).join('');
+        return head(ESC(site.title || 'Pedlar'), '') +
+          `<div class="ui-body ui-row4 ui-shoprow${p.again ? ' ui-noin' : ''}">${tiles}</div>` +
+          foot(['move', 'buy', 'info', 'leave'], btn('leave', 'Leave'));
+      },
+      onCur(k, el) {
+        if (!window.CardInfo) return;
+        const it = k && k[0] === 's' ? items[+k.slice(1)] : null;
+        CardInfo.mini(it && it.kind === 'card' && !it.sold ? it.id : null, el, { above: true });
+      },
+      act(k) {
+        if (k === 'leave') { if (window.CardInfo) CardInfo.mini(null); return animThen(null, 'skip', 200, p.onLeave); }
+        if (k[0] !== 's') return;
+        const i = +k.slice(1), it = items[i], el = curEl();
+        if (!it || blocked(it)) { if (el) { el.classList.remove('ui-deny'); void el.offsetWidth; el.classList.add('ui-deny'); } return; }
+        if (window.CardInfo) CardInfo.mini(null);
+        if (it.kind === 'remove') return fire(p.onBuy, i);
+        return animThen(el, 'take', 420, p.onBuy, i);
+      },
+      back() { const el = R.querySelector('[data-f="leave"]'); if (el) setCur(el); return true; },
+      pauseBack: false
+    };
+  };
+
   /* ---- reward ---- */
   SCR.reward = p => {
     const cards = p.cards || [];
     const rel = p.relic ? relicData(p.relic) : null;
     return {
-      name: 'reward', bg: 'road', shade: 'center', first: 'c0',
+      name: 'reward', bg: p.bg || 'road', shade: 'center', first: 'c0',
       html() {
         const rb = rel ? `<button type="button" class="ui-cbtn ui-relpick" style="--i:4" data-f="relic" data-info="${ESC(`<b>${ESC(rel.n)}</b> <span>Relic · ${ESC(CAP(rel.rarity || 'common'))}. ${ESC(rel.text || '')}</span>`)}" aria-label="Relic: ${ESC(rel.n)}">` +
-          `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(p.relic, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div></button>` : '';
-        return head('Spoils', '') +
+          relicCard(p.relic) + `</button>` : '';
+        return head(ESC(p.title || 'Spoils'), '') +
           `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
           foot(['move', 'take', 'info', 'skipb'], btn('skip', 'Skip'));
       },

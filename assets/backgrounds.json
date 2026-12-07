@@ -5,5 +5,7 @@
   "shrine": "assets/bg_shrine.png",
   "oath": "assets/bg_oath.png",
   "summary": "assets/bg_summary.png",
-  "boss": "assets/bg_boss.png"
+  "boss": "assets/bg_boss.png",
+  "camp": "assets/bg_camp.png",
+  "shop": "assets/bg_shop.png"
 }

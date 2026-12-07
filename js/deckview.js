@@ -27,14 +27,17 @@ window.DeckView=(()=>{
   layer.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(c&&window.CardInfo){e.preventDefault();CardInfo.show(c.dataset.entry)}});
  }
  const hasMap=()=>(st.floors||[]).length>0;
- function stat(){const l=live||{};return {hp:l.hp!=null?l.hp:st.hp,maxHp:l.maxHp!=null?l.maxHp:st.maxHp,flasks:l.flasks!=null?l.flasks:st.flasks}}
+ function stat(){const l=live||{};return {hp:l.hp!=null?l.hp:st.hp,maxHp:l.maxHp!=null?l.maxHp:st.maxHp,flasks:l.flasks!=null?l.flasks:st.flasks,gold:st.gold}}
  function statHTML(){
   const s=stat();let h='';
   if(s.hp!=null&&s.maxHp){const pct=Math.max(0,Math.min(100,s.hp/s.maxHp*100));
    h+=`<div class="tb-hp${pct<=30?' is-low':''}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="${s.maxHp}" aria-valuenow="${Math.round(s.hp)}"><i style="width:${pct}%"></i><b>${Math.ceil(s.hp)}/${s.maxHp}</b></div>`}
+  if(s.gold!=null)h+=`<div class="tb-gold" data-k="gold" aria-label="${s.gold} gold"><img src="assets/coin_icon.png" alt=""><b>${s.gold}</b></div>`;
   if(s.flasks!=null)h+=`<div class="tb-flask${s.flasks<=0?' is-empty':''}" data-k="flask" aria-label="${s.flasks} flask charges"><img src="assets/flask_icon.png" alt=""><b>${Math.max(0,s.flasks)}</b></div>`;
   return h;
  }
+ /* a quick +N / -N that rises off the coin when gold changes */
+ function goldPop(d){const c=bar&&bar.querySelector('.tb-gold');if(!c)return;const p=document.createElement('span');p.className='tb-gpop'+(d<0?' is-neg':'');p.textContent=(d>0?'+':'')+d;c.appendChild(p);setTimeout(()=>p.remove(),1100)}
  function renderStat(){const el=bar&&bar.querySelector('.tb-stat');if(!el)return;const h=statHTML();if(h!==shown){shown=h;el.innerHTML=h;if(bf)markBar()}}
  function renderBar(){
   ensure();
@@ -45,9 +48,11 @@ window.DeckView=(()=>{
    `<button type="button" class="tb-btn" data-v="deck" title="Deck (V)" aria-label="View deck, ${(st.deck||[]).length} cards"><img src="assets/card_back.png" alt="" style="aspect-ratio:24/34"></button>`;
  }
  function set(s){
-  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],hp:s&&s.hp,maxHp:s&&s.maxHp,flasks:s&&s.flasks,
+  const g0=st.gold;
+  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],hp:s&&s.hp,maxHp:s&&s.maxHp,flasks:s&&s.flasks,gold:s&&s.gold,
    floors:s&&s.floors?s.floors.map(f=>({...f})):(s&&s.force?st.floors:[]),force:!!(s&&s.force)};
   renderBar();renderStat();if(view)show(view);else onBtn();
+  if(g0!=null&&st.gold!=null&&st.gold!==g0)goldPop(st.gold-g0);
  }
  function tick(v,l){
   ensure();live=l||null;if(vis||v)renderStat();if(!v&&bf)blur();v=!!v&&(st.deck||[]).length>0;
@@ -72,11 +77,12 @@ window.DeckView=(()=>{
  const bitems=()=>[...bar.querySelectorAll('[data-k],[data-r],[data-v]')];
  function markBar(){const l=bitems();bcur=Math.max(0,Math.min(l.length-1,bcur));l.forEach((el,i)=>el.classList.toggle('tb-cur',bf&&i===bcur));
   if(bf){const el=l[bcur];if(el&&(el.dataset.r||el.dataset.k)){if(tipEl!==el)tip(el)}else tip(null)}}
+ function goldInfo(){return {n:'Gold',text:'Spend it at the pedlar. Won from fights.'}}
  function flaskInfo(){const base=+(window.Engine&&Engine.setting&&Engine.setting('flaskHeal'))||60;
   const rel=(window.CONTENT&&CONTENT.relics)||{},bonus=(st.relics||[]).reduce((a,id)=>a+(((rel[id]||{}).mods||{}).flaskHeal||0),0),max=st.flasks;
   return {n:'Flask',text:`Drink in a fight to restore ${base+bonus} HP.${max!=null?` Refills to ${max} each fight.`:''}`}}
  function tip(el){let t=bar.querySelector('.tb-tip');if(t)t.remove();tipOn=false;tipEl=null;if(!el||!(el.dataset.r||el.dataset.k))return;tipEl=el;
-  const r=el.dataset.k==='flask'?flaskInfo():window.UI&&UI.relicData?UI.relicData(el.dataset.r):null;if(!r)return;
+  const r=el.dataset.k==='flask'?flaskInfo():el.dataset.k==='gold'?goldInfo():window.UI&&UI.relicData?UI.relicData(el.dataset.r):null;if(!r)return;
   t=document.createElement('div');t.className='tb-tip';t.innerHTML=`<b>${esc(r.n)}</b><span>${esc(r.text||'')}</span>`;bar.appendChild(t);
   const br=bar.getBoundingClientRect(),er=el.getBoundingClientRect();
   if(er.left-br.left<br.width/2)t.style.left=Math.max(4,er.left-br.left)+'px';else t.style.right=Math.max(4,br.right-er.right)+'px';tipOn=true}
