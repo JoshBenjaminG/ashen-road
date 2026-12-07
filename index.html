@@ -33,6 +33,10 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .pc.fuse-src .card{outline:2px dashed #ff8a2a;outline-offset:2px}
 .pc.fuse-ok .card{box-shadow:0 0 0 2px #ff8a2a,0 0 14px rgba(255,138,42,.45)}
 .pc.fuse-no{opacity:.38}
+.pc.poker-no{opacity:.36;filter:saturate(.5)}
+.card .suit{position:absolute;top:31px;left:5px;z-index:1;min-width:24px;padding:2px 3px 1px;border-radius:3px;background:#ece6d8;color:#16131a;font:700 12px/1 "Pixelify Sans",ui-monospace,monospace;text-align:center;box-shadow:0 0 0 1px #0b090e}
+.card .suit.red{color:#b8382f}
+.card .suit.wild{background:linear-gradient(#f3dc8e,#c9963a);color:#2a1a0a}
 .pc.fuse-new .card{animation:fusenew .42s ease-out}
 @keyframes fusenew{0%{filter:brightness(3) saturate(0);transform:scale(1.08)}100%{filter:none;transform:none}}
 .card.fused{border-color:#ff8a2a;background:linear-gradient(170deg,#2a1a12,#150f10 70%)}
@@ -218,6 +222,7 @@ select{width:100%;background:var(--panel2);border:1px solid var(--line);border-r
 <script src="js/content/enemies.js"></script>
 <script src="js/content/events.js"></script>
 <script src="js/content/sites.js"></script>
+<script src="js/poker.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/cardinfo.js"></script>

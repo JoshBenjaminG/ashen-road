@@ -7,7 +7,7 @@ vm.runInContext('var window=globalThis;'+fs.readFileSync(path.join(ROOT,'js/cont
 const C=ctx.CONTENT;
 let fails=0;const ok=(cond,msg)=>{if(!cond){fails++;console.log('FAIL',msg)}};
 
-const CARD_KEYS=new Set(['id','n','cost','dmg','hits','shape','tiles','anim','fx','c','area','text','heal','guard','guardMs','posture','energy','flask','step','vsBroken','exhaust','rarity','unplayable','up']);
+const CARD_KEYS=new Set(['id','n','cost','dmg','hits','shape','tiles','anim','fx','c','area','text','heal','guard','guardMs','posture','energy','flask','step','vsBroken','exhaust','rarity','unplayable','wild','up']);
 const SHAPES=new Set(['ahead1','ahead2','column','row','lob3','lob2','self','tiles']);
 const ANIMS=new Set(['slash','thrust','cast']);
 const FX=new Set(['slash','wide','thrust','beam','lob','burst','heal','ward']);

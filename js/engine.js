@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -70,6 +70,9 @@ const CTRL=[
  {h:'Turn banner'},
  {k:'turnBanner',t:'tog',l:'Show a TURN banner after each draft'},
  {k:'turnMs',t:'rng',l:'Banner length',min:500,max:2500,step:50,u:' ms',hint:'The fight is frozen while it plays, then starts.'},
+ {h:'Poker hands'},
+ {k:'poker',t:'tog',l:'Picks must make a poker hand',hint:'One card alone is always allowed. Off: pick anything.'},
+ {k:'pokerBonus',t:'rng',l:'Hand bonus scale',min:0,max:3,step:.1,u:'×',hint:'Pair +5%, two pair +10%, trips +15%, straight +20%, flush +22%, full house +30%, quads +40%, straight flush +50%, five of a kind +60% damage for the bout, times this.'},
  {h:'Road: gold, pedlar, campfire'},
  {k:'goldStart',t:'rng',l:'Starting gold',min:0,max:300,step:5,u:' g',hint:'Takes effect on the next new run.'},
  {k:'goldFight',t:'rng',l:'Gold per fight won',min:0,max:150,step:5,u:' g',hint:'Each win pays this, give or take 5.'},
@@ -151,7 +154,8 @@ const stats={moves:0,bonks:0,buffered:0,dropped:0,waits:[],hits:0,whiffs:0,parri
 
 const BASE_ICON={"cleave":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABDklEQVR42mNgGAXUBKoa1v+pbqCqhvX/l+8//Kea4aoa1v/rexbgNJSJXEOjUlIZspIDGKbN3cBAdZfW9yygThCMGkodQ6NMJf7TxNDfzxf8jzKV+E81Q9nZuP/3RCn9f7Y79P/v5wuoG6bsbNz/dSQE/vdEKVFsKErOUxHhYTBWkWC4/IiNYXG2EUNNNAODKe9dBooM1pYS/2+iJAiXWLDvHcPrK1sZFm7qQIlQYgEzLNJefmZgePb+B4OUICfDmXvvGe68/cEg9usTw/Sp2xmWnX7BSFZK2N9l+P/38wX/taXE/2tLif9HDnNy44vx2e7Q/wwMDAw3z99hmL36OXmuw5USnu0O/U9OOOIDALCo1CpSdWwOAAAAAElFTkSuQmCC","sweep":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABuUlEQVR42mNgoBFgJKQgylTiPzbxZadf4NXLgk+SnY37v5EqF0N+bx2mpF/Ff3wWEHQxOxv3/9YQcYQPEo0ZGBgYGER1vBkYGBgY4v0qsBrOQmyYnbv9jWHtxc8MDAxnoRZADF+4qYOBwa/iP6GgwelqZDY7G/f/niil/892h/7//XzB/9/PF/zHFRdkWYbPcCZyDf756ytj9ZqXDMvmn2V4fWUrhjwTNdPuwk0d8ORJkcH4XM1Eq5w3MAaralj/V9WwxpuMgvV5STNYVcP6f1RKKsOR41sZcBnOzsb9PzVUEp4bjyyeiN9gmKGmxloM0+ZuwOvasxc+wrP47NXP4dmbBZ+hp89eY1g2ZzbD7RtHGbGVeqmhkgzqhioYroUXQrC0d/qzMgM2Q6NMJeBlAUwtsqE3z99BcS0DAwMDIzsb9//7W70YGBgYGELbmRhkFZQZ1LXU4Iays3H///JwKkO8XwUDzECb2Hx4usVmKIbBMMNfPXsC936UqQRKmQwzcNn8swzGBvxYDYUHBbrhJVWHGZadfsGIXhbDAMzAtRc/M/z89ZWRYGn1bHcoRvEHKybRMdnlLqUAAKRI5+LctWnEAAAAAElFTkSuQmCC","lunge":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABAElEQVR42mNgGAVQwEiOJnY27v/oYj9/fWWkyGB2Nu7/rSHiGOLVa16iGM5IrgtJdnGUqcR/BgYGhmWnXzDicyEul+J02f4uw/+/ny/4D7MAJo4L4zKLCV3g7IWPWL2JC+MymIWBgYFBW0ocbvOCfe8Y8qFsVQ3r/+Skmts3jjIysrNx/48wk0W4+M4Lhr3XH1CUhm0svSEuRgdCPzYwaDnOZjC2sseqcWJvGXEZBDkSVIVYGc6fn8AQ71fBsPbiZ7Jc/PPXV0YW5DTIzsb9P8FJCGfaJAVgpIpzt78xHFk8kfplBSxYkH1BTE4jqRDCl+sI5ThGcssJSsJ/FFAHAADrKH8wgZSAjAAAAABJRU5ErkJggg==","ember_bolt":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABe0lEQVR42u1UPWvCUBQ9UUksKShkdeosFR2LoJQOnURwSEfpaCFLt/6GFoqDY9EhRQuCZOpUGnBudSjdCgXXgAUtKpXbQfNMXhJqvzYPZLjvvpx7ct55ATbYgIfwnc3NTIz81o8e3oQfK2hmYkTPZ0TvPc/jN9AzSRJlms7GAq9S1U8WC4/3voNb508u5RGedFJPIVruUyO5aBmDOXRTY3usuxco1Vs3a6cCtWsC2RzZ5CFnfzobC9FyH41kBAeZrVVjqdK6uAr2qlNxlSG+z5Pqpgak86z2qAWAYg0AoHZNZl2IPyAnqTGYezy1tMMv1bqIJVF2kbqwJFdOj4OtSOeB1xtvKiRRplJcQCERZlZoxmhhx+Uue9nPZ2V/ByjW0MrmWDIizoNrD2VqDz9QGoxQSIRRLWwzckYSpNqh1qPYzq8kygQApfgq5ky1/dmcVXyOBS6/cF4Oe4CNST211uUIVOxX+w1y2rjWf0ESZaLrPQoi+hX+hfQv8Am6na07DUxPzgAAAABJRU5ErkJggg==","fire_pot":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAABkUlEQVR42rWVP0vDQBjGnyuSPyS0llQMklJIi0txsqCoH8DZxclNcBBHF7+Cs4NfQPBbOCp2cLAIIoVikQgtJdLatA7n1KOm9+Zi0XcLl/zuued97g0wZ+maxfnTGe8culzXLI6/Kl2zuK5ZnH8+cH61NQNfmAcIAJfHGwAAY3EbADAaD9j0eywNbL20JNSc7K0BAI4u7qTA1Ip1zeKbq3nxfP/Yxu1zjwT+yoqbRgg3ZwAAPMdE9JVRfpNJA3ZzBjzHhOeYKLl2ql4kKq6uLHMACMIIQRjNrDXe3kk7WBK05ufR7g6l6we7ZZxfN0DBGQWdHL/k2vCLWfJUFJzJUrBTLsBzTAAgPZ3eTAaf8bhSsBGEkQC3gj6p1i9m0Xz9UKdC1yzu5gzU/Hzqm+gXszjdr4pGk3GLd5+qVtAXamWqpTmmkiAryorEHNebPajWqUj+AI/GA/bSgfAqyevptNSbPXUq4pZM0iHzOMk2Rk20SsEWgydek83a3SGCMEp3QeLwpMFEQZWDXvUvU83kf6lv4oCgENhp+BkAAAAASUVORK5CYII=","mend":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABYAAAAWCAYAAADEtGw7AAAB7ElEQVR42q1VMUscQRT+Zjl2AwupvEJQcrIS9YrASZQrVoRTUiiBYGVjAlZikaTS9v5CLCyPI+lFEK8S4XCLcMWmCcIFlshxaHEIIiyy2zwb37Izt3cOeF+1zM58b9773vdGQBPFSoH4+/L8SmAUsEyb9usrdH1Xp+u7OqWDDIKhS/7ndw9+p6V9GQMjgmXaNJRY3aBL+v90TTprPLdBxY/jX4mYXOsoDsXUegNRHAqtlNKHLdOmDzvviNdYzEFC9pWCoxYrBfr42cHZURXFSoEcN4/xvzECr4eJt6+xND8Dv9NK/muJx6TpwwzXGUOzFuDg0AOAgeTGMFIAuPDbWN2oIvB60r7nyHNqfTlNJj35GeDy/EqogkZxKJq1gACgVM5j73tDcqTIEm9520GpnE9IeX1zcRLd2wfcjIvE2hxQ7QgxrDOiOBTp9BbiV+jePuD9/jS+fdrC6kZVmh2WaRMHyBQvikPhuHmpM7LsfXZUTWpbrBQkDxhZN00Tcr2z4HdaUtekTZJTXTe13pBaLe22dEcwvu66fR6QiJ9sSZzq0vwMDg69RMTA62FhcTKTvFRu92WTU2vL5bjw2+j+u0ezFkjr6u2atYB4j9a0Uoks06Yv7iytzL0hnQmYG9QVL53PIxv0L34ldB+CR4vYJCsEKaO+AAAAAElFTkSuQmCC"};
 
-/* ---------- cards: definitions come from CONTENT.cards; a deck entry ending in '+' is the upgraded card ---------- */
+/* ---------- cards: definitions come from CONTENT.cards. A deck entry is '<id>[+][@<value><suit>|@W][#n]': '+' is the upgraded
+   card, '@7s' its suit and value (js/poker.js), '#n' marks a fused card made in this fight ---------- */
 const CT=()=>window.CONTENT||{};
 const FALLBACK_CARDS={
  cleave:{n:'Cleave',cost:1,dmg:80,shape:'ahead1',anim:'slash',fx:'slash',c:'#e0bf62',area:'1 tile ahead',up:{dmg:110}},
@@ -162,15 +166,16 @@ const FALLBACK_CARDS={
  mend:{n:'Mend',cost:1,dmg:0,heal:50,shape:'self',anim:'cast',fx:'heal',c:'#b9e07a',area:'self',up:{heal:75}}
 };
 function cardDef(entry){
- if(!entry)return null;entry=String(entry);const raw=entry.replace(/#\d+$/,''),up=raw.endsWith('+'),id=up?raw.slice(0,-1):raw;
+ if(!entry)return null;entry=String(entry);const pp=Poker.parse(entry),up=pp.up,id=pp.id;
  const b=(CT().cards||{})[id]||FALLBACK_CARDS[id];if(!b)return null;
- const d={...b,...(up&&b.up?b.up:{}),id,entry,upgraded:up};if(up)d.n=(b.n||id)+'+';return d;
+ const d={...b,...(up&&b.up?b.up:{}),id,entry,upgraded:up,tag:pp.tag,wild:pp.wild};if(up)d.n=(b.n||id)+'+';return d;
 }
-const iconOf=entry=>{const id=String(entry||'').replace(/#\d+$/,'').replace(/\+$/,'');return (CT().cardIcons||{})[id]||BASE_ICON[id]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='};
+const iconOf=entry=>{const id=Poker.baseId(entry);return (CT().cardIcons||{})[id]||BASE_ICON[id]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='};
 /* fusions: combine two cards in the draft into one. The fused entry is '<result>[+]#n'; its parts go back to the discard when it is played. */
 const fuse={src:-1,parts:new Map(),n:0,msg:''};
 const fzc={t:0,cur:0,hold:false,both:false};   // pad chord state: undo a single LB/RB move if the other shoulder follows within 160 ms
-const baseOf=e=>String(e||'').replace(/#\d+$/,'').replace(/\+$/,'');
+const baseOf=e=>Poker.baseId(e);
+function suitTag(e){const l=Poker.label(e);return l?`<span class="suit ${l.cls}" title="${l.title}">${l.txt}</span>`:''}
 function fusionOf(a,b){const A=baseOf(a),B=baseOf(b);for(const [x,y,r] of (CT().fusions||[]))if((x===A&&y===B)||(x===B&&y===A))return r;return null}
 const LAB_DECK=[...Array(5).fill('cleave'),...Array(3).fill('sweep'),...Array(3).fill('lunge'),...Array(4).fill('ember_bolt'),...Array(3).fill('fire_pot'),...Array(2).fill('mend')];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -196,7 +201,7 @@ function renderSlot(i){
  const id=hand[i],el=slots[i];el.classList.toggle('sel',i===sel);
  if(!id){el.innerHTML='<div class="empty"><i></i></div>';return}
  const c=cardDef(id);if(!c){el.innerHTML='<div class="empty"><i></i></div>';return}
- el.innerHTML=`<div class="card${c.upgraded?' upg':''}${c.unplayable?' curse':''}${c.rarity==='fusion'?' fused':''}" style="--c:${c.c||'#e0bf62'}" title="${(c.text||'').replace(/"/g,'&quot;')}"><span class="cost">${c.unplayable?'–':c.cost}</span><span class="key">${i+1}</span><img class="ico" src="${iconOf(id)}" alt=""><b>${c.n}</b>${cardBig(c)}<small>${c.text||c.area||''}</small></div>`;
+ el.innerHTML=`<div class="card${c.upgraded?' upg':''}${c.unplayable?' curse':''}${c.rarity==='fusion'?' fused':''}" style="--c:${c.c||'#e0bf62'}" title="${(c.text||'').replace(/"/g,'&quot;')}"><span class="cost">${c.unplayable?'–':c.cost}</span><span class="key">${i+1}</span>${suitTag(id)}<img class="ico" src="${iconOf(id)}" alt=""><b>${c.n}</b>${cardBig(c)}<small>${c.text||c.area||''}</small></div>`;
 }
 function renderHand(){for(let i=0;i<5;i++)renderSlot(i)}
 renderHand();
@@ -295,6 +300,10 @@ function dodge(){
 const draftEl=$('#draft'),dhand=$('#dhand'),dq=$('#dq'),draftInfo=$('#draftInfo');
 dhand.addEventListener('contextmenu',e=>{const c=e.target.closest('.pc');if(!c||c.dataset.i==null)return;e.preventDefault();infoFor(draft.hand[+c.dataset.i])});
 const room=()=>hand.filter(h=>!h).length;
+/* poker: which picks are allowed, what the current picks make, and the damage bonus they give the bout */
+let boutBonus=0,boutHand=null;
+const pickedHand=()=>Poker.classify(draft.sel.map(i=>draft.hand[i]));
+const canAdd=i=>!S.poker||Poker.feasible([...draft.sel,i],draft.hand,room());
 
 function openDraft(){
  draft.open=true;held.clear();buf.length=0;aDown=-1;focusP=-1;
@@ -308,25 +317,32 @@ function openDraft(){
 function renderDraft(){
  const n=draft.hand.length;
  const fsrc=fuse.src>=0&&draft.hand[fuse.src];
- draftInfo.textContent=fuse.msg?fuse.msg:fsrc?`Combining ${cardDef(fsrc).n}: choose a card to combine it with`:`Picked ${draft.sel.length} of ${room()} open slots · Draw ${draw.length} · Discard ${discard.length}`;
+ const hk=draft.sel.length?pickedHand():null,hb=hk?Poker.HANDS[hk].b*S.pokerBonus:0;
+ draftInfo.textContent=fuse.msg?fuse.msg:fsrc?`Combining ${cardDef(fsrc).n}: choose a card to combine it with`:
+  (draft.sel.length?(hk?`${Poker.HANDS[hk].n}${hb>0?` · +${Math.round(hb*100)}% damage`:''}`:'Not a hand yet')+' · ':'')+`Picked ${draft.sel.length} of ${room()} · Draw ${draw.length} · Discard ${discard.length}`;
  draftInfo.classList.toggle('fusing',!!fsrc||!!fuse.msg);
  dhand.innerHTML=draft.hand.map((id,i)=>{
   if(!id)return `<div class="pc none"></div>`;
   const c=cardDef(id),k=draft.sel.indexOf(i);
   const fz=fsrc?(i===fuse.src?' fuse-src':fusionOf(fsrc,id)?' fuse-ok':' fuse-no'):'';
-  return `<div class="pc${k>=0?' picked':''}${draft.cur===i?' cur':''}${fz}${fuse.flash===i?' fuse-new':''}" data-i="${i}"><div class="card${c.upgraded?' upg':''}${c.unplayable?' curse':''}${c.rarity==='fusion'?' fused':''}" style="--c:${c.c||'#e0bf62'}"><span class="cost">${c.unplayable?'–':c.cost}</span>${k>=0?`<span class="ord">${k+1}</span>`:''}<img class="ico" src="${iconOf(id)}" alt=""><b>${c.n}</b>${cardBig(c)}<small>${c.text||c.area||''}</small></div></div>`}).join('');
+  const off=!fsrc&&k<0&&draft.sel.length>0&&!canAdd(i)?' poker-no':'';
+  return `<div class="pc${k>=0?' picked':''}${draft.cur===i?' cur':''}${fz}${off}${fuse.flash===i?' fuse-new':''}" data-i="${i}"><div class="card${c.upgraded?' upg':''}${c.unplayable?' curse':''}${c.rarity==='fusion'?' fused':''}" style="--c:${c.c||'#e0bf62'}"><span class="cost">${c.unplayable?'–':c.cost}</span>${suitTag(id)}${k>=0?`<span class="ord">${k+1}</span>`:''}<img class="ico" src="${iconOf(id)}" alt=""><b>${c.n}</b>${cardBig(c)}<small>${c.text||c.area||''}</small></div></div>`}).join('');
  let pi=0;
  dq.innerHTML=hand.map(h=>{if(h)return `<div class="qs keep" title="${cardDef(h).n}"><img src="${iconOf(h)}" alt=""></div>`;if(pi<draft.sel.length){const id=draft.hand[draft.sel[pi++]];return `<div class="qs new" title="${cardDef(id).n}"><img src="${iconOf(id)}" alt=""></div>`}return `<div class="qs"></div>`}).join('');
  $('#draftGo').classList.toggle('cur',draft.cur===n);
 }
 function togglePick(i){
  if(!draft.hand[i])return;const k=draft.sel.indexOf(i);
- if(k>=0)draft.sel.splice(k,1);else if(draft.sel.length<room())draft.sel.push(i);else{SFX.fail();banner('Hand is full');return}
+ if(k>=0)draft.sel.splice(k,1);else if(draft.sel.length>=room()){SFX.fail();banner('Hand is full');return}
+ else if(!canAdd(i)){SFX.fail();fuse.msg=`${cardDef(draft.hand[i]).n} doesn't make a poker hand with your picks`;renderDraft();fuse.msg='';const el=dhand.querySelector(`.pc[data-i="${i}"]`);if(el){el.classList.add('nope');setTimeout(()=>el.classList.remove('nope'),220)}return}
+ else draft.sel.push(i);
  SFX.select();renderDraft();
 }
 let intro=null;   // 'TURN n' banner between a draft and the fight resuming; the fight is frozen while it plays
 function confirmDraft(){
- const chosen=draft.sel.map(i=>draft.hand[i]);draft.sel.forEach(i=>draft.hand[i]=null);
+ const chosen=draft.sel.map(i=>draft.hand[i]),hk=chosen.length?Poker.classify(chosen):null;
+ if(S.poker&&chosen.length&&!hk){SFX.fail();fuse.msg='Not a poker hand yet: finish it or take a card out';renderDraft();fuse.msg='';return}
+ boutHand=hk;boutBonus=hk?Poker.HANDS[hk].b*S.pokerBonus:0;draft.sel.forEach(i=>draft.hand[i]=null);
  let k=0;for(let i=0;i<5&&k<chosen.length;i++)if(!hand[i])hand[i]=chosen[k++];
  draft.open=false;draftEl.hidden=true;boutT=0;bouts++;if(!hand.some(x=>x)&&!draw.length&&!discard.length)banner('Deck spent');
  if(!hand[sel]){const j=hand.findIndex(x=>x);sel=j<0?0:j}
@@ -339,8 +355,8 @@ function draftCombine(i){
  if(fuse.src===i){fuse.src=-1;SFX.select();renderDraft();return}
  const a=draft.hand[fuse.src],b=draft.hand[i],r=fusionOf(a,b);
  if(!r){SFX.fail();fuse.msg=`${cardDef(a).n} and ${cardDef(b).n} don't combine`;renderDraft();const el=dhand.querySelector(`.pc[data-i="${i}"]`);if(el){el.classList.add('nope');setTimeout(()=>el.classList.remove('nope'),220)}return}
- const up=/\+$/.test(String(a).replace(/#\d+$/,''))||/\+$/.test(String(b).replace(/#\d+$/,''));
- const id=r+(up?'+':'')+'#'+(++fuse.n);fuse.parts.set(id,[...(fuse.parts.get(a)||[a]),...(fuse.parts.get(b)||[b])]);fuse.parts.delete(a);fuse.parts.delete(b);
+ const up=Poker.isUp(a)||Poker.isUp(b);
+ const id=Poker.build({id:r,up,tag:Poker.parse(a).tag||Poker.parse(b).tag,fuse:'#'+(++fuse.n)});fuse.parts.set(id,[...(fuse.parts.get(a)||[a]),...(fuse.parts.get(b)||[b])]);fuse.parts.delete(a);fuse.parts.delete(b);
  const at=fuse.src;draft.hand[at]=id;draft.hand[i]=null;draft.sel=draft.sel.filter(k=>k!==at&&k!==i);draft.cur=at;fuse.src=-1;fuse.flash=at;fuse.flashT=performance.now();
  SFX.clang();rumble(.3,.6,90);renderDraft();setTimeout(()=>{fuse.flash=-1;renderDraft()},420);
 }
@@ -505,7 +521,7 @@ function cardHit(c,tiles,c0,r0){
 }
 function resolve(hit,c){
  if(!hit){stats.whiffs++;return}
- stats.hits++;let dmg=c.dmg*multOf('dmgMult');if(E.broken>0)dmg*=(c.vsBroken||1);
+ stats.hits++;let dmg=c.dmg*multOf('dmgMult')*(1+boutBonus);if(E.broken>0)dmg*=(c.vsBroken||1);
  hitEnemy(Math.round(dmg));if(c.posture&&!E.dead)addPosture(c.posture);
 }
 function hitEnemy(dmg){
@@ -934,7 +950,7 @@ function frame(now){
  requestAnimationFrame(frame);
 }
 $('#resetStats').addEventListener('click',()=>{Object.assign(stats,{moves:0,bonks:0,buffered:0,dropped:0,waits:[],hits:0,whiffs:0,kos:0,parries:0,pwhiffs:0,breaks:0,evades:0,flasks:0})});
-window.__lab=()=>({intro:intro&&intro.t,dhand:[...draft.hand],fsrc:fuse.src,dcur:draft.cur,mode,screenOpen,fightOver,ehp:E.hp,enemy:E.def.id,energy,hand:[...hand],boutT:Math.round(boutT),focusP,aDown,flasks:FL.n,drink:FL.drinkT,pst:P.pst,bstun:Math.round(P.bstun),ehome:!!E.home,ec:E.c,er:E.r,block:P.block,ppost:Math.round(P.post),gbrk:P.gbrk,pc:P.c,draft:draft.open,hp:P.hp});
+window.__lab=()=>({intro:intro&&intro.t,dhand:[...draft.hand],fsrc:fuse.src,dcur:draft.cur,mode,screenOpen,fightOver,ehp:E.hp,enemy:E.def.id,energy,hand:[...hand],boutT:Math.round(boutT),focusP,aDown,flasks:FL.n,drink:FL.drinkT,pst:P.pst,bstun:Math.round(P.bstun),ehome:!!E.home,ec:E.c,er:E.r,block:P.block,ppost:Math.round(P.post),gbrk:P.gbrk,pc:P.c,draft:draft.open,hp:P.hp,boutHand,boutBonus});
 
 function endFight(){
  const r=fightResult||{won:false};draft.open=false;draftEl.hidden=true;setPause(false);
@@ -951,11 +967,11 @@ function startFight(cfg){
  mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);for(const [k,v] of Object.entries(cfg.mods||{})){if(/Mult$/.test(k))M[k]=(M[k]==null?1:M[k])*v;else M[k]=(M[k]||0)+v}setCharSprite(cfg.sprite||S.char||'knight');if(cfg.stance!=null)CHAR.stance=String(cfg.stance);FL.bonus=cfg.flaskBonus||0;
  const d=enemyDef(cfg.enemy);ensureEnemyImg(d);E.def=d;E.max=d.hp;
  P.max=cfg.maxHp||200;P.hp=Math.min(P.max,cfg.hp==null?P.max:cfg.hp);
- deckList=[...(cfg.deck||LAB_DECK)];bgKey=cfg.bg||'boss';braziers=cfg.braziers!==false;
+ deckList=(cfg.deck||LAB_DECK).map(Poker.ensure);bgKey=cfg.bg||'boss';braziers=cfg.braziers!==false;
  document.body.dataset.mode=mode;$('#restart').hidden=mode!=='lab';$('#skipwin').hidden=$('#skiplose').hidden=mode==='lab';$('#quit').textContent=mode==='lab'?'Main menu':'Abandon run';
  setScreen(false);resetRound();fig.focus({preventScroll:true});banner(d.name);
 }
-function startLab(){if(window.DeckView)DeckView.set({deck:LAB_DECK,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
+function startLab(){const deck=LAB_DECK.map(Poker.ensure);if(window.DeckView)DeckView.set({deck,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
 return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};

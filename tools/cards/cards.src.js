@@ -30,7 +30,7 @@ const cards={
  // free filler: costs a hand slot, not energy
  pommel:      {n:'Pommel Strike',cost:0,dmg:25,shape:'ahead1',posture:12,anim:'slash',fx:'slash',c:GOLD,area:'1 tile ahead',text:'+12 posture.',rarity:'common',up:{dmg:35,posture:18,text:'+18 posture.'}},
  // economy: trade ground for energy
- steady_breath:{n:'Steady Breath',cost:0,dmg:0,shape:'self',step:-1,energy:1,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Step back. Gain 1 energy.',rarity:'common',up:{guard:.5,guardMs:1000,text:'Step back. Gain 1 energy. 50% guard for 1 s.'}},
+ steady_breath:{wild:true,n:'Steady Breath',cost:0,dmg:0,shape:'self',step:-1,energy:1,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Step back. Gain 1 energy.',rarity:'common',up:{guard:.5,guardMs:1000,text:'Step back. Gain 1 energy. 50% guard for 1 s.'}},
 
  /* ---------- uncommons ---------- */
  far_reap:    {n:'Far Reap',cost:2,dmg:90,shape:'tiles',tiles:[[2,-1],[2,0],[2,1]],anim:'slash',fx:'wide',c:GOLD,area:'column 2 ahead',text:'',rarity:'uncommon',up:{dmg:120}},
@@ -38,8 +38,8 @@ const cards={
  // cash-ins for a posture break (the break already doubles damage; vsBroken multiplies again)
  executioner: {n:"Headsman's Cut",cost:2,dmg:70,shape:'ahead1',vsBroken:2,anim:'slash',fx:'slash',c:BLOOD,area:'1 tile ahead',text:'x2 again vs a broken foe.',rarity:'uncommon',up:{dmg:95}},
  mercy_stroke:{n:'Mercy Stroke',cost:1,dmg:30,shape:'ahead2',vsBroken:3,anim:'thrust',fx:'thrust',c:BLOOD,area:'2 tiles ahead',text:'x3 again vs a broken foe.',rarity:'uncommon',up:{dmg:45}},
- second_wind: {n:'Second Wind',cost:0,dmg:0,shape:'self',energy:3,exhaust:true,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Gain 3 energy. Exhaust.',rarity:'uncommon',up:{energy:4,text:'Gain 4 energy. Exhaust.'}},
- ashen_draught:{n:'Ashen Draught',cost:1,dmg:0,shape:'self',flask:1,exhaust:true,anim:'cast',fx:'heal',c:EMBER,area:'self',text:'+1 flask charge this fight. Exhaust.',rarity:'uncommon',up:{cost:0}},
+ second_wind: {wild:true,n:'Second Wind',cost:0,dmg:0,shape:'self',energy:3,exhaust:true,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Gain 3 energy. Exhaust.',rarity:'uncommon',up:{energy:4,text:'Gain 4 energy. Exhaust.'}},
+ ashen_draught:{wild:true,n:'Ashen Draught',cost:1,dmg:0,shape:'self',flask:1,exhaust:true,anim:'cast',fx:'heal',c:EMBER,area:'self',text:'+1 flask charge this fight. Exhaust.',rarity:'uncommon',up:{cost:0}},
  vigil:       {n:'Vigil',cost:2,dmg:0,heal:40,shape:'self',guard:.5,guardMs:2500,anim:'cast',fx:'heal',c:HEAL,area:'self',text:'Heal 40. 50% guard for 2.5 s.',rarity:'uncommon',up:{heal:60,text:'Heal 60. 50% guard for 2.5 s.'}},
 
  /* ---------- rares ---------- */

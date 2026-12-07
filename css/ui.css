@@ -618,3 +618,8 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
 @media (prefers-reduced-motion:no-preference){.ui-shop .ui-cbtn{animation:ui-cardin .34s cubic-bezier(.2,.9,.3,1.25) both;animation-delay:calc(var(--i,0)*30ms + 120ms)}}
 .ov .ui-mpath{--ns:clamp(16px,min(7cqh,5.5cqw),46px);overflow:hidden;min-height:0}
 .ov .ui-mpath .ui-link{min-height:3px;max-height:calc(var(--ns)*.45)}
+/* poker suit and value chip, under the cost (js/poker.js) */
+.ui-suit{position:absolute;top:calc(3.5% + 19cqw);left:4.5%;z-index:1;min-width:17cqw;padding:.12em .25em 0;border-radius:2px;background:#ece6d8;color:#16131a;
+ font:700 max(8px,9cqw)/1.05 "Pixelify Sans",Inter,sans-serif;text-align:center;box-shadow:0 0 0 1px #0b090e}
+.ui-suit.is-red{color:#b8382f}
+.ui-suit.is-wild{background:linear-gradient(#f3dc8e,#c9963a);color:#2a1a0a}

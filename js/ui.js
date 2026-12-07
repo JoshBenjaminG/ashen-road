@@ -28,7 +28,8 @@
   /* ---------- card data ---------- */
   function cardData(entry) {
     entry = String(entry == null ? '' : entry);
-    const isUp = entry.endsWith('+'), id = isUp ? entry.slice(0, -1) : entry;
+    const pp = window.Poker ? Poker.parse(entry) : { id: entry.replace(/\+$/, ''), up: entry.endsWith('+') };
+    const isUp = pp.up, id = pp.id;
     const b = (CT().cards || {})[id];
     if (!b) return { id, n: CAP(id) || '?', cost: '?', dmg: 0, area: '', text: '', c: '#a39a8c', rarity: 'common', isUp, missing: true, base: {}, ups: {} };
     const ups = (isUp && b.up) ? b.up : {};
@@ -79,7 +80,7 @@
     if (d.missing) cls.push('is-missing');
     if (o.cls) cls.push(o.cls);
     return `<div class="${cls.join(' ')}" style="--c:${COLOR(d.c)}"${o.attrs ? ' ' + o.attrs : ''}>` +
-      `<span class="ui-cost${chg('cost')}"><span>${unplay ? '–' : ESC(d.cost)}</span></span>` +
+      `<span class="ui-cost${chg('cost')}"><span>${unplay ? '–' : ESC(d.cost)}</span></span>` + suitHTML(entry) +
       (o.count > 1 ? `<span class="ui-count">×${o.count}</span>` : '') +
       `<span class="ui-art">${icon ? `<img class="ui-ico" src="${ESC(icon)}" alt="">` : '<span class="ui-ico ui-noico"></span>'}</span>` +
       `<b class="ui-cn">${ESC(d.n)}${d.isUp ? '<em>+</em>' : ''}</b>` + stat +
@@ -87,9 +88,14 @@
       (txt ? `<span class="ui-txt${chg('text', 'heal', 'guard', 'guardMs', 'energy', 'exhaust', 'posture', 'flask', 'vsBroken')}">${ESC(txt)}</span>` : '') +
       `</div>`;
   }
-  function groupDeck(deck) {
+  /* the card's poker suit and value, as a small chip under the cost */
+  function suitHTML(entry) {
+    const l = window.Poker && Poker.label(entry);
+    return l ? `<span class="ui-suit is-${l.cls}" title="${ESC(l.title)}">${ESC(l.txt)}</span>` : '';
+  }
+  function groupDeck(deck, byType) {
     const m = new Map();
-    (deck || []).forEach(e => m.set(e, (m.get(e) || 0) + 1));
+    (deck || []).forEach(e => { const k = byType && window.Poker ? Poker.strip(e) : e; m.set(k, (m.get(k) || 0) + 1); });
     return [...m].map(([entry, count]) => ({ entry, count, d: cardData(entry) }))
       .sort((a, b) => ((a.d.rarity === 'curse') - (b.d.rarity === 'curse')) || ((+a.d.cost || 0) - (+b.d.cost || 0)) || a.d.n.localeCompare(b.d.n) || (a.d.isUp - b.d.isUp));
   }
@@ -890,7 +896,7 @@
         const time = st.timeMs != null ? st.timeMs : (run.endedAt && run.startedAt ? new Date(run.endedAt) - new Date(run.startedAt) : null);
         const fate = win ? '' : run.killedBy ? `Slain by ${the(run.killedBy)}.` : '';
         const log = (run.log || []).map((l, i, a) => `<li class="ui-tl t-${ESC(l.type)}${!win && i === a.length - 1 && run.result === 'defeat' ? ' is-death' : ''}">${pix(TYPE_ICON[l.type] || 'dot', 'ui-tli')}<span class="ui-tlf">${ROMAN[(l.floor || 1) - 1] || l.floor || ''}</span><span class="ui-tlt"><b>${ESC(l.title || CAP(l.type))}</b> <span>${ESC(l.text || '')}</span></span><span class="ui-tlhp">${l.hpAfter != null ? `HP ${num(l.hpAfter)}` : ''}</span></li>`).join('');
-        const g = groupDeck(run.deck);
+        const g = groupDeck(run.deck, true);
         const icons = CT().cardIcons || {};
         const deckL = g.map(x => `<li class="ui-dli${x.d.isUp ? ' is-up' : ''}${x.d.rarity === 'curse' ? ' is-curse' : ''}">${icons[x.d.id] ? `<img src="${ESC(icons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span></li>`).join('');
         const rels = (run.relics || []).map(id => { const r = relicData(id); return `<li>${relicIcon(id)}<span><b>${ESC(r.n)}</b><small>${ESC(r.text || '')}</small></span></li>`; }).join('');

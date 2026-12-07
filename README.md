@@ -43,6 +43,7 @@ js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
 js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
 js/transitions.js     one-pass pixel transitions between floors: snapshot the old stage, swap, wipe the snapshot away (window.Transitions)
 js/deckview.js        top bar (relics, map and deck icons) and the map/deck viewers you can open anywhere (window.DeckView)
+js/poker.js           poker suits and values on card copies, hand rules for the combat draft (window.Poker)
 js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
 js/content/           cards.js, enemies.js, events.js, sites.js, characters.js (content data); char_sprites.js (generated)
 assets/               backgrounds and enemy sprite sheets
