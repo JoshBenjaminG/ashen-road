@@ -434,3 +434,17 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
   .screen *,.screen *::before,.screen *::after{animation:none!important;transition:none!important}
   .ui-cbtn.ui-cur,.ui-starter.ui-cur{transform:none}
 }
+
+/* oath: character choices (no deck contents) */
+.ui-starter.ui-char{align-items:center;text-align:center}
+.ui-char .ui-sh{align-self:stretch}
+.ui-port{display:block;width:min(100%,12em);flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.fig .ui-port canvas{position:static;inset:auto;display:block;width:100%;height:auto;max-height:100%;aspect-ratio:72/74;image-rendering:pixelated;object-fit:contain}
+.ui-cname b{font:700 1.15em/1.1 "Pixelify Sans",Inter,sans-serif;color:var(--c)}
+.ui-cname small{display:block;color:var(--mute);font-size:.85em}
+.ui-cstats{display:flex;gap:1.1em;justify-content:center;font-size:.9em}
+.ui-cstats i{font-style:normal;color:var(--mute);margin-right:.25em}
+.ui-cstats b{font:700 1.05em "Pixelify Sans",Inter,sans-serif}
+.ui-perk{display:flex;flex-direction:column;gap:.15em;border-top:1px solid #3a2f28;padding-top:.45em;align-self:stretch}
+.ui-perk b{font:700 .95em "Pixelify Sans",Inter,sans-serif;color:var(--gold)}
+.ui-perk small{color:#d8cfbf;font-size:.85em;line-height:1.3}

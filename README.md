@@ -43,7 +43,7 @@ js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
 js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
 js/transitions.js     full-stage pixel transitions between floors (window.Transitions)
 js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
-js/content/           cards.js, enemies.js, events.js (content data)
+js/content/           cards.js, enemies.js, events.js, characters.js (content data); char_sprites.js (generated)
 assets/               backgrounds and enemy sprite sheets
 CONTRACT.md           data formats and APIs every part is built against
 tools/                generators and test scripts (see below)
@@ -58,6 +58,7 @@ qa/                   screenshots from test scripts (git-ignored)
 | `assets/enemy_*.png` | `tools/enemy/` (render_set.py, then build_sheet.py) | see `tools/enemy/` |
 | `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
 | `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
+| `assets/char_*.png`, `js/content/char_sprites.js` | `tools/sprites/knight3d.py` (`set_variant`) | `python3 tools/sprites/render_chars.py --preview` |
 
 `js/content/events.js` is hand-written. Check it with `node tools/events/validate.js`.
 

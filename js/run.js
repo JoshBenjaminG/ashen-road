@@ -53,7 +53,9 @@ function oath(){
  show('oath',{starters,bonusIds:pool.slice(0,3),onBack:menu,onConfirm:({starterId,bonusId})=>{
   const st=starters.find(s=>s.id===starterId)||starters[0];
   run.starter=st?st.id:'none';run.deck=st?[...st.deck]:[...Engine.LAB_DECK];
-  let txt=`Swore the ${st?st.n:'Lab'} oath.`;
+  const ch=st&&(C.characters||{})[st.id];run.char=ch||null;
+  if(ch){run.maxHp=ch.maxHp||200;run.hp=run.maxHp;run.flasks=(ch.flasks||3)-3}
+  let txt=ch?`${ch.n} swore the ${st.n} oath.`:`Swore the ${st?st.n:'Lab'} oath.`;
   if(st&&st.relic){gainRelic(st.relic);txt+=` Carries ${rname(st.relic)}.`}
   if(bonusId){run.deck.push(bonusId);txt+=` Took ${cname(bonusId)}.`}else txt+=' Took no bonus card.';
   log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;T(map);
@@ -74,7 +76,7 @@ function enterFloor(){
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
  hideScreens();
- Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
+ Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,sprite:run.char?run.char.sprite:'knight',mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 function afterFight(out,kind){
  run.hp=out.hp;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];

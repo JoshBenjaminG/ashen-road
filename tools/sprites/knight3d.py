@@ -19,6 +19,24 @@ mat('k_draught',['#7a3a10','#c2661c','#f0a030','#ffd277','#fff1c0'],emit=.75,glo
 mat('k_glass',['#2a3038','#56626e','#9aa8b4','#d8e2ea'],spec=1,amb=.3)
 
 W,H=96,88
+
+# ---- character variants: same rig, different kit. 'knight' is the Vanguard (the original sprite).
+VARIANT='knight'
+def set_variant(v):
+    global VARIANT; VARIANT=v
+    if v=='pyre':      # Cinder Adept: soot-bronze leathers, ember-red robe and hood, a lantern instead of a shield
+        mat('k_steel',['#140f12','#241a1c','#3a2a28','#57403a','#7a5a4c','#a07c66'],spec=.3,amb=.15,rimc='#ffb070')
+        mat('k_dsteel',['#0e0a0c','#1c1416','#2c2022','#3e2e2c','#54403a'],spec=.25,amb=.15,rimc='#e08850')
+        mat('k_cloth',['#120708','#24100f','#3a1a16','#5a261c','#7e3622','#a24a28'],amb=.17,rimc='#ff9a50')
+        mat('k_helm',['#0b0709','#160e10','#22161a','#30201f'],spec=.2,amb=.1)
+        mat('k_glint',['#7a3010','#ec6418','#ffd277'],emit=1)
+        mat('k_lamp',['#7a3a10','#c2661c','#f0a030','#ffd277','#fff1c0'],emit=.85,glow=2.6)
+    elif v=='warden':  # Gatewarden: teal plate, olive surcoat, open helm with a red crest, tower shield
+        mat('k_steel',['#0f1618','#1b282b','#2a3d40','#3f585a','#5f858c','#8fb5b6'],spec=.5,amb=.15,rimc='#c8f2e6')
+        mat('k_dsteel',['#0c1112','#172124','#243235','#35494b','#4d6668'],spec=.5,amb=.16,rimc='#a8d0d0')
+        mat('k_cloth',['#0d0d08','#1a1a10','#2a2816','#3e3a1e','#55502a','#6e6838'],amb=.17,rimc='#d9c070')
+        mat('k_helm',['#0f1618','#1b282b','#2a3d40','#3f585a','#5f858c'],spec=.55,amb=.12,rimc='#c8f2e6')
+        mat('k_plume',['#3a0c0e','#661a1a','#8a2a26','#b8382f','#d8584a'],amb=.22)
 ANCHOR=(40,82)          # pixel where the point between the feet lands
 
 def rz(v,deg):
@@ -94,11 +112,17 @@ def build(**kw):
     m.sphere(head,3.9,'k_helm')
     m.box(head+hfw*3.55+hup*.35,(.7,.5,2.2),'k_void',axes=[hfw,hup,(0,0,1)])
     m.sphere(head+hfw*3.6+hup*.4+np.array([0,0,1.2]),.5,'k_glint')
-    hood_i=len(m.prims)
-    m.sphere(head-hfw*.7+hup*.7,5.6,'k_cloth',group='hood',k=1.0)
-    m.cut(hood_i,head+hfw*4.6-hup*.4,4.6)
-    m.capsule(head-hfw*2.5+hup*3.0,head-hfw*6.8-hup*1.0,2.6,.9,'k_cloth',group='hood',k=1.0)
-    m.ellipsoid(chest+cup*4.6-cfw*.4,(5.8,2.4,7.4),'k_cloth',axes=[cfw,cup,(0,0,1)],group='hood',k=1.4)
+    if VARIANT=='warden':
+        m.box(head+hup*3.6-hfw*.4,(3.2,1.1,.55),'k_plume',axes=[hfw,hup,(0,0,1)],rnd=.5)      # crest along the crown
+        m.capsule(head+hup*3.4-hfw*3.0,head+hup*1.2-hfw*6.4,1.2,.5,'k_plume')                # trailing tail
+        m.box(head+hfw*.2-hup*1.6,(3.6,.6,4.0),'k_helm',axes=[hfw,hup,(0,0,1)],rnd=.4)        # cheek guard rim
+        m.ellipsoid(chest+cup*4.6-cfw*.4,(5.6,2.2,7.0),'k_cloth',axes=[cfw,cup,(0,0,1)],group='hood',k=1.4)
+    else:
+        hood_i=len(m.prims)
+        m.sphere(head-hfw*.7+hup*.7,5.6,'k_cloth',group='hood',k=1.0)
+        m.cut(hood_i,head+hfw*4.6-hup*.4,4.6)
+        m.capsule(head-hfw*2.5+hup*3.0,head-hfw*6.8-hup*1.0,2.6,.9,'k_cloth',group='hood',k=1.0)
+        m.ellipsoid(chest+cup*4.6-cfw*.4,(5.8,2.4,7.4),'k_cloth',axes=[cfw,cup,(0,0,1)],group='hood',k=1.4)
     # ---- arms
     hands={};elbows={}
     for side,sh,el,sp in ((1,P['shR'],P['elR'],P['spR']),(-1,P['shL'],P['elL'],P['spL'])):
@@ -125,10 +149,28 @@ def build(**kw):
         m.sphere(hL+ax_*2.4,2.05,'k_draught')
         m.capsule(hL+ax_*3.9,hL+ax_*5.6,.75,.65,'k_glass')
         m.sphere(hL+ax_*5.9,.65,'k_gold')
+    tt=unit(np.cross(n,[0,1,0])) if abs(n[1])<.9 else np.array([1.,0,0]);bb=np.cross(n,tt)
+    if VARIANT=='pyre':
+        if not P.get('flask'):    # a caged lantern hanging from the off hand
+            ax_=unit(hL-elbows[-1]);lc=hL+np.array([1.4,-4.6,3.6])
+            m.capsule(hL,lc+np.array([0,2.6,0]),.4,.4,'k_gold')
+            m.sphere(lc,2.9,'k_lamp')
+            m.cyl(lc+np.array([0,2.6,0]),np.array([0,1.,0]),2.2,.5,'k_dsteel',rnd=.2)
+            m.cyl(lc-np.array([0,2.6,0]),np.array([0,1.,0]),2.5,.5,'k_dsteel',rnd=.2)
+            for k in range(4):
+                a=k*math.pi/2+.4;o=np.array([math.cos(a)*2.85,0,math.sin(a)*2.85])
+                m.capsule(lc+o+np.array([0,2.3,0]),lc+o-np.array([0,2.3,0]),.32,.32,'k_dsteel')
+        return m
+    if VARIANT=='warden':         # tall tower shield
+        m.box(c-n*.2,(.5,8.6,5.8),'k_steel',axes=[n,bb,tt],rnd=.35)
+        m.box(c+n*.25,(.45,7.7,5.0),'k_cloth',axes=[n,bb,tt],rnd=.3)
+        m.box(c+n*.55,(.3,6.8,.7),'k_gold',axes=[n,bb,tt],rnd=.2)
+        m.box(c+n*.55+bb*1.5,(.3,.7,4.2),'k_gold',axes=[n,bb,tt],rnd=.2)
+        m.sphere(c+n*.8+bb*1.5,1.2,'k_steel')
+        return m
     m.cyl(c-n*.25,n,7.5,.42,'k_steel',rnd=.3)
     m.cyl(c+n*.15,n,6.6,.55,'k_wood',rnd=.35)
     m.sphere(c+n*.6,1.9,'k_steel')
-    tt=unit(np.cross(n,[0,1,0])) if abs(n[1])<.9 else np.array([1.,0,0]);bb=np.cross(n,tt)
     for k in range(6):
         a=k*math.pi/3+.5;m.sphere(c+n*.75+(tt*math.cos(a)+bb*math.sin(a))*5.4,.55,'k_gold')
     return m

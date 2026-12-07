@@ -410,6 +410,29 @@
   }
 
   /* ---------- deck viewer (modal layer, used by the map) ---------- */
+  const PORT = {};
+  let portRaf = 0;
+  function portSheet(key) {
+    if (PORT[key]) return PORT[key];
+    const cs = key === 'knight' ? (window.ASSET && ASSET.knight && Object.assign({ stance: '0' }, ASSET.knight, { src: ASSET.knight.src })) : (CT().charSprites || {})[key];
+    if (!cs) return null;
+    const im = new Image(); im.src = cs.src || cs.sheet;
+    const fi = {}; cs.frames.forEach((n, k) => { fi[n] = k; });
+    return (PORT[key] = { im, cs, fi });
+  }
+  function paintPorts(now) {
+    const cvs = R ? R.querySelectorAll('canvas[data-port]') : [];
+    if (!cvs.length) { portRaf = 0; return; }
+    cvs.forEach(c => {
+      const p = portSheet(c.dataset.port); if (!p || !p.im.complete || !p.im.naturalWidth) return;
+      const g = c.getContext('2d'), cs = p.cs, cols = cs.cols || 1e9;
+      const k = p.fi['s' + (cs.stance || '0') + '_idle' + ((now / 160 | 0) % 6)]; if (k == null) return;
+      g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
+      g.drawImage(p.im, (k % cols) * cs.w + 14, Math.floor(k / cols) * cs.h + 10, 72, 74, 0, 0, 72, 74);   // crop to the figure
+    });
+    portRaf = requestAnimationFrame(paintPorts);
+  }
+  function startPorts() { if (!portRaf) portRaf = requestAnimationFrame(paintPorts); }
   function deckModal(deck, title) {
     const g = groupDeck(deck);
     return `<div class="ui-modal" data-modal="deck"><div class="ui-mbox ui-panel" role="dialog" aria-label="Deck">` +
@@ -496,20 +519,24 @@
     const starters = p.starters || CT().starters || [];
     const bonus = p.bonusIds || [];
     function starterHTML(s, i) {
-      const rel = s.relic ? relicData(s.relic) : null;
-      const g = groupDeck(s.deck);
-      return `<button type="button" class="ui-starter" data-f="s${i}" data-scroll="s${i}" style="--c:${COLOR(s.c)}">` +
-        `<span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b><span class="ui-scount">${(s.deck || []).length} cards</span></span>` +
-        
-        (rel ? `<span class="ui-srel">${relicIcon(s.relic)}<span><b>${ESC(rel.n)}</b><small>${ESC(rel.text)}</small></span></span>` : `<span class="ui-srel is-none"><span><small>No relic</small></span></span>`) +
-        `<span class="ui-dl">${g.map(x => `<span class="ui-dli${x.d.isUp ? ' is-up' : ''}">${(CT().cardIcons || {})[x.d.id] ? `<img src="${ESC(CT().cardIcons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span>${miniStats(x.d)}</span>`).join('')}</span>` +
+      const ch = (CT().characters || {})[s.id];
+      if (!ch) return `<button type="button" class="ui-starter" data-f="s${i}" style="--c:${COLOR(s.c)}"><span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b></span></button>`;
+      const pk = ch.perk || {};
+      return `<button type="button" class="ui-starter ui-char" data-f="s${i}" style="--c:${COLOR(s.c)}">` +
+        `<span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b></span>` +
+        `<span class="ui-port"><canvas width="72" height="74" data-port="${ESC(ch.sprite)}"></canvas></span>` +
+        `<span class="ui-cname"><b>${ESC(ch.n)}</b> <small>${ESC(ch.title || '')}</small></span>` +
+        `<span class="ui-cstats"><span><i>HP</i> <b>${ch.maxHp}</b></span><span><i>Flasks</i> <b>${ch.flasks}</b></span></span>` +
+        `<span class="ui-perk"><b>${ESC(pk.n || '')}</b><small>${ESC(pk.text || '')}</small></span>` +
         `</button>`;
     }
+
     return {
       name: 'oath', bg: 'oath', shade: 'std', first: 's0',
       html() {
         const steps = `<ol class="ui-steps" aria-label="Steps"><li class="${st.step === 1 ? 'is-on' : 'is-done'}">I · Oath</li><li class="${st.step === 2 ? 'is-on' : ''}">II · Gift</li></ol>`;
         if (st.step === 1) {
+          setTimeout(startPorts, 0);
           return head('Swear an Oath', '', steps) +
             `<div class="ui-body ui-starters">${starters.map(starterHTML).join('') || '<p class="ui-empty">No starter decks are defined.</p>'}</div>` +
             foot(['move', 'choose', 'back'], btn('back', 'Back'));

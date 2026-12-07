@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'0',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'0',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -16,6 +16,7 @@ const save=()=>{try{localStorage.setItem('gridFeelLab.v1',JSON.stringify(S))}cat
 
 const CTRL=[
  {h:'Knight'},
+ {k:'char',t:'sel',l:'Character (Testing Grounds)',o:[['knight','Edric, the Oathsworn (Vanguard)'],['pyre','Maren, the Cinder Adept (Pyre)'],['warden','Tobin, the Gatewarden (Warden)']],hint:'Which character sprite to use in Testing Grounds. Runs use the chosen starter\'s character. Stance below only applies to Edric.'},
  {k:'stance',t:'sel',l:'Ready stance',o:[["0", "Vanguard"], ["1", "Ox Guard"], ["2", "Plow"], ["3", "Roof"], ["4", "Fool's Guard"], ["5", "Tail Guard"], ["6", "Shield Wall"], ["7", "Duelist"], ["8", "Berserker"], ["9", "Hanging Guard"]],hint:'The pose he holds between actions. Steps, landings and recoveries all return to it.'},
  {h:'Movement'},
  {k:'style',t:'sel',l:'Move style',o:[['tween','Slide (tween)'],['snap','Snap (blink)']],hint:'Slide shows travel; snap teleports and locks you for the move time.'},
@@ -87,6 +88,7 @@ $('#ctrls').addEventListener('input',e=>{
  const k=e.target.dataset.k;if(!k)return;const c=CTRL.find(x=>x.k===k);
  S[k]=c.t==='tog'?e.target.checked:c.t==='rng'?+e.target.value:e.target.value;
  if(c.t==='rng')$('#o-'+k).textContent=fmt(c,S[k]);
+ if(k==='char'&&mode==='lab')setCharSprite(S.char);
  save();
 });
 $('#ctrls').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.pp;if(!v)return;const [a,b]=v.split(':').map(Number);const it=CTRL[a].items[b];if(typeof it[1]==='function'){it[1]();e.target.blur();return}Object.assign(S,it[1]);save();buildRack();banner(it[0]+' parry')});
@@ -513,7 +515,7 @@ function guardDown(){
 const isRanged=a=>!!a&&(a.range?a.range==='ranged':!(a.fx==='slash'||a.fx==='thrust'));
 const enemyRecovering=()=>!E.dead&&E.broken<=0&&(E.swing>0||!!E.home);
 function guarded(w){
- const d=Math.max(1,Math.round(w.dmg*(1-S.blockCut)));P.blkT=gt;P.pzT=0;P.post+=w.dmg*S.blockPost;
+ const d=Math.max(1,Math.round(w.dmg*(1-S.blockCut)));P.blkT=gt;P.pzT=0;P.post+=w.dmg*S.blockPost*multOf('blockPostMult');
  const px=tx(P.x)+16,py=ty(P.y)-44;
  for(let k=0;k<8;k++){const a=Math.PI*(.6+Math.random()*.8),v=(.08+Math.random()*.14)*tw/100;parts.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,g:.0005*tw/100,life:200,max:200,col:'200,214,224',sz:tw*.014})}
  const bs=w.atk&&w.atk.blockstun!=null?w.atk.blockstun:isRanged(w.atk)?S.bstunRanged:S.bstunMelee;P.bstun=bs;P.rec=Math.max(P.rec,bs);
@@ -678,6 +680,17 @@ ensureEnemyImg(REVENANT);E.def=REVENANT;
 const BG={};let BGM={};
 function setBackgrounds(m){BGM=m||{};for(const [k,p] of Object.entries(BGM)){if(BG[k])continue;const im=new Image();im.onload=()=>{BG[k]=im};im.src=p}}
 const FI={knight:Object.fromEntries(ASSET.knight.frames.map((n,i)=>[n,i]))};
+/* the player's sprite: the original knight (all ten stances) or a character sheet from CONTENT.charSprites */
+const CHAR={key:'knight',meta:ASSET.knight,img:null,white:null,ghost:null,stance:null};
+const charSheets={};
+function setCharSprite(key){
+ const cs=(CT().charSprites||{})[key];
+ if(!key||key==='knight'||!cs){Object.assign(CHAR,{key:'knight',meta:ASSET.knight,img:null,white:null,ghost:null,stance:null});return}
+ let e=charSheets[key];
+ if(!e){e=charSheets[key]={meta:Object.assign({},cs,{_fi:Object.fromEntries(cs.frames.map((n,i)=>[n,i]))}),img:null};const im=new Image();im.onload=()=>{e.img=im;e.white=tinted(im,'#fff8e8');e.ghost=tinted(im,'#4f7c82');if(CHAR.key===key)setCharSprite(key)};im.src=cs.sheet}
+ Object.assign(CHAR,{key,meta:e.meta,img:e.img,white:e.white,ghost:e.ghost,stance:cs.stance});
+}
+const kImg=()=>CHAR.img||IMG.knight,kWhite=()=>CHAR.img?CHAR.white:IMG.knightW,kGhost=()=>CHAR.img?CHAR.ghost:IMG.ghost,kStance=()=>CHAR.img&&CHAR.stance!=null?CHAR.stance:S.stance;
 function frameDraw(sheet,meta,name,fx,fy,sx=1,sy=1){const fi=meta===ASSET.knight?FI.knight:meta._fi;let i=fi[name];if(i==null)i=0;const w=meta.w,h=meta.h,dw=Math.round(w*sx),dh=Math.round(h*sy);const cc=meta.cols||1e9;X.drawImage(sheet,(i%cc)*w,Math.floor(i/cc)*h,w,h,Math.round(fx-meta.ax*sx),Math.round(fy-meta.foot*sy),dw,dh)}
 const eh=k=>Math.round((E.def.foot||100)*k);
 /* overlays built once */
@@ -735,14 +748,14 @@ function render(){
  const sd=cardDef(hand[sel]);
  if(S.preview&&sd&&sd.dmg&&!sd.unplayable&&!P.dead){const off=(gt/60|0),per=2*(FW+FH);X.fillStyle='#e6bb55';const bl=P.block&&(sd.anim==='slash'||sd.anim==='thrust')&&!E.dead&&P.r===E.r;for(const [c,r] of cardTiles(sd,bl?E.c-1:Math.max(0,Math.min(2,P.c+(sd.step||0))),P.r)){const x=x0+c*tw+1,y=y0+r*th;for(let i=0;i<per;i++){if(((i+off)>>2)%2)continue;let px,py;if(i<FW){px=x+i;py=y}else if(i<FW+FH){px=x+FW-1;py=y+i-FW}else if(i<2*FW+FH){px=x+FW-1-(i-FW-FH);py=y+FH-1}else{px=x;py=y+FH-1-(i-2*FW-FH)}X.fillRect(px,py,1,1)}X.globalAlpha=.1;X.fillRect(x,y,FW,FH);X.globalAlpha=1}}
  // actors
- const K=ASSET.knight,R=ASSET.rev,ents=[];
- for(const g of ghosts){X.globalAlpha=g.a*.45;frameDraw(IMG.ghost,K,'s'+S.stance+'_idle0',tx(g.x),ty(g.y));X.globalAlpha=1}
+ const K=CHAR.img?CHAR.meta:ASSET.knight,R=ASSET.rev,ents=[];
+ for(const g of ghosts){X.globalAlpha=g.a*.45;frameDraw(kGhost(),K,'s'+kStance()+'_idle0',tx(g.x),ty(g.y));X.globalAlpha=1}
  if(wasMoving&&!P.moving)landT=gt;wasMoving=P.moving;
  ents.push({y:P.y,d:()=>{
   const bb=Math.sin(P.bonk*Math.PI)*P.bonk;let px=Math.round(tx(P.x)+P.bdx*bb*5+P.lunge*3);const py=Math.round(ty(P.y)+P.bdy*bb*3);
   X.drawImage(SHADOW,px-15,py-3);
   const since=gt-(P.actT??-9e9),dfl=gt-(P.deflT??-9e9);
-  const sp='s'+S.stance+'_';let f=sp+'idle'+((gt/160|0)%6);
+  const sp='s'+kStance()+'_';let f=sp+'idle'+((gt/160|0)%6);
   if(P.inv>680)f='hurt';else if(P.inv>570)f=sp+'hurt_rec';
   else if(dfl<140)f='deflect';else if(dfl<230)f=sp+'deflect_rec';
   else if(P.gbrk>0)f=(gt/90|0)%2?'hurt':sp+'hurt_rec';
@@ -757,8 +770,8 @@ function render(){
   if(dodgeT>0){px-=Math.round(Math.sin(Math.PI*(1-dodgeT/S.dodgeIf))*7);if((gt/40|0)%2)X.globalAlpha=.55}
   if(P.dead){f='hurt';X.globalAlpha=Math.max(.15,fightOver/1900)}
   else if(P.inv>0&&P.inv<=570&&(P.inv/70|0)%2)return;
-  frameDraw(P.inv>720?IMG.knightW:IMG.knight,K,f,px,py,S.squash?P.sx:1,S.squash?P.sy:1);X.globalAlpha=1;
-  if(gt-P.openT<130){X.globalAlpha=.55*(1-(gt-P.openT)/130);frameDraw(IMG.knightW,K,f,px,py,S.squash?P.sx:1,S.squash?P.sy:1);X.globalAlpha=1}
+  frameDraw(P.inv>720?kWhite():kImg(),K,f,px,py,S.squash?P.sx:1,S.squash?P.sy:1);X.globalAlpha=1;
+  if(gt-P.openT<130){X.globalAlpha=.55*(1-(gt-P.openT)/130);frameDraw(kWhite(),K,f,px,py,S.squash?P.sx:1,S.squash?P.sy:1);X.globalAlpha=1}
   if(focusP>=0){X.globalAlpha=.35+.5*focusP;ring(px,py-30,18-6*focusP,30-10*focusP,'#c8f2e6');ring(px,py-30,20-6*focusP,32-10*focusP,focusP>.85?'#ffffff':'#79b8b0');X.globalAlpha=1}
   if(P.guardT>0){X.globalAlpha=.35+.25*Math.sin(gt/90);ring(px,py-30,17,31,'#9fc6d6');X.globalAlpha=1}
   if(P.post>0||P.gbrk>0){const bw=30,by=py-70,f2=P.post/100;X.fillStyle='#0b090e';X.fillRect(px-bw/2-1,by-1,bw+2,5);X.fillStyle='#231d26';X.fillRect(px-bw/2,by,bw,3);X.fillStyle=P.gbrk>0?((gt/90|0)%2?'#e0402c':'#e6bb55'):(f2>.7?'#ec6418':'#d9a843');const fw=Math.round(bw*(P.gbrk>0?1:f2));X.fillRect(Math.round(px-fw/2),by,fw,3);X.fillStyle='#fff3d0';X.fillRect(px,by-1,1,5)}
@@ -865,15 +878,15 @@ function setScreen(open,input){
  if(screenOpen){setPause(false);draft.open=false;draftEl.hidden=true;focusEl.hidden=true}
 }
 function startFight(cfg){
- mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);FL.bonus=cfg.flaskBonus||0;
+ mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);for(const [k,v] of Object.entries(cfg.mods||{})){if(/Mult$/.test(k))M[k]=(M[k]==null?1:M[k])*v;else M[k]=(M[k]||0)+v}setCharSprite(cfg.sprite||S.char||'knight');FL.bonus=cfg.flaskBonus||0;
  const d=enemyDef(cfg.enemy);ensureEnemyImg(d);E.def=d;E.max=d.hp;
  P.max=cfg.maxHp||200;P.hp=Math.min(P.max,cfg.hp==null?P.max:cfg.hp);
  deckList=[...(cfg.deck||LAB_DECK)];bgKey=cfg.bg||'boss';braziers=cfg.braziers!==false;
  document.body.dataset.mode=mode;$('#restart').hidden=mode!=='lab';$('#skipwin').hidden=$('#skiplose').hidden=mode==='lab';$('#quit').textContent=mode==='lab'?'Main menu':'Abandon run';
  setScreen(false);resetRound();fig.focus({preventScroll:true});banner(d.name);
 }
-function startLab(){startFight({mode:'lab',enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
+function startLab(){startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get stance(){return S.stance},debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();
