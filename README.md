@@ -40,6 +40,7 @@ js/engine.js          combat: grid, cards, enemies, guard/deflect/blockstun, rel
 js/run.js             run flow: floors, rewards, event ops, history (localStorage)
 js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
 js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
+js/transitions.js     full-stage pixel transitions between floors (window.Transitions)
 js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
 js/content/           cards.js, enemies.js, events.js (content data)
 assets/               backgrounds and enemy sprite sheets
