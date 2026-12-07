@@ -70,7 +70,7 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 body:not([data-dev=pad]) .padonly,body[data-dev=pad] .kbonly{display:none!important}body[data-dev=pad] .padonly{display:block}
 .pausebtn{display:inline-flex;align-items:center;gap:6px}body[data-dev=pad] .pausebtn .padonly{display:inline-grid}
 </style>
-<header class="top"><h1>Grid Feel Lab</h1><p>Vertical slice: one act, four floors. Oath, a fight, an event, the boss. The tuning rack still applies in every fight.</p></header>
+<header class="top"><h1>Grid Feel Lab</h1></header>
 <main class="wrap">
 <section class="stage">
  <div class="fig" id="fig" tabindex="0"><canvas id="cv"></canvas><div class="focus" id="focus">Click to play</div>
@@ -86,7 +86,7 @@ body:not([data-dev=pad]) .padonly,body[data-dev=pad] .kbonly{display:none!import
    <h2>Paused</h2>
    <p class="kbonly"><kbd>&uarr;</kbd><kbd>&darr;</kbd> choose &middot; <kbd>Enter</kbd> select &middot; <kbd>Esc</kbd> resume</p>
    <p class="padonly"><i class="xb sh">D-pad</i> choose &middot; <i class="xb a">A</i> select &middot; <i class="xb b">B</i> or <i class="xb sh">Menu</i> resume</p>
-   <p class="sub">Tuning changes apply right away, so you can adjust while paused.</p>
+   
    <div class="pbtns"><button class="btn on" id="resume">Resume</button><button class="btn" id="restart">Restart round</button><button class="btn" id="skipwin">Skip fight: win</button><button class="btn" id="skiplose">Skip fight: lose</button><button class="btn" id="quit">Main menu</button></div>
   </div></div>
  </div>

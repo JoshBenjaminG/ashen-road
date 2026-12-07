@@ -437,13 +437,13 @@
     name: 'menu', bg: 'menu', shade: 'left', first: 'new',
     html() {
       const items = [
-        ['new', 'New Run', 'Swear an oath and walk the road.', ''],
-        ['hist', 'History', p.hasHistory ? 'The runs that came before.' : 'No runs recorded yet.', p.hasHistory ? '' : ' is-dim'],
-        ['lab', 'Testing Grounds', 'The old sandbox.', '']
+        ['new', 'New Run', '', ''],
+        ['hist', 'History', '', p.hasHistory ? '' : ' is-dim'],
+        ['lab', 'Testing Grounds', '', '']
       ];
       return `<div class="ui-menu">` +
-        `<div class="ui-title"><span class="ui-kicker">${ESC(p.kicker || 'Act I · Four Floors')}</span><h1 class="ui-h1">${ESC(p.title || 'The Ashen Road')}</h1><i class="ui-rule" aria-hidden="true"></i><p class="ui-tag">${ESC(p.subtitle || 'A knight, a deck of steel and embers, and one long road to the Revenant.')}</p></div>` +
-        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c]) => `<button type="button" class="ui-mi${c}" data-f="${k}"><b>${l}</b><small>${s}</small></button>`).join('')}</nav>` +
+        `<div class="ui-title">${p.kicker ? `<span class="ui-kicker">${ESC(p.kicker)}</span>` : ''}<h1 class="ui-h1">${ESC(p.title || 'The Ashen Road')}</h1><i class="ui-rule" aria-hidden="true"></i>${p.subtitle ? `<p class="ui-tag">${ESC(p.subtitle)}</p>` : ''}</div>` +
+        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c]) => `<button type="button" class="ui-mi${c}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
         `</div>` + foot(['vmove', 'choose']);
     },
     act(k) { if (k === 'new') fire(p.onNewRun); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
@@ -456,7 +456,7 @@
     const open = new Set();
     const total = p.totalFloors || 4;
     const resLabel = r => r === 'victory' ? 'Victory' : r === 'defeat' ? 'Fallen' : 'Abandoned';
-    const fate = run => run.result === 'victory' ? `Felled ${the(run.killedBy || 'Ashen Revenant')}` : run.killedBy ? `Slain by ${the(run.killedBy)}` : run.result === 'abandoned' ? 'Left the road' : 'Fell on the road';
+    const fate = run => run.result === 'victory' ? `Felled ${the(run.killedBy || 'Ashen Revenant')}` : run.killedBy ? `Slain by ${the(run.killedBy)}` : '';
     return {
       name: 'history', bg: 'summary', shade: 'std', first: runs.length ? 'r0' : 'back',
       html() {
@@ -472,10 +472,10 @@
             (isOpen ? `<ol class="ui-tlist ui-hlog">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol>` : '') +
             `</li>`;
         }).join('') : '';
-        return head('History', runs.length ? `${runs.length} run${runs.length > 1 ? 's' : ''} recorded · newest first` : 'Past runs, newest first') +
+        return head('History', '') +
           `<div class="ui-body ui-hwrap">` +
           (runs.length ? `<ol class="ui-hlist" data-scroll="main">${list}</ol>` :
-            `<div class="ui-panel ui-emptybox">${pix('event', 'ui-eicon')}<b>No runs recorded.</b><span>The road is still unwalked. Start a New Run from the menu.</span></div>`) +
+            `<div class="ui-panel ui-emptybox">${pix('event', 'ui-eicon')}<b>No runs yet.</b></div>`) +
           `</div>` + foot(runs.length ? ['vmove', 'open', 'back'] : ['back'], btn('back', 'Back'));
       },
       act(k) {
@@ -499,7 +499,7 @@
       const g = groupDeck(s.deck);
       return `<button type="button" class="ui-starter" data-f="s${i}" data-scroll="s${i}" style="--c:${COLOR(s.c)}">` +
         `<span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b><span class="ui-scount">${(s.deck || []).length} cards</span></span>` +
-        `<span class="ui-sb">${ESC(s.blurb || '')}</span>` +
+        
         (rel ? `<span class="ui-srel">${relicIcon(s.relic)}<span><b>${ESC(rel.n)}</b><small>${ESC(rel.text)}</small></span></span>` : `<span class="ui-srel is-none"><span><small>No relic</small></span></span>`) +
         `<span class="ui-dl">${g.map(x => `<span class="ui-dli${x.d.isUp ? ' is-up' : ''}">${(CT().cardIcons || {})[x.d.id] ? `<img src="${ESC(CT().cardIcons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span>${miniStats(x.d)}</span>`).join('')}</span>` +
         `</button>`;
@@ -509,12 +509,12 @@
       html() {
         const steps = `<ol class="ui-steps" aria-label="Steps"><li class="${st.step === 1 ? 'is-on' : 'is-done'}">I · Oath</li><li class="${st.step === 2 ? 'is-on' : ''}">II · Gift</li></ol>`;
         if (st.step === 1) {
-          return head('Swear an Oath', 'Choose the steel you carry onto the road.', steps) +
+          return head('Swear an Oath', '', steps) +
             `<div class="ui-body ui-starters">${starters.map(starterHTML).join('') || '<p class="ui-empty">No starter decks are defined.</p>'}</div>` +
             foot(['move', 'choose', 'back'], btn('back', 'Back'));
         }
         const s = starters[st.starter] || {};
-        return head('A Parting Gift', `${ESC(s.n || 'Oath')} sworn. Take one card into your deck, or go without.`, steps) +
+        return head('A Parting Gift', '', steps) +
           `<div class="ui-body ui-row4">${bonus.map((id, i) => `<button type="button" class="ui-cbtn" data-f="b${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}</div>` +
           `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
@@ -539,10 +539,7 @@
 
   /* ---- map ---- */
   const NODE_LINE = {
-    oath: 'Swear to a path and choose your starting deck.',
-    fight: 'Something waits on the road. Steel decides it.',
-    event: 'An unknown place. What it asks of you is not yet clear.',
-    boss: 'The Ashen Revenant keeps the end of the road.'
+    oath: '', fight: '', event: '', boss: ''
   };
   const NODE_NAME = { oath: 'Oath', fight: 'Fight', event: 'Unknown', boss: 'Boss' };
   SCR.map = p => {
@@ -562,7 +559,7 @@
           return `<div class="ui-nwrap s-${state}"><button type="button" class="ui-node t-${ESC(f.type)} s-${state}" data-f="n${i}" ${state !== 'current' ? 'aria-disabled="true"' : ''} aria-label="Floor ${i + 1}, ${ESC(lab)}, ${sr}" data-info="${ESC(`<b>${ROMAN[i]} · ${ESC(lab)}</b> ${NODE_LINE[f.type] || ''}`)}">` +
             `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[f.type] || 'dot', 'ui-nico')}` +
             (state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') + `</button>` +
-            `<span class="ui-nl"><i>${ROMAN[i] || i + 1}</i><b>${ESC(lab)}</b><small>${state === 'done' ? 'Cleared' : state === 'current' ? 'You are here' : ''}</small></span></div>` + link;
+            `<span class="ui-nl"><i>${ROMAN[i] || i + 1}</i><b>${ESC(lab)}</b></span></div>` + link;
         }).join('');
         const cur = floors[ci] || {};
         const hp = Math.max(0, +run.hp || 0), mx = Math.max(1, +run.maxHp || 1);
@@ -571,14 +568,14 @@
         const rel = (run.relics || []);
         const strip = `<aside class="ui-strip ui-panel" aria-label="Run status">` +
           `<p class="ui-kick">Act I · Floor ${ci + 1} of ${floors.length}</p>` +
-          (run.starter ? `<p class="ui-oathname">Oath of the ${ESC(starterName(run.starter))}</p>` : '') +
+          (run.starter ? `<p class="ui-oathname">${ESC(starterName(run.starter))}</p>` : '') +
           `<div class="ui-stat"><span>HP</span><b>${num(hp)}<small> / ${num(mx)}</small></b></div>` +
           `<div class="ui-hpbar${pct <= 30 ? ' is-low' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${hp}" aria-label="HP"><i style="width:${pct}%"></i></div>` +
           `<div class="ui-stat"><span>Flasks</span><span class="ui-flasks">${Array.from({ length: Math.min(fl, 8) }, () => '<i></i>').join('') || '<small>none</small>'}</span></div>` +
           `<div class="ui-stat"><span>Deck</span><b>${(run.deck || []).length}<small> cards</small></b></div>` +
           `<div class="ui-stat ui-relrow"><span>Relics</span><span class="ui-relics">${rel.length ? rel.map((id, i) => relicBtn(id, 'rel' + i)).join('') : '<small>none</small>'}</span></div>` +
           `<div class="ui-ninfo" data-detail></div>` +
-          `<div class="ui-sbtns">${btn('deck', 'Deck', '', `data-info="${ESC('<b>Deck</b> Look through your cards. Read only.')}"`)}${btn('enter', `Enter <span class="ui-btnsub">${ESC(cur.label || NODE_NAME[cur.type] || '')}</span>`, 'ui-primary', `data-info="${ESC(`<b>${ROMAN[ci]} · ${ESC(cur.label || NODE_NAME[cur.type] || '')}</b> ${NODE_LINE[cur.type] || ''}`)}"`)}</div>` +
+          `<div class="ui-sbtns">${btn('deck', 'Deck', '', `data-info="${ESC('<b>Deck</b>')}"`)}${btn('enter', `Enter <span class="ui-btnsub">${ESC(cur.label || NODE_NAME[cur.type] || '')}</span>`, 'ui-primary', `data-info="${ESC(`<b>${ROMAN[ci]} · ${ESC(cur.label || NODE_NAME[cur.type] || '')}</b> ${NODE_LINE[cur.type] || ''}`)}"`)}</div>` +
           `</aside>`;
         return `<div class="ui-mapgrid"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div>${strip}</div>` +
           foot(['move', 'enter'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
@@ -605,7 +602,7 @@
       html() {
         const rb = rel ? `<button type="button" class="ui-cbtn ui-relpick" data-f="relic" data-info="${ESC(`<b>${ESC(rel.n)}</b> <span>Relic · ${ESC(CAP(rel.rarity || 'common'))}. ${ESC(rel.text || '')}</span>`)}" aria-label="Relic: ${ESC(rel.n)}">` +
           `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(p.relic, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div></button>` : '';
-        return head('Spoils', 'Take one. The rest go to the ash.', runChip(p.run)) +
+        return head('Spoils', '', runChip(p.run)) +
           `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
           `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'skipb'], btn('skip', 'Skip'));
@@ -716,14 +713,14 @@
         const word = win ? 'Victory' : run.result === 'abandoned' ? 'Abandoned' : 'Fallen';
         const st = run.stats || {};
         const time = st.timeMs != null ? st.timeMs : (run.endedAt && run.startedAt ? new Date(run.endedAt) - new Date(run.startedAt) : null);
-        const fate = win ? `${UC(the(run.killedBy || 'Ashen Revenant'))} is ash.` : run.killedBy ? `Slain by ${the(run.killedBy)}.` : run.result === 'abandoned' ? 'You left the road.' : 'The road claimed you.';
+        const fate = win ? '' : run.killedBy ? `Slain by ${the(run.killedBy)}.` : '';
         const log = (run.log || []).map((l, i, a) => `<li class="ui-tl t-${ESC(l.type)}${!win && i === a.length - 1 && run.result === 'defeat' ? ' is-death' : ''}">${pix(TYPE_ICON[l.type] || 'dot', 'ui-tli')}<span class="ui-tlf">${ROMAN[(l.floor || 1) - 1] || l.floor || ''}</span><span class="ui-tlt"><b>${ESC(l.title || CAP(l.type))}</b> <span>${ESC(l.text || '')}</span></span><span class="ui-tlhp">${l.hpAfter != null ? `HP ${num(l.hpAfter)}` : ''}</span></li>`).join('');
         const g = groupDeck(run.deck);
         const icons = CT().cardIcons || {};
         const deckL = g.map(x => `<li class="ui-dli${x.d.isUp ? ' is-up' : ''}${x.d.rarity === 'curse' ? ' is-curse' : ''}">${icons[x.d.id] ? `<img src="${ESC(icons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span></li>`).join('');
         const rels = (run.relics || []).map(id => { const r = relicData(id); return `<li>${relicIcon(id)}<span><b>${ESC(r.n)}</b><small>${ESC(r.text || '')}</small></span></li>`; }).join('');
         const stats = [['Floors', `${num(run.floorsCleared || 0)} / ${total}`], ['HP left', `${num(run.hp)} / ${num(run.maxHp)}`], ['Time', fmtTime(time)], ['Parries', num(st.parries)], ['Damage dealt', num(st.damageDealt)], ['Damage taken', num(st.damageTaken)], ['Cards played', num(st.cardsPlayed)], ['Flasks drunk', num(st.flasksUsed)]];
-        return `<header class="ui-banner ${win ? 'is-win' : 'is-loss'}"><span class="ui-bword">${word}</span><span class="ui-bsub">${ESC(starterName(run.starter))} · ${fate}</span></header>` +
+        return `<header class="ui-banner ${win ? 'is-win' : 'is-loss'}"><span class="ui-bword">${word}</span><span class="ui-bsub">${ESC(starterName(run.starter))}${fate ? ' · ' + fate : ''}</span></header>` +
           `<div class="ui-body ui-sumgrid">` +
           `<section class="ui-panel ui-sumroad" data-f="road" tabindex="0" aria-label="Floor log"><div class="ui-scin" data-scroll="road"><h3 class="ui-h3">The Road</h3><ol class="ui-tlist">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol></div></section>` +
           `<section class="ui-panel ui-sumside" data-f="side" tabindex="0" aria-label="Deck, relics and record"><div class="ui-scin" data-scroll="side">` +
