@@ -146,20 +146,20 @@ function execOps(ops,notes,done){
    case 'addCard':{const id=o.id||addFromPool(o.pool||'common');if(id){run.deck.push(id);notes.push(`${cname(id)} added to your deck.`)}return step()}
    case 'removeCard':{
     if(o.random){const k=Math.random()*run.deck.length|0;const e=run.deck.splice(k,1)[0];if(e)notes.push(`${cname(e)} removed.`);return step()}
-    return pickCard('Remove a card','Choose a card to remove from your deck.',null,null,k=>{if(k!=null){notes.push(`${cname(run.deck[k])} removed.`);run.deck.splice(k,1)}step()});
+    return pickCard('Remove a card','',null,null,k=>{if(k!=null){notes.push(`${cname(run.deck[k])} removed.`);run.deck.splice(k,1)}step()});
    }
    case 'upgrade':{
     if(o.all){let n=0;run.deck=run.deck.map(e=>{if(baseId(e)===o.all&&canUp(e)){n++;return e+'+'}return e});if(n)notes.push(`${n}× ${cname(o.all)} upgraded.`);return step()}
     if(o.random){const c=run.deck.map((e,k)=>k).filter(k=>canUp(run.deck[k]));if(c.length){const k=rnd(c);notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}return step()}
-    return pickCard('Upgrade a card','Choose a card to upgrade.',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}step()});
+    return pickCard('Upgrade a card','',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}step()});
    }
    case 'transform':{
     const into=()=>{const p=Object.values(C.cards||{}).filter(c=>c.rarity&&c.rarity!=='starter'&&c.rarity!=='curse').map(c=>c.id);return p.length?rnd(p):'cleave'};
     const tf=k=>{const n=into();notes.push(`${cname(run.deck[k])} became ${cname(n)}.`);run.deck[k]=n};
     if(o.random){if(run.deck.length)tf(Math.random()*run.deck.length|0);return step()}
-    return pickCard('Transform a card','Choose a card. It becomes a random card.',null,null,k=>{if(k!=null)tf(k);step()});
+    return pickCard('Transform a card','',null,null,k=>{if(k!=null)tf(k);step()});
    }
-   case 'duplicate':return pickCard('Duplicate a card','Choose a card to copy.',null,null,k=>{if(k!=null){run.deck.push(run.deck[k]);notes.push(`${cname(run.deck[k])} copied.`)}step()});
+   case 'duplicate':return pickCard('Duplicate a card','',null,null,k=>{if(k!=null){run.deck.push(run.deck[k]);notes.push(`${cname(run.deck[k])} copied.`)}step()});
    case 'relic':{const id=o.id||rollRelic(o.pool);if(id){gainRelic(id);notes.push(`Gained the relic ${rname(id)}.`)}return step()}
    case 'flasks':{run.flasks=Math.max(-3,run.flasks+o.n);notes.push(`${o.n>0?'+':''}${o.n} flask charge${Math.abs(o.n)===1?'':'s'}.`);return step()}
    case 'chance':{const win=Math.random()<(o.p??.5);const t=win?o.thenText:o.elseText;if(t)notes.push({prose:t});return execOps((win?o.then:o.else)||[],notes,step)}
