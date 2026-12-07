@@ -16,7 +16,8 @@ window.DeckView=(()=>{
   bar=host.querySelector('.tb');layer=host.querySelector('.dv-layer');
   bar.addEventListener('mousedown',e=>e.preventDefault());
   bar.addEventListener('mouseleave',()=>{if(!bf)tip(null)});
-  bar.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){const l=bitems();bcur=l.indexOf(r);tip(tipOn&&tipEl===r?null:r);markBar();return}const b=e.target.closest('[data-v]');if(!b)return;if(view===b.dataset.v)close();else show(b.dataset.v)});
+  bar.addEventListener('mouseover',e=>{if(bf)return;const el=e.target.closest('[data-r],[data-k]');if(el&&el!==tipEl)tip(el);else if(!el&&tipEl)tip(null)});
+  bar.addEventListener('click',e=>{const r=e.target.closest('[data-r],[data-k]');if(r){if(!tipOn)tip(r);return}const b=e.target.closest('[data-v]');if(!b)return;if(view===b.dataset.v)close();else show(b.dataset.v)});
   layer.addEventListener('mousedown',e=>e.preventDefault());
   layer.addEventListener('click',e=>{
    if(e.target.closest('[data-f="close"]')||e.target.classList.contains('ui-modal'))return close();
@@ -31,13 +32,13 @@ window.DeckView=(()=>{
   const s=stat();let h='';
   if(s.hp!=null&&s.maxHp){const pct=Math.max(0,Math.min(100,s.hp/s.maxHp*100));
    h+=`<div class="tb-hp${pct<=30?' is-low':''}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="${s.maxHp}" aria-valuenow="${Math.round(s.hp)}"><i style="width:${pct}%"></i><b>${Math.ceil(s.hp)}/${s.maxHp}</b></div>`}
-  if(s.flasks!=null)h+=`<div class="tb-flask${s.flasks<=0?' is-empty':''}" title="Flask charges (F)" aria-label="${s.flasks} flask charges"><img src="assets/flask_icon.png" alt=""><b>${Math.max(0,s.flasks)}</b></div>`;
+  if(s.flasks!=null)h+=`<div class="tb-flask${s.flasks<=0?' is-empty':''}" data-k="flask" aria-label="${s.flasks} flask charges"><img src="assets/flask_icon.png" alt=""><b>${Math.max(0,s.flasks)}</b></div>`;
   return h;
  }
- function renderStat(){const el=bar&&bar.querySelector('.tb-stat');if(!el)return;const h=statHTML();if(h!==shown){shown=h;el.innerHTML=h}}
+ function renderStat(){const el=bar&&bar.querySelector('.tb-stat');if(!el)return;const h=statHTML();if(h!==shown){shown=h;el.innerHTML=h;if(bf)markBar()}}
  function renderBar(){
   ensure();
-  const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<button type="button" class="tb-rel" data-r="${esc(id)}" title="${esc(r?r.n+': '+(r.text||''):id)}" aria-label="${esc(r?r.n:id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</button>`}).join('');
+  const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<button type="button" class="tb-rel" data-r="${esc(id)}" aria-label="${esc(r?r.n:id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</button>`}).join('');
   shown='';
   bar.innerHTML=`<div class="tb-stat"></div><span class="tb-gap"></span><div class="tb-rels">${rel}</div>`+
    (hasMap()?`<button type="button" class="tb-btn" data-v="map" title="Map (M)" aria-label="View map"><img src="assets/map_icon.png" alt="" style="aspect-ratio:28/34"></button>`:'')+
@@ -68,21 +69,26 @@ window.DeckView=(()=>{
   view=v;host.classList.add('dv-open');onBtn();mark();
  }
  /* bar focus (controller): Y on the map focuses the bar; left/right picks a relic, the map or the deck */
- const bitems=()=>[...bar.querySelectorAll('[data-r],[data-v]')];
- function markBar(){const l=bitems();bcur=Math.max(0,Math.min(l.length-1,bcur));l.forEach((el,i)=>el.classList.toggle('tb-cur',bf&&i===bcur))}
- function tip(el){let t=bar.querySelector('.tb-tip');if(t)t.remove();tipOn=false;tipEl=null;if(!el||!el.dataset.r)return;tipEl=el;
-  const r=window.UI&&UI.relicData?UI.relicData(el.dataset.r):null;if(!r)return;
+ const bitems=()=>[...bar.querySelectorAll('[data-k],[data-r],[data-v]')];
+ function markBar(){const l=bitems();bcur=Math.max(0,Math.min(l.length-1,bcur));l.forEach((el,i)=>el.classList.toggle('tb-cur',bf&&i===bcur));
+  if(bf){const el=l[bcur];if(el&&(el.dataset.r||el.dataset.k)){if(tipEl!==el)tip(el)}else tip(null)}}
+ function flaskInfo(){const base=+(window.Engine&&Engine.setting&&Engine.setting('flaskHeal'))||60;
+  const rel=(window.CONTENT&&CONTENT.relics)||{},bonus=(st.relics||[]).reduce((a,id)=>a+(((rel[id]||{}).mods||{}).flaskHeal||0),0),max=st.flasks;
+  return {n:'Flask',text:`Drink in a fight to restore ${base+bonus} HP.${max!=null?` Refills to ${max} each fight.`:''}`}}
+ function tip(el){let t=bar.querySelector('.tb-tip');if(t)t.remove();tipOn=false;tipEl=null;if(!el||!(el.dataset.r||el.dataset.k))return;tipEl=el;
+  const r=el.dataset.k==='flask'?flaskInfo():window.UI&&UI.relicData?UI.relicData(el.dataset.r):null;if(!r)return;
   t=document.createElement('div');t.className='tb-tip';t.innerHTML=`<b>${esc(r.n)}</b><span>${esc(r.text||'')}</span>`;bar.appendChild(t);
-  const br=bar.getBoundingClientRect(),er=el.getBoundingClientRect();t.style.right=Math.max(4,br.right-er.right)+'px';tipOn=true}
+  const br=bar.getBoundingClientRect(),er=el.getBoundingClientRect();
+  if(er.left-br.left<br.width/2)t.style.left=Math.max(4,er.left-br.left)+'px';else t.style.right=Math.max(4,br.right-er.right)+'px';tipOn=true}
  function focusBar(){if(!vis)return false;bf=true;const l=bitems();bcur=Math.max(0,l.findIndex(e=>e.dataset.v==='deck'));markBar();document.getElementById('screen')?.classList.add('tb-focus');return true}
  function blur(){bf=false;tip(null);markBar();document.getElementById('screen')?.classList.remove('tb-focus')}
  function barInput(a){
   const l=bitems(),el=l[bcur];
-  if(a==='left'||a==='prev'){if(bcur>0){bcur--;tip(null)}markBar();return true}
-  if(a==='right'||a==='next'){if(bcur<l.length-1){bcur++;tip(null)}markBar();return true}
-  if(a==='use'||a==='flask'||a==='go'){if(!el)return true;if(el.dataset.v){tip(null);show(el.dataset.v)}else tip(tipOn?null:el);return true}
+  if(a==='left'||a==='prev'){if(bcur>0)bcur--;markBar();return true}
+  if(a==='right'||a==='next'){if(bcur<l.length-1)bcur++;markBar();return true}
+  if(a==='use'||a==='flask'||a==='go'){if(el&&el.dataset.v){tip(null);show(el.dataset.v)}return true}
   if(a==='deck'||a==='map'){tip(null);show(a);return true}
-  if(a==='info'||a==='dodge'||a==='pause'||a==='down'){if(tipOn&&a==='dodge'){tip(null);return true}blur();return true}
+  if(a==='info'||a==='dodge'||a==='pause'||a==='down'){blur();return true}
   return true;
  }
  function onBtn(){bar.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('is-on',b.dataset.v===view))}
