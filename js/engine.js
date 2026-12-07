@@ -181,13 +181,14 @@ function renderDeckList(){
 }
 renderDeckList();
 function nope(i){const el=slots[i];el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope')}
+handEl.addEventListener('contextmenu',e=>{const s=e.target.closest('.slot');if(!s||screenOpen)return;e.preventDefault();infoFor(hand[+s.dataset.i])});
 handEl.addEventListener('pointerdown',e=>{const s=e.target.closest('.slot');if(!s||paused||screenOpen)return;e.preventDefault();ac();fig.focus();const i=+s.dataset.i;if(i===sel)pushInput({type:'card',slot:i});else setSel(i)});
 function setSel(i){if(i===sel)return;sel=i;SFX.select();for(let k=0;k<5;k++)slots[k].classList.toggle('sel',k===sel)}
 function cycle(d){for(let k=1;k<=5;k++){const i=(sel+d*k+10)%5;if(hand[i]){setSel(i);return}}}
 
 /* ---------- input ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
+const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',KeyI:'info',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
 const FL={n:S.flasks,drinkT:-1,healed:false,bonus:0};let aDown=-1,focusP=-1,boutT=0,bouts=0,dodgeT=0,dodgeCd=0,nrWarned=false;
 const draft={open:false,hand:[],sel:[],cur:0};
 const slowF=()=>(FL.drinkT>=0||focusP>=0)?S.slowMult:1;
@@ -227,6 +228,11 @@ function press(a){
  if(screenOpen){if(screenInput)screenInput(a);return}
  if(fightOver>0)return;
  if(a==='devwin'){devEnd(true);return}
+ if(window.CardInfo&&CardInfo.open&&!paused){
+  if(a==='left'||a==='right'||a==='prev'||a==='next'){const fw=a==='right'||a==='next';if(draft.open){draftInput(fw?'right':'left');infoFor(draft.hand[draft.cur])}else{cycle(fw?1:-1);infoFor(hand[sel])}}
+  else if(a==='info'||a==='dodge'||a==='pause'||a==='use'||a==='flask'||a==='go')CardInfo.hide();
+  return}
+ if(a==='info'){if(!paused)infoFor(draft.open?draft.hand[draft.cur]:hand[sel]);return}
  if(draft.open&&!paused&&a!=='pause'){draftInput(a);return}
  if(a==='pause'){setPause(!paused);return}
  if(paused){const bs=pbtns();if(a==='up'||a==='left'||a==='prev'){pf=(pf+bs.length-1)%bs.length;markPause();SFX.move()}else if(a==='down'||a==='right'||a==='next'){pf=(pf+1)%bs.length;markPause();SFX.move()}else if(a==='use'||a==='flask'||a==='go')bs[pf].click();else if(a==='dodge')setPause(false);return}
@@ -238,6 +244,7 @@ function press(a){
  if(a==='parry'){guardDown();return}
  if(a==='prev')cycle(-1);else if(a==='next')cycle(1);else if(a==='use')pushInput({type:'card'});else if(a[0]==='s')pushInput({type:'card',slot:+a[1]});
 }
+function infoFor(e){if(!window.CardInfo)return;if(!e){CardInfo.hide();SFX.fail();return}held.clear();buf.length=0;P.block=false;CardInfo.show(e)}
 function release(a){
  held.delete(a);if(a==='parry'){P.block=false}if(screenOpen)return;
  if(a==='flask'&&aDown>=0){const tap=gt-aDown<S.tapMs;aDown=-1;if(focusP>=0)cancelFocus();else if(tap&&!draft.open)drink()}
@@ -257,6 +264,7 @@ function dodge(){
 }
 /* card draft: a dealt hand of 6 that persists between drafts; picks fill your empty slots */
 const draftEl=$('#draft'),dhand=$('#dhand'),dq=$('#dq'),draftInfo=$('#draftInfo');
+dhand.addEventListener('contextmenu',e=>{const c=e.target.closest('.pc');if(!c||c.dataset.i==null)return;e.preventDefault();infoFor(draft.hand[+c.dataset.i])});
 const room=()=>hand.filter(h=>!h).length;
 
 function openDraft(){
@@ -351,7 +359,7 @@ function pollPad(){
  let du=b(12),dd=b(13),dl=b(14),dr=b(15);
  if(p.mapping!=='standard'){const hx=p.axes[6]||0,hy=p.axes[7]||0;du=du||hy<-.5;dd=dd||hy>.5;dl=dl||hx<-.5;dr=dr||hx>.5}
  const sd=readStick(p.axes[0]||0,p.axes[1]||0);
- const st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9)||b(8),parry:b(6)};
+ const st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9)||b(8),parry:b(6),info:b(3)};
  const any=p.buttons.some(x=>x&&x.pressed)||!!sd;
  if(any){setDev('pad');if(!focusEl.hidden)focusEl.hidden=true}
  if(screenOpen){for(const k in st){if(st[k]&&!padPrev[k])press(k)}padPrev=st;return}
@@ -796,7 +804,7 @@ function frame(now){
  const dt=Math.min(50,now-last);last=now;pollPad();
  if(screenOpen){requestAnimationFrame(frame);return}
  if(fightOver>0&&stop<=0){fightOver-=dt;if(fightOver<=0){fightOver=0;endFight()}}
- if(!paused&&!draft.open){
+ if(!paused&&!draft.open&&!(window.CardInfo&&CardInfo.open)){
   if(stop>0){stop-=dt;if(stop<=0){stop=0;processBuffer()}}else{gt+=dt;update(dt)}
   trauma=Math.max(0,trauma-dt/420);if(bannerMsg){bannerMsg.t+=dt;if(bannerMsg.t>1100)bannerMsg=null}
  }
@@ -815,11 +823,12 @@ window.__lab=()=>({mode,screenOpen,fightOver,ehp:E.hp,enemy:E.def.id,energy,hand
 function endFight(){
  const r=fightResult||{won:false};draft.open=false;draftEl.hidden=true;setPause(false);
  const out={skipped:!!fs.skipped,won:r.won,hp:Math.max(0,P.hp),enemy:E.def.id,enemyName:E.def.name,stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}};
- const cb=fightCb;fightCb=null;if(cb)cb(out);
+ if(window.CardInfo)CardInfo.hide();const cb=fightCb;fightCb=null;if(cb)cb(out);
 }
 function setScreen(open,input){
  screenOpen=!!open;screenInput=input||null;held.clear();P.block=false;buf.length=0;
  document.body.classList.toggle('in-screen',screenOpen);
+ if(window.CardInfo)CardInfo.hide();
  if(screenOpen){setPause(false);draft.open=false;draftEl.hidden=true;focusEl.hidden=true}
 }
 function startFight(cfg){
@@ -833,5 +842,5 @@ function startFight(cfg){
 function startLab(){startFight({mode:'lab',enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},get stance(){return S.stance},debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();

@@ -17,7 +17,13 @@ function loadHistory(){try{return JSON.parse(localStorage.getItem(HKEY)||'[]')}c
 function saveHistory(rec){const h=loadHistory();h.unshift(rec);try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,40)))}catch(e){}}
 
 /* ---------- screens ---------- */
-function show(name,props){root.hidden=false;Engine.setScreen(true,a=>UI.input(a));UI.show(name,props)}
+function screenInput(a){
+ if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go'].includes(a))CardInfo.hide();return}
+ if(a==='info'){const k=UI.focused,el=k&&root.querySelector(`[data-f="${CSS.escape(k)}"]`),e=el&&el.dataset.entry;if(e&&window.CardInfo)CardInfo.show(e);return}
+ UI.input(a);
+}
+root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
+function show(name,props){root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
 function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
 const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:3+run.flasks,starter:run.starter};
 

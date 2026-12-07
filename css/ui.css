@@ -56,6 +56,7 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
 .ui-k{font:500 .92em/1.25 "Pixelify Sans",Inter,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--iron);border-bottom-width:2px;border-radius:2px;padding:0 .35em;min-width:1.5em;text-align:center}
 .ui-xb{display:inline-grid;place-items:center;min-width:1.65em;height:1.65em;border-radius:50%;font:700 .9em/1 "Pixelify Sans",Inter,sans-serif;font-style:normal;color:#111;padding:0 .25em}
 .ui-xb.a{background:#5dc160}.ui-xb.b{background:#e8504f}.ui-xb.x{background:#3f8fe8}
+.ui-xb.y{background:#f2c230;color:#1a1408}
 .ui-xb.sh{border-radius:2px;background:#2c2630;border:1px solid var(--iron);color:var(--ink);font-weight:500;padding:0 .45em}
 .ui-fbtns{display:flex;gap:var(--gap);flex:none;margin-left:auto}
 .ui-fbtns:empty{display:none}
