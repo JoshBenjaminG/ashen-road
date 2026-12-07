@@ -414,7 +414,8 @@
   let portRaf = 0;
   function portSheet(key) {
     if (PORT[key]) return PORT[key];
-    const cs = key === 'knight' ? (window.ASSET && ASSET.knight && Object.assign({ stance: '0' }, ASSET.knight, { src: ASSET.knight.src })) : (CT().charSprites || {})[key];
+    const kc = Object.values(CT().characters || {}).find(c => c.sprite === 'knight');
+    const cs = key === 'knight' ? (window.ASSET && ASSET.knight && Object.assign({ stance: (kc && kc.stance) || '2' }, ASSET.knight, { src: ASSET.knight.src })) : (CT().charSprites || {})[key];
     if (!cs) return null;
     const im = new Image(); im.src = cs.src || cs.sheet;
     const fi = {}; cs.frames.forEach((n, k) => { fi[n] = k; });

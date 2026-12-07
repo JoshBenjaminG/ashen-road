@@ -76,7 +76,7 @@ function enterFloor(){
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
  hideScreens();
- Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,sprite:run.char?run.char.sprite:'knight',mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
+ Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 function afterFight(out,kind){
  run.hp=out.hp;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];

@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'0',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -690,7 +690,7 @@ function setCharSprite(key){
  if(!e){e=charSheets[key]={meta:Object.assign({},cs,{_fi:Object.fromEntries(cs.frames.map((n,i)=>[n,i]))}),img:null};const im=new Image();im.onload=()=>{e.img=im;e.white=tinted(im,'#fff8e8');e.ghost=tinted(im,'#4f7c82');if(CHAR.key===key)setCharSprite(key)};im.src=cs.sheet}
  Object.assign(CHAR,{key,meta:e.meta,img:e.img,white:e.white,ghost:e.ghost,stance:cs.stance});
 }
-const kImg=()=>CHAR.img||IMG.knight,kWhite=()=>CHAR.img?CHAR.white:IMG.knightW,kGhost=()=>CHAR.img?CHAR.ghost:IMG.ghost,kStance=()=>CHAR.img&&CHAR.stance!=null?CHAR.stance:S.stance;
+const kImg=()=>CHAR.img||IMG.knight,kWhite=()=>CHAR.img?CHAR.white:IMG.knightW,kGhost=()=>CHAR.img?CHAR.ghost:IMG.ghost,kStance=()=>CHAR.stance!=null?CHAR.stance:S.stance;
 function frameDraw(sheet,meta,name,fx,fy,sx=1,sy=1){const fi=meta===ASSET.knight?FI.knight:meta._fi;let i=fi[name];if(i==null)i=0;const w=meta.w,h=meta.h,dw=Math.round(w*sx),dh=Math.round(h*sy);const cc=meta.cols||1e9;X.drawImage(sheet,(i%cc)*w,Math.floor(i/cc)*h,w,h,Math.round(fx-meta.ax*sx),Math.round(fy-meta.foot*sy),dw,dh)}
 const eh=k=>Math.round((E.def.foot||100)*k);
 /* overlays built once */
@@ -878,7 +878,7 @@ function setScreen(open,input){
  if(screenOpen){setPause(false);draft.open=false;draftEl.hidden=true;focusEl.hidden=true}
 }
 function startFight(cfg){
- mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);for(const [k,v] of Object.entries(cfg.mods||{})){if(/Mult$/.test(k))M[k]=(M[k]==null?1:M[k])*v;else M[k]=(M[k]||0)+v}setCharSprite(cfg.sprite||S.char||'knight');FL.bonus=cfg.flaskBonus||0;
+ mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);for(const [k,v] of Object.entries(cfg.mods||{})){if(/Mult$/.test(k))M[k]=(M[k]==null?1:M[k])*v;else M[k]=(M[k]||0)+v}setCharSprite(cfg.sprite||S.char||'knight');if(cfg.stance!=null)CHAR.stance=String(cfg.stance);FL.bonus=cfg.flaskBonus||0;
  const d=enemyDef(cfg.enemy);ensureEnemyImg(d);E.def=d;E.max=d.hp;
  P.max=cfg.maxHp||200;P.hp=Math.min(P.max,cfg.hp==null?P.max:cfg.hp);
  deckList=[...(cfg.deck||LAB_DECK)];bgKey=cfg.bg||'boss';braziers=cfg.braziers!==false;

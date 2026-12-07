@@ -6,7 +6,7 @@ import os,sys,json,io
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.abspath(os.path.join(HERE,'..','..'))
 sys.path.insert(0,HERE);os.chdir(HERE)
 from multiprocessing import Pool
-CHARS={'pyre':2,'warden':6}           # character -> stance index in stances.STANCES
+CHARS={'pyre':2,'warden':2}           # everyone holds the Plow stance           # character -> stance index in stances.STANCES
 def frames_for(i):
     import kanim2
     from stances import STANCES
