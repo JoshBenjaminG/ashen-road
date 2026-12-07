@@ -8,6 +8,32 @@ Two people share this repo, each with their own Claude. Read `README.md` for the
 - Keep branches short: a day or two. If a branch runs longer, merge `main` into it.
 - Open a PR into `main` with a short description and what you tested. The other person reviews, plays and merges it.
 
+## For Claude: how to work in this repo
+These rules are for whichever Claude is helping Josh or Mason. Follow them without being asked.
+
+**At the start of every session**
+1. `git fetch origin` and check what's changed on `main` since your branch or last session. Briefly tell your person if the other collaborator merged something relevant.
+2. Check for unfinished work: your person's open branches and open PRs (`gh pr list`, `git branch -a`). If something of theirs is unmerged, mention it in one line and ask whether to continue it, merge it, or drop it. Don't let finished work sit on a branch.
+
+**Before your first edit**
+3. Never edit on `main`. Create a branch from the latest `origin/main` named after the task (`mason/new-event-ferryman`, `josh/boss-phase-3`). For a quick follow-up to work that's already on a branch, reuse that branch.
+4. If the task touches `js/engine.js`, say so to your person, so they can tell the other collaborator.
+
+**While working**
+5. Commit in small, meaningful steps with clear messages. Push the branch so the work isn't stranded on one machine.
+6. If `main` moves while you work, merge `origin/main` into your branch, resolve conflicts (regenerate generated files rather than hand-merging them), and retest.
+
+**When the task is done**
+7. Run the "Before you open a PR" checks below. Fix anything that fails.
+8. Open a PR into `main` with what changed, why, and what you tested.
+9. **Ask your person whether to merge.** Offer three choices: merge now, wait for the other collaborator to review, or keep working. Merge only when they say yes, using a normal merge (no force-push, no rewriting `main`'s history). After merging, delete the branch and pull `main`.
+10. Never merge, close or push to the other collaborator's branches or PRs unless your person explicitly asks. You can review them and leave comments.
+
+**Things you never do**
+- Force-push to `main`, or commit to it directly.
+- Delete branches that aren't yours.
+- Merge a PR that fails the checks below.
+
 ## Before you open a PR
 1. Serve the repo (`python3 -m http.server`) and check that the game loads with no console errors.
 2. Run `python3 tools/lead/fullrun.py`. It must finish with `ERRORS []`.
