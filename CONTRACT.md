@@ -74,6 +74,9 @@ Extra effects (all optional, all resolve when the card is played):
 - `step`: move ±1 column before the effect (stays on your side) · `vsBroken`: damage multiplier vs a posture-broken enemy (base game already doubles; this multiplies again) · `exhaust`: removed for the rest of the fight
 Balance anchors: player max HP 200; the boss has 600 HP; a normal enemy has 260–340 HP; energy regenerates 1 per 1.5 s, max 5. Cleave (1 energy, 80, ahead1) is the baseline: 80 dmg per energy at the shortest range.
 
+### Fusions (`CONTENT.fusions`)
+`[[partA, partB, resultId], ...]`, unordered. In the draft the player marks one card and then a partner (C / LB+RB on each). A valid pair becomes one card, `resultId`, upgraded if either part was. Result cards have `rarity:'fusion'`; rewards, events and transforms never offer them. When a fused card is played, its two parts go back to the discard, so the deck is unchanged after the fight.
+
 ### Starter decks (`CONTENT.starters`, an array of 3)
 ```js
 { id:'vanguard', n:'Vanguard', blurb:'Close-range steel. Hits hard if you stand your ground.', deck:['cleave','cleave',...], relic:'oath_ring'|null, c:'#e0bf62' }

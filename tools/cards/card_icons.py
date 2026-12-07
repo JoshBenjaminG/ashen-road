@@ -267,6 +267,88 @@ def rust():
     return f
 
 
+
+# ---------- fusions ----------
+def ember_blade():
+    """a sword wreathed in fire"""
+    f = Fig(S, S)
+    blade(f, (5, 17), (17, 5), 3, 'steel')
+    flame(f, 13, 11, 9, 3.2, 'ember', lean=2)
+    f.add(limb((2.5, 14.5), (7.5, 19.5), 2, 2), 'gold', bevel=1, spec=.9)
+    f.add(limb((1.5, 20.5), (4, 18), 1.8, 1.8), 'leather', flat=3)
+    f.px(18, 3, '#ffd77a'); f.px(19, 7, '#ec6418'); f.px(11, 4, '#ffa63a')
+    return f
+
+
+def twin_cleave():
+    """two crossed swords"""
+    f = Fig(S, S)
+    blade(f, (4, 18), (17, 5), 2.6, 'steel')
+    blade(f, (18, 18), (5, 5), 2.6, 'steel')
+    f.add(limb((2, 15), (7, 20), 1.8, 1.8), 'gold', bevel=1, spec=.9)
+    f.add(limb((15, 20), (20, 15), 1.8, 1.8), 'gold', bevel=1, spec=.9)
+    return f
+
+
+def breaker():
+    """round shield split by a blade"""
+    f = Fig(S, S)
+    f.add(ell(10, 12, 7, 7.5), 'wood', bevel=2.2)
+    f.add(ring(10, 12, 5.8, 7.1, ry=1.06, n=28), 'gold', bevel=1, spec=.8)
+    blade(f, (4, 20), (19, 3), 2.4, 'steel')
+    f.line((7, 9), (10, 12), '#14131f'); f.line((10, 12), (8, 15), '#14131f')
+    return f
+
+
+def wildfire_arc():
+    """a sweeping arc of flame"""
+    f = Fig(S, S)
+    f.add(ring(7, 11, 7, 10.5, a0=-1.25, a1=1.25, n=20), 'ember', bevel=1.6, lift=.6, amb=.45)
+    flame(f, 16, 8, 6, 2.4, 'ember', lean=1); flame(f, 17, 17, 6, 2.4, 'ember', lean=1)
+    f.px(20, 11, '#fff6d0'); f.px(12, 2, '#ffd77a'); f.px(12, 20, '#ec6418')
+    return f
+
+
+def searing_lance():
+    """a spear trailing a fire streak"""
+    f = Fig(S, S)
+    f.add(limb((1, 13), (12, 11), .8, 3.4), 'ember', bevel=1, lift=-1, amb=.45)
+    f.add(limb((3, 12.5), (16, 10.5), 1.6, 1.6), 'wood', bevel=1)
+    f.add([(15, 8), (21, 10.2), (15, 13)], 'steel', bevel=1.2, spec=1.3, lift=.4)
+    f.px(20, 10, '#e9eff0'); f.px(6, 9, '#ffd77a'); f.px(9, 15, '#ffa63a')
+    return f
+
+
+def ember_torrent():
+    """three parallel ember bolts"""
+    f = Fig(S, S)
+    for y in (5, 11, 17):
+        f.add(limb((2, y), (14, y), .5, 1.8), 'ember', bevel=1, lift=-1, amb=.4)
+        f.add(ell(16, y, 2.6, 2.4), 'ember', bevel=1.6, lift=.6, amb=.45)
+        f.px(16.6, y - .6, '#fff6d0')
+    return f
+
+
+def firestorm():
+    """three fire pots falling in a column"""
+    f = Fig(S, S)
+    for (x, y) in ((8, 5), (14, 11), (8, 17)):
+        f.add(ell(x, y, 3, 3), 'gravel', bevel=1.4, lift=.3)
+        flame(f, x + .5, y - 1.5, 4.5, 2, 'ember', lean=.5)
+    f.px(18, 4, '#ffd77a'); f.px(4, 12, '#ec6418')
+    return f
+
+
+def iron_answer():
+    """kite shield with a blade raised behind it"""
+    f = Fig(S, S)
+    blade(f, (6, 19), (18, 3), 2.4, 'steel')
+    body = [(3, 6), (14, 6), (14, 12), (11.5, 17), (8.5, 20), (5.5, 17), (3, 12)]
+    f.add(body, 'teal', bevel=2.2, spec=.7)
+    f.add(limb((8.5, 7.5), (8.5, 17), 2, 1.1), 'gold', bevel=1, spec=.9)
+    return f
+
+
 CARD_ICONS = {
     'closing_step': closing_step, 'cinder_step': cinder_step, 'ember_scatter': ember_scatter, 'brace': brace,
     'riposte': riposte, 'shield_bash': shield_bash, 'pommel': pommel, 'steady_breath': steady_breath,
@@ -274,6 +356,8 @@ CARD_ICONS = {
     'second_wind': second_wind, 'ashen_draught': ashen_draught, 'vigil': vigil,
     'oathbreaker': oathbreaker, 'funeral_pyre': funeral_pyre, 'ashfall': ashfall,
     'dread': dread, 'rust': rust,
+    'ember_blade': ember_blade, 'twin_cleave': twin_cleave, 'breaker': breaker, 'wildfire_arc': wildfire_arc,
+    'searing_lance': searing_lance, 'ember_torrent': ember_torrent, 'firestorm': firestorm, 'iron_answer': iron_answer,
 }
 
 

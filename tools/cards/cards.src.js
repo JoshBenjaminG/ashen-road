@@ -47,6 +47,16 @@ const cards={
  funeral_pyre:{n:'Funeral Pyre',cost:3,dmg:180,shape:'row',exhaust:true,anim:'cast',fx:'beam',c:EMBER,area:'whole row',text:'Exhaust.',rarity:'rare',up:{dmg:240}},
  ashfall:     {n:'Ashfall',cost:3,dmg:110,shape:'tiles',tiles:[[1,-1],[1,0],[1,1],[2,-1],[2,0],[2,1],[3,-1],[3,0],[3,1]],anim:'cast',fx:'burst',c:EMBER,area:'3×3 ahead',text:'',rarity:'rare',up:{dmg:150}},
 
+ /* ---------- fusions (made in the draft by combining two cards; never in rewards) ---------- */
+ ember_blade:  {n:'Ember Blade',cost:2,dmg:150,shape:'ahead1',posture:15,anim:'slash',fx:'burst',c:EMBER,area:'1 tile ahead',text:'Fire sword. +15 posture.',rarity:'fusion',up:{dmg:200}},
+ twin_cleave:  {n:'Twin Cleave',cost:2,dmg:90,hits:2,shape:'ahead1',anim:'slash',fx:'slash',c:GOLD,area:'1 tile ahead',text:'Strikes twice.',rarity:'fusion',up:{dmg:120}},
+ breaker:      {n:'Breaker',cost:2,dmg:120,shape:'ahead1',posture:45,anim:'thrust',fx:'burst',c:GOLD,area:'1 tile ahead',text:'+45 posture.',rarity:'fusion',up:{dmg:150,posture:55,text:'+55 posture.'}},
+ wildfire_arc: {n:'Wildfire Arc',cost:3,dmg:150,shape:'column',anim:'slash',fx:'burst',c:EMBER,area:'column ahead',text:'',rarity:'fusion',up:{dmg:200}},
+ searing_lance:{n:'Searing Lance',cost:3,dmg:120,shape:'row',anim:'thrust',fx:'beam',c:EMBER,area:'whole row',text:'',rarity:'fusion',up:{dmg:160}},
+ ember_torrent:{n:'Ember Torrent',cost:2,dmg:45,hits:3,shape:'row',anim:'cast',fx:'beam',c:EMBER,area:'whole row',text:'Three bolts.',rarity:'fusion',up:{dmg:60}},
+ firestorm:    {n:'Firestorm',cost:2,dmg:110,shape:'tiles',tiles:[[3,-1],[3,0],[3,1]],anim:'cast',fx:'lob',c:POT,area:'column 3 ahead',text:'Lands after a short delay.',rarity:'fusion',up:{dmg:150}},
+ iron_answer:  {n:'Iron Answer',cost:2,dmg:70,shape:'ahead1',guard:.8,guardMs:1500,posture:25,anim:'slash',fx:'slash',c:WARD,area:'1 tile ahead',text:'80% guard for 1.5 s. +25 posture.',rarity:'fusion',up:{dmg:100}},
+
  /* ---------- curses (added by events) ---------- */
  dread:       {n:'Dread',cost:0,dmg:0,shape:'self',anim:'cast',fx:'ward',c:DREAD,area:'—',text:'Unplayable. Wastes a draft pick.',rarity:'curse',unplayable:true,up:{unplayable:false,cost:1,exhaust:true,text:'Exhaust. Shake it off.'}},
  rust:        {n:'Rust',cost:0,dmg:0,shape:'self',anim:'cast',fx:'ward',c:RUST,area:'—',text:'Unplayable. Wastes a draft pick.',rarity:'curse',unplayable:true,up:{unplayable:false,cost:0,exhaust:true,text:'Exhaust. Scrape it off.'}}
@@ -66,6 +76,18 @@ CONTENT.starters=[
  {id:'warden',n:'Warden',c:WARD,relic:'warden_seal',
   blurb:'Patient. Guard, deflect, and answer every blow.',
   deck:['cleave','cleave','cleave','riposte','riposte','riposte','brace','brace','sweep','sweep']}
+];
+
+// combine two cards in the draft (LB+RB / C on each). Order doesn't matter. Upgraded if either part is.
+CONTENT.fusions=[
+ ['cleave','ember_bolt','ember_blade'],
+ ['cleave','cleave','twin_cleave'],
+ ['cleave','shield_bash','breaker'],
+ ['sweep','fire_pot','wildfire_arc'],
+ ['lunge','ember_bolt','searing_lance'],
+ ['ember_bolt','ember_bolt','ember_torrent'],
+ ['fire_pot','fire_pot','firestorm'],
+ ['brace','riposte','iron_answer']
 ];
 
 CONTENT.bonusPool=['closing_step','cinder_step','ember_scatter','brace','riposte','shield_bash','pommel','mercy_stroke','brimstone','second_wind'];

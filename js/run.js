@@ -162,7 +162,7 @@ function execOps(ops,notes,done){
     return pickCard('Upgrade a card','',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}step()});
    }
    case 'transform':{
-    const into=()=>{const p=Object.values(C.cards||{}).filter(c=>c.rarity&&c.rarity!=='starter'&&c.rarity!=='curse').map(c=>c.id);return p.length?rnd(p):'cleave'};
+    const into=()=>{const p=Object.values(C.cards||{}).filter(c=>c.rarity&&c.rarity!=='starter'&&c.rarity!=='curse'&&c.rarity!=='fusion').map(c=>c.id);return p.length?rnd(p):'cleave'};
     const tf=k=>{const n=into();notes.push(`${cname(run.deck[k])} became ${cname(n)}.`);run.deck[k]=n};
     if(o.random){if(run.deck.length)tf(Math.random()*run.deck.length|0);return step()}
     return pickCard('Transform a card','',null,null,k=>{if(k!=null)tf(k);step()});

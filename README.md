@@ -28,6 +28,7 @@ It has to be served from a local server, not opened as a file, because the game 
 | Dodge | L | B |
 | Flask (tap) / Focus (hold) | F | A |
 | Card info (animated demo popup) | I, or right-click a card | Y |
+| Combine two cards (in the draft) | C on each, or shift-click | LB+RB on each |
 | Pause | Esc / P | Menu |
 | **Testing:** skip fight as a win | N | Pause → Skip fight |
 
