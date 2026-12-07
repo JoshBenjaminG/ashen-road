@@ -469,7 +469,7 @@
     const g = groupDeck(deck);
     return `<div class="ui-modal" data-modal="deck"><div class="ui-mbox ui-panel" role="dialog" aria-label="Deck">` +
       head(title || 'Deck', `${(deck || []).length} cards`) +
-      `<div class="ui-grid ui-dgrid" data-scroll="deck">${g.length ? g.map((x, i) => `<button type="button" class="ui-cbtn" data-f="dk${i}" data-entry="${ESC(x.entry)}" aria-label="${ESC(x.d.n)}">${cardHTML(x.entry, { count: x.count })}</button>`).join('') : '<p class="ui-empty">Your deck is empty.</p>'}</div>` +
+      `<div class="ui-grid ui-dgrid" data-scroll="deck">${g.length ? g.map((x, i) => `<button type="button" class="ui-cbtn" style="--i:${Math.min(i, 14)}" data-f="dk${i}" data-entry="${ESC(x.entry)}" aria-label="${ESC(x.d.n)}">${cardHTML(x.entry, { count: x.count })}</button>`).join('') : '<p class="ui-empty">Your deck is empty.</p>'}</div>` +
       `<p class="ui-detail" data-detail></p>` +
       foot(['move', 'info', 'close'], btn('close', 'Close')) +
       `</div></div>`;
@@ -662,7 +662,13 @@
         if (k === 'enter' || k === 'n' + ci) { fire(p.onEnter, ci); return; }
         if (k.startsWith('rel')) return; // relic: tooltip only
       },
-      close() { st.modal = false; this.first = 'deck'; render(); },
+      close() {
+        const m = R && R.querySelector('.ui-modal'), scr = S, self = this;
+        const done = () => { st.modal = false; self.first = 'deck'; render(); };
+        if (!m || calm()) return done();
+        scr.locked = true; m.classList.add('ui-mclose');
+        setTimeout(() => { if (S === scr) scr.locked = false; done(); }, 130);
+      },
       back() { if (st.modal) { this.close(); return true; } return false; },
       get pauseBack() { return st.modal; }
     };

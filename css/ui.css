@@ -525,3 +525,16 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
  .ui-chg-remove .ui-card{animation:ui-poof .5s ease-in forwards;animation-delay:850ms}
 }
 @media (prefers-reduced-motion:reduce){.ui-chg-remove .ui-card{opacity:.3}}
+
+/* deck viewer: quick fade + pop in, cards rise in; quick fade out on close */
+@media (prefers-reduced-motion:no-preference){
+ .ui-modal{animation:ui-mfade .16s ease-out both}
+ .ui-modal .ui-mbox{animation:ui-mpop .22s cubic-bezier(.2,.9,.3,1.15) both}
+ .ui-modal .ui-dgrid .ui-cbtn{animation:ui-cardin .24s cubic-bezier(.2,.9,.3,1.2) both;animation-delay:calc(var(--i,0)*18ms + 70ms)}
+ .ui-modal.ui-mclose{animation:ui-mfadeout .13s ease-in forwards}
+ .ui-modal.ui-mclose .ui-mbox{animation:ui-mpopout .13s ease-in forwards}
+ @keyframes ui-mfade{from{opacity:0}to{opacity:1}}
+ @keyframes ui-mfadeout{from{opacity:1}to{opacity:0}}
+ @keyframes ui-mpop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+ @keyframes ui-mpopout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.97)}}
+}
