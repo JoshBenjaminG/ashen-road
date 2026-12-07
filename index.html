@@ -27,6 +27,9 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .card.curse b{color:#b9a3c9}
 .cinfo{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:9;width:min(440px,86%);background:#16131a;border:1px solid #4a3d33;box-shadow:0 0 0 1px #0b090e,0 10px 30px rgba(0,0,0,.6);border-radius:4px;padding:10px 12px 8px;color:#ece6d8;font:13px/1.35 Inter,system-ui,sans-serif}
 .cinfo[hidden]{display:none}
+.cinfo.cinfo-mini{top:0;transform:translateX(-50%);padding:3px;border-color:var(--c,#4a3d33);box-shadow:0 0 0 1px #0b090e,0 6px 16px rgba(0,0,0,.55);pointer-events:none;z-index:7}
+.cinfo.cinfo-mini .cinfo-head,.cinfo.cinfo-mini .cinfo-txt,.cinfo.cinfo-mini .cinfo-hint{display:none}
+.fig .cinfo.cinfo-mini .cinfo-cv{border:0;aspect-ratio:380/150;object-fit:cover;object-position:50% 100%}
 .pc.fuse-src .card{outline:2px dashed #ff8a2a;outline-offset:2px}
 .pc.fuse-ok .card{box-shadow:0 0 0 2px #ff8a2a,0 0 14px rgba(255,138,42,.45)}
 .pc.fuse-no{opacity:.38}

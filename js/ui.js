@@ -681,8 +681,9 @@
           `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
           foot(['move', 'take', 'info', 'skipb'], btn('skip', 'Skip'));
       },
-      onCur(k, el) { setDetail(el); },
+      onCur(k, el) { setDetail(el); if (window.CardInfo) CardInfo.mini(el && el.dataset.entry, el); },
       act(k) {
+        if (window.CardInfo) CardInfo.mini(null);
         if (k === 'skip') return animThen(null, 'skip', 240, p.onPick, null);
         if (k === 'relic') return animThen(curEl(), 'take', 520, p.onPick, { type: 'relic', id: p.relic });
         if (k[0] === 'c') return animThen(curEl(), 'take', 520, p.onPick, { type: 'card', id: cards[+k.slice(1)] });

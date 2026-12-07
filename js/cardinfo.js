@@ -1,9 +1,11 @@
 /* Card info popup: a small looping demo of what a card does. Owner: lead.
    CardInfo.show(entry) opens it (or swaps the card), CardInfo.hide() closes it, CardInfo.open says whether it is up.
+   CardInfo.mini(entry, anchorEl) shows just the demo, small, under anchorEl; it takes no input and CardInfo.open stays
+   false. CardInfo.mini(null) hides it. The card reward screen uses it for the focused card.
    Needs window.Engine (cardDef, iconOf, stance) and window.ASSET.knight. */
 window.CardInfo=(()=>{
 const W=380,H=176,TW=60,TH=33,FW=58,FH=25,X0=10,Y0=70,COLS=6,ROWS=3,LOOP=2100,T_ACT=560;
-let el=null,cv=null,g=null,entry=null,raf=0,t0=0,isOpen=false;
+let el=null,cv=null,g=null,entry=null,raf=0,t0=0,isOpen=false,miniAt=null;
 const sheet=new Image();sheet.src=(window.ASSET&&ASSET.knight&&ASSET.knight.src)||'';
 const K=window.ASSET&&ASSET.knight,FI=K?Object.fromEntries(K.frames.map((n,i)=>[n,i])):{};
 const tx=c=>X0+(c+.5)*TW,ty=r=>Y0+r*TH+19;
@@ -14,7 +16,7 @@ function build(){
  el.innerHTML='<div class="cinfo-head"><img class="cinfo-ico" alt=""><b class="cinfo-name"></b><span class="cinfo-cost"></span></div><canvas class="cinfo-cv" width="'+W+'" height="'+H+'"></canvas><p class="cinfo-txt"></p><p class="cinfo-hint"><span class="kbonly"><kbd>I</kbd> or <kbd>Esc</kbd> close</span><span class="padonly"><i class="xb sh">Y</i> or <i class="xb b">B</i> close</span></p>';
  (document.getElementById('fig')||document.body).appendChild(el);
  cv=el.querySelector('canvas');g=cv.getContext('2d');g.imageSmoothingEnabled=false;
- el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();hide()});
+ el.addEventListener('pointerdown',e=>{if(miniAt)return;e.preventDefault();e.stopPropagation();hide()});
 }
 /* tiles the card covers from a player tile, same rules as the engine */
 function tilesFor(d,c,r){
@@ -49,7 +51,7 @@ function summary(d){
  return [head.join(' · '),rules&&`<span class="cinfo-rules">${rules}</span>`,melee&&'<span class="cinfo-rules">Guard + this card in the enemy\'s row: blink strike.</span>'].filter(Boolean).join('<br>');
 }
 function show(e){
- if(!e)return;if(!el)build();
+ if(!e)return;if(!el)build();if(miniAt){miniAt=null;el.classList.remove('cinfo-mini');el.style.left=el.style.top=el.style.width=''}
  const d=window.Engine&&Engine.cardDef(e);if(!d)return;
  entry=e;D=d;ST=stage(d);t0=performance.now();
  el.querySelector('.cinfo-ico').src=Engine.iconOf(e);
@@ -59,7 +61,20 @@ function show(e){
  el.style.setProperty('--c',d.c||'#e0bf62');
  el.hidden=false;isOpen=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
-function hide(){if(!el)return;el.hidden=true;isOpen=false;entry=null;cancelAnimationFrame(raf)}
+function hide(){if(!el)return;el.hidden=true;isOpen=false;entry=null;cancelAnimationFrame(raf);if(miniAt){miniAt=null;el.classList.remove('cinfo-mini');el.style.left=el.style.top=el.style.width=''}}
+function mini(e,anchor){
+ if(isOpen)return;if(!e||!anchor){if(miniAt)hide();return}if(!el)build();
+ const d=window.Engine&&Engine.cardDef(e);if(!d){if(miniAt)hide();return}
+ if(entry!==e){entry=e;D=d;ST=stage(d);t0=performance.now()}
+ miniAt=anchor;el.classList.add('cinfo-mini');el.style.setProperty('--c',d.c||'#e0bf62');place();el.hidden=false;
+ cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
+}
+/* the mini player sits just under its card; re-placed each frame so it follows the card's own animations */
+function place(){
+ if(!miniAt)return;if(!miniAt.isConnected){hide();return}
+ const f=el.offsetParent||el.parentNode,fr=f.getBoundingClientRect(),r=miniAt.getBoundingClientRect(),w=Math.max(r.width*1.12,96);
+ el.style.width=w+'px';el.style.left=(r.left-fr.left+r.width/2)+'px';el.style.top=(r.bottom-fr.top+6)+'px';
+}
 
 /* ---------- drawing ---------- */
 const px=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
@@ -87,7 +102,7 @@ function crescent(cx,cy,rx,ry,a0,a1,col){for(let a=a0;a<a1;a+=.035){const x=cx+M
 function flame(c,r,p,big){const x=tx(c),y=ty(r)-4,h=(big?26:18)*(1-p*.6);for(let k=0;k<9;k++){const ox=((k*37)%17)-8,oh=h*(.5+((k*13)%7)/12);px(x+ox,y-oh*(1-p)-2,3,oh*.6,k%3?'#ff8a2a':'#ffd77a')}px(x-12,y-1,24,3,'#ec6418')}
 function numText(s,x,y,col){g.font='bold 12px "Pixelify Sans",ui-monospace,monospace';g.textAlign='center';g.fillStyle='#0b090e';g.fillText(s,x+1,y+1);g.fillStyle=col;g.fillText(s,x,y)}
 function loop(now){
- if(!isOpen)return;raf=requestAnimationFrame(loop);
+ if(!isOpen&&!miniAt)return;raf=requestAnimationFrame(loop);place();
  const d=D,st=ST,t=(now-t0)%LOOP,act=t-T_ACT;
  g.clearRect(0,0,W,H);
  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++)tile(c,r);
@@ -132,5 +147,5 @@ function loop(now){
  }
  if(d.unplayable){g.globalAlpha=.85;numText('UNPLAYABLE',W/2,40,'#b9a3c9');g.globalAlpha=1}
 }
-return {show,hide,get open(){return isOpen},get entry(){return entry}};
+return {show,hide,mini,get open(){return isOpen},get mini_(){return !!miniAt},get entry(){return entry}};
 })();
