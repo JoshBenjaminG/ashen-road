@@ -192,8 +192,8 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - In your final report: the files you wrote, every content id, anything in this contract you couldn't follow or had to extend, and known issues. Keep it short.
 
 ## Top bar, deck and map viewers (`js/deckview.js`)
-- The bar is icons only: relics, then a map icon (when `floors` is set), then the card-back deck icon.
-- `DeckView.set({deck, relics, floors, force})`: `floors` is the map screen's list (`{type,label,state}`); with `force` and no `floors`, the previous floors are kept. `run.js` calls it on every screen and before each fight; `Engine.startLab` calls it with the lab deck.
-- `DeckView.tick(visible)`: called by the engine every frame. The bar shows out of combat while a run has a deck (and on screens that pass `force:true`: the Parting Gift with the chosen starter deck, and the run summary), and in combat only while paused or during a Focus draft. Never mid-fight.
+- The bar: HP bar and flask (charges shown inside the flask) on the left; relics, map icon (when `floors` is set) and the card-back deck icon on the right. No other text.
+- `DeckView.set({deck, relics, floors, hp, maxHp, flasks, force})`: `floors` is the map screen's list (`{type,label,state}`); with `force` and no `floors`, the previous floors are kept. `run.js` calls it on every screen and before each fight; `Engine.startLab` calls it with the lab deck.
+- `DeckView.tick(visible, live)`: called by the engine every frame; in combat `live` is `{hp, maxHp, flasks}` so the bar shows current values. The bar shows out of combat while a run has a deck (and on screens that pass `force:true`: the Parting Gift with the chosen starter deck, and the run summary), and in combat only while paused or during a Focus draft. Never mid-fight.
 - `DeckView.show('deck'|'map')` / `DeckView.close()` / `DeckView.open` / `DeckView.view` / `DeckView.input(action)`. While open it takes all input (`press()` routes to it first) and the fight stays frozen.
 - `deck` action (`V`, pad View): opens the deck, then the map, then closes. `map` action (`M`) opens the map. Clicking an icon opens that viewer; clicking it again closes it.

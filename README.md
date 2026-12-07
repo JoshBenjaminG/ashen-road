@@ -59,7 +59,7 @@ qa/                   screenshots from test scripts (git-ignored)
 | `assets/enemy_*.png` | `tools/enemy/` (render_set.py, then build_sheet.py) | see `tools/enemy/` |
 | `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
 | `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
-| `assets/card_back.png`, `assets/map_icon.png` | `tools/art/card_back.py`, `tools/art/map_icon.py` | run each script |
+| `assets/card_back.png`, `assets/map_icon.png`, `assets/flask_icon.png` | `tools/art/card_back.py`, `map_icon.py`, `flask_icon.py` | run each script |
 | `assets/char_*.png`, `js/content/char_sprites.js` | `tools/sprites/knight3d.py` (`set_variant`) | `python3 tools/sprites/render_chars.py --preview` |
 
 `js/content/events.js` is hand-written. Check it with `node tools/events/validate.js`.

@@ -905,7 +905,7 @@ const deckinfo=$('#deckinfo'),O={moves:$('#s-moves'),bonks:$('#s-bonks'),buf:$('
 let last=performance.now(),uiT=0;
 function frame(now){
  const dt=Math.min(50,now-last);last=now;pollPad();
- if(window.DeckView)DeckView.tick(screenOpen?!!((window.__run&&__run())||DeckView.forced):(paused||draft.open)&&fightOver<=0);
+ if(window.DeckView)DeckView.tick(screenOpen?!!((window.__run&&__run())||DeckView.forced):(paused||draft.open)&&fightOver<=0,screenOpen?null:{hp:P.hp,maxHp:P.max,flasks:FL.n});
  if(screenOpen){requestAnimationFrame(frame);return}
  if(fightOver>0&&stop<=0){fightOver-=dt;if(fightOver<=0){fightOver=0;endFight()}}
  if(intro&&!paused){intro.t+=dt;if(intro.t>=intro.dur){intro=null;stackIn=gt}}

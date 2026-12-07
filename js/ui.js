@@ -615,7 +615,7 @@
       onCur(k, el) { setDetail(el); if (st.step === 1 && k && k[0] === 's' && k !== 'skip') showChar(+k.slice(1)); },
       act(k) {
         if (k === 'back') return this.back();
-        if (k[0] === 's' && k !== 'skip') { const go = () => { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; const sd = starters[st.starter] || {}; if (window.DeckView) DeckView.set({ deck: sd.deck || [], relics: sd.relic ? [sd.relic] : [], force: true }); render(); }; window.Transitions ? Transitions.run(go) : go(); return; }
+        if (k[0] === 's' && k !== 'skip') { const go = () => { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; const sd = starters[st.starter] || {}, sc = chOf(sd) || {}; if (window.DeckView) DeckView.set({ deck: sd.deck || [], relics: sd.relic ? [sd.relic] : [], hp: sc.maxHp || 200, maxHp: sc.maxHp || 200, flasks: sc.flasks || 3, force: true }); render(); }; window.Transitions ? Transitions.run(go) : go(); return; }
         const s = starters[st.starter];
         if (!s) return;
         if (k === 'skip') return animThen(null, 'skip', 240, p.onConfirm, { starterId: s.id, bonusId: null });
@@ -645,23 +645,7 @@
       get modal() { return st.modal; },
       html() {
         const nodes = pathHTML(floors);
-        const cur = floors[ci] || {};
-        const hp = Math.max(0, +run.hp || 0), mx = Math.max(1, +run.maxHp || 1);
-        const pct = Math.max(0, Math.min(100, hp / mx * 100));
-        const fl = Math.max(0, +run.flasks || 0);
-        const rel = (run.relics || []);
-        const strip = `<aside class="ui-strip ui-panel" aria-label="Run status">` +
-          `<p class="ui-kick">Act I · Floor ${ci + 1} of ${floors.length}</p>` +
-          (run.starter ? `<p class="ui-oathname">${ESC(starterName(run.starter))}</p>` : '') +
-          `<div class="ui-stat"><span>HP</span><b>${num(hp)}<small> / ${num(mx)}</small></b></div>` +
-          `<div class="ui-hpbar${pct <= 30 ? ' is-low' : ''}" role="meter" aria-valuemin="0" aria-valuemax="${mx}" aria-valuenow="${hp}" aria-label="HP"><i style="width:${pct}%"></i></div>` +
-          `<div class="ui-stat"><span>Flasks</span><span class="ui-flasks">${Array.from({ length: Math.min(fl, 8) }, () => '<i></i>').join('') || '<small>none</small>'}</span></div>` +
-          `<div class="ui-stat"><span>Deck</span><b>${(run.deck || []).length}<small> cards</small></b></div>` +
-          `<div class="ui-stat ui-relrow"><span>Relics</span><span class="ui-relics">${rel.length ? rel.map((id, i) => relicBtn(id, 'rel' + i)).join('') : '<small>none</small>'}</span></div>` +
-          `<div class="ui-ninfo" data-detail></div>` +
-          `<div class="ui-sbtns">${btn('deck', 'Deck', '', `data-info="${ESC('<b>Deck</b>')}"`)}${btn('enter', `Enter <span class="ui-btnsub">${ESC(cur.label || NODE_NAME[cur.type] || '')}</span>`, 'ui-primary', `data-info="${ESC(`<b>${ROMAN[ci]} · ${ESC(cur.label || NODE_NAME[cur.type] || '')}</b> ${NODE_LINE[cur.type] || ''}`)}"`)}</div>` +
-          `</aside>`;
-        return `<div class="ui-mapgrid"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div>${strip}</div>` +
+        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div></div>` +
           foot(['move', 'enter'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
       },
       onCur(k, el) { setDetail(el); },
@@ -693,7 +677,7 @@
       html() {
         const rb = rel ? `<button type="button" class="ui-cbtn ui-relpick" style="--i:4" data-f="relic" data-info="${ESC(`<b>${ESC(rel.n)}</b> <span>Relic · ${ESC(CAP(rel.rarity || 'common'))}. ${ESC(rel.text || '')}</span>`)}" aria-label="Relic: ${ESC(rel.n)}">` +
           `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(p.relic, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div></button>` : '';
-        return head('Spoils', '', runChip(p.run)) +
+        return head('Spoils', '') +
           `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
           foot(['move', 'take', 'info', 'skipb'], btn('skip', 'Skip'));
       },
@@ -710,7 +694,7 @@
 
   /* ---- event + eventResult ---- */
   function evLayout(ev, run, inner, keys) {
-    return `<div class="ui-evgrid"><div class="ui-evleft">${runChip(run)}</div>` +
+    return `<div class="ui-evgrid"><div class="ui-evleft"></div>` +
       `<section class="ui-evpanel ui-panel"><h2 class="ui-h">${ESC(ev.title || 'Unknown')}</h2><i class="ui-rule" aria-hidden="true"></i>${inner}${foot(keys, '')}</section></div>`;
   }
   SCR.event = p => {
@@ -770,7 +754,7 @@
           ? `<button type="button" class="ui-cbtn" style="--i:${Math.min(i, 18)}" data-f="k${i}" data-entry="${ESC(e)}" aria-label="${ESC(cardData(e).n)}">${cardHTML(e)}</button>`
           : `<div class="ui-cbtn is-off" style="--i:${Math.min(i, 18)}" aria-hidden="true">${cardHTML(e)}</div>`).join('');
         const btns = (p.cancellable ? btn('cancel', 'Cancel') : '') + (firstOk < 0 && !p.cancellable ? btn('none', 'Continue') : '');
-        return head(ESC(p.title || 'Choose a card'), ESC(p.prompt || ''), `<span class="ui-chip"><span><i>Deck</i> <b>${deck.length}</b></span></span>`) +
+        return head(ESC(p.title || 'Choose a card'), ESC(p.prompt || '')) +
           `<div class="ui-body ui-pick${hasPrev ? ' has-prev' : ''}">` +
           `<div class="ui-grid" data-scroll="main">${firstOk < 0 ? '<p class="ui-empty">No card here can be chosen.</p>' : ''}${grid}</div>` +
           (hasPrev ? `<aside class="ui-prev ui-panel" aria-live="polite"><p class="ui-kick">Preview</p><div class="ui-ba" data-ba></div></aside>` : '') +

@@ -6,7 +6,7 @@
    run.js / engine.js call DeckView.set({deck, relics, floors}); pass force:true to show the bar on a screen
    outside a run (the Parting Gift, the summary); DeckView.set(null) clears it. The engine calls tick(visible). */
 window.DeckView=(()=>{
- let host=null,bar=null,layer=null,view=null,cur=0,items=[],vis=false,st={deck:[],relics:[],floors:[],force:false};
+ let host=null,bar=null,layer=null,view=null,cur=0,items=[],vis=false,live=null,shown='',st={deck:[],relics:[],floors:[],force:false};
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function ensure(){
   if(host)return;
@@ -25,20 +25,30 @@ window.DeckView=(()=>{
   layer.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(c&&window.CardInfo){e.preventDefault();CardInfo.show(c.dataset.entry)}});
  }
  const hasMap=()=>(st.floors||[]).length>0;
+ function stat(){const l=live||{};return {hp:l.hp!=null?l.hp:st.hp,maxHp:l.maxHp!=null?l.maxHp:st.maxHp,flasks:l.flasks!=null?l.flasks:st.flasks}}
+ function statHTML(){
+  const s=stat();let h='';
+  if(s.hp!=null&&s.maxHp){const pct=Math.max(0,Math.min(100,s.hp/s.maxHp*100));
+   h+=`<div class="tb-hp${pct<=30?' is-low':''}" role="meter" aria-label="HP" aria-valuemin="0" aria-valuemax="${s.maxHp}" aria-valuenow="${Math.round(s.hp)}"><i style="width:${pct}%"></i><b>${Math.ceil(s.hp)}/${s.maxHp}</b></div>`}
+  if(s.flasks!=null)h+=`<div class="tb-flask${s.flasks<=0?' is-empty':''}" title="Flask charges (F)" aria-label="${s.flasks} flask charges"><img src="assets/flask_icon.png" alt=""><b>${Math.max(0,s.flasks)}</b></div>`;
+  return h;
+ }
+ function renderStat(){const el=bar&&bar.querySelector('.tb-stat');if(!el)return;const h=statHTML();if(h!==shown){shown=h;el.innerHTML=h}}
  function renderBar(){
   ensure();
   const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<span class="tb-rel" title="${esc(r?r.n+': '+(r.text||''):id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</span>`}).join('');
-  bar.innerHTML=`<div class="tb-rels">${rel}</div>`+
+  shown='';
+  bar.innerHTML=`<div class="tb-stat"></div><span class="tb-gap"></span><div class="tb-rels">${rel}</div>`+
    (hasMap()?`<button type="button" class="tb-btn" data-v="map" title="Map (M)" aria-label="View map"><img src="assets/map_icon.png" alt="" style="aspect-ratio:28/34"></button>`:'')+
    `<button type="button" class="tb-btn" data-v="deck" title="Deck (V)" aria-label="View deck, ${(st.deck||[]).length} cards"><img src="assets/card_back.png" alt="" style="aspect-ratio:24/34"></button>`;
  }
  function set(s){
-  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],
+  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],hp:s&&s.hp,maxHp:s&&s.maxHp,flasks:s&&s.flasks,
    floors:s&&s.floors?s.floors.map(f=>({...f})):(s&&s.force?st.floors:[]),force:!!(s&&s.force)};
-  renderBar();if(view)show(view);else onBtn();
+  renderBar();renderStat();if(view)show(view);else onBtn();
  }
- function tick(v){
-  ensure();v=!!v&&(st.deck||[]).length>0;
+ function tick(v,l){
+  ensure();live=l||null;if(vis||v)renderStat();v=!!v&&(st.deck||[]).length>0;
   if(v!==vis){vis=v;bar.hidden=!v;const sc=document.getElementById('screen');if(sc)sc.classList.toggle('has-tbar',v);if(!v&&view)close(true)}
  }
  function mark(){
