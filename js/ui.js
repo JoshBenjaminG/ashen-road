@@ -470,7 +470,6 @@
     return `<div class="ui-modal" data-modal="deck"><div class="ui-mbox ui-panel" role="dialog" aria-label="Deck">` +
       head(title || 'Deck', `${(deck || []).length} cards`) +
       `<div class="ui-grid ui-dgrid" data-scroll="deck">${g.length ? g.map((x, i) => `<button type="button" class="ui-cbtn" style="--i:${Math.min(i, 14)}" data-f="dk${i}" data-entry="${ESC(x.entry)}" aria-label="${ESC(x.d.n)}">${cardHTML(x.entry, { count: x.count })}</button>`).join('') : '<p class="ui-empty">Your deck is empty.</p>'}</div>` +
-      `<p class="ui-detail" data-detail></p>` +
       foot(['move', 'info', 'close'], btn('close', 'Close')) +
       `</div></div>`;
   }
@@ -491,7 +490,6 @@
     return `<div class="ui-modal" data-modal="map"><div class="ui-mbox ui-mbox-map ui-panel" role="dialog" aria-label="Map">` +
       head('The Road', `Act I · Floor ${ci + 1} of ${floors.length}`) +
       `<div class="ui-path ui-mpath">${pathHTML(floors)}</div>` +
-      `<p class="ui-detail" data-detail></p>` +
       foot(['move', 'close'], btn('close', 'Close')) +
       `</div></div>`;
   }
@@ -612,7 +610,6 @@
         const s = starters[st.starter] || {};
         return head('A Parting Gift', '', steps) +
           `<div class="ui-body ui-row4">${bonus.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="b${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}</div>` +
-          `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'info', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
       },
       onCur(k, el) { setDetail(el); if (st.step === 1 && k && k[0] === 's' && k !== 'skip') showChar(+k.slice(1)); },
@@ -698,7 +695,6 @@
           `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(p.relic, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div></button>` : '';
         return head('Spoils', '', runChip(p.run)) +
           `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
-          `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'info', 'skipb'], btn('skip', 'Skip'));
       },
       onCur(k, el) { setDetail(el); },
@@ -778,7 +774,7 @@
           `<div class="ui-body ui-pick${hasPrev ? ' has-prev' : ''}">` +
           `<div class="ui-grid" data-scroll="main">${firstOk < 0 ? '<p class="ui-empty">No card here can be chosen.</p>' : ''}${grid}</div>` +
           (hasPrev ? `<aside class="ui-prev ui-panel" aria-live="polite"><p class="ui-kick">Preview</p><div class="ui-ba" data-ba></div></aside>` : '') +
-          `</div><p class="ui-detail" data-detail></p>` +
+          `</div>` +
           foot(p.cancellable ? ['move', 'choose', 'info', 'cancel'] : ['move', 'choose', 'info'], btns);
       },
       onCur(k, el) {
