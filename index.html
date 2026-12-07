@@ -37,6 +37,9 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .card .suit{position:absolute;top:31px;left:5px;z-index:1;min-width:24px;padding:2px 3px 1px;border-radius:3px;background:#ece6d8;color:#16131a;font:700 12px/1 "Pixelify Sans",ui-monospace,monospace;text-align:center;box-shadow:0 0 0 1px #0b090e}
 .card .suit.red{color:#b8382f}
 .card .suit.wild{background:linear-gradient(#f3dc8e,#c9963a);color:#2a1a0a}
+body[data-energy=off] .card .cost,body[data-energy=off] .cinfo-cost{display:none}
+body[data-energy=off] .card .suit{top:6px;left:6px}
+.en[hidden]{display:none!important}
 .pc.fuse-new .card{animation:fusenew .42s ease-out}
 @keyframes fusenew{0%{filter:brightness(3) saturate(0);transform:scale(1.08)}100%{filter:none;transform:none}}
 .card.fused{border-color:#ff8a2a;background:linear-gradient(170deg,#2a1a12,#150f10 70%)}

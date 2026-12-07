@@ -40,7 +40,8 @@ function summary(d){
  if(d.area&&d.area!=='self')head.push(d.area);
  if(d.heal)fx.push(`Heal ${d.heal}.`);
  if(d.guard)fx.push(`${Math.round(d.guard*100)}% guard for ${((d.guardMs||1500)/1000).toFixed(1).replace(/\.0$/,'')} s.`);
- if(d.energy)fx.push(`+${d.energy} energy.`);
+ if(d.energy&&window.Engine&&Engine.energyOn)fx.push(`+${d.energy} energy.`);
+ if(d.calm)fx.push('Clear your posture.');
  if(d.flask)fx.push(`+${d.flask} flask.`);
  if(d.posture)fx.push(`+${d.posture} posture.`);
  if(d.step)fx.push(d.step>0?'Steps forward first.':'Steps back first.');
