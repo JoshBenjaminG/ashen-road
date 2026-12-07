@@ -190,3 +190,9 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 ## Quality bar
 - Test your own output before reporting. Render previews and actually look at them (the Read tool shows images). For JS, load it in headless Chromium (Playwright for Python is installed: `from playwright.sync_api import sync_playwright`) and check for console errors.
 - In your final report: the files you wrote, every content id, anything in this contract you couldn't follow or had to extend, and known issues. Keep it short.
+
+## Deck view and top bar (`js/deckview.js`)
+- `DeckView.set({deck, relics})`: what the top bar and viewer show. `run.js` calls it on every screen and before each fight; `Engine.startLab` calls it with the lab deck.
+- `DeckView.tick(visible)`: called by the engine every frame. The bar shows out of combat while a run is active, and in combat only while paused or during a Focus draft. Never mid-fight.
+- `DeckView.show()` / `DeckView.close()` / `DeckView.open` / `DeckView.input(action)`. While open it takes all input (`press()` routes to it first) and the fight stays frozen.
+- Opened with the `deck` action: `V` on keyboard, the View button on a pad (Menu/Start is pause), or clicking the card-back icon.

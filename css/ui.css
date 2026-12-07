@@ -2,7 +2,7 @@
    VOICE: grim, quiet, souls-like parchment-and-iron. Hard 1-2px borders, thin gold rules, no soft shadows.
    Sizes are container-relative: .screen is a size container, so cqw/cqh refer to the 16:9 stage. */
 
-.screen{position:absolute;inset:0;z-index:4;overflow:hidden;container:uiscreen/size;
+.screen{position:absolute;inset:0;z-index:4;overflow:hidden;container:uiscreen/size;--tbh:clamp(16px,5.4cqh,30px);
   --ink:#ece6d8;--mute:#a39a8c;--dim:#6f665d;--panel:#16131a;--panel2:#1e1a22;--line:#2c2630;--iron:#4a3d33;
   --gold:#e0bf62;--gold2:#e6bb55;--gold3:#d9a843;--ember:#ff8a2a;--ember2:#ec6418;--ember3:#c2501c;
   --blood:#86262a;--blood2:#b8382f;--steel:#5f858c;--mint:#c8f2e6;--heal:#b9e07a;--void:#0b090e;
@@ -538,3 +538,21 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
  @keyframes ui-mpop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
  @keyframes ui-mpopout{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.97)}}
 }
+
+/* ---------- top bar (relics + deck) and the anywhere deck viewer: js/deckview.js ---------- */
+.screen.ov{z-index:8;pointer-events:none;background:none}
+.ov .ui-s{pointer-events:none}
+.ov .tb{position:absolute;top:0;left:0;right:0;height:var(--tbh);display:flex;align-items:center;justify-content:flex-end;gap:.6em;padding:0 calc(var(--pad)*1.25);
+ background:linear-gradient(rgba(8,7,12,.9),rgba(8,7,12,.62));border-bottom:1px solid #2c2630;pointer-events:auto}
+.ov .tb[hidden]{display:none}
+.ov .tb-rels{display:flex;gap:.35em;align-items:center}
+.ov .tb-rel{display:grid;place-items:center;width:calc(var(--tbh)*.72);height:calc(var(--tbh)*.72);background:#16131a;border:1px solid #4a3d33}
+.ov .tb-ico{width:100%;height:100%;image-rendering:pixelated}
+.ov .tb-deck{display:flex;align-items:center;gap:.35em;height:calc(var(--tbh)*.86);padding:0 .45em 0 .2em;background:#16131a;border:1px solid #4a3d33;border-radius:2px;color:var(--ink);cursor:pointer;transition:border-color .1s,transform .1s}
+.ov .tb-deck:hover{border-color:var(--gold);transform:translateY(1px)}
+.ov .tb-deck img{height:100%;aspect-ratio:24/34;image-rendering:pixelated}
+.ov .tb-deck b{font:700 calc(var(--tbh)*.42) "Pixelify Sans",Inter,sans-serif}
+.ov .dv-layer{position:absolute;inset:0;pointer-events:none}
+.ov.dv-open .dv-layer{pointer-events:auto}
+.ov .ui-modal{z-index:2}
+.screen.has-tbar>.ui-s>.ui-c{padding-top:calc(var(--pad)*.6 + var(--tbh))}
