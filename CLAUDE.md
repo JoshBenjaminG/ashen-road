@@ -27,6 +27,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 7. Run the "Before you open a PR" checks below. Fix anything that fails.
 8. Open a PR into `main` with what changed, why, and what you tested.
 9. **Ask your person whether to merge.** Offer three choices: merge now, wait for the other collaborator to review, or keep working. Merge only when they say yes, using a normal merge (no force-push, no rewriting `main`'s history). After merging, delete the branch and pull `main`.
+   - **Auto-merge on request.** Either collaborator can turn on auto-merge for their own work ("auto-merge until I say otherwise"). While it's on, merge your own PRs as soon as the checks pass, without asking, and tell your person afterwards what was merged. It lasts as long as your person says: for the session, or until they turn it off. It never covers the other collaborator's PRs, and it never overrides a failing check.
 10. Never merge, close or push to the other collaborator's branches or PRs unless your person explicitly asks. You can review them and leave comments.
 
 **Things you never do**
