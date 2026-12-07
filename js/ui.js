@@ -408,6 +408,37 @@
     lock(scr);
     try { fn(...args); } catch (e) { scr.locked = false; throw e; }
   }
+  /* ---------- little choice animations: play one on the chosen element, dim the rest, then fire the callback ---------- */
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function puff(el, n) {
+    if (!el || !R) return;
+    const r = el.getBoundingClientRect(), b = R.getBoundingClientRect(), c = document.createElement('div');
+    c.className = 'ui-puff'; c.style.left = (r.left - b.left + r.width / 2) + 'px'; c.style.top = (r.top - b.top + r.height / 2) + 'px';
+    const cols = ['#ece6d8', '#c9c0b0', '#a39a8c', '#6e6658'];
+    for (let i = 0; i < (n || 18); i++) {
+      const s = document.createElement('i'), a = i / (n || 18) * 6.283 + Math.random() * .5, d = r.width * (.35 + Math.random() * .55);
+      s.style.setProperty('--dx', (Math.cos(a) * d).toFixed(1) + 'px'); s.style.setProperty('--dy', (Math.sin(a) * d * .75 - r.height * .12).toFixed(1) + 'px');
+      const z = Math.round(r.width * (.07 + Math.random() * .08)); s.style.width = s.style.height = z + 'px'; s.style.marginLeft = s.style.marginTop = (-z / 2) + 'px';
+      s.style.background = cols[i % cols.length]; s.style.animationDelay = (Math.random() * 70 | 0) + 'ms'; c.appendChild(s);
+    }
+    R.appendChild(c); setTimeout(() => c.remove(), 950);
+  }
+  function ghost(el) {      // a copy of the card slides off to the side (duplicate)
+    if (!el || !R) return;
+    const r = el.getBoundingClientRect(), b = R.getBoundingClientRect(), g = el.cloneNode(true);
+    g.className = 'ui-ghost'; g.removeAttribute('data-f'); Object.assign(g.style, { left: (r.left - b.left) + 'px', top: (r.top - b.top) + 'px', width: r.width + 'px', height: r.height + 'px' });
+    R.appendChild(g); setTimeout(() => g.remove(), 800);
+  }
+  function animThen(el, kind, ms, fn, ...args) {
+    const scr = S;
+    if (calm()) return fire(fn, ...args);
+    scr.locked = true;
+    const root = R.querySelector('.ui-s'); if (root) root.classList.add('ui-leaving');
+    if (el) { el.classList.add('ui-fx', 'ui-fx-' + kind); el.classList.remove('ui-cur'); }
+    if (kind === 'poof') setTimeout(() => puff(el), 110);
+    if (kind === 'duplicate') ghost(el);
+    setTimeout(() => { if (S !== scr) return; scr.locked = false; fire(fn, ...args); }, ms);
+  }
 
   /* ---------- deck viewer (modal layer, used by the map) ---------- */
   const PORT = {};
@@ -559,7 +590,7 @@
         }
         const s = starters[st.starter] || {};
         return head('A Parting Gift', '', steps) +
-          `<div class="ui-body ui-row4">${bonus.map((id, i) => `<button type="button" class="ui-cbtn" data-f="b${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}</div>` +
+          `<div class="ui-body ui-row4">${bonus.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="b${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}</div>` +
           `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'info', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
       },
@@ -569,8 +600,8 @@
         if (k[0] === 's' && k !== 'skip') { const go = () => { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; render(); }; window.Transitions ? Transitions.run(go) : go(); return; }
         const s = starters[st.starter];
         if (!s) return;
-        if (k === 'skip') return fire(p.onConfirm, { starterId: s.id, bonusId: null });
-        if (k[0] === 'b') return fire(p.onConfirm, { starterId: s.id, bonusId: bonus[+k.slice(1)] });
+        if (k === 'skip') return animThen(null, 'skip', 240, p.onConfirm, { starterId: s.id, bonusId: null });
+        if (k[0] === 'b') return animThen(curEl(), 'take', 520, p.onConfirm, { starterId: s.id, bonusId: bonus[+k.slice(1)] });
       },
       back() {
         if (st.step === 2) { const go = () => { st.step = 1; this.first = 's' + (st.starter || 0); render(); }; window.Transitions ? Transitions.run(go) : go(); return true; }
@@ -644,18 +675,18 @@
     return {
       name: 'reward', bg: 'road', shade: 'center', first: 'c0',
       html() {
-        const rb = rel ? `<button type="button" class="ui-cbtn ui-relpick" data-f="relic" data-info="${ESC(`<b>${ESC(rel.n)}</b> <span>Relic · ${ESC(CAP(rel.rarity || 'common'))}. ${ESC(rel.text || '')}</span>`)}" aria-label="Relic: ${ESC(rel.n)}">` +
+        const rb = rel ? `<button type="button" class="ui-cbtn ui-relpick" style="--i:4" data-f="relic" data-info="${ESC(`<b>${ESC(rel.n)}</b> <span>Relic · ${ESC(CAP(rel.rarity || 'common'))}. ${ESC(rel.text || '')}</span>`)}" aria-label="Relic: ${ESC(rel.n)}">` +
           `<div class="ui-card is-relic r-${ESC(rel.rarity || 'common')}"><span class="ui-rtag">Relic</span><span class="ui-art">${relicIcon(p.relic, 'ui-ico')}</span><b class="ui-cn">${ESC(rel.n)}</b><small class="ui-area">${ESC(CAP(rel.rarity || 'common'))}</small><span class="ui-txt">${ESC(rel.text || '')}</span></div></button>` : '';
         return head('Spoils', '', runChip(p.run)) +
-          `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
+          `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" style="--i:${i}" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
           `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'info', 'skipb'], btn('skip', 'Skip'));
       },
       onCur(k, el) { setDetail(el); },
       act(k) {
-        if (k === 'skip') return fire(p.onPick, null);
-        if (k === 'relic') return fire(p.onPick, { type: 'relic', id: p.relic });
-        if (k[0] === 'c') return fire(p.onPick, { type: 'card', id: cards[+k.slice(1)] });
+        if (k === 'skip') return animThen(null, 'skip', 240, p.onPick, null);
+        if (k === 'relic') return animThen(curEl(), 'take', 520, p.onPick, { type: 'relic', id: p.relic });
+        if (k[0] === 'c') return animThen(curEl(), 'take', 520, p.onPick, { type: 'card', id: cards[+k.slice(1)] });
       },
       back() { const el = R.querySelector('[data-f="skip"]'); if (el) setCur(el); return true; },
       pauseBack: false
@@ -677,7 +708,7 @@
       html() {
         const choices = ch.map((c, i) => {
           const r = can(c);
-          return `<button type="button" class="ui-choice${r.ok ? '' : ' is-off'}" data-f="c${i}"${r.ok ? '' : ' aria-disabled="true"'}>` +
+          return `<button type="button" class="ui-choice${r.ok ? '' : ' is-off'}" style="--i:${i}" data-f="c${i}"${r.ok ? '' : ' aria-disabled="true"'}>` +
             `<span class="ui-cl">${r.ok ? '<i class="ui-dot" aria-hidden="true"></i>' : `<i class="ui-lock" aria-hidden="true">${pix('lock')}</i>`}${ESC(c.label)}</span>` +
             (c.hint ? `<span class="ui-ch">${ESC(c.hint)}</span>` : '') +
             (!r.ok ? `<span class="ui-why">${ESC(r.why || 'Unavailable')}</span>` : '') + `</button>`;
@@ -689,7 +720,7 @@
         const i = +k.slice(1), c = ch[i];
         if (!c) return;
         if (!can(c).ok) { nope(curEl()); return; }
-        fire(p.onChoose, i);
+        animThen(curEl(), 'choose', 340, p.onChoose, i);
       },
       back() { return false; }
     };
@@ -699,7 +730,12 @@
     return {
       name: 'event', bg: ev.bg || 'shrine', shade: 'event', first: 'go',
       html() {
-        return evLayout(ev, p.run, `<div class="ui-evbody ui-evres" data-f="body" data-scroll="main" tabindex="0" aria-label="Result">${paras(p.text || '')}</div><div class="ui-choices ui-evgo">${btn('go', 'Continue', 'ui-primary')}</div>`, ['cont']);
+        const ch = (p.changes || []).slice(0, 6), LBL = { add: 'Added', remove: 'Removed', upgrade: 'Upgraded', relic: 'Relic' };
+        if (ch.some(c => c.t === 'remove')) setTimeout(() => { if (!R) return; R.querySelectorAll('.ui-chg-remove .ui-card').forEach(c => puff(c, 14)); }, 900);
+        const strip = ch.length ? `<div class="ui-changes" aria-label="Changes">${ch.map((c, i) => `<div class="ui-chg ui-chg-${c.t}" style="--i:${i}">` +
+          (c.t === 'relic' ? `<div class="ui-card is-relic"><span class="ui-art">${relicIcon(c.id, 'ui-ico')}</span><b class="ui-cn">${ESC((relicData(c.id) || {}).n || c.id)}</b></div>` : cardHTML(c.e)) +
+          `<span class="ui-chgl">${LBL[c.t] || ''}</span></div>`).join('')}</div>` : '';
+        return evLayout(ev, p.run, `<div class="ui-evbody ui-evres" data-f="body" data-scroll="main" tabindex="0" aria-label="Result">${paras(p.text || '')}</div>${strip}<div class="ui-choices ui-evgo">${btn('go', 'Continue', 'ui-primary')}</div>`, ['cont']);
       },
       act(k) { if (k === 'go') fire(p.onContinue); else { const g = R.querySelector('[data-f="go"]'); if (g) setCur(g); } },
       back() { return false; }
@@ -716,8 +752,8 @@
       name: 'cardPick', bg: p.bg || 'shrine', shade: 'center', first: firstOk >= 0 ? 'k' + firstOk : (p.cancellable ? 'cancel' : 'none'),
       html() {
         const grid = deck.map((e, i) => ok[i]
-          ? `<button type="button" class="ui-cbtn" data-f="k${i}" data-entry="${ESC(e)}" aria-label="${ESC(cardData(e).n)}">${cardHTML(e)}</button>`
-          : `<div class="ui-cbtn is-off" aria-hidden="true">${cardHTML(e)}</div>`).join('');
+          ? `<button type="button" class="ui-cbtn" style="--i:${Math.min(i, 18)}" data-f="k${i}" data-entry="${ESC(e)}" aria-label="${ESC(cardData(e).n)}">${cardHTML(e)}</button>`
+          : `<div class="ui-cbtn is-off" style="--i:${Math.min(i, 18)}" aria-hidden="true">${cardHTML(e)}</div>`).join('');
         const btns = (p.cancellable ? btn('cancel', 'Cancel') : '') + (firstOk < 0 && !p.cancellable ? btn('none', 'Continue') : '');
         return head(ESC(p.title || 'Choose a card'), ESC(p.prompt || ''), `<span class="ui-chip"><span><i>Deck</i> <b>${deck.length}</b></span></span>`) +
           `<div class="ui-body ui-pick${hasPrev ? ' has-prev' : ''}">` +
@@ -739,7 +775,12 @@
       act(k) {
         if (k === 'cancel') return fire(p.onPick, null);
         if (k === 'none') return fire(p.onPick, null);
-        if (k[0] === 'k') return fire(p.onPick, +k.slice(1));
+        if (k[0] === 'k') {
+          const i = +k.slice(1), el = curEl(), mode = p.mode || 'pick';
+          if (mode === 'upgrade' && hasPrev && el) { setTimeout(() => { try { const a = p.preview(deck[i]); if (a != null) el.innerHTML = cardHTML(a); } catch (er) {} }, 230); }
+          const fx = { remove: 'poof', upgrade: 'upgrade', transform: 'transform', duplicate: 'duplicate' }[mode] || 'take';
+          return animThen(el, fx, fx === 'upgrade' ? 760 : fx === 'poof' ? 620 : 600, p.onPick, i);
+        }
       },
       back() { if (p.cancellable) { fire(p.onPick, null); return true; } return false; },
       get pauseBack() { return !!p.cancellable; }
