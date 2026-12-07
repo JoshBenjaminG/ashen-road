@@ -41,7 +41,7 @@ js/engine.js          combat: grid, cards, enemies, guard/deflect/blockstun, rel
 js/run.js             run flow: floors, rewards, event ops, history (localStorage)
 js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
 js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
-js/transitions.js     full-stage pixel transitions between floors (window.Transitions)
+js/transitions.js     one-pass pixel transitions between floors: snapshot the old stage, swap, wipe the snapshot away (window.Transitions)
 js/deckview.js        top bar (relics, map and deck icons) and the map/deck viewers you can open anywhere (window.DeckView)
 js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
 js/content/           cards.js, enemies.js, events.js, characters.js (content data); char_sprites.js (generated)

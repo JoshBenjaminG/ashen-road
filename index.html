@@ -38,6 +38,8 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .dfoot #draftFuse{margin-right:6px}
 .fig canvas.trans{z-index:20;cursor:wait}
 .fig canvas.trans[hidden]{display:none}
+.fig .trans-snap{position:absolute;inset:0;z-index:19;pointer-events:none;overflow:hidden}
+.fig .trans-snap *{animation:none!important;transition:none!important}
 .cinfo-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .cinfo-ico{width:22px;height:22px;image-rendering:pixelated}
 .cinfo-name{font:700 16px "Pixelify Sans",ui-monospace,monospace;color:var(--c,#e0bf62);flex:1}

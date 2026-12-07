@@ -65,7 +65,7 @@ const CTRL=[
  {k:'dodgeCd',t:'rng',l:'Dodge cooldown',min:100,max:1500,step:50,u:' ms'},
  {h:'Floor transitions'},
  {k:'trans',t:'sel',l:'Transition',o:[['wipe','Stepped wipe'],['dissolve','Pixel dissolve'],['iris','Iris'],['blinds','Blinds'],['ember','Ember burn'],['slash','Blade slash'],['random','Random each time'],['off','Off']],hint:'Plays between floors: entering a floor, after fights, after rewards and events, and back to the menu.'},
- {k:'transMs',t:'rng',l:'Transition speed',min:150,max:1200,step:10,u:' ms',hint:'Length of the cover half. The reveal takes the same again.'},
+ {k:'transMs',t:'rng',l:'Transition speed',min:150,max:1200,step:10,u:' ms',hint:'Length of the whole wipe: old floor out, new floor in, in one pass.'},
  {t:'btns',items:[['Preview: wipe',()=>window.Transitions&&Transitions.preview('wipe')],['Dissolve',()=>window.Transitions&&Transitions.preview('dissolve')],['Iris',()=>window.Transitions&&Transitions.preview('iris')],['Blinds',()=>window.Transitions&&Transitions.preview('blinds')],['Ember',()=>window.Transitions&&Transitions.preview('ember')],['Slash',()=>window.Transitions&&Transitions.preview('slash')]]},
  {h:'Turn banner'},
  {k:'turnBanner',t:'tog',l:'Show a TURN banner after each draft'},
