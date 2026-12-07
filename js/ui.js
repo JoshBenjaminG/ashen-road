@@ -566,14 +566,14 @@
       onCur(k, el) { setDetail(el); if (st.step === 1 && k && k[0] === 's' && k !== 'skip') showChar(+k.slice(1)); },
       act(k) {
         if (k === 'back') return this.back();
-        if (k[0] === 's' && k !== 'skip') { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; render(); return; }
+        if (k[0] === 's' && k !== 'skip') { const go = () => { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; render(); }; window.Transitions ? Transitions.run(go) : go(); return; }
         const s = starters[st.starter];
         if (!s) return;
         if (k === 'skip') return fire(p.onConfirm, { starterId: s.id, bonusId: null });
         if (k[0] === 'b') return fire(p.onConfirm, { starterId: s.id, bonusId: bonus[+k.slice(1)] });
       },
       back() {
-        if (st.step === 2) { st.step = 1; this.first = 's' + (st.starter || 0); render(); return true; }
+        if (st.step === 2) { const go = () => { st.step = 1; this.first = 's' + (st.starter || 0); render(); }; window.Transitions ? Transitions.run(go) : go(); return true; }
         if (typeof p.onBack === 'function') { fire(p.onBack); return true; }
         return false;
       },
