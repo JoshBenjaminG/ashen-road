@@ -1,7 +1,7 @@
 /* Deck access from anywhere: a slim bar across the top of the stage with your relics and a card-back deck icon,
    and a deck viewer that opens from it (V / View button / click). Out of combat it's always there during a run;
    in combat it only appears while the fight is paused (pause menu or a Focus draft). Owner: lead.
-   DeckView.show() opens the viewer, DeckView.open says whether it's up. run.js / engine.js call DeckView.set({deck, relics}); the engine calls DeckView.tick(visible) every frame. */
+   DeckView.show() opens the viewer, DeckView.open says whether it's up. run.js / engine.js call DeckView.set({deck, relics}); pass force:true to show the bar on a screen outside a run (the Parting Gift, the summary); DeckView.set(null) clears it. the engine calls DeckView.tick(visible) every frame. */
 window.DeckView=(()=>{
  let host=null,bar=null,layer=null,isOpen=false,cur=0,items=[],vis=false,st={deck:[],relics:[]};
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -25,7 +25,7 @@ window.DeckView=(()=>{
   const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<span class="tb-rel" title="${esc(r?r.n+': '+(r.text||''):id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</span>`}).join('');
   bar.innerHTML=`<div class="tb-rels">${rel}</div><button type="button" class="tb-deck" title="View your deck (V / View button)" aria-label="View deck, ${(st.deck||[]).length} cards"><img src="assets/card_back.png" alt=""><b>${(st.deck||[]).length}</b></button>`;
  }
- function set(s){st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])]};renderBar();if(isOpen)show()}
+ function set(s){st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],force:!!(s&&s.force)};renderBar();if(isOpen)show()}
  function tick(v){
   ensure();v=!!v&&(st.deck||[]).length>0;
   if(v!==vis){vis=v;bar.hidden=!v;const sc=document.getElementById('screen');if(sc)sc.classList.toggle('has-tbar',v);if(!v&&isOpen)close(true)}
@@ -58,5 +58,5 @@ window.DeckView=(()=>{
   else if(a==='dodge'||a==='pause'||a==='deck'){close();return true}
   mark();return true;
  }
- return {set,tick,show,close,input,get open(){return isOpen},get visible(){return vis}};
+ return {set,tick,show,close,get forced(){return !!st.force},input,get open(){return isOpen},get visible(){return vis}};
 })();
