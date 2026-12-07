@@ -597,14 +597,14 @@
       onCur(k, el) { setDetail(el); if (st.step === 1 && k && k[0] === 's' && k !== 'skip') showChar(+k.slice(1)); },
       act(k) {
         if (k === 'back') return this.back();
-        if (k[0] === 's' && k !== 'skip') { const go = () => { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; render(); }; window.Transitions ? Transitions.run(go) : go(); return; }
+        if (k[0] === 's' && k !== 'skip') { const go = () => { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; const sd = starters[st.starter] || {}; if (window.DeckView) DeckView.set({ deck: sd.deck || [], relics: sd.relic ? [sd.relic] : [], force: true }); render(); }; window.Transitions ? Transitions.run(go) : go(); return; }
         const s = starters[st.starter];
         if (!s) return;
         if (k === 'skip') return animThen(null, 'skip', 240, p.onConfirm, { starterId: s.id, bonusId: null });
         if (k[0] === 'b') return animThen(curEl(), 'take', 520, p.onConfirm, { starterId: s.id, bonusId: bonus[+k.slice(1)] });
       },
       back() {
-        if (st.step === 2) { const go = () => { st.step = 1; this.first = 's' + (st.starter || 0); render(); }; window.Transitions ? Transitions.run(go) : go(); return true; }
+        if (st.step === 2) { const go = () => { st.step = 1; this.first = 's' + (st.starter || 0); if (window.DeckView) DeckView.set(null); render(); }; window.Transitions ? Transitions.run(go) : go(); return true; }
         if (typeof p.onBack === 'function') { fire(p.onBack); return true; }
         return false;
       },

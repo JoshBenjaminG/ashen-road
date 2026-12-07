@@ -193,6 +193,6 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 
 ## Deck view and top bar (`js/deckview.js`)
 - `DeckView.set({deck, relics})`: what the top bar and viewer show. `run.js` calls it on every screen and before each fight; `Engine.startLab` calls it with the lab deck.
-- `DeckView.tick(visible)`: called by the engine every frame. The bar shows out of combat while a run is active, and in combat only while paused or during a Focus draft. Never mid-fight.
+- `DeckView.tick(visible)`: called by the engine every frame. The bar shows out of combat while a run has a deck (and on screens that pass `force:true`: the Parting Gift with the chosen starter deck, and the run summary), and in combat only while paused or during a Focus draft. Never mid-fight.
 - `DeckView.show()` / `DeckView.close()` / `DeckView.open` / `DeckView.input(action)`. While open it takes all input (`press()` routes to it first) and the fight stays frozen.
 - Opened with the `deck` action: `V` on keyboard, the View button on a pad (Menu/Start is pause), or clicking the card-back icon.

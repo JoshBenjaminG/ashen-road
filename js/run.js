@@ -25,7 +25,7 @@ function screenInput(a){
  UI.input(a);
 }
 root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
-function show(name,props){if(run&&window.DeckView)DeckView.set({deck:run.deck,relics:run.relics});root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
+function show(name,props){if(window.DeckView)DeckView.set(run?{deck:run.deck,relics:run.relics}:null);root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
 function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
 const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:3+run.flasks,starter:run.starter};
 
@@ -187,7 +187,7 @@ function finish(result){
  const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],
   floorsCleared:result==='victory'?FLOORS.length:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
  saveHistory(rec);run=null;
- show('summary',{run:rec,onDone:()=>T(menu)});
+ show('summary',{run:rec,onDone:()=>T(menu)});if(window.DeckView)DeckView.set({deck:rec.deck,relics:rec.relics,force:true});
 }
 Engine.onQuit=m=>{
  if(m==='lab'||!run)return T(menu);
