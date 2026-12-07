@@ -27,6 +27,15 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .card.curse b{color:#b9a3c9}
 .cinfo{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:9;width:min(440px,86%);background:#16131a;border:1px solid #4a3d33;box-shadow:0 0 0 1px #0b090e,0 10px 30px rgba(0,0,0,.6);border-radius:4px;padding:10px 12px 8px;color:#ece6d8;font:13px/1.35 Inter,system-ui,sans-serif}
 .cinfo[hidden]{display:none}
+.pc.fuse-src .card{outline:2px dashed #ff8a2a;outline-offset:2px}
+.pc.fuse-ok .card{box-shadow:0 0 0 2px #ff8a2a,0 0 14px rgba(255,138,42,.45)}
+.pc.fuse-no{opacity:.38}
+.pc.fuse-new .card{animation:fusenew .42s ease-out}
+@keyframes fusenew{0%{filter:brightness(3) saturate(0);transform:scale(1.08)}100%{filter:none;transform:none}}
+.card.fused{border-color:#ff8a2a;background:linear-gradient(170deg,#2a1a12,#150f10 70%)}
+.card.fused::after{content:"✦";position:absolute;right:6px;bottom:4px;font-size:11px;color:#ffb347}
+#draftInfo.fusing{color:#ffb347}
+.dfoot #draftFuse{margin-right:6px}
 .fig canvas.trans{z-index:20;cursor:wait}
 .fig canvas.trans[hidden]{display:none}
 .cinfo-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
@@ -90,9 +99,9 @@ body:not([data-dev=pad]) .padonly,body[data-dev=pad] .kbonly{display:none!import
   <div class="draft" id="draft" hidden><div class="dbox">
    <div class="dhead"><h2>Choose your cards</h2><span id="draftInfo"></span></div>
    <div class="dhand" id="dhand"></div>
-   <div class="dfoot"><div class="dq" id="dq" aria-label="Your hand after this draft"></div><button class="btn on" id="draftGo">Fight</button></div>
-   <p class="dhelp kbonly">&larr; &rarr; move &middot; <kbd>F</kbd> / <kbd>Space</kbd> pick or unpick &middot; <kbd>Enter</kbd> fight &middot; <kbd>I</kbd> info &middot; click a card to pick it</p>
-   <p class="dhelp padonly"><i class="xb sh">D-pad</i> move &middot; <i class="xb a">A</i> pick &middot; <i class="xb b">B</i> undo &middot; <i class="xb y">Y</i> info &middot; select <b>Fight</b> to start &middot; <i class="xb sh">Menu</i> pause</p>
+   <div class="dfoot"><div class="dq" id="dq" aria-label="Your hand after this draft"></div><button class="btn" id="draftFuse" title="Combine the highlighted card (C / LB+RB)">Combine</button><button class="btn on" id="draftGo">Fight</button></div>
+   <p class="dhelp kbonly">&larr; &rarr; move &middot; <kbd>F</kbd> / <kbd>Space</kbd> pick or unpick &middot; <kbd>Enter</kbd> fight &middot; <kbd>C</kbd> combine &middot; <kbd>I</kbd> info &middot; click a card to pick it, shift-click to combine</p>
+   <p class="dhelp padonly"><i class="xb sh">D-pad</i> move &middot; <i class="xb a">A</i> pick &middot; <i class="xb b">B</i> undo &middot; <i class="xb sh">LB</i>+<i class="xb sh">RB</i> combine &middot; <i class="xb y">Y</i> info &middot; select <b>Fight</b> to start &middot; <i class="xb sh">Menu</i> pause</p>
   </div></div>
   <div class="pause" id="pause" hidden><div class="pbox">
    <h2>Paused</h2>

@@ -11,7 +11,7 @@ const CARD_KEYS=new Set(['id','n','cost','dmg','hits','shape','tiles','anim','fx
 const SHAPES=new Set(['ahead1','ahead2','column','row','lob3','lob2','self','tiles']);
 const ANIMS=new Set(['slash','thrust','cast']);
 const FX=new Set(['slash','wide','thrust','beam','lob','burst','heal','ward']);
-const RAR=new Set(['starter','common','uncommon','rare','curse']);
+const RAR=new Set(['starter','common','uncommon','rare','curse','fusion']);
 const MODS=new Set(['maxHp','flasks','flaskHeal','energyStart','energyMax','regenMult','parryWin','postGain','breakMs','boutMs','dmgMult','winHeal','parryEnergy','parryHeal','dodgeCd','dealt','guardStart']);
 const REL_RAR=new Set(['common','uncommon','rare','boss']);
 const isURI=s=>typeof s==='string'&&s.startsWith('data:image/png;base64,');
@@ -104,4 +104,8 @@ console.log('\nper-card: id  cost dmg  hit  exp/energy');
 for(const id of ids){const c=C.cards[id];if(!c.dmg)continue;const h=stepAdj(c);console.log(`  ${id.padEnd(14)} ${c.cost} ${String(c.dmg).padStart(4)} ${h.toFixed(2)} ${c.cost?(c.dmg*h/c.cost).toFixed(0):'free'}`)}
 console.log(`\n${ids.length} cards (${['starter','common','uncommon','rare','curse'].map(r=>count(r)+' '+r).join(', ')}), ${rel.length} relics, ${C.bonusPool.length} bonus ids`);
 console.log(fails?`\n${fails} FAILURE(S)`:'\nALL CHECKS PASSED');
-process.exit(fails?1:0);
+// fusions: every recipe names real, non-fusion parts and a fusion result
+{let bad=0;for(const f of (C.fusions||[])){const [a,b,r]=f;if(!C.cards[a]||!C.cards[b]||!C.cards[r]||C.cards[r].rarity!=='fusion'||C.cards[a].rarity==='fusion'||C.cards[b].rarity==='fusion'){bad++;console.log('FAIL fusion',f.join('+'))}}
+ for(const id of ids)if(C.cards[id].rarity==='fusion'&&!(C.fusions||[]).some(f=>f[2]===id)){bad++;console.log('FAIL fusion card with no recipe',id)}
+ console.log(bad?`${bad} FUSION FAILURE(S)`:`fusions ok (${(C.fusions||[]).length} recipes)`);if(bad)process.exitCode=1}
+process.exit(fails||process.exitCode?1:0);
