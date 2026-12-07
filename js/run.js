@@ -126,13 +126,13 @@ function event(){
  const ev=rnd(evs);run.floorsCleared=Math.max(run.floorsCleared,run.floor);
  show('event',{event:ev,run:runView(),canChoose:reqCheck,onChoose:i=>{
   const ch=ev.choices[i];if(!ch||!reqCheck(ch).ok)return;
-  const notes=[];
+  const notes=[];notes.changes=[];
   execOps(ch.ops||[],notes,()=>{
    const text=[ch.result,...notes.filter(n=>n.prose)].map(n=>typeof n==='string'?n:n.prose).filter(Boolean).join(' ');
    const mech=notes.filter(n=>!n.prose).join(' ');
    log('event',ev.title,`${ch.label}. ${mech||'Nothing changed.'}`);
    if(!run.pendingFight)run.floorsCleared=run.floor+1;
-   show('eventResult',{event:ev,run:runView(),text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{
+   show('eventResult',{event:ev,run:runView(),changes:notes.changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{
     if(run.pendingFight){const e=run.pendingFight;run.pendingFight=null;T(()=>fight(e,'road',false,'event'))}else T(next);
    }});
   });
@@ -142,9 +142,10 @@ const canUp=e=>{const d=Engine.cardDef(e);return !String(e).endsWith('+')&&d&&d.
 function pickCard(title,prompt,filter,preview,cb){
  const idx=run.deck.map((e,i)=>i).filter(i=>!filter||filter(run.deck[i]));
  if(!idx.length)return cb(null);
- show('cardPick',{title,prompt,deck:[...run.deck],filter,preview,cancellable:false,onPick:i=>cb(i==null?null:i)});
+ show('cardPick',{title,prompt,mode:/^Remove/.test(title)?'remove':/^Upgrade/.test(title)?'upgrade':/^Transform/.test(title)?'transform':/^Duplicate/.test(title)?'duplicate':'pick',deck:[...run.deck],filter,preview,cancellable:false,onPick:i=>cb(i==null?null:i)});
 }
 function addFromPool(pool){const ids=cardsOf(pool);return ids.length?rnd(ids):null}
+const chg=(notes,t,e)=>{if(notes.changes)notes.changes.push({t,e})};
 function execOps(ops,notes,done){
  let i=0;
  const step=()=>{
@@ -153,24 +154,24 @@ function execOps(ops,notes,done){
   switch(o.op){
    case 'hp':{const b=run.hp;run.hp=o.n>0?Math.min(run.maxHp,run.hp+o.n):Math.max(1,run.hp+o.n);notes.push(o.n>0?`Healed ${run.hp-b}.`:`Lost ${b-run.hp} HP.`);return step()}
    case 'maxHp':{run.maxHp=Math.max(1,run.maxHp+o.n);if(o.n>0)run.hp+=o.n;run.hp=Math.min(run.hp,run.maxHp);notes.push(`Max HP ${o.n>0?'+':''}${o.n}.`);return step()}
-   case 'addCard':{const id=o.id||addFromPool(o.pool||'common');if(id){run.deck.push(id);notes.push(`${cname(id)} added to your deck.`)}return step()}
+   case 'addCard':{const id=o.id||addFromPool(o.pool||'common');if(id){run.deck.push(id);notes.push(`${cname(id)} added to your deck.`);chg(notes,'add',id)}return step()}
    case 'removeCard':{
-    if(o.random){const k=Math.random()*run.deck.length|0;const e=run.deck.splice(k,1)[0];if(e)notes.push(`${cname(e)} removed.`);return step()}
-    return pickCard('Remove a card','',null,null,k=>{if(k!=null){notes.push(`${cname(run.deck[k])} removed.`);run.deck.splice(k,1)}step()});
+    if(o.random){const k=Math.random()*run.deck.length|0;const e=run.deck.splice(k,1)[0];if(e){notes.push(`${cname(e)} removed.`);chg(notes,'remove',e)}return step()}
+    return pickCard('Remove a card','',null,null,k=>{if(k!=null){notes.push(`${cname(run.deck[k])} removed.`);chg(notes,'remove',run.deck[k]);run.deck.splice(k,1)}step()});
    }
    case 'upgrade':{
-    if(o.all){let n=0;run.deck=run.deck.map(e=>{if(baseId(e)===o.all&&canUp(e)){n++;return e+'+'}return e});if(n)notes.push(`${n}× ${cname(o.all)} upgraded.`);return step()}
-    if(o.random){const c=run.deck.map((e,k)=>k).filter(k=>canUp(run.deck[k]));if(c.length){const k=rnd(c);notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}return step()}
-    return pickCard('Upgrade a card','',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+'}step()});
+    if(o.all){let n=0;run.deck=run.deck.map(e=>{if(baseId(e)===o.all&&canUp(e)){n++;return e+'+'}return e});if(n){notes.push(`${n}× ${cname(o.all)} upgraded.`);chg(notes,'upgrade',o.all+'+')}return step()}
+    if(o.random){const c=run.deck.map((e,k)=>k).filter(k=>canUp(run.deck[k]));if(c.length){const k=rnd(c);notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+';chg(notes,'upgrade',run.deck[k])}return step()}
+    return pickCard('Upgrade a card','',canUp,e=>e+'+',k=>{if(k!=null){notes.push(`${cname(run.deck[k])} upgraded.`);run.deck[k]+='+';chg(notes,'upgrade',run.deck[k])}step()});
    }
    case 'transform':{
     const into=()=>{const p=Object.values(C.cards||{}).filter(c=>c.rarity&&c.rarity!=='starter'&&c.rarity!=='curse'&&c.rarity!=='fusion').map(c=>c.id);return p.length?rnd(p):'cleave'};
-    const tf=k=>{const n=into();notes.push(`${cname(run.deck[k])} became ${cname(n)}.`);run.deck[k]=n};
+    const tf=k=>{const n=into();notes.push(`${cname(run.deck[k])} became ${cname(n)}.`);chg(notes,'remove',run.deck[k]);chg(notes,'add',n);run.deck[k]=n};
     if(o.random){if(run.deck.length)tf(Math.random()*run.deck.length|0);return step()}
     return pickCard('Transform a card','',null,null,k=>{if(k!=null)tf(k);step()});
    }
-   case 'duplicate':return pickCard('Duplicate a card','',null,null,k=>{if(k!=null){run.deck.push(run.deck[k]);notes.push(`${cname(run.deck[k])} copied.`)}step()});
-   case 'relic':{const id=o.id||rollRelic(o.pool);if(id){gainRelic(id);notes.push(`Gained the relic ${rname(id)}.`)}return step()}
+   case 'duplicate':return pickCard('Duplicate a card','',null,null,k=>{if(k!=null){run.deck.push(run.deck[k]);notes.push(`${cname(run.deck[k])} copied.`);chg(notes,'add',run.deck[k])}step()});
+   case 'relic':{const id=o.id||rollRelic(o.pool);if(id){gainRelic(id);notes.push(`Gained the relic ${rname(id)}.`);(notes.changes||[]).push({t:'relic',id})}return step()}
    case 'flasks':{run.flasks=Math.max(-3,run.flasks+o.n);notes.push(`${o.n>0?'+':''}${o.n} flask charge${Math.abs(o.n)===1?'':'s'}.`);return step()}
    case 'chance':{const win=Math.random()<(o.p??.5);const t=win?o.thenText:o.elseText;if(t)notes.push({prose:t});return execOps((win?o.then:o.else)||[],notes,step)}
    case 'fight':{run.pendingFight=(C.enemies&&C.enemies[o.enemy])?o.enemy:rnd((C.encounters&&C.encounters.normal)||['revenant']);notes.push('Something stirs.');return step()}
