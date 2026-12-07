@@ -197,7 +197,8 @@ renderDeckList();
 function nope(i){const el=slots[i];el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope')}
 handEl.addEventListener('contextmenu',e=>{const s=e.target.closest('.slot');if(!s||screenOpen)return;e.preventDefault();infoFor(hand[+s.dataset.i])});
 handEl.addEventListener('pointerdown',e=>{const s=e.target.closest('.slot');if(!s||paused||screenOpen)return;e.preventDefault();ac();fig.focus();const i=+s.dataset.i;if(i===sel)pushInput({type:'card',slot:i});else setSel(i)});
-function setSel(i){if(i===sel)return;sel=i;SFX.select();for(let k=0;k<5;k++)slots[k].classList.toggle('sel',k===sel)}
+function setSel(i){if(i===sel)return;sel=i;selT=gt;SFX.select();for(let k=0;k<5;k++)slots[k].classList.toggle('sel',k===sel)}
+let selT=-9e9,stackIn=-9e9;
 function cycle(d){for(let k=1;k<=5;k++){const i=(sel+d*k+10)%5;if(hand[i]){setSel(i);return}}}
 
 /* ---------- input ---------- */
@@ -732,6 +733,29 @@ function drawTurn(it){
   if(!edge&&by===0){X.fillStyle='#fff6d8';X.fillRect(x,y,k,1)}
  }}
 }
+/* BN-style card stack above the knight's head: the selected card's mini portrait in front, the rest of the hand stacked
+   behind it in play order. LB/RB (Q/E) tabs through them; the front one is what Use plays. */
+const MINI={};
+function miniImg(entry){const id=baseOf(entry);if(id in MINI)return MINI[id];const src=(CT().cardMinis||{})[id];if(!src)return MINI[id]=null;const im=new Image();im.src=src;return MINI[id]=im}
+function drawHandStack(){
+ if(draft.open||P.dead||fightOver>0||intro||!hand.some(x=>x))return;
+ const order=[];for(let k=0;k<5;k++){const i=(sel+k)%5;if(hand[i])order.push(i)}
+ if(!hand[sel])return;
+ const inT=Math.min(1,(gt-stackIn)/220),drop=Math.round((1-inT)*(1-inT)*8);
+ const px=Math.round(tx(P.x)+P.lunge*3),py=Math.round(ty(P.y)),bx=px-8,by=py-86-drop;
+ X.globalAlpha=inT;
+ for(let n=Math.min(order.length,4)-1;n>=0;n--){
+  const i=order[n],d=cardDef(hand[i]),im=miniImg(hand[i]),x=bx+n*3,y=by-n*3;
+  if(n>0){X.fillStyle='#0b090e';X.fillRect(x-1,y-1,18,18);X.fillStyle='#2c2630';X.fillRect(x,y,16,16);if(im&&im.complete){X.globalAlpha=inT*.6;X.drawImage(im,x+1,y+1);X.globalAlpha=inT}continue}
+  const pop=gt-selT<90?-2:0,yy=y+pop,poor=!d||d.unplayable||d.cost>energy;
+  X.fillStyle='#0b090e';X.fillRect(x-2,yy-2,20,20);
+  X.fillStyle=d&&d.unplayable?'#5a3d66':poor?'#4a3d33':'#e0bf62';X.fillRect(x-1,yy-1,18,18);
+  X.fillStyle='#16131a';X.fillRect(x,yy,16,16);
+  if(im&&im.complete){X.globalAlpha=inT*(poor?.5:1);X.drawImage(im,x+1,yy+1);X.globalAlpha=inT}
+  if(d&&!d.unplayable){X.fillStyle=poor?'#6a2a24':'#ec6418';X.fillRect(x+12,yy+11,6,7);text(d.cost,x+13,yy+12,'#fff',1,'left',null)}
+ }
+ X.globalAlpha=1;
+}
 function textW(s,k=1){return s.length*4*k-k}
 function text(s,x,y,col,k=1,align='left',outline='#0b090e'){
  s=String(s).toUpperCase();const w=textW(s,k);x=Math.round(align==='center'?x-w/2:align==='right'?x-w:x);y=Math.round(y);
@@ -825,6 +849,7 @@ function render(){
   if(E.broken>0)for(let k=0;k<3;k++){const a=gt/260+k*2.09;dot(ex-18+Math.cos(a)*13,ey-eh(.54)+Math.sin(a)*3,'#e6bb55',2)}
  }});
  ents.sort((a,b)=>a.y-b.y).forEach(e=>e.d());
+ drawHandStack();
  // effects
  for(const f of fx){const p=f.t/f.dur;
   if(f.k==='slash'){X.globalAlpha=p>.6?Math.max(0,(1-p)/.4):1;
@@ -880,7 +905,7 @@ function frame(now){
  const dt=Math.min(50,now-last);last=now;pollPad();
  if(screenOpen){requestAnimationFrame(frame);return}
  if(fightOver>0&&stop<=0){fightOver-=dt;if(fightOver<=0){fightOver=0;endFight()}}
- if(intro&&!paused){intro.t+=dt;if(intro.t>=intro.dur)intro=null}
+ if(intro&&!paused){intro.t+=dt;if(intro.t>=intro.dur){intro=null;stackIn=gt}}
  if(!paused&&!draft.open&&!intro&&!(window.CardInfo&&CardInfo.open)){
   if(stop>0){stop-=dt;if(stop<=0){stop=0;processBuffer()}}else{gt+=dt;update(dt)}
   trauma=Math.max(0,trauma-dt/420);if(bannerMsg){bannerMsg.t+=dt;if(bannerMsg.t>1100)bannerMsg=null}
