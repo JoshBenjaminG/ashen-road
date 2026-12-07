@@ -27,6 +27,8 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .card.curse b{color:#b9a3c9}
 .cinfo{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:9;width:min(440px,86%);background:#16131a;border:1px solid #4a3d33;box-shadow:0 0 0 1px #0b090e,0 10px 30px rgba(0,0,0,.6);border-radius:4px;padding:10px 12px 8px;color:#ece6d8;font:13px/1.35 Inter,system-ui,sans-serif}
 .cinfo[hidden]{display:none}
+.fig canvas.trans{z-index:20;cursor:wait}
+.fig canvas.trans[hidden]{display:none}
 .cinfo-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
 .cinfo-ico{width:22px;height:22px;image-rendering:pixelated}
 .cinfo-name{font:700 16px "Pixelify Sans",ui-monospace,monospace;color:var(--c,#e0bf62);flex:1}
@@ -202,5 +204,6 @@ select{width:100%;background:var(--panel2);border:1px solid var(--line);border-r
 <script src="js/ui.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/cardinfo.js"></script>
+<script src="js/transitions.js"></script>
 <script src="js/run.js"></script>
 </body></html>

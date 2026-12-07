@@ -4,9 +4,13 @@ import subprocess,time,sys,json
 from playwright.sync_api import sync_playwright
 srv=subprocess.Popen(['python3','-m','http.server','8765'],cwd=ROOT_+'',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(.8)
 errs=[];LOSE='--lose' in sys.argv
-def cur(pg):return pg.evaluate("UI.current&&(typeof UI.current==='string'?UI.current:JSON.stringify(UI.current))")
+def cur(pg):idle(pg);return pg.evaluate("UI.current&&(typeof UI.current==='string'?UI.current:JSON.stringify(UI.current))")
+def idle(pg):
+  for _ in range(80):
+    if not pg.evaluate("!!(window.Transitions&&Transitions.busy)"):return
+    pg.wait_for_timeout(50)
 def key(pg,k,n=1,w=420):
-  for _ in range(n):pg.keyboard.press(k);pg.wait_for_timeout(w)
+  for _ in range(n):idle(pg);pg.keyboard.press(k);pg.wait_for_timeout(w)
 with sync_playwright() as p:
   b=p.chromium.launch();pg=b.new_page(viewport={'width':1280,'height':800})
   pg.on('console',lambda m: errs.append(m.text) if m.type=='error' and '404' not in m.text else None)

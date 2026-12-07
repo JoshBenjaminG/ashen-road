@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'0',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'0',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -62,6 +62,10 @@ const CTRL=[
  {h:'Dodge (placeholder)'},
  {k:'dodgeIf',t:'rng',l:'Dodge invincibility',min:60,max:500,step:10,u:' ms'},
  {k:'dodgeCd',t:'rng',l:'Dodge cooldown',min:100,max:1500,step:50,u:' ms'},
+ {h:'Floor transitions'},
+ {k:'trans',t:'sel',l:'Transition',o:[['wipe','Stepped wipe'],['dissolve','Pixel dissolve'],['iris','Iris'],['blinds','Blinds'],['ember','Ember burn'],['slash','Blade slash'],['random','Random each time'],['off','Off']],hint:'Plays between floors: entering a floor, after fights, after rewards and events, and back to the menu.'},
+ {k:'transMs',t:'rng',l:'Transition speed',min:150,max:1200,step:10,u:' ms',hint:'Length of the cover half. The reveal takes the same again.'},
+ {t:'btns',items:[['Preview: wipe',()=>window.Transitions&&Transitions.preview('wipe')],['Dissolve',()=>window.Transitions&&Transitions.preview('dissolve')],['Iris',()=>window.Transitions&&Transitions.preview('iris')],['Blinds',()=>window.Transitions&&Transitions.preview('blinds')],['Ember',()=>window.Transitions&&Transitions.preview('ember')],['Slash',()=>window.Transitions&&Transitions.preview('slash')]]},
  {h:'Opponent'},
  {k:'atkGap',t:'rng',l:'Enemy attack gap',min:700,max:4000,step:100,u:' ms',hint:'Shortest time between enemy attacks. Lower it to drill parries.'},
  {k:'enemyMove',t:'tog',l:'Enemy moves'},{k:'enemyAtk',t:'tog',l:'Enemy attacks (telegraphed)'}
@@ -85,7 +89,7 @@ $('#ctrls').addEventListener('input',e=>{
  if(c.t==='rng')$('#o-'+k).textContent=fmt(c,S[k]);
  save();
 });
-$('#ctrls').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.pp;if(!v)return;const [a,b]=v.split(':').map(Number);const it=CTRL[a].items[b];Object.assign(S,it[1]);save();buildRack();banner(it[0]+' parry')});
+$('#ctrls').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.pp;if(!v)return;const [a,b]=v.split(':').map(Number);const it=CTRL[a].items[b];if(typeof it[1]==='function'){it[1]();e.target.blur();return}Object.assign(S,it[1]);save();buildRack();banner(it[0]+' parry')});
 $('#ctrls').addEventListener('change',e=>{if(e.target.tagName!=='INPUT'||e.target.type!=='range')e.target.blur()});
 $('#ctrls').addEventListener('pointerup',e=>{if(e.target.type==='range')e.target.blur()});
 $('#presets').addEventListener('click',e=>{const n=e.target.dataset.p;if(!n)return;S={...DEF,...PRESETS[n]};save();buildRack();banner(n+' preset')});
@@ -842,5 +846,5 @@ function startFight(cfg){
 function startLab(){startFight({mode:'lab',enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},get stance(){return S.stance},debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get stance(){return S.stance},debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();

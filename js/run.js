@@ -17,7 +17,9 @@ function loadHistory(){try{return JSON.parse(localStorage.getItem(HKEY)||'[]')}c
 function saveHistory(rec){const h=loadHistory();h.unshift(rec);try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,40)))}catch(e){}}
 
 /* ---------- screens ---------- */
+const T=fn=>window.Transitions?Transitions.run(fn):fn();
 function screenInput(a){
+ if(window.Transitions&&Transitions.busy)return;
  if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go'].includes(a))CardInfo.hide();return}
  if(a==='info'){const k=UI.focused,el=k&&root.querySelector(`[data-f="${CSS.escape(k)}"]`),e=el&&el.dataset.entry;if(e&&window.CardInfo)CardInfo.show(e);return}
  UI.input(a);
@@ -29,7 +31,7 @@ const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...
 
 function menu(){
  run=null;
- show('menu',{hasHistory:loadHistory().length>0,onNewRun:newRun,onHistory:()=>show('history',{runs:loadHistory(),onBack:menu}),onLab:()=>{hideScreens();Engine.startLab()}});
+ show('menu',{hasHistory:loadHistory().length>0,onNewRun:()=>T(newRun),onHistory:()=>show('history',{runs:loadHistory(),onBack:menu}),onLab:()=>T(()=>{hideScreens();Engine.startLab()})});
 }
 
 /* ---------- run state ---------- */
@@ -54,12 +56,12 @@ function oath(){
   let txt=`Swore the ${st?st.n:'Lab'} oath.`;
   if(st&&st.relic){gainRelic(st.relic);txt+=` Carries ${rname(st.relic)}.`}
   if(bonusId){run.deck.push(bonusId);txt+=` Took ${cname(bonusId)}.`}else txt+=' Took no bonus card.';
-  log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;map();
+  log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;T(map);
  }});
 }
 function map(){
  const floors=FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
- show('map',{floors,run:runView(),onEnter:enterFloor});
+ show('map',{floors,run:runView(),onEnter:()=>T(enterFloor)});
 }
 function enterFloor(){
  const f=FLOORS[run.floor];
@@ -72,7 +74,7 @@ function enterFloor(){
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
  hideScreens();
- Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,bg,braziers,onEnd:out=>afterFight(out,kind)});
+ Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 function afterFight(out,kind){
  run.hp=out.hp;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];
@@ -103,7 +105,7 @@ function reward(){
   let t='Took nothing.';
   if(pick&&pick.type==='card'){run.deck.push(pick.id);t=`Took ${cname(pick.id)}.`}
   else if(pick&&pick.type==='relic'){gainRelic(pick.id);t=`Took the relic ${rname(pick.id)}.`}
-  log('reward','Spoils',t);next();
+  log('reward','Spoils',t);T(next);
  }});
 }
 function next(){run.floor++;if(run.floor>=FLOORS.length)return finish('victory');map()}
@@ -129,7 +131,7 @@ function event(){
    log('event',ev.title,`${ch.label}. ${mech||'Nothing changed.'}`);
    if(!run.pendingFight)run.floorsCleared=run.floor+1;
    show('eventResult',{event:ev,run:runView(),text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{
-    if(run.pendingFight){const e=run.pendingFight;run.pendingFight=null;fight(e,'road',false,'event')}else next();
+    if(run.pendingFight){const e=run.pendingFight;run.pendingFight=null;T(()=>fight(e,'road',false,'event'))}else T(next);
    }});
   });
  }});
@@ -182,12 +184,12 @@ function finish(result){
  const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],
   floorsCleared:result==='victory'?FLOORS.length:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
  saveHistory(rec);run=null;
- show('summary',{run:rec,onDone:menu});
+ show('summary',{run:rec,onDone:()=>T(menu)});
 }
 Engine.onQuit=m=>{
- if(m==='lab'||!run)return menu();
+ if(m==='lab'||!run)return T(menu);
  const sn=Engine.snapshot();run.hp=sn.hp;for(const k in sn.stats)run.stats[k]=(run.stats[k]||0)+sn.stats[k];
- const ft=FLOORS[run.floor].type;log(ft==='boss'?'boss':'fight',ft==='boss'?'Boss':ft==='event'?'Ambush':'Fight',`Abandoned the run mid-fight. ${sn.stats.damageDealt} dealt, ${sn.stats.damageTaken} taken.`);finish('abandoned');
+ const ft=FLOORS[run.floor].type;log(ft==='boss'?'boss':'fight',ft==='boss'?'Boss':ft==='event'?'Ambush':'Fight',`Abandoned the run mid-fight. ${sn.stats.damageDealt} dealt, ${sn.stats.damageTaken} taken.`);T(()=>finish('abandoned'));
 };
 window.__run=()=>run;
 
