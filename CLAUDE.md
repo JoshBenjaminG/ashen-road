@@ -13,7 +13,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 
 **At the start of every session**
 1. `git fetch origin` and check what's changed on `main` since your branch or last session. Briefly tell your person if the other collaborator merged something relevant.
-2. Check for unfinished work: your person's open branches and open PRs (`gh pr list`, `git branch -a`). If something of theirs is unmerged, mention it in one line and ask whether to continue it, merge it, or drop it. Don't let finished work sit on a branch.
+2. Check for unfinished work: your person's open branches and open PRs (`git branch -a`, and `gh pr list`, or `gh api repos/JoshBenjaminG/ashen-road/pulls` where GraphQL is blocked, as in cloud sessions). If something of theirs is unmerged, mention it in one line and ask whether to continue it, merge it, or drop it. Don't let finished work sit on a branch.
 
 **Before your first edit**
 3. Never edit on `main`. Create a branch from the latest `origin/main` named after the task (`mason/new-event-ferryman`, `josh/boss-phase-3`). For a quick follow-up to work that's already on a branch, reuse that branch.
