@@ -6,7 +6,7 @@
    run.js / engine.js call DeckView.set({deck, relics, floors}); pass force:true to show the bar on a screen
    outside a run (the Parting Gift, the summary); DeckView.set(null) clears it. The engine calls tick(visible). */
 window.DeckView=(()=>{
- let host=null,bar=null,layer=null,view=null,cur=0,items=[],vis=false,live=null,shown='',st={deck:[],relics:[],floors:[],force:false};
+ let host=null,bar=null,layer=null,view=null,cur=0,items=[],vis=false,live=null,shown='',bf=false,bcur=0,tipOn=false,tipEl=null,st={deck:[],relics:[],floors:[],force:false};
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function ensure(){
   if(host)return;
@@ -15,7 +15,8 @@ window.DeckView=(()=>{
   (document.getElementById('fig')||document.body).appendChild(host);
   bar=host.querySelector('.tb');layer=host.querySelector('.dv-layer');
   bar.addEventListener('mousedown',e=>e.preventDefault());
-  bar.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;if(view===b.dataset.v)close();else show(b.dataset.v)});
+  bar.addEventListener('mouseleave',()=>{if(!bf)tip(null)});
+  bar.addEventListener('click',e=>{const r=e.target.closest('[data-r]');if(r){const l=bitems();bcur=l.indexOf(r);tip(tipOn&&tipEl===r?null:r);markBar();return}const b=e.target.closest('[data-v]');if(!b)return;if(view===b.dataset.v)close();else show(b.dataset.v)});
   layer.addEventListener('mousedown',e=>e.preventDefault());
   layer.addEventListener('click',e=>{
    if(e.target.closest('[data-f="close"]')||e.target.classList.contains('ui-modal'))return close();
@@ -36,7 +37,7 @@ window.DeckView=(()=>{
  function renderStat(){const el=bar&&bar.querySelector('.tb-stat');if(!el)return;const h=statHTML();if(h!==shown){shown=h;el.innerHTML=h}}
  function renderBar(){
   ensure();
-  const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<span class="tb-rel" title="${esc(r?r.n+': '+(r.text||''):id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</span>`}).join('');
+  const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<button type="button" class="tb-rel" data-r="${esc(id)}" title="${esc(r?r.n+': '+(r.text||''):id)}" aria-label="${esc(r?r.n:id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</button>`}).join('');
   shown='';
   bar.innerHTML=`<div class="tb-stat"></div><span class="tb-gap"></span><div class="tb-rels">${rel}</div>`+
    (hasMap()?`<button type="button" class="tb-btn" data-v="map" title="Map (M)" aria-label="View map"><img src="assets/map_icon.png" alt="" style="aspect-ratio:28/34"></button>`:'')+
@@ -48,7 +49,7 @@ window.DeckView=(()=>{
   renderBar();renderStat();if(view)show(view);else onBtn();
  }
  function tick(v,l){
-  ensure();live=l||null;if(vis||v)renderStat();v=!!v&&(st.deck||[]).length>0;
+  ensure();live=l||null;if(vis||v)renderStat();if(!v&&bf)blur();v=!!v&&(st.deck||[]).length>0;
   if(v!==vis){vis=v;bar.hidden=!v;const sc=document.getElementById('screen');if(sc)sc.classList.toggle('has-tbar',v);if(!v&&view)close(true)}
  }
  function mark(){
@@ -66,6 +67,24 @@ window.DeckView=(()=>{
   else{items=[...layer.querySelectorAll('[data-f^="dk"]'),layer.querySelector('[data-f="close"]')].filter(Boolean);cur=0}
   view=v;host.classList.add('dv-open');onBtn();mark();
  }
+ /* bar focus (controller): Y on the map focuses the bar; left/right picks a relic, the map or the deck */
+ const bitems=()=>[...bar.querySelectorAll('[data-r],[data-v]')];
+ function markBar(){const l=bitems();bcur=Math.max(0,Math.min(l.length-1,bcur));l.forEach((el,i)=>el.classList.toggle('tb-cur',bf&&i===bcur))}
+ function tip(el){let t=bar.querySelector('.tb-tip');if(t)t.remove();tipOn=false;tipEl=null;if(!el||!el.dataset.r)return;tipEl=el;
+  const r=window.UI&&UI.relicData?UI.relicData(el.dataset.r):null;if(!r)return;
+  t=document.createElement('div');t.className='tb-tip';t.innerHTML=`<b>${esc(r.n)}</b><span>${esc(r.text||'')}</span>`;bar.appendChild(t);
+  const br=bar.getBoundingClientRect(),er=el.getBoundingClientRect();t.style.right=Math.max(4,br.right-er.right)+'px';tipOn=true}
+ function focusBar(){if(!vis)return false;bf=true;const l=bitems();bcur=Math.max(0,l.findIndex(e=>e.dataset.v==='deck'));markBar();document.getElementById('screen')?.classList.add('tb-focus');return true}
+ function blur(){bf=false;tip(null);markBar();document.getElementById('screen')?.classList.remove('tb-focus')}
+ function barInput(a){
+  const l=bitems(),el=l[bcur];
+  if(a==='left'||a==='prev'){if(bcur>0){bcur--;tip(null)}markBar();return true}
+  if(a==='right'||a==='next'){if(bcur<l.length-1){bcur++;tip(null)}markBar();return true}
+  if(a==='use'||a==='flask'||a==='go'){if(!el)return true;if(el.dataset.v){tip(null);show(el.dataset.v)}else tip(tipOn?null:el);return true}
+  if(a==='deck'||a==='map'){tip(null);show(a);return true}
+  if(a==='info'||a==='dodge'||a==='pause'||a==='down'){if(tipOn&&a==='dodge'){tip(null);return true}blur();return true}
+  return true;
+ }
  function onBtn(){bar.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('is-on',b.dataset.v===view))}
  function close(now){
   if(!view)return;view=null;onBtn();if(window.CardInfo)CardInfo.hide();
@@ -75,7 +94,7 @@ window.DeckView=(()=>{
  }
  function cols(){const n=items.length-1;if(n<=1)return 1;const t=items[0].offsetTop;let c=0;while(c<n&&items[c].offsetTop===t)c++;return Math.max(1,c)}
  function input(a){
-  if(!view)return false;
+  if(!view)return bf?barInput(a):false;
   if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go','deck','map'].includes(a))CardInfo.hide();return true}
   if(a==='deck'){if(view==='deck'&&hasMap())show('map');else if(view==='map')close();else close();return true}
   if(a==='map'){if(view==='map')close();else show('map');return true}
@@ -96,5 +115,5 @@ window.DeckView=(()=>{
   else if(a==='use'||a==='flask'||a==='go'){if(cur===last)close();else{const e=items[cur].dataset.entry;if(e&&window.CardInfo)CardInfo.show(e)}return true}
   mark();return true;
  }
- return {set,tick,show,close,input,get forced(){return !!st.force},get open(){return !!view},get view(){return view},get visible(){return vis}};
+ return {set,tick,show,close,input,focusBar,blur,get active(){return !!view||bf},get barFocus(){return bf},get forced(){return !!st.force},get open(){return !!view},get view(){return view},get visible(){return vis}};
 })();

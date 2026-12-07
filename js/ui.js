@@ -646,7 +646,7 @@
       html() {
         const nodes = pathHTML(floors);
         return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div></div>` +
-          foot(['move', 'enter'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
+          foot(['move', 'enter', 'info'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
       },
       onCur(k, el) { setDetail(el); },
       act(k) {
