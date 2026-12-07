@@ -55,6 +55,11 @@ with sync_playwright() as p:
       if not pg.evaluate("document.body.classList.contains('in-screen')"):fight('10b_eventfight');continue
       key(pg,'Space')
     print('11',cur(pg),pg.evaluate("JSON.stringify(__run()&&{floor:__run().floor,hp:__run().hp,deck:__run().deck.length,log:__run().log.map(l=>l.title+': '+l.text)})"))
+    key(pg,'Space');print('11s shop',cur(pg),pg.evaluate("__run().gold"));shot('11s_shop')
+    key(pg,'Space');print('11s bought',cur(pg),pg.evaluate("JSON.stringify({gold:__run().gold,deck:__run().deck.length})"))
+    key(pg,'KeyL');key(pg,'Space');print('11c map',cur(pg))
+    key(pg,'Space');print('11c camp',cur(pg));shot('11c_camp')
+    key(pg,'Space');print('11c rested',cur(pg));key(pg,'Space');print('11c map',cur(pg),pg.evaluate("JSON.stringify(__run().log.slice(-2).map(l=>l.title+': '+l.text))"))
     key(pg,'Space');print('11b',cur(pg),pg.evaluate('document.body.classList.contains("in-screen")'));fight('11_boss');print('12',cur(pg),pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('gridSlice.history.v1')||'[]').map(r=>r.result))"));pg.wait_for_timeout(500);shot('12_summary')
     key(pg,'ArrowDown',10,80);key(pg,'Space');print('13',cur(pg))
     key(pg,'ArrowDown');key(pg,'Space');print('14',cur(pg));shot('13_history')

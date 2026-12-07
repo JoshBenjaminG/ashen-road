@@ -1,11 +1,11 @@
 /* Card info popup: a small looping demo of what a card does. Owner: lead.
    CardInfo.show(entry) opens it (or swaps the card), CardInfo.hide() closes it, CardInfo.open says whether it is up.
-   CardInfo.mini(entry, anchorEl) shows just the demo, small, under anchorEl; it takes no input and CardInfo.open stays
+   CardInfo.mini(entry, anchorEl, {above}) shows just the demo, small, under (or above) anchorEl; it takes no input and CardInfo.open stays
    false. CardInfo.mini(null) hides it. The card reward screen uses it for the focused card.
    Needs window.Engine (cardDef, iconOf, stance) and window.ASSET.knight. */
 window.CardInfo=(()=>{
 const W=380,H=176,TW=60,TH=33,FW=58,FH=25,X0=10,Y0=70,COLS=6,ROWS=3,LOOP=2100,T_ACT=560;
-let el=null,cv=null,g=null,entry=null,raf=0,t0=0,isOpen=false,miniAt=null;
+let el=null,cv=null,g=null,entry=null,raf=0,t0=0,isOpen=false,miniAt=null,miniUp=false;
 const sheet=new Image();sheet.src=(window.ASSET&&ASSET.knight&&ASSET.knight.src)||'';
 const K=window.ASSET&&ASSET.knight,FI=K?Object.fromEntries(K.frames.map((n,i)=>[n,i])):{};
 const tx=c=>X0+(c+.5)*TW,ty=r=>Y0+r*TH+19;
@@ -62,18 +62,18 @@ function show(e){
  el.hidden=false;isOpen=true;cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 function hide(){if(!el)return;el.hidden=true;isOpen=false;entry=null;cancelAnimationFrame(raf);if(miniAt){miniAt=null;el.classList.remove('cinfo-mini');el.style.left=el.style.top=el.style.width=''}}
-function mini(e,anchor){
+function mini(e,anchor,o){
  if(isOpen)return;if(!e||!anchor){if(miniAt)hide();return}if(!el)build();
  const d=window.Engine&&Engine.cardDef(e);if(!d){if(miniAt)hide();return}
  if(entry!==e){entry=e;D=d;ST=stage(d);t0=performance.now()}
- miniAt=anchor;el.classList.add('cinfo-mini');el.style.setProperty('--c',d.c||'#e0bf62');place();el.hidden=false;
+ miniAt=anchor;miniUp=!!(o&&o.above);el.classList.add('cinfo-mini');el.style.setProperty('--c',d.c||'#e0bf62');place();el.hidden=false;
  cancelAnimationFrame(raf);raf=requestAnimationFrame(loop);
 }
 /* the mini player sits just under its card; re-placed each frame so it follows the card's own animations */
 function place(){
  if(!miniAt)return;if(!miniAt.isConnected){hide();return}
  const f=el.offsetParent||el.parentNode,fr=f.getBoundingClientRect(),r=miniAt.getBoundingClientRect(),w=Math.max(r.width*1.12,96);
- el.style.width=w+'px';el.style.left=(r.left-fr.left+r.width/2)+'px';el.style.top=(r.bottom-fr.top+6)+'px';
+ el.style.width=w+'px';el.style.left=(r.left-fr.left+r.width/2)+'px';el.style.top=(miniUp?r.top-fr.top-el.offsetHeight-6:r.bottom-fr.top+6)+'px';
 }
 
 /* ---------- drawing ---------- */

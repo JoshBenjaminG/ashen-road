@@ -44,7 +44,7 @@ js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
 js/transitions.js     one-pass pixel transitions between floors: snapshot the old stage, swap, wipe the snapshot away (window.Transitions)
 js/deckview.js        top bar (relics, map and deck icons) and the map/deck viewers you can open anywhere (window.DeckView)
 js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
-js/content/           cards.js, enemies.js, events.js, characters.js (content data); char_sprites.js (generated)
+js/content/           cards.js, enemies.js, events.js, sites.js, characters.js (content data); char_sprites.js (generated)
 assets/               backgrounds and enemy sprite sheets
 CONTRACT.md           data formats and APIs every part is built against
 tools/                generators and test scripts (see below)
@@ -59,10 +59,10 @@ qa/                   screenshots from test scripts (git-ignored)
 | `assets/enemy_*.png` | `tools/enemy/` (render_set.py, then build_sheet.py) | see `tools/enemy/` |
 | `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
 | `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
-| `assets/card_back.png`, `assets/map_icon.png`, `assets/flask_icon.png` | `tools/art/card_back.py`, `map_icon.py`, `flask_icon.py` | run each script |
+| `assets/card_back.png`, `assets/map_icon.png`, `assets/flask_icon.png`, `assets/coin_icon.png` | `tools/art/card_back.py`, `map_icon.py`, `flask_icon.py`, `coin_icon.py` | run each script |
 | `assets/char_*.png`, `js/content/char_sprites.js` | `tools/sprites/knight3d.py` (`set_variant`) | `python3 tools/sprites/render_chars.py --preview` |
 
-`js/content/events.js` is hand-written. Check it with `node tools/events/validate.js`.
+`js/content/events.js` and `js/content/sites.js` are hand-written. Check it with `node tools/events/validate.js`.
 
 Python tools need `numpy`, `scipy` and `Pillow`. The browser tests need Playwright for Python (`pip install playwright && playwright install chromium`).
 

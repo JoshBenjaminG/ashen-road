@@ -27,6 +27,7 @@ ashen-road/   (repo root)
   js/ui.js, css/ui.css  UI agent  → window.UI
   js/content/cards.js   cards agent → CONTENT.cards, CONTENT.starters, CONTENT.relics, CONTENT.cardIcons, CONTENT.relicIcons
   js/content/events.js  events agent → CONTENT.events
+  js/content/sites.js   lead → CONTENT.sites (pedlar and campfire prose)
   js/content/enemies.js enemy agent → CONTENT.enemies, CONTENT.encounters
   assets/enemy_<id>.png enemy agent (sprite sheets)
   assets/bg_<id>.png    art agent (480×270 backgrounds) + assets/backgrounds.json manifest
@@ -199,3 +200,11 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - `deck` action (`V`, pad View): opens the deck, then the map, then closes. `map` action (`M`) opens the map. Clicking an icon opens that viewer; clicking it again closes it.
 - Bar focus: on the map and the card reward screen, `info` (Y / I) calls `DeckView.focusBar()`, which starts on the deck icon. Left/right move between the flask, relics, map and deck; landing on the flask or a relic shows its info below it (mouse hover does the same); A/Space on the map or deck opens that viewer; B, Y or down returns focus to the road. `DeckView.active` is true while a viewer is open or the bar is focused, and `press()` routes input to it.
 - `CardInfo.mini(entry, anchorEl)`: the demo alone, small, under a card. Takes no input (`CardInfo.open` stays false); `CardInfo.mini(null)` hides it. The reward screen shows it for the focused card.
+
+## The road, gold, pedlar and campfire
+- Floors (`FLOORS` in run.js): Oath, Fight, ?, Pedlar (`shop`), Campfire (`camp`), Boss. Backgrounds `bg_shop.png`, `bg_camp.png` (tools/art/bg_shop.py, bg_camp.py).
+- Gold: `run.gold`, starts at `goldStart`; every won fight except the boss pays `goldFight` ± 5. Shown in the top bar (coin + number; a +N/−N pops off it when it changes). `DeckView.set` takes `gold`.
+- Pedlar: three cards (rolled like rewards), one relic, and a one-time card removal. Prices from `priceCommon` / `priceUncommon` / `priceRare` / `priceRelic` / `priceRemove`. Stock is kept while you stay on the floor; buying re-shows the shop with that slot sold. `show('shop', {site, items, gold, focus, again, canRemove, onBuy(i), onLeave})`; items are `{kind:'card'|'relic'|'remove', id, price, sold}`.
+- Campfire: shown with the event screens. Rest heals `restPct`% of max HP. Dig: `digRelic`% a relic, `digCard`% a pick of three cards ("Unearthed", the reward screen with `title`, `bg` and no relic), otherwise nothing.
+- All of those numbers are in DEF and the "Road" section of the tuning rack.
+- `CONTENT.sites`: `{shop:{title,bg,label,removeName}, campfire:{title,bg,label,body,rest:{label,result},dig:{label,relic,cards,nothing}}}`.

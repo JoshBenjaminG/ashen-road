@@ -1,15 +1,15 @@
 import os as _os; ROOT_=_os.path.abspath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)),"..", ".."))  # repo root
 """Rebuild every slice background, the manifest and the QA contact sheet.
     cd repo root /tools/art && python3 build_all.py
-Writes assets/bg_{menu,map,road,shrine,oath,summary,boss}.png, assets/backgrounds.json,
+Writes assets/bg_{menu,map,road,shrine,oath,summary,boss,camp,shop}.png, assets/backgrounds.json,
 qa/art_contact.png (all backgrounds at 1x + the road arena mock with the 3x6 board grid) and
 2x previews in tools/art/preview/."""
 import os, json
 from PIL import Image, ImageDraw
 from common import *
-import bg_keep, bg_map, bg_road, bg_shrine, bg_oath, decode_boss, mock
+import bg_keep, bg_map, bg_road, bg_shrine, bg_oath, bg_camp, bg_shop, decode_boss, mock
 
-ORDER = ['menu', 'map', 'road', 'shrine', 'oath', 'summary', 'boss']
+ORDER = ['menu', 'map', 'road', 'shrine', 'oath', 'summary', 'boss', 'camp', 'shop']
 
 
 def build():
@@ -20,6 +20,8 @@ def build():
     out['road'] = bg_road.build().img()
     out['shrine'] = bg_shrine.build().img()
     out['oath'] = bg_oath.build().img()
+    out['camp'] = bg_camp.build().img()
+    out['shop'] = bg_shop.build().img()
     out['boss'] = decode_boss.load_asset('bg')[0].convert('RGB')
     man = {}
     for k in ORDER:
