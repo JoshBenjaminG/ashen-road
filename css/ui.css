@@ -623,3 +623,6 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
  font:700 max(8px,9cqw)/1.05 "Pixelify Sans",Inter,sans-serif;text-align:center;box-shadow:0 0 0 1px #0b090e}
 .ui-suit.is-red{color:#b8382f}
 .ui-suit.is-wild{background:linear-gradient(#f3dc8e,#c9963a);color:#2a1a0a}
+/* energy is off for now (rack: energyOn): no costs on any card face; the suit chip moves up into the corner */
+body[data-energy=off] .ui-cost,body[data-energy=off] .ui-mc{display:none}
+body[data-energy=off] .ui-suit{top:3.5%}

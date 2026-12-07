@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -28,6 +28,7 @@ const CTRL=[
  {k:'arr',t:'rng',l:'Repeat rate',min:30,max:250,step:5,u:' ms',hint:'Gap between repeated steps while held (Tetris ARR).'},
  {h:'Cards'},
  {k:'recovery',t:'rng',l:'Card recovery',min:0,max:500,step:10,u:' ms',hint:'Lockout after playing a card. Inputs buffer through it.'},
+ {k:'energyOn',t:'tog',l:'Energy costs (off for now)',hint:'Off: cards cost nothing and show no cost; the energy bar is hidden.'},
  {k:'regen',t:'rng',l:'Seconds per energy',min:.5,max:4,step:.1,u:' s'},
  {k:'autoAdv',t:'tog',l:'Auto-advance selection after use'},
  {k:'preview',t:'tog',l:'Show selected card’s attack area'},
@@ -101,11 +102,13 @@ function buildRack(){
  $('#presets').innerHTML=Object.keys(PRESETS).map(n=>`<button class="btn" data-p="${n}">${n}</button>`).join('');
 }
 buildRack();
+energyUI();
 $('#ctrls').addEventListener('input',e=>{
  const k=e.target.dataset.k;if(!k)return;const c=CTRL.find(x=>x.k===k);
  S[k]=c.t==='tog'?e.target.checked:c.t==='rng'?+e.target.value:e.target.value;
  if(c.t==='rng')$('#o-'+k).textContent=fmt(c,S[k]);
  if(k==='char'&&mode==='lab')setCharSprite(S.char);
+ if(k==='energyOn')energyUI();
  save();
 });
 $('#ctrls').addEventListener('click',e=>{const v=e.target.dataset&&e.target.dataset.pp;if(!v)return;const [a,b]=v.split(':').map(Number);const it=CTRL[a].items[b];if(typeof it[1]==='function'){it[1]();e.target.blur();return}Object.assign(S,it[1]);save();buildRack();banner(it[0]+' parry')});
@@ -187,6 +190,9 @@ let fs={parries:0,dealt:0,taken:0,flasks:0,cards:0,t0:0};
 const mod=k=>M[k]||0,multOf=k=>M[k]==null?1:M[k];
 function aggregateMods(ids){const out={};for(const id of ids||[]){const r=(CT().relics||{})[id];if(!r||!r.mods)continue;for(const [k,v] of Object.entries(r.mods)){if(/Mult$/.test(k))out[k]=(out[k]==null?1:out[k])*v;else out[k]=(out[k]||0)+v}}return out}
 const emax=()=>5+mod('energyMax');
+/* energy is switched off for now (rack: energyOn): cards cost nothing, costs and the energy bar are hidden */
+const costOf=c=>S.energyOn&&c?(c.cost||0):0;
+function energyUI(){document.body.dataset.energy=S.energyOn?'on':'off';const en=document.getElementById('en');if(en)en.hidden=!S.energyOn}
 const eff={parryWin:()=>S.parryWin+mod('parryWin'),boutMs:()=>Math.max(1000,S.boutMs+mod('boutMs')),dodgeCd:()=>Math.max(50,S.dodgeCd+mod('dodgeCd')),flaskHeal:()=>S.flaskHeal+mod('flaskHeal'),postGain:()=>S.postGain+mod('postGain'),dealt:()=>Math.max(3,Math.min(8,6+mod('dealt')))};
 
 /* ---------- hand DOM ---------- */
@@ -206,7 +212,7 @@ function renderSlot(i){
 function renderHand(){for(let i=0;i<5;i++)renderSlot(i)}
 renderHand();
 function renderDeckList(){
- const counts=new Map();for(const e of deckList)counts.set(e,(counts.get(e)||0)+1);
+ const counts=new Map();for(const e of deckList){const k=Poker.strip(e);counts.set(k,(counts.get(k)||0)+1)}
  $('#decklist').innerHTML=[...counts].map(([e,n])=>{const d=cardDef(e);return `<li><b>${n}×</b><img src="${iconOf(e)}" alt="">${d?d.n:e}</li>`}).join('')+`<li class="tot">${deckList.length} cards · ${eff.dealt()} dealt to each draft · discards reshuffle when the draw pile runs out</li>`;
 }
 renderDeckList();
@@ -490,8 +496,8 @@ function useCard(slot){
  const i=slot==null?sel:slot,id=hand[i],c=cardDef(id);
  if(!c){SFX.fail();nope(i);rumble(0,.2,70);return}
  if(c.unplayable){SFX.fail();nope(i);rumble(0,.2,70);banner(c.n+' cannot be played');return}
- if(energy<c.cost){SFX.fail();nope(i);rumble(0,.2,70);banner('Not enough energy');return}
- energy-=c.cost;cancelFocus();fs.cards++;
+ if(energy<costOf(c)){SFX.fail();nope(i);rumble(0,.2,70);banner('Not enough energy');return}
+ energy-=costOf(c);cancelFocus();fs.cards++;
  if(P.moving&&S.style==='tween'){P.x=P.c;P.y=P.r}
  P.moving=false;P.mt=1;P.rec=S.recovery;P.lunge=1;P.actK=c.anim||'slash';P.actT=gt;
  const blink=P.block&&(c.anim==='slash'||c.anim==='thrust')&&c.dmg>0&&!E.dead&&P.r===E.r&&E.c-1!==P.c;
@@ -504,7 +510,8 @@ function useCard(slot){
  renderHand();
  SFX.use();rumble(.25,0,40);
  const px=tx(P.x),py=ty(P.y);
- if(c.energy){energy=Math.min(emax(),energy+c.energy);num(px,py-86,'+'+c.energy+' EN','#ffcf7a')}
+ if(c.energy&&S.energyOn){energy=Math.min(emax(),energy+c.energy);num(px,py-86,'+'+c.energy+' EN','#ffcf7a')}
+ if(c.calm){P.post=0;P.gbrk=0;num(px,py-86,'CALM','#c8f2e6')}
  if(c.flask){FL.n+=c.flask;num(px,py-86,'+'+c.flask+' FLASK','#e6bb55')}
  if(c.guard){P.guard=Math.min(.95,c.guard);P.guardT=c.guardMs||1500;fx.push({k:'ward',t:0,dur:320});SFX.raise()}
  if(c.heal){const hv=Math.min(c.heal,P.max-P.hp);P.hp+=hv;num(px,py-74,'+'+hv,'#b9e07a');SFX.heal();for(let k=0;k<12;k++)parts.push({x:px+(Math.random()-.5)*tw*.4,y:py,vx:0,vy:-(.05+Math.random()*.08)*tw/100,g:0,life:500,max:500,col:'185,224,122',sz:tw*.02})}
@@ -776,12 +783,12 @@ function drawHandStack(){
  for(let n=Math.min(order.length,4)-1;n>=0;n--){
   const i=order[n],d=cardDef(hand[i]),im=miniImg(hand[i]),x=bx+n*3,y=by-n*3;
   if(n>0){X.fillStyle='#0b090e';X.fillRect(x-1,y-1,18,18);X.fillStyle='#2c2630';X.fillRect(x,y,16,16);if(im&&im.complete){X.globalAlpha=inT*.6;X.drawImage(im,x+1,y+1);X.globalAlpha=inT}continue}
-  const pop=gt-selT<90?-2:0,yy=y+pop,poor=!d||d.unplayable||d.cost>energy;
+  const pop=gt-selT<90?-2:0,yy=y+pop,poor=!d||d.unplayable||costOf(d)>energy;
   X.fillStyle='#0b090e';X.fillRect(x-2,yy-2,20,20);
   X.fillStyle=d&&d.unplayable?'#5a3d66':poor?'#4a3d33':'#e0bf62';X.fillRect(x-1,yy-1,18,18);
   X.fillStyle='#16131a';X.fillRect(x,yy,16,16);
   if(im&&im.complete){X.globalAlpha=inT*(poor?.5:1);X.drawImage(im,x+1,yy+1);X.globalAlpha=inT}
-  if(d&&!d.unplayable){X.fillStyle=poor?'#6a2a24':'#ec6418';X.fillRect(x+12,yy+11,6,7);text(d.cost,x+13,yy+12,'#fff',1,'left',null)}
+  if(d&&!d.unplayable&&S.energyOn){X.fillStyle=poor?'#6a2a24':'#ec6418';X.fillRect(x+12,yy+11,6,7);text(d.cost,x+13,yy+12,'#fff',1,'left',null)}
  }
  X.globalAlpha=1;
 }
@@ -942,7 +949,7 @@ function frame(now){
  }
  render();
  pips.forEach((p,i)=>{const f=Math.max(0,Math.min(1,energy-i));p.firstChild.style.width=f*100+'%';p.classList.toggle('full',f>=1)});
- for(let i=0;i<5;i++){const id=hand[i];if(id){const d=cardDef(id);slots[i].classList.toggle('poor',!d||d.unplayable||d.cost>energy)}else{const bar=slots[i].querySelector('.empty i');if(bar)bar.style.width='0%'}}
+ for(let i=0;i<5;i++){const id=hand[i];if(id){const d=cardDef(id);slots[i].classList.toggle('poor',!d||d.unplayable||costOf(d)>energy)}else{const bar=slots[i].querySelector('.empty i');if(bar)bar.style.width='0%'}}
  uiT-=dt;if(uiT<=0){uiT=150;
   deckinfo.textContent=`Draw ${draw.length} · Discard ${discard.length}${exhausted.length?` · Exhausted ${exhausted.length}`:''}`;
   O.moves.textContent=stats.moves;O.bonks.textContent=stats.bonks;O.buf.textContent=stats.buffered;O.drop.textContent=stats.dropped;
@@ -974,5 +981,5 @@ function startFight(cfg){
 function startLab(){const deck=LAB_DECK.map(Poker.ensure);if(window.DeckView)DeckView.set({deck,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();

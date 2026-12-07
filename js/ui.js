@@ -55,7 +55,7 @@
   }
   function cardLine(entry) {
     const d = cardData(entry), bits = [];
-    if (d.unplayable) bits.push('Unplayable'); else bits.push(`${d.cost} energy`);
+    if (d.unplayable) bits.push('Unplayable'); else if (window.Engine && Engine.energyOn) bits.push(`${d.cost} energy`);
     if (d.dmg > 0) bits.push(`${d.dmg} damage${d.hits > 1 ? ` ×${d.hits}` : ''}`);
     else if (d.heal > 0) bits.push(`heal ${d.heal}`);
     if (d.area) bits.push(d.area);

@@ -29,8 +29,8 @@ const cards={
  shield_bash: {n:'Shield Bash',cost:1,dmg:40,shape:'ahead1',posture:30,anim:'thrust',fx:'burst',c:GOLD,area:'1 tile ahead',text:'+30 posture.',rarity:'common',up:{dmg:50,posture:40,text:'+40 posture.'}},
  // free filler: costs a hand slot, not energy
  pommel:      {n:'Pommel Strike',cost:0,dmg:25,shape:'ahead1',posture:12,anim:'slash',fx:'slash',c:GOLD,area:'1 tile ahead',text:'+12 posture.',rarity:'common',up:{dmg:35,posture:18,text:'+18 posture.'}},
- // economy: trade ground for energy
- steady_breath:{wild:true,n:'Steady Breath',cost:0,dmg:0,shape:'self',step:-1,energy:1,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Step back. Gain 1 energy.',rarity:'common',up:{guard:.5,guardMs:1000,text:'Step back. Gain 1 energy. 50% guard for 1 s.'}},
+ // footwork: give ground
+ steady_breath:{wild:true,n:'Steady Breath',cost:0,dmg:0,shape:'self',step:-1,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Step back.',rarity:'common',up:{guard:.5,guardMs:1000,text:'Step back. 50% guard for 1 s.'}},
 
  /* ---------- uncommons ---------- */
  far_reap:    {n:'Far Reap',cost:2,dmg:90,shape:'tiles',tiles:[[2,-1],[2,0],[2,1]],anim:'slash',fx:'wide',c:GOLD,area:'column 2 ahead',text:'',rarity:'uncommon',up:{dmg:120}},
@@ -38,7 +38,7 @@ const cards={
  // cash-ins for a posture break (the break already doubles damage; vsBroken multiplies again)
  executioner: {n:"Headsman's Cut",cost:2,dmg:70,shape:'ahead1',vsBroken:2,anim:'slash',fx:'slash',c:BLOOD,area:'1 tile ahead',text:'x2 again vs a broken foe.',rarity:'uncommon',up:{dmg:95}},
  mercy_stroke:{n:'Mercy Stroke',cost:1,dmg:30,shape:'ahead2',vsBroken:3,anim:'thrust',fx:'thrust',c:BLOOD,area:'2 tiles ahead',text:'x3 again vs a broken foe.',rarity:'uncommon',up:{dmg:45}},
- second_wind: {wild:true,n:'Second Wind',cost:0,dmg:0,shape:'self',energy:3,exhaust:true,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Gain 3 energy. Exhaust.',rarity:'uncommon',up:{energy:4,text:'Gain 4 energy. Exhaust.'}},
+ second_wind: {wild:true,n:'Second Wind',cost:0,dmg:0,shape:'self',calm:true,exhaust:true,anim:'cast',fx:'ward',c:MINT,area:'self',text:'Clear your posture. Exhaust.',rarity:'uncommon',up:{exhaust:false,text:'Clear your posture.'}},
  ashen_draught:{wild:true,n:'Ashen Draught',cost:1,dmg:0,shape:'self',flask:1,exhaust:true,anim:'cast',fx:'heal',c:EMBER,area:'self',text:'+1 flask charge this fight. Exhaust.',rarity:'uncommon',up:{cost:0}},
  vigil:       {n:'Vigil',cost:2,dmg:0,heal:40,shape:'self',guard:.5,guardMs:2500,anim:'cast',fx:'heal',c:HEAL,area:'self',text:'Heal 40. 50% guard for 2.5 s.',rarity:'uncommon',up:{heal:60,text:'Heal 60. 50% guard for 2.5 s.'}},
 
@@ -62,7 +62,7 @@ const cards={
  rust:        {n:'Rust',cost:0,dmg:0,shape:'self',anim:'cast',fx:'ward',c:RUST,area:'—',text:'Unplayable. Wastes a draft pick.',rarity:'curse',unplayable:true,up:{unplayable:false,cost:0,exhaust:true,text:'Exhaust. Scrape it off.'}}
 };
 // every card carries every documented field, so the engine never sees undefined
-const DEF={dmg:0,hits:1,text:'',heal:0,guard:0,guardMs:0,posture:0,energy:0,flask:0,step:0,vsBroken:1,exhaust:false,unplayable:false};
+const DEF={dmg:0,hits:1,text:'',heal:0,guard:0,guardMs:0,posture:0,energy:0,calm:false,flask:0,step:0,vsBroken:1,exhaust:false,unplayable:false};
 for(const id in cards){const c=cards[id];c.id=id;for(const k in DEF)if(c[k]===undefined)c[k]=DEF[k]}
 CONTENT.cards=cards;
 
@@ -93,16 +93,16 @@ CONTENT.fusions=[
 CONTENT.bonusPool=['closing_step','cinder_step','ember_scatter','brace','riposte','shield_bash','pommel','mercy_stroke','brimstone','second_wind'];
 
 CONTENT.relics={
- ember_locket:    {n:'Ember Locket',text:'Start each fight with 1 more energy.',rarity:'common',mods:{energyStart:1}},
+ ember_locket:    {n:'Ember Locket',text:'+15 max HP.',rarity:'common',mods:{maxHp:15}},
  oath_ring:       {n:'Oath Ring',text:'Deflects build 8 more posture.',rarity:'common',mods:{postGain:8}},
  warden_seal:     {n:"Warden's Seal",text:'Heal 6 HP on each deflect.',rarity:'common',mods:{parryHeal:6}},
  cracked_gourd:   {n:'Cracked Gourd',text:'Flasks heal 20 more.',rarity:'common',mods:{flaskHeal:20}},
  gravedigger_coin:{n:"Gravedigger's Coin",text:'Heal 25 HP after winning a fight.',rarity:'uncommon',mods:{winHeal:25}},
  headsmans_hood:  {n:"Headsman's Hood",text:'Broken foes stay broken 0.8 s longer.',rarity:'uncommon',mods:{breakMs:800}},
  seers_lens:      {n:"Seer's Lens",text:'Each Focus deals 1 more card.',rarity:'uncommon',mods:{dealt:1}},
- emberheart:      {n:'Emberheart',text:'Energy regenerates 15% faster.',rarity:'rare',mods:{regenMult:.85}},
- black_censer:    {n:'Black Censer',text:'Gain 1 energy on each deflect.',rarity:'rare',mods:{parryEnergy:1}},
- revenant_cinder: {n:"Revenant's Cinder",text:'+1 max energy. 25 less max HP.',rarity:'boss',mods:{energyMax:1,maxHp:-25}}
+ emberheart:      {n:'Emberheart',text:'Your cards deal 15% more damage.',rarity:'rare',mods:{dmgMult:1.15}},
+ black_censer:    {n:'Black Censer',text:'Deflects build 15 more posture.',rarity:'rare',mods:{postGain:15}},
+ revenant_cinder: {n:"Revenant's Cinder",text:'Your cards deal 25% more damage. 25 less max HP.',rarity:'boss',mods:{dmgMult:1.25,maxHp:-25}}
 };
 for(const id in CONTENT.relics)CONTENT.relics[id].id=id;
 })();
