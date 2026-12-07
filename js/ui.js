@@ -658,6 +658,7 @@
       onCur(k, el) { setDetail(el); },
       act(k) {
         if (k === 'close') { this.close(); return; }
+        if (k === 'deck' && window.DeckView) { DeckView.show(); return; }
         if (k === 'deck') { st.modal = true; this.first = 'dk0'; render(); return; }
         if (k === 'enter' || k === 'n' + ci) { fire(p.onEnter, ci); return; }
         if (k.startsWith('rel')) return; // relic: tooltip only
@@ -904,6 +905,9 @@
       return false;
     },
     card: cardHTML,
+    deckHTML: (deck, title) => deckModal(deck, title),
+    relicIcon: (id, cls) => relicIcon(id, cls),
+    relicData: id => relicData(id),
     cardLine,
     cardData,
     get current() { return S ? S.screen : null; },

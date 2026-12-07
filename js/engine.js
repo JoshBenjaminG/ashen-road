@@ -203,7 +203,7 @@ function cycle(d){for(let k=1;k<=5;k++){const i=(sel+d*k+10)%5;if(hand[i]){setSe
 
 /* ---------- input ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',KeyI:'info',KeyC:'combine',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
+const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',KeyI:'info',KeyC:'combine',KeyV:'deck',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
 const FL={n:S.flasks,drinkT:-1,healed:false,bonus:0};let aDown=-1,focusP=-1,boutT=0,bouts=0,dodgeT=0,dodgeCd=0,nrWarned=false;
 const draft={open:false,hand:[],sel:[],cur:0};
 const slowF=()=>(FL.drinkT>=0||focusP>=0)?S.slowMult:1;
@@ -240,6 +240,8 @@ $('#restart').addEventListener('click',restartRound);
 $('#skipwin').addEventListener('click',()=>devEnd(true));$('#skiplose').addEventListener('click',()=>devEnd(false));
 $('#quit').addEventListener('click',()=>{setPause(false);if(onQuit)onQuit(mode)});
 function press(a){
+ if(window.DeckView&&DeckView.open){DeckView.input(a);return}
+ if(a==='deck'){if(window.DeckView&&DeckView.visible){held.clear();P.block=false;DeckView.show()}else SFX.fail();return}
  if(screenOpen){if(screenInput)screenInput(a);return}
  if(fightOver>0)return;
  if(a==='devwin'){devEnd(true);return}
@@ -393,7 +395,7 @@ function pollPad(){
  let du=b(12),dd=b(13),dl=b(14),dr=b(15);
  if(p.mapping!=='standard'){const hx=p.axes[6]||0,hy=p.axes[7]||0;du=du||hy<-.5;dd=dd||hy>.5;dl=dl||hx<-.5;dr=dr||hx>.5}
  const sd=readStick(p.axes[0]||0,p.axes[1]||0);
- const st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9)||b(8),parry:b(6),info:b(3)};
+ const st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9),deck:b(8),parry:b(6),info:b(3)};
  const any=p.buttons.some(x=>x&&x.pressed)||!!sd;
  if(any){setDev('pad');if(!focusEl.hidden)focusEl.hidden=true}
  if(screenOpen){for(const k in st){if(st[k]&&!padPrev[k])press(k)}padPrev=st;return}
@@ -903,10 +905,11 @@ const deckinfo=$('#deckinfo'),O={moves:$('#s-moves'),bonks:$('#s-bonks'),buf:$('
 let last=performance.now(),uiT=0;
 function frame(now){
  const dt=Math.min(50,now-last);last=now;pollPad();
+ if(window.DeckView)DeckView.tick(screenOpen?!!(window.__run&&__run()):(paused||draft.open)&&fightOver<=0);
  if(screenOpen){requestAnimationFrame(frame);return}
  if(fightOver>0&&stop<=0){fightOver-=dt;if(fightOver<=0){fightOver=0;endFight()}}
  if(intro&&!paused){intro.t+=dt;if(intro.t>=intro.dur){intro=null;stackIn=gt}}
- if(!paused&&!draft.open&&!intro&&!(window.CardInfo&&CardInfo.open)){
+ if(!paused&&!draft.open&&!intro&&!(window.CardInfo&&CardInfo.open)&&!(window.DeckView&&DeckView.open)){
   if(stop>0){stop-=dt;if(stop<=0){stop=0;processBuffer()}}else{gt+=dt;update(dt)}
   trauma=Math.max(0,trauma-dt/420);if(bannerMsg){bannerMsg.t+=dt;if(bannerMsg.t>1100)bannerMsg=null}
  }
@@ -941,7 +944,7 @@ function startFight(cfg){
  document.body.dataset.mode=mode;$('#restart').hidden=mode!=='lab';$('#skipwin').hidden=$('#skiplose').hidden=mode==='lab';$('#quit').textContent=mode==='lab'?'Main menu':'Abandon run';
  setScreen(false);resetRound();fig.focus({preventScroll:true});banner(d.name);
 }
-function startLab(){startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
+function startLab(){if(window.DeckView)DeckView.set({deck:LAB_DECK,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck:LAB_DECK,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
 return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
