@@ -153,6 +153,7 @@ function cardDef(entry){
 const iconOf=entry=>{const id=String(entry||'').replace(/#\d+$/,'').replace(/\+$/,'');return (CT().cardIcons||{})[id]||BASE_ICON[id]||'data:image/gif;base64,R0lGODlhAQABAAAAACw='};
 /* fusions: combine two cards in the draft into one. The fused entry is '<result>[+]#n'; its parts go back to the discard when it is played. */
 const fuse={src:-1,parts:new Map(),n:0,msg:''};
+const fzc={t:0,cur:0,hold:false,both:false};   // pad chord state: undo a single LB/RB move if the other shoulder follows within 160 ms
 const baseOf=e=>String(e||'').replace(/#\d+$/,'').replace(/\+$/,'');
 function fusionOf(a,b){const A=baseOf(a),B=baseOf(b);for(const [x,y,r] of (CT().fusions||[]))if((x===A&&y===B)||(x===B&&y===A))return r;return null}
 const LAB_DECK=[...Array(5).fill('cleave'),...Array(3).fill('sweep'),...Array(3).fill('lunge'),...Array(4).fill('ember_bolt'),...Array(3).fill('fire_pot'),...Array(2).fill('mend')];
@@ -388,7 +389,13 @@ function pollPad(){
  const any=p.buttons.some(x=>x&&x.pressed)||!!sd;
  if(any){setDev('pad');if(!focusEl.hidden)focusEl.hidden=true}
  if(screenOpen){for(const k in st){if(st[k]&&!padPrev[k])press(k)}padPrev=st;return}
- if(draft.open&&!paused){st.combine=st.prev&&st.next;st.prev=st.next=false}
+ if(draft.open&&!paused){                     // LB / RB alone move the cursor; LB+RB together combine
+  const both=st.prev&&st.next;
+  if(both&&!fzc.both){if(performance.now()-fzc.t<160)draft.cur=fzc.cur;press('combine');fzc.hold=true}
+  fzc.both=both;
+  if(fzc.hold){if(!st.prev&&!st.next)fzc.hold=false;st.prev=!!padPrev.prev;st.next=!!padPrev.next}
+  else if((st.prev&&!padPrev.prev)||(st.next&&!padPrev.next)){fzc.cur=draft.cur;fzc.t=performance.now()}
+ }
  for(const k in st){if(st[k]&&!padPrev[k])press(k);if(!st[k]&&padPrev[k])release(k)}
  padPrev=st;
 }
