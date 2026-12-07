@@ -27,6 +27,7 @@ It has to be served from a local server, not opened as a file, because the game 
 | Guard (hold) / deflect (press on impact) | K / Shift | LT |
 | Dodge | L | B |
 | Flask (tap) / Focus (hold) | F | A |
+| Card info (animated demo popup) | I, or right-click a card | Y |
 | Pause | Esc / P | Menu |
 | **Testing:** skip fight as a win | N | Pause → Skip fight |
 
@@ -38,6 +39,7 @@ index.html            stage, overlays, tuning rack, script tags
 js/engine.js          combat: grid, cards, enemies, guard/deflect/blockstun, relic mods
 js/run.js             run flow: floors, rewards, event ops, history (localStorage)
 js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
+js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
 js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
 js/content/           cards.js, enemies.js, events.js (content data)
 assets/               backgrounds and enemy sprite sheets

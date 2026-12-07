@@ -25,6 +25,16 @@ body.in-screen .hud,body.in-screen .hand,body.in-screen .legend{opacity:.3;point
 .card.upg b{color:#f0d68a}
 .card.curse{background:linear-gradient(170deg,#241a2a,#120d16 70%);border-color:#5a3d66}
 .card.curse b{color:#b9a3c9}
+.cinfo{position:absolute;left:50%;top:6%;transform:translateX(-50%);z-index:9;width:min(440px,86%);background:#16131a;border:1px solid #4a3d33;box-shadow:0 0 0 1px #0b090e,0 10px 30px rgba(0,0,0,.6);border-radius:4px;padding:10px 12px 8px;color:#ece6d8;font:13px/1.35 Inter,system-ui,sans-serif}
+.cinfo[hidden]{display:none}
+.cinfo-head{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cinfo-ico{width:22px;height:22px;image-rendering:pixelated}
+.cinfo-name{font:700 16px "Pixelify Sans",ui-monospace,monospace;color:var(--c,#e0bf62);flex:1}
+.cinfo-cost{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:700 13px "Pixelify Sans",ui-monospace,monospace;background:#ec6418;color:#fff}
+.fig .cinfo-cv{position:static;inset:auto;height:auto;display:block;width:100%;aspect-ratio:380/176;image-rendering:pixelated;background:#0d0b10;border:1px solid #2c2630}
+.cinfo-txt{margin:7px 0 2px;color:#d8cfbf}.cinfo-rules{color:#a39a8c}
+.cinfo-hint{margin:4px 0 0;font-size:11px;color:#8a8170;text-align:right}
+.cinfo-hint kbd{font:500 11px "Pixelify Sans",ui-monospace,monospace;background:#262935;border:1px solid #3a3e50;border-radius:4px;padding:0 4px}
 </style></head><body>
 
 <style>
@@ -79,8 +89,8 @@ body:not([data-dev=pad]) .padonly,body[data-dev=pad] .kbonly{display:none!import
    <div class="dhead"><h2>Choose your cards</h2><span id="draftInfo"></span></div>
    <div class="dhand" id="dhand"></div>
    <div class="dfoot"><div class="dq" id="dq" aria-label="Your hand after this draft"></div><button class="btn on" id="draftGo">Fight</button></div>
-   <p class="dhelp kbonly">&larr; &rarr; move &middot; <kbd>F</kbd> / <kbd>Space</kbd> pick or unpick &middot; <kbd>Enter</kbd> fight &middot; click a card to pick it</p>
-   <p class="dhelp padonly"><i class="xb sh">D-pad</i> move &middot; <i class="xb a">A</i> pick &middot; <i class="xb b">B</i> undo &middot; select <b>Fight</b> to start &middot; <i class="xb sh">Menu</i> pause</p>
+   <p class="dhelp kbonly">&larr; &rarr; move &middot; <kbd>F</kbd> / <kbd>Space</kbd> pick or unpick &middot; <kbd>Enter</kbd> fight &middot; <kbd>I</kbd> info &middot; click a card to pick it</p>
+   <p class="dhelp padonly"><i class="xb sh">D-pad</i> move &middot; <i class="xb a">A</i> pick &middot; <i class="xb b">B</i> undo &middot; <i class="xb y">Y</i> info &middot; select <b>Fight</b> to start &middot; <i class="xb sh">Menu</i> pause</p>
   </div></div>
   <div class="pause" id="pause" hidden><div class="pbox">
    <h2>Paused</h2>
@@ -136,8 +146,8 @@ body[data-dev=pad] .legend.gp{display:flex}
 </style>
  <div class="hud"><button class="btn pausebtn" id="pauseBtn">Pause <kbd class="kbonly" style="font:500 11px 'Pixelify Sans';background:#262935;border:1px solid #3a3e50;border-radius:4px;padding:0 5px">Esc</kbd><i class="xb sh padonly">Menu</i></button><div class="en" id="en"><b>Energy</b></div><span class="padst" id="padst">No controller found. Press a button on it.</span><div class="deckinfo" id="deckinfo"></div></div>
  <div class="hand" id="hand"></div>
- <div class="legend kb"><span><kbd>WASD</kbd>/<kbd>Arrows</kbd> move</span><span><kbd>Q</kbd><kbd>E</kbd> or wheel select</span><span><kbd>Space</kbd>/<kbd>J</kbd> use selected</span><span><kbd>1</kbd>–<kbd>5</kbd> use slot directly</span><span><kbd>K</kbd>/<kbd>Shift</kbd> hold to guard, tap on impact to deflect</span><span>guard + sword card in the enemy's row: blink strike</span><span><kbd>N</kbd> skip fight as a win (testing)</span><span><kbd>F</kbd> tap: flask &middot; hold: focus</span><span><kbd>L</kbd> dodge</span></div>
- <div class="legend gp"><span><i class="xb sh">D-pad</i> or <i class="xb sh">L stick</i> move</span><span><i class="xb sh">LB</i><i class="xb sh">RB</i> select</span><span><i class="xb x">X</i> or <i class="xb sh">RT</i> use selected</span><span><i class="xb sh">LT</i> hold to guard, tap on impact to deflect</span><span><i class="xb sh">LT</i>+<i class="xb x">X</i> in the enemy's row: blink strike</span><span><i class="xb a">A</i> tap: flask &middot; hold: focus</span><span><i class="xb b">B</i> dodge</span></div>
+ <div class="legend kb"><span><kbd>WASD</kbd>/<kbd>Arrows</kbd> move</span><span><kbd>Q</kbd><kbd>E</kbd> or wheel select</span><span><kbd>Space</kbd>/<kbd>J</kbd> use selected</span><span><kbd>1</kbd>–<kbd>5</kbd> use slot directly</span><span><kbd>K</kbd>/<kbd>Shift</kbd> hold to guard, tap on impact to deflect</span><span>guard + sword card in the enemy's row: blink strike</span><span><kbd>I</kbd> or right-click: card info</span><span><kbd>N</kbd> skip fight as a win (testing)</span><span><kbd>F</kbd> tap: flask &middot; hold: focus</span><span><kbd>L</kbd> dodge</span></div>
+ <div class="legend gp"><span><i class="xb sh">D-pad</i> or <i class="xb sh">L stick</i> move</span><span><i class="xb sh">LB</i><i class="xb sh">RB</i> select</span><span><i class="xb x">X</i> or <i class="xb sh">RT</i> use selected</span><span><i class="xb sh">LT</i> hold to guard, tap on impact to deflect</span><span><i class="xb sh">LT</i>+<i class="xb x">X</i> in the enemy's row: blink strike</span><span><i class="xb y">Y</i> card info</span><span><i class="xb a">A</i> tap: flask &middot; hold: focus</span><span><i class="xb b">B</i> dodge</span></div>
  <div class="pad" aria-label="Touch controls"><div class="dpad"><span></span><button data-d="up">▲</button><span></span><button data-d="left">◀</button><span></span><button data-d="right">▶</button><span></span><button data-d="down">▼</button><span></span></div><div class="acts"><button class="act par" id="tFl">FLASK</button><button class="act par" id="tDg">DODGE</button><button class="act par" id="tPar">GUARD</button><button class="act" id="tUse">USE</button></div></div>
 </section>
 
@@ -191,5 +201,6 @@ select{width:100%;background:var(--panel2);border:1px solid var(--line);border-r
 <script src="js/content/events.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/engine.js"></script>
+<script src="js/cardinfo.js"></script>
 <script src="js/run.js"></script>
 </body></html>

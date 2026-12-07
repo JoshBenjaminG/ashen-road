@@ -226,7 +226,8 @@
     back: [`${K('L')}/${K('Esc')} back`, `${PB('B', 'b')} back`],
     close: [`${K('L')}/${K('Esc')} close`, `${PB('B', 'b')} close`],
     cancel: [`${K('L')}/${K('Esc')} cancel`, `${PB('B', 'b')} cancel`],
-    skipb: [`${K('L')} to Skip`, `${PB('B', 'b')} to Skip`]
+    skipb: [`${K('L')} to Skip`, `${PB('B', 'b')} to Skip`],
+    info: [`${K('I')} info`, `${PB('Y', 'y')} info`]
   };
   function hints(keys) {
     const ks = keys.filter(k => HINT[k]);
@@ -412,10 +413,10 @@
   function deckModal(deck, title) {
     const g = groupDeck(deck);
     return `<div class="ui-modal" data-modal="deck"><div class="ui-mbox ui-panel" role="dialog" aria-label="Deck">` +
-      head(title || 'Deck', `${(deck || []).length} cards · read only`) +
+      head(title || 'Deck', `${(deck || []).length} cards`) +
       `<div class="ui-grid ui-dgrid" data-scroll="deck">${g.length ? g.map((x, i) => `<button type="button" class="ui-cbtn" data-f="dk${i}" data-entry="${ESC(x.entry)}" aria-label="${ESC(x.d.n)}">${cardHTML(x.entry, { count: x.count })}</button>`).join('') : '<p class="ui-empty">Your deck is empty.</p>'}</div>` +
       `<p class="ui-detail" data-detail></p>` +
-      foot(['move', 'close'], btn('close', 'Close')) +
+      foot(['move', 'info', 'close'], btn('close', 'Close')) +
       `</div></div>`;
   }
   function setDetail(el) {
@@ -517,7 +518,7 @@
         return head('A Parting Gift', '', steps) +
           `<div class="ui-body ui-row4">${bonus.map((id, i) => `<button type="button" class="ui-cbtn" data-f="b${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}</div>` +
           `<p class="ui-detail" data-detail></p>` +
-          foot(['move', 'take', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
+          foot(['move', 'take', 'info', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
       },
       onCur(k, el) { setDetail(el); },
       act(k) {
@@ -605,7 +606,7 @@
         return head('Spoils', '', runChip(p.run)) +
           `<div class="ui-body ui-row4">${cards.map((id, i) => `<button type="button" class="ui-cbtn" data-f="c${i}" data-entry="${ESC(id)}" aria-label="${ESC(cardData(id).n)}">${cardHTML(id)}</button>`).join('')}${rb ? `<span class="ui-or" aria-hidden="true">or</span>${rb}` : ''}</div>` +
           `<p class="ui-detail" data-detail></p>` +
-          foot(['move', 'take', 'skipb'], btn('skip', 'Skip'));
+          foot(['move', 'take', 'info', 'skipb'], btn('skip', 'Skip'));
       },
       onCur(k, el) { setDetail(el); },
       act(k) {
@@ -680,7 +681,7 @@
           `<div class="ui-grid" data-scroll="main">${firstOk < 0 ? '<p class="ui-empty">No card here can be chosen.</p>' : ''}${grid}</div>` +
           (hasPrev ? `<aside class="ui-prev ui-panel" aria-live="polite"><p class="ui-kick">Preview</p><div class="ui-ba" data-ba></div></aside>` : '') +
           `</div><p class="ui-detail" data-detail></p>` +
-          foot(p.cancellable ? ['move', 'choose', 'cancel'] : ['move', 'choose'], btns);
+          foot(p.cancellable ? ['move', 'choose', 'info', 'cancel'] : ['move', 'choose', 'info'], btns);
       },
       onCur(k, el) {
         setDetail(el);
