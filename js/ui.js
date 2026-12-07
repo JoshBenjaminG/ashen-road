@@ -474,6 +474,27 @@
       foot(['move', 'info', 'close'], btn('close', 'Close')) +
       `</div></div>`;
   }
+  function pathHTML(floors) {
+    return floors.map((f, i) => {
+      const lab = f.label || NODE_NAME[f.type] || CAP(f.type);
+      const state = f.state || 'locked';
+      const link = i < floors.length - 1 ? `<i class="ui-link${floors[i + 1].state !== 'locked' ? ' is-lit' : ''}" aria-hidden="true"></i>` : '';
+      const sr = state === 'done' ? 'cleared' : state === 'current' ? 'you are here' : 'locked';
+      return `<div class="ui-nwrap s-${state}"><button type="button" class="ui-node t-${ESC(f.type)} s-${state}" data-f="n${i}" ${state !== 'current' ? 'aria-disabled="true"' : ''} aria-label="Floor ${i + 1}, ${ESC(lab)}, ${sr}" data-info="${ESC(`<b>${ROMAN[i]} · ${ESC(lab)}</b> ${NODE_LINE[f.type] || ''}`)}">` +
+        `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[f.type] || 'dot', 'ui-nico')}` +
+        (state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') + `</button>` +
+        `<span class="ui-nl"><i>${ROMAN[i] || i + 1}</i><b>${ESC(lab)}</b></span></div>` + link;
+    }).join('');
+  }
+  function mapModal(floors) {
+    const ci = Math.max(0, floors.findIndex(f => f.state === 'current'));
+    return `<div class="ui-modal" data-modal="map"><div class="ui-mbox ui-mbox-map ui-panel" role="dialog" aria-label="Map">` +
+      head('The Road', `Act I · Floor ${ci + 1} of ${floors.length}`) +
+      `<div class="ui-path ui-mpath">${pathHTML(floors)}</div>` +
+      `<p class="ui-detail" data-detail></p>` +
+      foot(['move', 'close'], btn('close', 'Close')) +
+      `</div></div>`;
+  }
   function setDetail(el) {
     const d = R.querySelector(S && S.modal ? '.ui-modal [data-detail]' : '[data-detail]');
     if (!d) return;
@@ -626,16 +647,7 @@
       name: 'map', bg: 'map', shade: 'map', first: 'n' + ci,
       get modal() { return st.modal; },
       html() {
-        const nodes = floors.map((f, i) => {
-          const lab = f.label || NODE_NAME[f.type] || CAP(f.type);
-          const state = f.state || 'locked';
-          const link = i < floors.length - 1 ? `<i class="ui-link${floors[i + 1].state !== 'locked' ? ' is-lit' : ''}" aria-hidden="true"></i>` : '';
-          const sr = state === 'done' ? 'cleared' : state === 'current' ? 'you are here' : 'locked';
-          return `<div class="ui-nwrap s-${state}"><button type="button" class="ui-node t-${ESC(f.type)} s-${state}" data-f="n${i}" ${state !== 'current' ? 'aria-disabled="true"' : ''} aria-label="Floor ${i + 1}, ${ESC(lab)}, ${sr}" data-info="${ESC(`<b>${ROMAN[i]} · ${ESC(lab)}</b> ${NODE_LINE[f.type] || ''}`)}">` +
-            `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[f.type] || 'dot', 'ui-nico')}` +
-            (state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') + `</button>` +
-            `<span class="ui-nl"><i>${ROMAN[i] || i + 1}</i><b>${ESC(lab)}</b></span></div>` + link;
-        }).join('');
+        const nodes = pathHTML(floors);
         const cur = floors[ci] || {};
         const hp = Math.max(0, +run.hp || 0), mx = Math.max(1, +run.maxHp || 1);
         const pct = Math.max(0, Math.min(100, hp / mx * 100));
@@ -906,6 +918,7 @@
     },
     card: cardHTML,
     deckHTML: (deck, title) => deckModal(deck, title),
+    mapHTML: floors => mapModal(floors),
     relicIcon: (id, cls) => relicIcon(id, cls),
     relicData: id => relicData(id),
     cardLine,

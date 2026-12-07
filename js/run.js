@@ -25,7 +25,8 @@ function screenInput(a){
  UI.input(a);
 }
 root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
-function show(name,props){if(window.DeckView)DeckView.set(run?{deck:run.deck,relics:run.relics}:null);root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
+const floorView=()=>FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
+function show(name,props){if(window.DeckView)DeckView.set(run?{deck:run.deck,relics:run.relics,floors:floorView()}:null);root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
 function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
 const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:3+run.flasks,starter:run.starter};
 
@@ -75,7 +76,7 @@ function enterFloor(){
 
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
- hideScreens();if(window.DeckView)DeckView.set({deck:run.deck,relics:run.relics});
+ hideScreens();if(window.DeckView)DeckView.set({deck:run.deck,relics:run.relics,floors:floorView()});
  Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 function afterFight(out,kind){

@@ -1,9 +1,12 @@
-/* Deck access from anywhere: a slim bar across the top of the stage with your relics and a card-back deck icon,
-   and a deck viewer that opens from it (V / View button / click). Out of combat it's always there during a run;
-   in combat it only appears while the fight is paused (pause menu or a Focus draft). Owner: lead.
-   DeckView.show() opens the viewer, DeckView.open says whether it's up. run.js / engine.js call DeckView.set({deck, relics}); pass force:true to show the bar on a screen outside a run (the Parting Gift, the summary); DeckView.set(null) clears it. the engine calls DeckView.tick(visible) every frame. */
+/* The top bar and the viewers it opens, available anywhere: a slim strip across the top of the stage with
+   your relics, a map icon and a card-back deck icon (icons only). Out of combat it's there during a run; in
+   combat only while the fight is paused (pause menu or a Focus draft). Owner: lead.
+   DeckView.show(view) opens 'deck' (default) or 'map'; DeckView.open says whether a viewer is up.
+   Keys: V / pad View opens the deck, again switches to the map, again closes. M opens the map.
+   run.js / engine.js call DeckView.set({deck, relics, floors}); pass force:true to show the bar on a screen
+   outside a run (the Parting Gift, the summary); DeckView.set(null) clears it. The engine calls tick(visible). */
 window.DeckView=(()=>{
- let host=null,bar=null,layer=null,isOpen=false,cur=0,items=[],vis=false,st={deck:[],relics:[]};
+ let host=null,bar=null,layer=null,view=null,cur=0,items=[],vis=false,st={deck:[],relics:[],floors:[],force:false};
  const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  function ensure(){
   if(host)return;
@@ -12,51 +15,76 @@ window.DeckView=(()=>{
   (document.getElementById('fig')||document.body).appendChild(host);
   bar=host.querySelector('.tb');layer=host.querySelector('.dv-layer');
   bar.addEventListener('mousedown',e=>e.preventDefault());
-  bar.addEventListener('click',e=>{if(e.target.closest('.tb-deck'))show()});
+  bar.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;if(view===b.dataset.v)close();else show(b.dataset.v)});
   layer.addEventListener('mousedown',e=>e.preventDefault());
   layer.addEventListener('click',e=>{
    if(e.target.closest('[data-f="close"]')||e.target.classList.contains('ui-modal'))return close();
-   const c=e.target.closest('[data-f^="dk"]');if(c){cur=items.indexOf(c);mark();if(window.CardInfo)CardInfo.show(c.dataset.entry)}
+   const c=e.target.closest('[data-f^="dk"],[data-f^="n"]');if(!c)return;
+   cur=items.indexOf(c);mark();if(c.dataset.entry&&window.CardInfo)CardInfo.show(c.dataset.entry);
   });
   layer.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(c&&window.CardInfo){e.preventDefault();CardInfo.show(c.dataset.entry)}});
  }
+ const hasMap=()=>(st.floors||[]).length>0;
  function renderBar(){
   ensure();
   const rel=(st.relics||[]).map(id=>{const r=window.UI&&UI.relicData?UI.relicData(id):null;return `<span class="tb-rel" title="${esc(r?r.n+': '+(r.text||''):id)}">${window.UI&&UI.relicIcon?UI.relicIcon(id,'tb-ico'):''}</span>`}).join('');
-  bar.innerHTML=`<div class="tb-rels">${rel}</div><button type="button" class="tb-deck" title="View your deck (V / View button)" aria-label="View deck, ${(st.deck||[]).length} cards"><img src="assets/card_back.png" alt=""><b>${(st.deck||[]).length}</b></button>`;
+  bar.innerHTML=`<div class="tb-rels">${rel}</div>`+
+   (hasMap()?`<button type="button" class="tb-btn" data-v="map" title="Map (M)" aria-label="View map"><img src="assets/map_icon.png" alt="" style="aspect-ratio:28/34"></button>`:'')+
+   `<button type="button" class="tb-btn" data-v="deck" title="Deck (V)" aria-label="View deck, ${(st.deck||[]).length} cards"><img src="assets/card_back.png" alt="" style="aspect-ratio:24/34"></button>`;
  }
- function set(s){st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],force:!!(s&&s.force)};renderBar();if(isOpen)show()}
+ function set(s){
+  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],
+   floors:s&&s.floors?s.floors.map(f=>({...f})):(s&&s.force?st.floors:[]),force:!!(s&&s.force)};
+  renderBar();if(view)show(view);else onBtn();
+ }
  function tick(v){
   ensure();v=!!v&&(st.deck||[]).length>0;
-  if(v!==vis){vis=v;bar.hidden=!v;const sc=document.getElementById('screen');if(sc)sc.classList.toggle('has-tbar',v);if(!v&&isOpen)close(true)}
+  if(v!==vis){vis=v;bar.hidden=!v;const sc=document.getElementById('screen');if(sc)sc.classList.toggle('has-tbar',v);if(!v&&view)close(true)}
  }
- function mark(){items.forEach((el,i)=>el.classList.toggle('ui-cur',i===cur));const el=items[cur];if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});
-  const d=layer.querySelector('[data-detail]');if(d)d.innerHTML=el&&el.dataset.entry&&UI.cardLine?UI.cardLine(el.dataset.entry):'&nbsp;'}
- function show(){
+ function mark(){
+  items.forEach((el,i)=>el.classList.toggle('ui-cur',i===cur));const el=items[cur];if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'});
+  const d=layer.querySelector('[data-detail]');if(!d)return;
+  d.innerHTML=el&&el.dataset.entry&&UI.cardLine?UI.cardLine(el.dataset.entry):el&&el.dataset.info?el.dataset.info:'&nbsp;';
+ }
+ function show(v){
   ensure();if(!window.UI||!UI.deckHTML)return;
-  layer.innerHTML=UI.deckHTML(st.deck,'Your Deck');
-  items=[...layer.querySelectorAll('[data-f^="dk"]'),layer.querySelector('[data-f="close"]')].filter(Boolean);
-  cur=0;isOpen=true;host.classList.add('dv-open');mark();
+  v=v==='map'&&hasMap()?'map':'deck';
+  const swap=!!view&&view!==v;
+  layer.innerHTML=v==='map'?UI.mapHTML(st.floors):UI.deckHTML(st.deck,'Your Deck');
+  if(swap)layer.querySelector('.ui-modal').classList.add('dv-swap');
+  if(v==='map'){const n=[...layer.querySelectorAll('[data-f^="n"]')];items=[...n,layer.querySelector('[data-f="close"]')];cur=Math.max(0,st.floors.findIndex(f=>f.state==='current'))}
+  else{items=[...layer.querySelectorAll('[data-f^="dk"]'),layer.querySelector('[data-f="close"]')].filter(Boolean);cur=0}
+  view=v;host.classList.add('dv-open');onBtn();mark();
  }
+ function onBtn(){bar.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('is-on',b.dataset.v===view))}
  function close(now){
-  if(!isOpen)return;isOpen=false;if(window.CardInfo)CardInfo.hide();
-  const m=layer.querySelector('.ui-modal'),done=()=>{if(!isOpen){layer.innerHTML='';host.classList.remove('dv-open')}};
+  if(!view)return;view=null;onBtn();if(window.CardInfo)CardInfo.hide();
+  const m=layer.querySelector('.ui-modal'),done=()=>{if(!view){layer.innerHTML='';host.classList.remove('dv-open')}};
   if(now||!m||matchMedia('(prefers-reduced-motion: reduce)').matches)return done();
   m.classList.add('ui-mclose');setTimeout(done,130);
  }
  function cols(){const n=items.length-1;if(n<=1)return 1;const t=items[0].offsetTop;let c=0;while(c<n&&items[c].offsetTop===t)c++;return Math.max(1,c)}
  function input(a){
-  if(!isOpen)return false;
-  if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go','deck'].includes(a))CardInfo.hide();return true}
-  const n=items.length,last=n-1,c=cols();
+  if(!view)return false;
+  if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go','deck','map'].includes(a))CardInfo.hide();return true}
+  if(a==='deck'){if(view==='deck'&&hasMap())show('map');else if(view==='map')close();else close();return true}
+  if(a==='map'){if(view==='map')close();else show('map');return true}
+  if(a==='dodge'||a==='pause'){close();return true}
+  const last=items.length-1;
+  if(view==='map'){                       // the road runs bottom to top: up climbs it
+   if(a==='up'||a==='next'||a==='right')cur=cur===last?last:Math.min(last-1,cur+1);
+   else if(a==='down'||a==='prev'||a==='left')cur=cur===last?last-1:Math.max(0,cur-1);
+   else if(a==='use'||a==='flask'||a==='go'){if(cur===last)close();return true}
+   mark();return true;
+  }
+  const c=cols();
   if(a==='left'||a==='prev')cur=Math.max(0,cur-1);
   else if(a==='right'||a==='next')cur=Math.min(last,cur+1);
-  else if(a==='down')cur=cur===last?last:Math.min(last,cur+c>last-1?last:cur+c);
+  else if(a==='down')cur=cur===last?last:(cur+c>last-1?last:cur+c);
   else if(a==='up')cur=cur===last?Math.max(0,last-1):Math.max(0,cur-c);
   else if(a==='info'){const e=items[cur]&&items[cur].dataset.entry;if(e&&window.CardInfo)CardInfo.show(e);return true}
   else if(a==='use'||a==='flask'||a==='go'){if(cur===last)close();else{const e=items[cur].dataset.entry;if(e&&window.CardInfo)CardInfo.show(e)}return true}
-  else if(a==='dodge'||a==='pause'||a==='deck'){close();return true}
   mark();return true;
  }
- return {set,tick,show,close,get forced(){return !!st.force},input,get open(){return isOpen},get visible(){return vis}};
+ return {set,tick,show,close,input,get forced(){return !!st.force},get open(){return !!view},get view(){return view},get visible(){return vis}};
 })();

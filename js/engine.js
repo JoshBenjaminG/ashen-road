@@ -203,7 +203,7 @@ function cycle(d){for(let k=1;k<=5;k++){const i=(sel+d*k+10)%5;if(hand[i]){setSe
 
 /* ---------- input ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
-const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',KeyI:'info',KeyC:'combine',KeyV:'deck',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
+const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',KeyI:'info',KeyC:'combine',KeyV:'deck',KeyM:'map',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
 const FL={n:S.flasks,drinkT:-1,healed:false,bonus:0};let aDown=-1,focusP=-1,boutT=0,bouts=0,dodgeT=0,dodgeCd=0,nrWarned=false;
 const draft={open:false,hand:[],sel:[],cur:0};
 const slowF=()=>(FL.drinkT>=0||focusP>=0)?S.slowMult:1;
@@ -241,7 +241,7 @@ $('#skipwin').addEventListener('click',()=>devEnd(true));$('#skiplose').addEvent
 $('#quit').addEventListener('click',()=>{setPause(false);if(onQuit)onQuit(mode)});
 function press(a){
  if(window.DeckView&&DeckView.open){DeckView.input(a);return}
- if(a==='deck'){if(window.DeckView&&DeckView.visible){held.clear();P.block=false;DeckView.show()}else SFX.fail();return}
+ if(a==='deck'||a==='map'){if(window.DeckView&&DeckView.visible){held.clear();P.block=false;DeckView.show(a)}else SFX.fail();return}
  if(screenOpen){if(screenInput)screenInput(a);return}
  if(fightOver>0)return;
  if(a==='devwin'){devEnd(true);return}
