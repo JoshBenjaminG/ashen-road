@@ -426,7 +426,7 @@
     cvs.forEach(c => {
       const p = portSheet(c.dataset.port); if (!p || !p.im.complete || !p.im.naturalWidth) return;
       const g = c.getContext('2d'), cs = p.cs, cols = cs.cols || 1e9;
-      const k = p.fi['s' + (cs.stance || '0') + '_idle' + ((now / 160 | 0) % 6)]; if (k == null) return;
+      const k = p.fi['s' + (cs.stance || '0') + '_idle' + (c.dataset.still ? 0 : (now / 160 | 0) % 6)]; if (k == null) return;
       g.imageSmoothingEnabled = false; g.clearRect(0, 0, c.width, c.height);
       g.drawImage(p.im, (k % cols) * cs.w + 14, Math.floor(k / cols) * cs.h + 10, 72, 74, 0, 0, 72, 74);   // crop to the figure
     });
@@ -515,20 +515,31 @@
 
   /* ---- oath (2 steps) ---- */
   SCR.oath = p => {
-    const st = { step: 1, starter: null };
+    const st = { step: 1, starter: null, view: 0 };
     const starters = p.starters || CT().starters || [];
     const bonus = p.bonusIds || [];
-    function starterHTML(s, i) {
-      const ch = (CT().characters || {})[s.id];
-      if (!ch) return `<button type="button" class="ui-starter" data-f="s${i}" style="--c:${COLOR(s.c)}"><span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b></span></button>`;
-      const pk = ch.perk || {};
-      return `<button type="button" class="ui-starter ui-char" data-f="s${i}" style="--c:${COLOR(s.c)}">` +
-        `<span class="ui-sh"><b class="ui-sn">${ESC(s.n)}</b></span>` +
-        `<span class="ui-port"><canvas width="72" height="74" data-port="${ESC(ch.sprite)}"></canvas></span>` +
-        `<span class="ui-cname"><b>${ESC(ch.n)}</b> <small>${ESC(ch.title || '')}</small></span>` +
-        `<span class="ui-cstats"><span><i>HP</i> <b>${ch.maxHp}</b></span><span><i>Flasks</i> <b>${ch.flasks}</b></span></span>` +
-        `<span class="ui-perk"><b>${ESC(pk.n || '')}</b><small>${ESC(pk.text || '')}</small></span>` +
-        `</button>`;
+    const chOf = s => (CT().characters || {})[s && s.id] || null;
+    function infoHTML(s) {
+      if (!s) return '';
+      const ch = chOf(s), pk = (ch && ch.perk) || {};
+      return `<span class="ui-cs-class">${ESC(s.n)}</span>` +
+        (ch ? `<h2 class="ui-cs-name">${ESC(ch.n)} <small>${ESC(ch.title || '')}</small></h2>` +
+          `<span class="ui-cs-stats"><span><i>HP</i> <b>${ch.maxHp}</b></span><span><i>Flasks</i> <b>${ch.flasks}</b></span></span>` +
+          (pk.n ? `<span class="ui-cs-perk"><b>${ESC(pk.n)}</b><small>${ESC(pk.text || '')}</small></span>` : '') : '');
+    }
+    function thumbHTML(s, i) {
+      const ch = chOf(s);
+      return `<button type="button" class="ui-cs-thumb" data-f="s${i}" style="--c:${COLOR(s.c)}" aria-label="${ESC(s.n + (ch ? ', ' + ch.n : ''))}">` +
+        (ch ? `<canvas width="72" height="74" data-port="${ESC(ch.sprite)}" data-still="1"></canvas>` : `<b>${ESC(s.n[0] || '?')}</b>`) + `</button>`;
+    }
+    function showChar(i) {
+      const s = starters[i]; if (!s || !R) return;
+      st.view = i;
+      const box = R.querySelector('[data-csinfo]'), big = R.querySelector('canvas[data-big]'), cs = R.querySelector('.ui-cs');
+      if (box) box.innerHTML = infoHTML(s);
+      const ch = chOf(s);
+      if (big && ch) big.dataset.port = ch.sprite;
+      if (cs) cs.style.setProperty('--c', COLOR(s.c));
     }
 
     return {
@@ -537,9 +548,13 @@
         const steps = `<ol class="ui-steps" aria-label="Steps"><li class="${st.step === 1 ? 'is-on' : 'is-done'}">I · Oath</li><li class="${st.step === 2 ? 'is-on' : ''}">II · Gift</li></ol>`;
         if (st.step === 1) {
           setTimeout(startPorts, 0);
-          return head('Swear an Oath', '', steps) +
-            `<div class="ui-body ui-starters">${starters.map(starterHTML).join('') || '<p class="ui-empty">No starter decks are defined.</p>'}</div>` +
-            foot(['move', 'choose', 'back'], btn('back', 'Back'));
+          const v = starters[st.view] || starters[0], vch = chOf(v);
+          if (!starters.length) return `<div class="ui-body"><p class="ui-empty">No starter decks are defined.</p></div>` + foot(['back'], btn('back', 'Back'));
+          return `<div class="ui-body ui-cs" style="--c:${COLOR(v.c)}">` +
+            `<div class="ui-cs-stage" aria-hidden="true">${vch ? `<canvas class="ui-cs-big" width="72" height="74" data-port="${ESC(vch.sprite)}" data-big="1"></canvas>` : ''}</div>` +
+            `<div class="ui-cs-info ui-panel" data-csinfo>${infoHTML(v)}</div>` +
+            `<nav class="ui-cs-row" aria-label="Characters">${starters.map(thumbHTML).join('')}</nav>` +
+            `</div>` + foot(['move', 'choose', 'back'], btn('back', 'Back'));
         }
         const s = starters[st.starter] || {};
         return head('A Parting Gift', '', steps) +
@@ -547,7 +562,7 @@
           `<p class="ui-detail" data-detail></p>` +
           foot(['move', 'take', 'info', 'back'], btn('back', 'Back') + btn('skip', 'Take nothing'));
       },
-      onCur(k, el) { setDetail(el); },
+      onCur(k, el) { setDetail(el); if (st.step === 1 && k && k[0] === 's' && k !== 'skip') showChar(+k.slice(1)); },
       act(k) {
         if (k === 'back') return this.back();
         if (k[0] === 's' && k !== 'skip') { st.starter = +k.slice(1); st.step = 2; this.first = 'b0'; render(); return; }
