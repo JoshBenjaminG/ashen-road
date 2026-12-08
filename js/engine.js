@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -83,6 +83,7 @@ const CTRL=[
  {k:'priceRare',t:'rng',l:'Pedlar: rare card',min:5,max:300,step:5,u:' g'},
  {k:'priceRelic',t:'rng',l:'Pedlar: relic',min:5,max:400,step:5,u:' g'},
  {k:'priceRemove',t:'rng',l:'Pedlar: remove a card',min:5,max:300,step:5,u:' g'},
+ {k:'flaskCarry',t:'tog',l:'Flasks carry over between fights',hint:'On: what you drink stays drunk until you rest at a campfire. Off: flasks refill at the start of every fight.'},
  {k:'restPct',t:'rng',l:'Campfire: rest heals',min:5,max:100,step:5,u:'% max HP'},
  {k:'digRelic',t:'rng',l:'Campfire: dig finds a relic',min:0,max:100,step:5,u:'%'},
  {k:'digCard',t:'rng',l:'Campfire: dig finds cards',min:0,max:100,step:5,u:'%',hint:'Whatever is left of 100% after relic and cards finds nothing.'},
@@ -246,7 +247,7 @@ function resetRound(){
  Object.assign(E,{c:4,r:1,x:4,y:1,fx:4,fy:1,mt:1,hp:E.max,flash:0,moveCd:1200,atkCd:E.def.tier==='boss'?1300:1900,dead:0,charge:0,kb:0,post:0,postT:0,broken:0,swing:0,p2:false,atk:null});P.pst=0;P.pt=0;Object.assign(P,{block:false,post:0,pzT:0,gbrk:0,home:null,bstun:0});E.home=null;E.awayT=0;
  warns.length=fx.length=parts.length=nums.length=ghosts.length=later.length=0;fightOver=0;fightResult=null;
  draw=shuffle([...deckList]);discard=[];exhausted=[];fuse.src=-1;fuse.parts.clear();fuse.msg='';for(let i=0;i<5;i++){hand[i]=null;slotT[i]=0}draft.hand=[];sel=0;energy=Math.min(emax(),3+mod('energyStart'));buildPips();renderHand();renderDeckList();
- FL.n=S.flasks+mod('flasks')+(FL.bonus||0);FL.drinkT=-1;aDown=-1;focusP=-1;boutT=0;bouts=0;dodgeT=0;dodgeCd=0;
+ FL.n=S.flasks+mod('flasks')+(FL.bonus||0);if(FL.carry!=null)FL.n=Math.max(0,Math.min(FL.n,FL.carry));FL.drinkT=-1;aDown=-1;focusP=-1;boutT=0;bouts=0;dodgeT=0;dodgeCd=0;
  if(mod('guardStart')){P.guard=Math.min(.9,mod('guardStart'));P.guardT=5000}
  fs={parries:0,dealt:0,taken:0,flasks:0,cards:0,t0:gt};
  setPause(false);openDraft();
@@ -1003,7 +1004,7 @@ window.__lab=()=>({intro:intro&&intro.t,dhand:[...draft.hand],fsrc:fuse.src,dcur
 
 function endFight(){
  const r=fightResult||{won:false};draft.open=false;draftEl.hidden=true;setPause(false);
- const out={skipped:!!fs.skipped,won:r.won,hp:Math.max(0,P.hp),enemy:E.def.id,enemyName:E.def.name,stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}};
+ const out={skipped:!!fs.skipped,won:r.won,hp:Math.max(0,P.hp),flasks:Math.max(0,Math.min(FL.n,S.flasks+mod('flasks')+(FL.bonus||0))),enemy:E.def.id,enemyName:E.def.name,stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}};
  if(window.CardInfo)CardInfo.hide();const cb=fightCb;fightCb=null;if(cb)cb(out);
 }
 function setScreen(open,input){
@@ -1013,7 +1014,7 @@ function setScreen(open,input){
  if(screenOpen){setPause(false);draft.open=false;draftEl.hidden=true;focusEl.hidden=true}
 }
 function startFight(cfg){
- mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);for(const [k,v] of Object.entries(cfg.mods||{})){if(/Mult$/.test(k))M[k]=(M[k]==null?1:M[k])*v;else M[k]=(M[k]||0)+v}setCharSprite(cfg.sprite||S.char||'knight');if(cfg.stance!=null)CHAR.stance=String(cfg.stance);FL.bonus=cfg.flaskBonus||0;
+ mode=cfg.mode||'run';fightCb=cfg.onEnd||null;M=aggregateMods(cfg.relics);for(const [k,v] of Object.entries(cfg.mods||{})){if(/Mult$/.test(k))M[k]=(M[k]==null?1:M[k])*v;else M[k]=(M[k]||0)+v}setCharSprite(cfg.sprite||S.char||'knight');if(cfg.stance!=null)CHAR.stance=String(cfg.stance);FL.bonus=cfg.flaskBonus||0;FL.carry=cfg.flasksNow==null?null:+cfg.flasksNow;
  const d=enemyDef(cfg.enemy);ensureEnemyImg(d);E.def=d;E.max=d.hp;
  P.max=cfg.maxHp||200;P.hp=Math.min(P.max,cfg.hp==null?P.max:cfg.hp);
  deckList=(cfg.deck||LAB_DECK).map(Poker.ensure);bgKey=cfg.bg||'boss';braziers=cfg.braziers!==false;

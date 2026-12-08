@@ -49,7 +49,7 @@ window.DeckView=(()=>{
  }
  function set(s){
   const g0=st.gold;
-  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],hp:s&&s.hp,maxHp:s&&s.maxHp,flasks:s&&s.flasks,gold:s&&s.gold,
+  st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],hp:s&&s.hp,maxHp:s&&s.maxHp,flasks:s&&s.flasks,flaskMax:s&&s.flaskMax,flaskCarry:!!(s&&s.flaskCarry),gold:s&&s.gold,
    floors:s&&s.floors?s.floors.map(f=>({...f})):(s&&s.force?st.floors:[]),force:!!(s&&s.force)};
   renderBar();renderStat();if(view)show(view);else onBtn();
   if(g0!=null&&st.gold!=null&&st.gold!==g0)goldPop(st.gold-g0);
@@ -79,8 +79,8 @@ window.DeckView=(()=>{
   if(bf){const el=l[bcur];if(el&&(el.dataset.r||el.dataset.k)){if(tipEl!==el)tip(el)}else tip(null)}}
  function goldInfo(){return {n:'Gold',text:'Spend it at the pedlar. Won from fights.'}}
  function flaskInfo(){const base=+(window.Engine&&Engine.setting&&Engine.setting('flaskHeal'))||60;
-  const rel=(window.CONTENT&&CONTENT.relics)||{},bonus=(st.relics||[]).reduce((a,id)=>a+(((rel[id]||{}).mods||{}).flaskHeal||0),0),max=st.flasks;
-  return {n:'Flask',text:`Drink in a fight to restore ${base+bonus} HP.${max!=null?` Refills to ${max} each fight.`:''}`}}
+  const rel=(window.CONTENT&&CONTENT.relics)||{},bonus=(st.relics||[]).reduce((a,id)=>a+(((rel[id]||{}).mods||{}).flaskHeal||0),0),max=st.flaskMax!=null?st.flaskMax:st.flasks;
+  return {n:'Flask',text:`Drink in a fight to restore ${base+bonus} HP.${max==null?'':st.flaskCarry?` Holds ${max}. Rest at a campfire to refill.`:` Refills to ${max} each fight.`}`}}
  function tip(el){let t=bar.querySelector('.tb-tip');if(t)t.remove();tipOn=false;tipEl=null;if(!el||!(el.dataset.r||el.dataset.k))return;tipEl=el;
   const r=el.dataset.k==='flask'?flaskInfo():el.dataset.k==='gold'?goldInfo():window.UI&&UI.relicData?UI.relicData(el.dataset.r):null;if(!r)return;
   t=document.createElement('div');t.className='tb-tip';t.innerHTML=`<b>${esc(r.n)}</b><span>${esc(r.text||'')}</span>`;bar.appendChild(t);
