@@ -71,6 +71,7 @@ Python tools need `numpy`, `scipy` and `Pillow`. The browser tests need Playwrig
 - `python3 tools/lead/fullrun.py` plays a whole run through the real UI in headless Chromium and prints any console errors. It serves the repo on port 8765.
 - `tools/review/` holds the product-lead review scripts: events, rewards, relic mods, input, defeat paths.
 - `node tools/cards/validate.js` and `node tools/events/validate.js` check the content data.
+- `node tools/enemy/fairness.js` checks every enemy attack's wind-up against Battle Network 6 movement.
 
 ## Working together
 See `CLAUDE.md`. In short: `main` is always playable, work happens on short feature branches, and changes merge through pull requests. `CLAUDE.md` also tells each collaborator's Claude to branch before editing, to check for unmerged work at the start of a session, and to ask before merging anything.
