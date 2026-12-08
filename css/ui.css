@@ -774,8 +774,8 @@ body[data-energy=off] .ui-suit{top:3.5%}
   @keyframes ui-snap{0%{opacity:1;filter:brightness(2.6)}35%{filter:brightness(1.7)}100%{opacity:1;filter:none}}
   /* the whole screen flashes with it: a warm white that drops away in a few hard steps */
   .ui-s.is-intro::after{content:"";position:absolute;inset:0;z-index:3;pointer-events:none;background:#fff1d6;opacity:0}
-  .ui-s.is-intro.is-locked::after{animation:ui-flash .45s steps(6) both}
-  @keyframes ui-flash{0%{opacity:.6}20%{opacity:.42}45%{opacity:.2}100%{opacity:0}}
+  .ui-s.is-intro.is-locked::after{animation:ui-flash .45s step-end both}   /* six hard 75 ms steps, exactly the values below */
+  @keyframes ui-flash{0%{opacity:.9}16.667%{opacity:.75}33.333%{opacity:.6}50%{opacity:.44}66.667%{opacity:.28}83.333%{opacity:.14}100%{opacity:0}}
   /* skipped (any key or click): jump to the end */
   .ui-s.is-skip .ui-h1g{animation:none;opacity:0}
   .ui-s.is-skip .ui-h1t{animation:none;opacity:1;color:var(--gold)}
