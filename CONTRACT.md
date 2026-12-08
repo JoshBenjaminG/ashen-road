@@ -230,3 +230,9 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - Recovery frames give way to moving, guarding, dodging, drinking and focus, so you never wait on them. The player can act again after `recovery` (180 ms) as before.
 - All three characters, Edric included, now draw from `assets/char_<id>.png` (indexed PNGs). Edric's sheet holds all ten stances for the Testing Grounds. `ASSET.knight` in assets.js is only the fallback while a sheet loads, and the engine maps new frame names onto its old 3-pose set (`oldName`).
 - The card info popup plays the same sequence, timed so the strike lands on the demo's hit.
+
+## Flasks carry over (rack `flaskCarry`, on by default)
+- A run's flask capacity is 3 + `run.flasks` (character and event bonuses) + relic `flasks` mods. `run.flaskNow` is what's left in them (`null` means full).
+- Fights start with what's left (`startFight({flasksNow})`) and hand back what remains (`out.flasks`, capped at capacity, so Ashen Draught's extra charge is for that fight only).
+- Resting at a campfire heals and refills the flasks. Event `flasks` ops change the capacity and the current charges together.
+- Off: flasks refill at the start of every fight, as before. The Testing Grounds always refill.

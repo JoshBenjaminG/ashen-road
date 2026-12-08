@@ -29,10 +29,15 @@ function screenInput(a){
 root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
 const floorView=()=>FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
 const tagDeck=()=>{if(run&&run.deck)run.deck=run.deck.map(Poker.ensure)};
-const barState=()=>({deck:(tagDeck(),run.deck),relics:run.relics,floors:floorView(),hp:run.hp,maxHp:run.maxHp,flasks:3+run.flasks,gold:run.gold});
+/* flasks: run.flasks is the run's bonus on top of the base 3 (characters, events); run.flaskNow is what's left in them.
+   With flaskCarry on, drinking in one fight stays drunk until a campfire rest refills them. */
+const flaskMax=()=>Math.max(0,set('flasks')+run.flasks+run.relics.reduce((s,id)=>s+((C.relics&&C.relics[id]&&C.relics[id].mods||{}).flasks||0),0));
+const carry=()=>!!Engine.setting('flaskCarry');
+const flaskNow=()=>carry()?Math.min(flaskMax(),run.flaskNow==null?flaskMax():run.flaskNow):flaskMax();
+const barState=()=>({deck:(tagDeck(),run.deck),relics:run.relics,floors:floorView(),hp:run.hp,maxHp:run.maxHp,flasks:flaskNow(),flaskMax:flaskMax(),flaskCarry:carry(),gold:run.gold});
 function show(name,props){if(window.DeckView)DeckView.set(run?barState():null);root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
 function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
-const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:3+run.flasks,gold:run.gold,starter:run.starter};
+const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:flaskNow(),gold:run.gold,starter:run.starter};
 
 function menu(){
  run=null;
@@ -60,6 +65,7 @@ function oath(){
   run.starter=st?st.id:'none';run.deck=st?[...st.deck]:[...Engine.LAB_DECK];
   const ch=st&&(C.characters||{})[st.id];run.char=ch||null;
   if(ch){run.maxHp=ch.maxHp||200;run.hp=run.maxHp;run.flasks=(ch.flasks||3)-3}
+  run.flaskNow=null;   // full
   let txt=ch?`${ch.n} swore the ${st.n} oath.`:`Swore the ${st?st.n:'Lab'} oath.`;
   if(st&&st.relic){gainRelic(st.relic);txt+=` Carries ${rname(st.relic)}.`}
   if(bonusId){run.deck.push(bonusId);txt+=` Took ${cname(bonusId)}.`}else txt+=' Took no bonus card.';
@@ -83,11 +89,11 @@ function enterFloor(){
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
  hideScreens();if(window.DeckView)DeckView.set(barState());
- Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
+ Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,flasksNow:carry()?flaskNow():null,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 const theName=n=>/^the /i.test(n||'')?n:`the ${n}`;
 function afterFight(out,kind){
- run.hp=out.hp;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];
+ run.hp=out.hp;if(out.flasks!=null)run.flaskNow=out.flasks;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];
  const st=out.stats,detail=out.skipped?'(Skipped for testing.)':`${st.damageDealt} dealt, ${st.damageTaken} taken, ${st.parries} parr${st.parries===1?'y':'ies'}, ${st.flasksUsed} flask${st.flasksUsed===1?'':'s'}.`;
  const title=kind==='boss'?'Boss':kind==='event'?'Ambush':'Fight';
  if(!out.won){run.killedBy=out.enemyName;log(kind==='boss'?'boss':'fight',title,`Fell to ${theName(out.enemyName)}. ${detail}`);return finish('defeat')}
@@ -182,7 +188,7 @@ function execOps(ops,notes,done){
    }
    case 'duplicate':return pickCard('Duplicate a card','',null,null,k=>{if(k!=null){run.deck.push(run.deck[k]);notes.push(`${cname(run.deck[k])} copied.`);chg(notes,'add',run.deck[k])}step()});
    case 'relic':{const id=o.id||rollRelic(o.pool);if(id){gainRelic(id);notes.push(`Gained the relic ${rname(id)}.`);(notes.changes||[]).push({t:'relic',id})}return step()}
-   case 'flasks':{run.flasks=Math.max(-3,run.flasks+o.n);notes.push(`${o.n>0?'+':''}${o.n} flask charge${Math.abs(o.n)===1?'':'s'}.`);return step()}
+   case 'flasks':{const now=flaskNow();run.flasks=Math.max(-3,run.flasks+o.n);run.flaskNow=Math.max(0,Math.min(flaskMax(),now+o.n));notes.push(`${o.n>0?'+':''}${o.n} flask charge${Math.abs(o.n)===1?'':'s'}.`);return step()}
    case 'chance':{const win=Math.random()<(o.p??.5);const t=win?o.thenText:o.elseText;if(t)notes.push({prose:t});return execOps((win?o.then:o.else)||[],notes,step)}
    case 'fight':{run.pendingFight=(C.enemies&&C.enemies[o.enemy])?o.enemy:rnd((C.encounters&&C.encounters.normal)||['revenant']);notes.push('Something stirs.');return step()}
    default:console.warn('unknown op',o);return step();
@@ -220,11 +226,13 @@ function camp(){
  const s=(C.sites||{}).campfire||{title:'Campfire',rest:{label:'Rest'},dig:{label:'Dig'}};
  const pct=set('restPct'),heal=Math.max(0,Math.min(run.maxHp-run.hp,Math.round(run.maxHp*pct/100))),pr=set('digRelic'),pc=set('digCard');
  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.body||'',choices:[
-  {label:s.rest.label,hint:`Heal ${pct}% of your max HP${heal?` (+${heal})`:''}.`},
+  {label:s.rest.label,hint:`Heal ${pct}% of your max HP${heal?` (+${heal})`:''}${carry()?' and refill your flasks':''}.`},
   {label:s.dig.label,hint:`${pr}%: a relic. ${pc}%: a choice of three cards. Otherwise nothing.`}]};
  const done=(text,mech,changes)=>show('eventResult',{event:ev,run:runView(),changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{run.floorsCleared=run.floor+1;T(next)}});
  show('event',{event:ev,run:runView(),canChoose:()=>({ok:true}),onChoose:i=>{
-  if(i===0){run.hp+=heal;log('camp',s.title,`Rested. Healed ${heal}.`);return done(s.rest.result||'',`Healed ${heal}.`,[])}
+  if(i===0){const fill=flaskMax()-flaskNow();run.hp+=heal;run.flaskNow=null;
+   const mech=[heal?`Healed ${heal}.`:'',carry()&&fill>0?`Refilled ${fill} flask charge${fill===1?'':'s'}.`:''].filter(Boolean).join(' ')||'You were already whole.';
+   log('camp',s.title,'Rested. '+mech);return done(s.rest.result||'',mech,[])}
   const roll=Math.random()*100;
   if(roll<pr){const id=rollRelic();if(id){gainRelic(id);log('camp',s.title,`Dug up the relic ${rname(id)}.`);return done(s.dig.relic||'',`Gained the relic ${rname(id)}.`,[{t:'relic',id}])}}
   if(roll<pr+pc){const cards=threeCards();
