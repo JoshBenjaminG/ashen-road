@@ -181,7 +181,9 @@ Keyboard: arrows/WASD move, Space/J = `use`, F = `flask`, L = `dodge`, Enter = `
 **Confirm** = `use`, `flask` or `go`. **Back** = `dodge` (also `pause` on sub-screens). Every screen must also work with the mouse (click) and touch. A visible focus ring (`#c8f2e6`) follows keyboard/pad focus.
 
 Screens and props (callbacks are how a screen reports back; it never mutates run state itself):
-- `'menu'` `{onNewRun, onHistory, onLab, hasHistory}`
+- `'menu'` `{onNewRun, onHistory, onLab, onSettings, hasHistory}`: Settings sits bottom right.
+- `'settings'` `{focus, onControls, onBack}`: a list of settings pages (only Controls so far).
+- `'controls'` `{controls: Engine.controls, onBack}`: rebinding, see "Controls (rebinding)" below.
 - `'history'` `{runs:[RunRecord...], onBack}`: newest first; each row shows the date, starter, floors cleared, result and the killer/boss; it expands to show the floor log.
 - `'oath'` `{starters, bonusIds:[3 ids], onConfirm({starterId, bonusId|null}), onBack}`: step 1 pick a starter (show its deck as a compact list and its relic), step 2 pick a bonus card (or skip).
 - `'map'` `{floors:[{type:'oath'|'fight'|'event'|'boss', label, state:'done'|'current'|'locked'}], run, onEnter}`: a vertical path, bottom to top. Shows run HP, deck size and relics. Confirm enters the current floor. Includes a "Deck" button that opens a deck viewer (read only).
@@ -316,3 +318,10 @@ Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its pha
 - `{op:'gold',n}`: gain or lose gold (never below 0).
 - `req.minGold`: the choice needs that much gold.
 - The validator allows up to 2 events with a `fight` op.
+
+## Controls (rebinding)
+- Fight controls are rebindable from **Settings → Controls**. Saved in `localStorage['gridSlice.controls.v1'] = {kb:{action:[code,...]}, pad:{action:[button,...]}}`, up to 2 per action and device. Keyboard entries are `KeyboardEvent.code` strings plus `Mouse0`–`Mouse4` and `WheelUp`/`WheelDown`; pad entries are standard-mapping button indexes. A key or button belongs to one action at a time: binding it again moves it.
+- Bindings apply **only in a fight**. Screens, the pause menu, the Focus draft, card info and the deck viewer always use the standard map (the actions above under UI API), so a bad binding can't lock anyone out of a menu. In a fight, `Esc` and the pad's Menu button still pause if they aren't bound to anything else; the left stick always moves; `N` (skip fight, testing) is fixed.
+- Mouse bindings only fire on the stage (`#fig`). Clicking cards in the hand and right-click card info on the hand are unchanged.
+- `Engine.controls`: `actions` ([{id,label}]), `get(dev)`, `defaults(dev)`, `bind(dev, action, slot, value|'clear')` → the action it took the input from (or null), `reset(dev?)`, `capture(dev, cb)` (the next key/mouse/wheel or pad button goes to `cb` instead of the game; Esc → `cb(null)`, Backspace/Delete → `cb('clear')`, 6 s timeout → `cb(null)`), `cancel()`, `capturing`, `keyName(code)`, `padName(i)`, `padConnected`.
+- The in-fight legend under the stage is written from the bindings.

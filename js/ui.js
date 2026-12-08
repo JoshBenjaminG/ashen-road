@@ -602,11 +602,82 @@
       return `<div class="ui-menu">` +
         `<div class="ui-title">${p.kicker ? `<span class="ui-kicker">${ESC(p.kicker)}</span>` : ''}<h1 class="ui-h1">${ESC(p.title || 'The Ashen Road')}</h1><i class="ui-rule" aria-hidden="true"></i>${p.subtitle ? `<p class="ui-tag">${ESC(p.subtitle)}</p>` : ''}</div>` +
         `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c]) => `<button type="button" class="ui-mi${c}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
-        `</div>` + foot(['vmove', 'choose']);
+        `</div>` + foot(['vmove', 'choose'], p.onSettings ? btn('settings', 'Settings', 'ui-setbtn') : '');
     },
-    act(k) { if (k === 'cont') fire(p.onContinue); else if (k === 'new') fire(p.onNewRun); else if (k === 'asc') fire(p.onAsc); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
+    act(k) { if (k === 'settings') fire(p.onSettings); else if (k === 'cont') fire(p.onContinue); else if (k === 'new') fire(p.onNewRun); else if (k === 'asc') fire(p.onAsc); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
     back() { return false; }
   });
+
+  /* ---- settings: a list of setting pages (only Controls so far). p: {onControls, onBack} ---- */
+  SCR.settings = p => {
+    const items = [['controls', 'Controls', 'Rebind fight controls for keyboard, mouse and controller.', p.onControls]];
+    return {
+      name: 'settings', bg: 'menu', shade: 'std', first: p.focus || items[0][0],
+      html() {
+        return head('Settings', '') +
+          `<div class="ui-body ui-setwrap"><nav class="ui-setlist ui-panel" aria-label="Settings">` +
+          items.map(([k, l, d]) => `<button type="button" class="ui-setrow" data-f="${k}"><b>${l}</b><span>${d}</span><i class="ui-chev" aria-hidden="true">›</i></button>`).join('') +
+          `</nav></div>` + foot(['vmove', 'open', 'back'], btn('back', 'Back'));
+      },
+      act(k) { if (k === 'back') return fire(p.onBack); const it = items.find(x => x[0] === k); if (it) fire(it[3]); },
+      back() { fire(p.onBack); return true; }, pauseBack: true
+    };
+  };
+
+  /* ---- controls: rebind fight controls. p: {controls: Engine.controls, onBack}
+     Each action has two slots per device. Choosing a slot waits for the next key / mouse button / wheel (or pad button);
+     Esc cancels, Backspace clears, right-click on a slot clears it. Menus are not remapped. ---- */
+  SCR.controls = p => {
+    const C = p.controls;
+    const st = { dev: 'kb', cap: null, note: '' };
+    const name = (dev, v) => dev === 'kb' ? C.keyName(v) : C.padName(v);
+    const label = id => (C.actions.find(a => a.id === id) || {}).label || id;
+    let scr;
+    function capture(a, slot) {
+      st.cap = { a, slot }; st.note = '';
+      render(true);
+      C.capture(st.dev, v => {
+        const dev = st.dev; st.cap = null;
+        if (v == null) st.note = '';
+        else if (v === 'clear') { C.bind(dev, a, slot, 'clear'); st.note = `${label(a)}: slot cleared.`; }
+        else {
+          const from = C.bind(dev, a, slot, v);
+          st.note = from ? `${name(dev, v)} moved from ${label(from)} to ${label(a)}.` : `${label(a)}: ${name(dev, v)}.`;
+          if (window.Engine) Engine.sfx('select');
+        }
+        if (S === scr) render(true);
+      });
+    }
+    return scr = {
+      name: 'controls', bg: 'menu', shade: 'std', first: 'b:up:0',
+      html() {
+        const b = C.get(st.dev), dev = st.dev;
+        const tab = (k, l) => `<button type="button" class="ui-btn ui-ctab${st.dev === k ? ' is-on' : ''}" data-f="t-${k}" aria-pressed="${st.dev === k}">${l}</button>`;
+        const slot = (a, i) => {
+          const v = b[a][i], cap = st.cap && st.cap.a === a && st.cap.slot === i;
+          const txt = cap ? (dev === 'kb' ? 'Press a key…' : 'Press a button…') : v != null ? ESC(name(dev, v)) : '–';
+          return `<button type="button" class="ui-cslot${cap ? ' is-cap' : ''}${v == null && !cap ? ' is-empty' : ''}" data-f="b:${a}:${i}" aria-label="${ESC(label(a))}, ${i ? 'second' : 'first'} binding: ${v != null ? ESC(name(dev, v)) : 'none'}">${txt}</button>`;
+        };
+        const rows = C.actions.map(({ id, label: l }) => `<li class="ui-crow"><span class="ui-cact">${ESC(l)}</span>${slot(id, 0)}${slot(id, 1)}</li>`).join('');
+        const help = st.cap ? (dev === 'kb' ? 'Press a key, mouse button or wheel. Esc cancels, Backspace clears.' : 'Press a button on your controller. Esc cancels.')
+          : st.note ? ESC(st.note) : (dev === 'pad' && !C.padConnected ? 'No controller found. Press a button on it, then choose a slot.' : 'Choose a slot, then press the new input. Right-click a slot to clear it.');
+        return head('Controls', 'Fight controls. Menus always use the standard buttons.', `<div class="ui-ctabs">${tab('kb', 'Keyboard &amp; mouse')}${tab('pad', 'Controller')}</div>`) +
+          `<div class="ui-body ui-cwrap ui-panel"><ol class="ui-clist" data-scroll="main">${rows}</ol></div>` +
+          `<p class="ui-cnote${st.cap ? ' is-cap' : ''}" aria-live="polite">${help}</p>` +
+          foot(['move', 'choose', 'back'], btn('reset', 'Reset to defaults') + btn('back', 'Back'));
+      },
+      act(k) {
+        if (st.cap) return;
+        if (k === 'back') { C.cancel(); return fire(p.onBack); }
+        if (k === 'reset') { C.reset(st.dev); st.note = `${st.dev === 'kb' ? 'Keyboard & mouse' : 'Controller'} reset to defaults.`; return render(true); }
+        if (k === 't-kb' || k === 't-pad') { st.dev = k.slice(2); st.note = ''; return render(true); }
+        if (k.startsWith('b:')) { const [, a, i] = k.split(':'); capture(a, +i); }
+      },
+      onKey(a) { return !!st.cap; },
+      back() { if (st.cap) return true; C.cancel(); fire(p.onBack); return true; }, pauseBack: true,
+      clear(k) { if (st.cap || !k.startsWith('b:')) return; const [, a, i] = k.split(':'); C.bind(st.dev, a, +i, 'clear'); st.note = `${label(a)}: slot cleared.`; render(true); }
+    };
+  };
 
   /* ---- history ---- */
   SCR.history = p => {
@@ -1031,6 +1102,11 @@
       if (scope() !== R && !el.closest('.ui-modal')) return;
       setCur(el, { scroll: false });
       activate(el);
+    });
+    R.addEventListener('contextmenu', e => {          // a screen can offer right-click actions (Controls: clear a slot)
+      const el = e.target.closest('[data-f]');
+      if (!S || !S.clear || !el) return;
+      e.preventDefault(); setCur(el, { scroll: false }); S.clear(el.dataset.f);
     });
     R.addEventListener('focusin', e => {
       const el = e.target.closest && e.target.closest('[data-f]');

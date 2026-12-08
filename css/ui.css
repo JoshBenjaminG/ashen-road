@@ -711,3 +711,32 @@ body[data-energy=off] .ui-suit{top:3.5%}
 /* the pause menu also opens over out-of-combat screens (Esc on the map, rewards, events...) */
 #pause{z-index:30}
 #pause .btn.arm{background:#3a1410;border-color:#c0402c;color:#ffb8a0}
+/* ---------- settings and controls ---------- */
+.ui-setwrap{display:flex;justify-content:center;align-items:flex-start;padding-top:calc(var(--gap)*.5)}
+.ui-setlist{width:min(560px,90cqw);display:flex;flex-direction:column;padding:4px}
+.ui-setrow{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto;column-gap:1em;align-items:center;text-align:left;color:var(--ink);
+  background:transparent;border:1px solid transparent;border-left:3px solid var(--iron);padding:.65em .9em;cursor:pointer;font:inherit}
+.ui-setrow b{font:600 1.25em/1.1 "Pixelify Sans",Inter,sans-serif;letter-spacing:.03em}
+.ui-setrow span{grid-row:2;color:var(--mute);font-size:.92em}
+.ui-setrow .ui-chev{grid-row:1/3;grid-column:2;font-style:normal;color:var(--mute);font:600 1.4em/1 "Pixelify Sans",Inter,sans-serif}
+.ui-setrow.ui-cur,.ui-setrow:hover{border-color:var(--gold3);border-left-color:var(--gold);background:#1b1820}
+.ui-setrow.ui-cur b,.ui-setrow:hover b,.ui-setrow.ui-cur .ui-chev{color:var(--gold)}
+.ui-ctabs{display:flex;gap:calc(var(--gap)*.6)}
+.ui-ctab{font-size:.85em;padding:.5em .8em}
+.ui-ctab.is-on{border-color:var(--gold3);color:var(--gold);background:linear-gradient(#2b2117,#1a1410)}
+.ui-cwrap{display:flex;flex-direction:column;padding:3px}
+.ui-clist{list-style:none;margin:0;padding:2px 6px 2px 2px;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column}
+.ui-crow{display:grid;grid-template-columns:minmax(0,1fr) minmax(5.5em,10em) minmax(5.5em,10em);gap:.5em;align-items:center;padding:.16em .4em;border-bottom:1px solid var(--line)}
+.ui-crow:last-child{border-bottom:0}
+.ui-cact{color:var(--ink);font-size:.95em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ui-cslot{font:600 .92em/1.1 "Pixelify Sans",Inter,sans-serif;color:var(--ink);background:var(--panel2);border:1px solid var(--iron);border-radius:2px;
+  padding:.38em .5em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.ui-cslot.is-empty{color:var(--dim)}
+.ui-cslot:hover{border-color:var(--gold3);color:var(--gold)}
+.ui-cslot.ui-cur{border-color:var(--mint);box-shadow:0 0 0 1px var(--mint);color:var(--gold)}
+.ui-cslot.is-cap{border-color:var(--ember);color:var(--ember);background:#2a1a12}
+@media (prefers-reduced-motion:no-preference){.ui-cslot.is-cap{animation:ui-capblink 1s steps(2) infinite}}
+@keyframes ui-capblink{50%{border-color:var(--ember3);color:var(--ember3)}}
+.ui-cnote{margin:0;min-height:1.3em;color:var(--mute);font-size:.92em;flex:none}
+.ui-cnote.is-cap{color:var(--ember)}
+@container uiscreen (max-width:560px){.ui-crow{grid-template-columns:minmax(0,1fr) 6em 6em}.ui-ctab{font-size:.75em}}

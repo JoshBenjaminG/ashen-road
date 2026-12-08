@@ -32,6 +32,8 @@ It has to be served from a local server, not opened as a file, because the game 
 | Pause | Esc / P | Menu |
 | **Testing:** skip fight as a win | N | Pause → Skip fight |
 
+These are the defaults. **Settings → Controls** (bottom right of the main menu) rebinds every fight control for keyboard/mouse and controller; the bindings are saved in the browser. Menus, the pause menu and the Focus draft always use the standard buttons above.
+
 Holding guard while you're in the enemy's row and playing a sword card does a **blink strike**: you teleport in front of the enemy, hit, and blink back. The tuning rack beside the game changes most combat numbers live, and the values are saved in localStorage.
 
 ## Layout
