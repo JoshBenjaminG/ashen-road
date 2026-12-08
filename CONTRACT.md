@@ -286,3 +286,9 @@ Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its pha
   - `run.choosing` is true while the map is waiting for a choice.
 - `mapView()` is what the UI and DeckView get: the same rows, each node with a `state` of `done`, `here`, `current` (a choice), `passed` or `locked`. `UI.show('map',{map, run, levelUp, onEnter:id})`.
 - **Elite** nodes fight `CONTENT.encounters.elite` (enemies with `tier:'elite'`; the first is the Cindermarch Captain). If there's none, a normal enemy stands in with ×1.5 HP and ×1.25 damage. Elites pay 1.6× gold and always offer an uncommon or rare relic.
+
+## The bloodstain (souls)
+- When you die, the gold you carried stays on the floor (map row) where you fell, in `localStorage['gridSlice.bloodstain.v1'] = {gold, row, enemy, at}`.
+- The next run marks a random node on that row with a pulsing red blot. Map tooltip: "Your bloodstain lies here". Clearing that node gives the gold back, logs a `stain` entry ("Bloodstain") and shows a notice on the map.
+- If you die before you take it back, it's gone, and your new death leaves the new stain. A run that ends any other way (victory, abandoning) leaves an unrecovered stain where it was.
+- The summary shows "Gold left where you fell". The history record has `lostGold`.

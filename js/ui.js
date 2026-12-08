@@ -238,6 +238,7 @@
       '.............'],
     arrow: ['....#..', '....##.', '#######', '#######', '....##.', '....#..'],
     check: ['......', '.....#', '....##', '#..##.', '####..', '.##...'],
+    stain: ['..##..#', '.####..', '######.', '.######', '#.####.', '..##...', '.#..#..'],
     elite: [
       '#...........#',
       '##.........##',
@@ -269,7 +270,7 @@
     });
     return `<svg class="ui-pix ${cls || ''}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
   }
-  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'elite', shop: 'shop', camp: 'camp' };
+  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'elite', shop: 'shop', camp: 'camp', stain: 'stain' };
 
   /* ---------- shared chrome ---------- */
   const K = s => `<kbd class="ui-k">${s}</kbd>`;
@@ -555,11 +556,12 @@
       const lab = x.label || NODE_NAME[x.type] || CAP(x.type), focus = pick === 'all' || (pick === 'choices' && x.state === 'current');
       const tag = focus ? 'button type="button"' : 'span', end = focus ? 'button' : 'span';
       const sr = { done: 'cleared', here: 'you are here', current: 'you can go here', passed: 'not taken', locked: 'ahead' }[x.state] || '';
-      const tip = `<b>${ROMAN[x.row] || x.row + 1} · ${ESC(lab)}</b> ${NODE_TIP[x.type] || ''}`;
+      const tip = `<b>${ROMAN[x.row] || x.row + 1} · ${ESC(lab)}</b> ${NODE_TIP[x.type] || ''}${x.stain ? ` <em class="ui-stip">Your bloodstain lies here: ${num(x.stain)} gold. Clear this floor to take it back.</em>` : ''}`;
       const showL = x.state === 'current' || x.type === 'boss' || x.state === 'here';
       return `<${tag} class="ui-node ui-bnode t-${ESC(x.type)} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}"${focus ? ` data-f="n${x.id}" data-info="${ESC(tip)}"` : ' aria-hidden="true"'} aria-label="Floor ${x.row + 1}, ${ESC(lab)}, ${sr}">` +
         `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[x.type] || 'dot', 'ui-nico')}` +
         (x.state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') +
+        (x.stain ? `<span class="ui-stain" title="Your bloodstain">${pix('stain')}</span>` : '') +
         (showL ? `<span class="ui-bl">${ESC(lab)}</span>` : '') + `</${end}>`;
     }).join('');
     return `<div class="ui-bmap"><svg class="ui-bedges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
@@ -725,7 +727,7 @@
         const lu = p.levelUp ? `<div class="ui-lvl-dim" aria-hidden="true"></div><div class="ui-lvlup" aria-live="polite"><div class="ui-lvl-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 3) * 40}ms"></i>`).join('')}</div>` +
           `<b class="ui-lvl-h">Level up</b><span class="ui-lvl-n"><s>${num(p.levelUp.from)}</s><i>→</i><em>${num(p.levelUp.to)}</em></span>` +
           (p.levelUp.pts ? `<small>+${num(p.levelUp.pts)} attribute point${p.levelUp.pts === 1 ? '' : 's'}</small>` : '') + `</div>` : '';
-        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol ui-bcol"><h2 class="ui-h ui-maph">The Road <small>Floor ${num(Math.min(mv.floor + 1, mv.total))} of ${num(mv.total)}</small></h2>${bmapHTML(mv, 'choices')}<p class="ui-mdetail" data-detail>&nbsp;</p></div></div>` + lu +
+        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol ui-bcol"><h2 class="ui-h ui-maph">The Road <small>Floor ${num(Math.min(mv.floor + 1, mv.total))} of ${num(mv.total)}</small></h2>${p.notice ? `<p class="ui-mnotice" role="status">${pix('stain')}<span>${ESC(p.notice)}</span></p>` : ''}${bmapHTML(mv, 'choices')}<p class="ui-mdetail" data-detail>&nbsp;</p></div></div>` + lu +
           foot(['move', 'enter', 'info'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
       },
       onCur(k, el) { const d = R && R.querySelector('.ui-bcol [data-detail]'); if (d) d.innerHTML = el && el.dataset.info ? el.dataset.info : '&nbsp;'; },
@@ -985,6 +987,7 @@
         const deckL = g.map(x => `<li class="ui-dli${x.d.isUp ? ' is-up' : ''}${x.d.rarity === 'curse' ? ' is-curse' : ''}">${icons[x.d.id] ? `<img src="${ESC(icons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span></li>`).join('');
         const rels = (run.relics || []).map(id => { const r = relicData(id); return `<li>${relicIcon(id)}<span><b>${ESC(r.n)}</b><small>${ESC(r.text || '')}</small></span></li>`; }).join('');
         const stats = [['Floors', `${num(run.floorsCleared || 0)} / ${total}`], ['Level', run.level != null ? num(run.level) : '–'], ['HP left', `${num(run.hp)} / ${num(run.maxHp)}`], ['Time', fmtTime(time)], ['Parries', num(st.parries)], ['Damage dealt', num(st.damageDealt)], ['Damage taken', num(st.damageTaken)], ['Cards played', num(st.cardsPlayed)], ['Flasks drunk', num(st.flasksUsed)]];
+        if (run.lostGold) stats.push(['Gold left where you fell', num(run.lostGold)]);
         return `<header class="ui-banner ${win ? 'is-win' : 'is-loss'}"><span class="ui-bword">${word}</span><span class="ui-bsub">${ESC(starterName(run.starter))}${fate ? ' · ' + fate : ''}</span></header>` +
           `<div class="ui-body ui-sumgrid">` +
           `<section class="ui-panel ui-sumroad" data-f="road" tabindex="0" aria-label="Floor log"><div class="ui-scin" data-scroll="road"><h3 class="ui-h3">The Road</h3><ol class="ui-tlist">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol></div></section>` +
