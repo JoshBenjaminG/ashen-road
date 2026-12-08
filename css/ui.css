@@ -760,8 +760,12 @@ body[data-energy=off] .ui-suit{top:3.5%}
   /* the title swells slowly, from its centre, a little past its final size as it comes in ... */
   .ui-s.is-title .ui-h1{transform-origin:50% 55%;animation:ui-ttl-grow 2.3s cubic-bezier(.4,.15,.6,1) both}
   @keyframes ui-ttl-grow{0%{transform:scale(.985)}100%{transform:scale(1.035)}}
-  @keyframes ui-ttl-ghost{0%{opacity:0;color:#b8b4c4}22%{opacity:.32;color:#c8c2cc}48%{opacity:.85}62%{opacity:1;color:#fffaf0}82%{opacity:.5}96%,100%{opacity:0}}
-  @keyframes ui-ttl-real{0%,46%{opacity:0;color:#fff4dc}70%{opacity:1;color:#ffe6b0}92%,100%{opacity:1;color:var(--gold)}}
+  /* both layers stay diffuse (blurred) the whole way, so the words can't quite be read until the snap makes them sharp at once */
+  @keyframes ui-ttl-ghost{0%{opacity:0;color:#b8b4c4;filter:blur(14px)}22%{opacity:.32;color:#c8c2cc;filter:blur(12px)}48%{opacity:.85;filter:blur(9px)}62%{opacity:1;color:#fffaf0;filter:blur(8px)}82%{opacity:.5;filter:blur(7px)}96%,100%{opacity:0;filter:blur(7px)}}
+  @keyframes ui-ttl-real{0%,46%{opacity:0;color:#fff4dc;filter:blur(10px)}70%{opacity:1;color:#ffe6b0;filter:blur(6px)}92%,100%{opacity:1;color:var(--gold);filter:blur(3.5px)}}
+  /* the snap: sharp in a single frame */
+  .ui-s.is-intro.is-locked .ui-h1t{animation:none;opacity:1;color:var(--gold);filter:none}
+  .ui-s.is-intro.is-locked .ui-h1g{animation:none;opacity:0}
   /* 4: it snaps in: a short flash, the rule draws out, an ember halo lingers and fades, and the whole menu snaps in with it */
   /* ... and contracts sharply when it snaps in: a hard pull past its size, then settled */
   .ui-s.is-intro.is-locked .ui-h1{transform-origin:50% 55%;animation:ui-ttl-lock .22s linear both,ui-ttl-after 1.8s steps(12) .22s both}
