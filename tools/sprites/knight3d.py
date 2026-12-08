@@ -16,6 +16,9 @@ mat('k_wood','wood',amb=.22)
 mat('k_void',['#07060b','#0f0e16'],emit=0)
 mat('k_glint',['#3a5a5a','#79b8b0','#c8f2e6'],emit=1)
 mat('k_draught',['#7a3a10','#c2661c','#f0a030','#ffd277','#fff1c0'],emit=.75,glow=2.4)
+mat('k_smear',['#3e6066','#5f8c90','#86b4b4','#a9d0cc','#c8e6e0'],emit=.75,amb=.6)
+mat('k_smear2',['#1f3036','#2c4a52','#3e6066','#4f7c82'],emit=.7,amb=.6)
+mat('k_ember',['#7a3a10','#c2661c','#f0a030','#ffd277','#fff1c0'],emit=.9,glow=2.8)
 mat('k_glass',['#2a3038','#56626e','#9aa8b4','#d8e2ea'],spec=1,amb=.3)
 
 W,H=96,88
@@ -30,6 +33,8 @@ def set_variant(v):
         mat('k_cloth',['#120708','#24100f','#3a1a16','#5a261c','#7e3622','#a24a28'],amb=.17,rimc='#ff9a50')
         mat('k_helm',['#0b0709','#160e10','#22161a','#30201f'],spec=.2,amb=.1)
         mat('k_glint',['#7a3010','#ec6418','#ffd277'],emit=1)
+        mat('k_smear',['#6a2a10','#a8441a','#d8702a','#f0a046','#ffd27a'],emit=.75,amb=.6)
+        mat('k_smear2',['#2a120c','#4a1e10','#6a2a10','#8a3a14'],emit=.7,amb=.6)
         mat('k_lamp',['#7a3a10','#c2661c','#f0a030','#ffd277','#fff1c0'],emit=.85,glow=2.6)
     elif v=='warden':  # Gatewarden: teal plate, olive surcoat, open helm with a red crest, tower shield
         mat('k_steel',['#0f1618','#1b282b','#2a3d40','#3f585a','#5f858c','#8fb5b6'],spec=.5,amb=.15,rimc='#c8f2e6')
@@ -142,6 +147,22 @@ def build(**kw):
     m.sphere(hR-sd*3.1,1.15,'k_gold')
     m.box(hR+sd*2.0,(.65,3.3,.8),'k_gold',axes=[sd,side,np.cross(sd,side)],rnd=.3)
     m.blade(hR+sd*2.4,sd,side,19.5,1.35,.15,.42,'k_blade')
+    # ---- motion: a fan of pale blade ghosts between the last angle and this one (slash smear), speed lines
+    # behind a thrust, and an ember at the point for casts. All optional, all keyed by the pose.
+    if P.get('smear'):                       # (from, to): the arc the blade just swept, dim at the far end
+        a0,a1=P['smear'];n=max(2,int(abs(a1-a0)/2.5))
+        for j in range(n+1):
+            t=j/n;ang=a0+(a1-a0)*t
+            gd=unit(rz((1,0,0),ang)+np.array([0,0,P['swz']]));gs=unit(np.cross([0,0,1],gd))
+            m.blade(hR+gd*(10.5+2*(1-t))-np.array([0,0,1.2+.2*j]),gd,gs,11.5-2*(1-t),1.6,.7,.3,'k_smear' if t>.45 else 'k_smear2')
+    if P.get('streak'):
+        L_=P['streak']
+        for off,ln in ((0,1.0),(2.2,.7),(-2.2,.6)):
+            o=side*off-np.array([0,0,1.0])
+            m.capsule(hR-sd*(3+L_*ln)+o,hR-sd*3+o,.35,.55,'k_smear')
+        m.capsule(hR+sd*20+np.array([0,0,.5]),hR+sd*(20+L_*.35)+np.array([0,0,.5]),.6,.25,'k_smear')
+    if P.get('tipGlow'):
+        m.sphere(hR+sd*21.5,P['tipGlow'],'k_ember')
     # ---- shield on the far (left) hand
     hL=hands[-1];n=unit(P['shieldN']);t=P.get('shieldArm',0.);c=hL*(1-t)+elbows[-1]*t+n*1.4+np.array(P['shieldOff'])
     if P.get('flask'):
