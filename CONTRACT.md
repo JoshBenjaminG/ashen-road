@@ -129,6 +129,17 @@ Pattern `'blink'`: telegraphs the player's tile, then the enemy teleports to the
 Attack patterns (always tiles on the player's 3×3, cols 0..2):
 `'target'` (the player's tile when the telegraph starts) · `'enemyRow'` (the enemy's row, all 3 player columns) · `'playerRow'` · `'playerCol'` · `'cross'` (target + orthogonal neighbours) · `'around'` (target + 8 neighbours) · `'random3'` / `'random4'` (n random tiles) · `'checker'` (alternating tiles) · `'col0'` / `'col1'` / `'col2'` · `'front'` (col 2, all rows) · or an explicit `tiles:[[c,r],...]`.
 `CONTENT.encounters = { normal:['hollow',...], boss:['revenant'] }`.
+
+#### Battle Network-style attack options (added with the encounter retune)
+- `pattern:'wave'` + `travel` (ms per panel): a shockwave runs down a row from your front column (col 2) to the back (col 0). The front panel lands at `windup` and each panel after it `travel` ms later. `row:'player'` aims it at your row; otherwise it runs along the enemy's row.
+- `seek:true`: before the wind-up the enemy steps into your row (rack: `seek`). Use it on `wave` and `enemyRow` attacks.
+- `aligned:true`: the attack is only picked while you share the enemy's row.
+- `then:{...attack, gap}`: a follow-up attack (any pattern) telegraphed `gap` ms after this one lands. It aims at wherever you are then. It can chain further.
+- `guard:false`: guarding doesn't help. With `parryable:false` too, the telegraph is red-and-white and the only answers are stepping out or a dodge roll.
+- `leave:{k:'crack'|'hole'|'fire', ms}`: the hit panels on your side change. A **crack** breaks into a hole when you step off it. A **hole** can't be entered. A **fire** panel burns for `rack.fireTick` every 0.5 s, unguardable. There are never more than four broken panels at once. A panel you're standing on cracks rather than holes. All of them mend after `ms` (rack: `holeMs`, `crackMs`). All panels mend at the start of each fight.
+- Enemy-level `punish` (ms): raising a flask shortens its next attack's wait to this (rack: `punish`).
+- The fight config takes `enemyHpMult` and `enemyDmgMult` (elites, ascension). Rack `enemyDmg` multiplies every hit.
+- `node tools/enemy/fairness.js` checks every attack against BN6 movement: a 250 ms reaction, then 50 ms to the hitbox switch and 218 ms per further step. It prints the dodge margin for each attack and fails on any attack that can't be stepped out of, deflected, guarded or rolled through.
 The revenant entry (reusing the old sheet in `window.ASSET.rev`) is written by the **lead** in engine.js; enemy agents don't redefine it.
 
 ### Events (`CONTENT.events[id]`)
