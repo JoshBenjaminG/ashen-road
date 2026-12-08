@@ -762,8 +762,7 @@
         const fg = s.querySelector('.ui-fgfx');
         if (fg && !fg.dataset.on && !calm()) {
           fg.dataset.on = 1; s.appendChild(fg);                                // over everything, sized like the background
-          const t0 = performance.now(), from = t0 + INTRO_TITLE + 1300, to = t0 + INTRO_LOCK;
-          flames = titleFlames(fg, s, now => !introOn ? 1 : now < from ? 0 : Math.min(1, (now - from) / (to - from)));
+          flames = titleFlames(fg, s, () => introOn ? 0 : 1);   // no fire until the title snaps in; then it catches all at once
           flames.start();
         }
         const cv = s.querySelector('.ui-bgfx'); if (cv && !cv.dataset.on) { cv.dataset.on = 1; s.insertBefore(cv, s.querySelector('.ui-c'));   // sized like the background, not the content box
