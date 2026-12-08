@@ -144,14 +144,15 @@ const SFX={
  go:()=>{noise(.12,.08,1800);tone(392,.12,'square',.03,2)},
  fizzle:()=>{noise(.16,.07,600);tone(300,.2,'sawtooth',.03,.4)},
  dodge:()=>{noise(.1,.08,2600);tone(700,.06,'triangle',.03,.6)},
- ko:()=>{noise(.4,.2,250);tone(300,.4,'square',.06,.25)}
+ ko:()=>{noise(.4,.2,250);tone(300,.4,'square',.06,.25)},
+ died:()=>{tone(98,2.4,'sine',.13,.7,.35);tone(147,2.0,'triangle',.05,.7,.35);tone(49,3.0,'sine',.12,.9,.35);noise(1.2,.05,90)}
 };
 
 /* ---------- state ---------- */
 const EASE={linear:t=>t,outCubic:t=>1-(1-t)**3,outExpo:t=>t>=1?1:1-Math.pow(2,-10*t),outBack:t=>{const c1=1.70158,c3=c1+1;return 1+c3*(t-1)**3+c1*(t-1)**2}};
 const P={c:1,r:1,x:1,y:1,fx:1,fy:1,tx:1,ty:1,mt:1,moving:false,rec:0,hp:200,max:200,inv:0,sx:1,sy:1,lunge:0,bonk:0,bdx:0,bdy:0,pst:0,pt:0,block:false,post:0,pzT:0,gbrk:0,blkT:-9e9,lastPress:-9e9,home:null,bstun:0,openT:-9e9};
 const E={c:4,r:1,x:4,y:1,fx:4,fy:1,mt:1,hp:600,max:600,flash:0,moveCd:1200,atkCd:2600,dead:0,charge:0,kb:0,post:0,postT:0,broken:0};
-let gt=0,stop=0,trauma=0,bannerMsg=null;
+let gt=0,stop=0,trauma=0,bannerMsg=null,deathT=0;
 const buf=[],held=new Map(),ghosts=[],parts=[],nums=[],fx=[],warns=[];
 const tileFlash=[...Array(COLS)].map(()=>[0,0,0]);
 const stats={moves:0,bonks:0,buffered:0,dropped:0,waits:[],hits:0,whiffs:0,parries:0,pwhiffs:0,breaks:0};
@@ -547,7 +548,7 @@ function hurtPlayer(d,isBlock){
  if(S.hitCancel)cancelFocus();fs.taken+=Math.min(d,Math.max(0,P.hp));P.hp-=d;if(!isBlock){P.inv=800;addShake(.6);stop=Math.max(stop,S.hitstop*.6);SFX.hurt();rumble(.9,.6,200)}if(isBlock)num(tx(P.x)-18,ty(P.y)-46,d,'#d8c3b8');else num(tx(P.x),ty(P.y)-74,d,'#ff7a6a');
  if(P.hp<=0){
   if(mode==='lab'){P.hp=P.max;banner('Fallen. HP restored');return}
-  P.hp=0;P.dead=1;warns.length=0;later.length=0;E.charge=0;fightOver=1900;fightResult={won:false};banner('Fallen');SFX.ko();rumble(1,1,400);stop=Math.max(stop,S.hitstop*2);
+  P.hp=0;P.dead=1;warns.length=0;later.length=0;E.charge=0;fightOver=DEATH_MS;deathT=0;fightResult={won:false};bannerMsg=null;SFX.ko();SFX.died();rumble(1,1,400);stop=Math.max(stop,S.hitstop*2);
  }
 }
 function guardDown(){
@@ -794,6 +795,35 @@ function drawHandStack(){
  }
  X.globalAlpha=1;
 }
+/* death: the scene drains, a black band rises across the middle and YOU DIED burns into it, growing very slowly,
+   then everything goes to black before the run summary. Our own take: thresholded serif type, ember-red, dithered band. */
+const DEATH_MS=4200;
+let DEATH_IMG=null;
+const deathText=()=>DEATH_IMG||(DEATH_IMG=(()=>{const W=300,H=44,c=mk(W,H),g=c.getContext('2d');
+ g.font='400 34px "Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif';g.textAlign='center';g.textBaseline='middle';
+ const tryLS=()=>{try{g.letterSpacing='5px'}catch(e){}};tryLS();g.fillStyle='#fff';g.fillText('YOU DIED',W/2,H/2+2);
+ const d=g.getImageData(0,0,W,H),a=d.data,out=g.createImageData(W,H),o=out.data,on=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&a[(y*W+x)*4+3]>110;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=(y*W+x)*4;let col=null;
+  if(on(x,y)){const t=y/H;col=t<.34?[214,72,52]:t<.62?[168,38,32]:[120,22,24]}        // lit from above, darker toward the foot
+  else if(on(x-1,y)||on(x+1,y)||on(x,y-1)||on(x,y+1))col=[24,6,8];                       // 1px dark rim
+  if(col){o[i]=col[0];o[i+1]=col[1];o[i+2]=col[2];o[i+3]=255}}
+ g.clearRect(0,0,W,H);g.putImageData(out,0,0);return c})());
+function drawDeath(t){
+ const sm=(a,b)=>{const q=Math.max(0,Math.min(1,(t-a)/(b-a)));return q*q*(3-2*q)};
+ const drain=sm(150,1800)*.55,band=sm(500,1500),txt=sm(800,2300),out=sm(3300,4150),cy=118;
+ // the world drains toward black
+ if(drain>0){X.globalAlpha=drain;X.fillStyle='#06050a';X.fillRect(0,0,VW,VH);X.globalAlpha=1}
+ // the band: solid core, dithered edges
+ if(band>0){const h=Math.round(54*band),y0=cy-(h>>1);X.globalAlpha=.86;X.fillStyle='#050407';X.fillRect(0,y0,VW,h);
+  X.fillStyle='#050407';for(let k=1;k<=6;k++){const a=.86*(1-k/7);X.globalAlpha=a;X.fillRect(0,y0-k,VW,1);X.fillRect(0,y0+h+k-1,VW,1)}
+  X.globalAlpha=.35*band;X.fillStyle='#4a1414';X.fillRect(0,y0,VW,1);X.fillRect(0,y0+h-1,VW,1);X.globalAlpha=1}
+ // the words: fade in, then a slow swell the whole time
+ if(txt>0){const DT=deathText(),s=1+.09*Math.min(1,t/DEATH_MS),w=Math.round(DT.width*s),h=Math.round(DT.height*s);
+  X.imageSmoothingEnabled=false;
+  X.globalAlpha=txt*.28;X.drawImage(DT,Math.round(VW/2-w/2)-1,Math.round(cy-h/2)+1,w+2,h);   // a faint bleed under the letters
+  X.globalAlpha=txt;X.drawImage(DT,Math.round(VW/2-w/2),Math.round(cy-h/2),w,h);X.globalAlpha=1}
+ if(out>0){X.globalAlpha=out;X.fillStyle='#000';X.fillRect(0,0,VW,VH);X.globalAlpha=1}
+}
 function textW(s,k=1){return s.length*4*k-k}
 function text(s,x,y,col,k=1,align='left',outline='#0b090e'){
  s=String(s).toUpperCase();const w=textW(s,k);x=Math.round(align==='center'?x-w/2:align==='right'?x-w:x);y=Math.round(y);
@@ -867,7 +897,7 @@ function render(){
   else if(dodgeT>0)f=sp+'dash';
   else if(P.moving)f=sp+'dash';else if(gt-landT<70)f=sp+'land';
   if(dodgeT>0){px-=Math.round(Math.sin(Math.PI*(1-dodgeT/S.dodgeIf))*7);if((gt/40|0)%2)X.globalAlpha=.55}
-  if(P.dead){f='hurt';X.globalAlpha=Math.max(.15,fightOver/1900)}
+  if(P.dead){f='hurt';X.globalAlpha=Math.max(.15,1-deathT/1600)}
   else if(P.inv>0&&P.inv<=570&&(P.inv/70|0)%2)return;
   frameDraw(P.inv>720?kWhite():kImg(),K,f,px,py,S.squash?P.sx:1,S.squash?P.sy:1);X.globalAlpha=1;
   if(gt-P.openT<130){X.globalAlpha=.55*(1-(gt-P.openT)/130);frameDraw(kWhite(),K,f,px,py,S.squash?P.sx:1,S.squash?P.sy:1);X.globalAlpha=1}
@@ -941,6 +971,7 @@ function render(){
  text(E.def.name||'',90,244,'#d8cfbf');bar(90,252,300,4,Math.max(0,E.hp),lagE,E.max);text(Math.max(0,E.hp),396,251,'#a39a8c');
  if(bannerMsg){const b=bannerMsg,p=b.t/1100;X.globalAlpha=Math.min(1,(1-p)*3);X.fillStyle='rgba(8,7,12,.62)';X.fillRect(0,40,VW,27);X.fillStyle='rgba(230,187,85,.4)';X.fillRect(0,40,VW,1);X.fillRect(0,66,VW,1);text(b.txt,VW/2,46,'#e6bb55',3,'center');X.globalAlpha=1}
  if(intro)drawTurn(intro);
+ if(P.dead&&deathT>0)drawDeath(deathT);
  ctx.drawImage(scr,0,0,cv.width,cv.height);
 }
 
@@ -951,6 +982,7 @@ function frame(now){
  const dt=Math.min(50,now-last);last=now;pollPad();
  if(window.DeckView)DeckView.tick(screenOpen?!!((window.__run&&__run())||DeckView.forced):(paused||draft.open)&&fightOver<=0,screenOpen?null:{hp:P.hp,maxHp:P.max,flasks:FL.n});
  if(screenOpen){requestAnimationFrame(frame);return}
+ if(P.dead&&fightOver>0)deathT+=dt;
  if(fightOver>0&&stop<=0){fightOver-=dt;if(fightOver<=0){fightOver=0;endFight()}}
  if(intro&&!paused){intro.t+=dt;if(intro.t>=intro.dur){intro=null;stackIn=gt}}
  if(!paused&&!draft.open&&!intro&&!(window.CardInfo&&CardInfo.open)&&!(window.DeckView&&DeckView.open)){
