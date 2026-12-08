@@ -618,9 +618,9 @@
     };
     im.src = BG.menu;
   }
-  function menuFx(cv) {
+  function menuFx(cv, lightAt) {   // lightAt: performance.now() time the keep's window lights (0: already lit)
     const g = cv.getContext('2d'), calmNow = calm();
-    let src = null, raf = 0, last = -1;
+    let src = null, raf = 0, last = -1, lit = lightAt || 0;
     const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
     const at = (x, y) => { const i = (y * 480 + x) * 4, D = src.d; return [D[i], D[i + 1], D[i + 2]]; };
     function frame(now) {
@@ -663,14 +663,16 @@
         for (let i = 1; i <= n; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(gx + dx * i, gy + dy * i, i < n / 2 + 1 ? '#f6f0e2' : '#a89cb0');
       }
       // the lit window: three flame columns that rise and fall, and a flickering spill of light on the stone around it
-      const wx = 370, wy = 96, f = step;
+      const wx = 370, wy = 96, f = step, ign = (now - lit) / 600;           // ign: 0 when it's lit, 1 once the flame has grown
       const hsh = i => { const r = Math.sin((f + i * 17) * 12.9898) * 43758.5453; return r - Math.floor(r); };
-      g.fillStyle = '#2a0e08'; g.fillRect(wx, wy, 3, 6);
-      for (let i = 0; i < 3; i++) {
-        const h = 3 + Math.floor(hsh(i) * 3) + (i === 1 ? 1 : 0);            // 3..6 tall, the middle one tallest
+      g.fillStyle = ign < 0 ? '#06050a' : '#2a0e08'; g.fillRect(wx, wy, 3, 6);   // before it lights, the window is as dark as the wall
+      if (ign >= 0 && ign < .25) px(wx + 1, wy + 5, (step & 1) ? '#ffd890' : '#c2501c');   // a spark catches
+      else if (ign >= .25) for (let i = 0; i < 3; i++) {
+        const grow = Math.min(1, (ign - .25) / .75);
+        const h = Math.max(1, Math.round((3 + Math.floor(hsh(i) * 3) + (i === 1 ? 1 : 0)) * grow) - (i !== 1 && grow < .6 ? 1 : 0));  // 3..6 tall, the middle one tallest
         for (let j = 0; j < h; j++) px(wx + i, wy + 5 - j, j >= h - 1 ? '#5a2414' : j >= h - 2 ? '#c2501c' : i === 1 && j < 2 ? '#ffd890' : '#ff9a3c');
       }
-      const spill = .25 + .35 * hsh(9);
+      const spill = ign < .25 ? 0 : (.25 + .35 * hsh(9)) * Math.min(1, ign);
       for (let y = wy - 3; y < wy + 9; y++) for (let x = wx - 3; x < wx + 6; x++) {
         if (x >= wx && x < wx + 3 && y >= wy && y < wy + 6) continue;
         const r = Math.hypot(x - (wx + 1), y - (wy + 3)); if (r > 4.5) continue;
@@ -686,17 +688,19 @@
     }
     menuFxPrep(sv => { src = sv; if (calmNow) { frame(0); cancelAnimationFrame(raf); } });
     if (!calmNow) raf = requestAnimationFrame(frame);
+    return { light() { if (lit > performance.now()) lit = performance.now() - 600; } };
   }
-  /* the title card: plays once per page load (any key or click skips it). A pale silhouette of the title fades in, swells to a
-     white-hot bloom, the gold lettering resolves out of the light, and a stepped ember halo lingers and fades. When it locks in,
-     the menu options come in one by one. */
+  /* the opening, once per page load (any key or click skips it): the moon and the keep alone; at 2 s the keep's window lights;
+     at 5 s the title card: a pale silhouette fades in, swells to a white-hot bloom and the gold lettering resolves out of the
+     light; when it snaps in (7.3 s) the rest of the menu snaps in with it, and an ember halo lingers on the title and fades. */
   let menuIntroSeen = false;
-  const INTRO_LOCK = 2300, INTRO_READY = 2500;
+  const INTRO_LIGHT = 2000, INTRO_TITLE = 5000, INTRO_LOCK = INTRO_TITLE + 2300;
   SCR.menu = p => {
    const intro = !menuIntroSeen && !calm();
-   let introT = [], introOn = intro;
+   let introT = [], introOn = intro, fx = null;
    function introEnd(skip) {
      if (!introOn) return; introOn = false; menuIntroSeen = true; introT.forEach(clearTimeout);
+     if (fx) fx.light();
      const s = R && R.querySelector('.ui-s.ui-menu'); if (!s) return;
      s.classList.add('is-locked', 'is-ready'); if (skip) s.classList.add('is-skip');
    }
@@ -706,12 +710,15 @@
     html() {
       queueMicrotask(() => {
         const s = R && R.querySelector('.ui-s.ui-menu'); if (!s) return;
-        const cv = s.querySelector('.ui-bgfx'); if (cv && !cv.dataset.on) { cv.dataset.on = 1; menuFx(cv); }
+        const cv = s.querySelector('.ui-bgfx'); if (cv && !cv.dataset.on) { cv.dataset.on = 1; s.insertBefore(cv, s.querySelector('.ui-c'));   // sized like the background, not the content box
+          fx = menuFx(cv, introOn ? performance.now() + INTRO_LIGHT : 0); }
         if (introOn && !s.classList.contains('is-intro')) {
           s.classList.add('is-intro');
-          introT.push(setTimeout(() => s.classList.add('is-locked'), INTRO_LOCK));
-          introT.push(setTimeout(() => introEnd(false), INTRO_READY));
+          introT.push(setTimeout(() => s.classList.add('is-title'), INTRO_TITLE));
+          introT.push(setTimeout(() => introEnd(false), INTRO_LOCK));
           R.addEventListener('pointerdown', () => introEnd(true), { once: true });
+          const anyKey = e => { window.removeEventListener('keydown', anyKey, true); if (!introOn) return; e.preventDefault(); e.stopPropagation(); introEnd(true); };
+          window.addEventListener('keydown', anyKey, true);   // any key at all skips it, and that press goes no further
         } else if (!introOn) s.classList.add('is-ready');
       });
       const sv = p.save, as = p.asc;
