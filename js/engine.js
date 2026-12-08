@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -28,6 +28,7 @@ const CTRL=[
  {k:'arr',t:'rng',l:'Repeat rate',min:30,max:250,step:5,u:' ms',hint:'Gap between repeated steps while held (Tetris ARR).'},
  {h:'Cards'},
  {k:'recovery',t:'rng',l:'Card recovery',min:0,max:500,step:10,u:' ms',hint:'Lockout after playing a card. Inputs buffer through it.'},
+ {k:'hitOnStrike',t:'tog',l:'Card hits land on the strike frame',hint:'On: a card connects when the blade does (about 55 ms in for slashes and thrusts, 95 ms for casts). Off: it connects the instant you press.'},
  {k:'energyOn',t:'tog',l:'Energy costs (off for now)',hint:'Off: cards cost nothing and show no cost; the energy bar is hidden.'},
  {k:'regen',t:'rng',l:'Seconds per energy',min:.5,max:4,step:.1,u:' s'},
  {k:'autoAdv',t:'tog',l:'Auto-advance selection after use'},
@@ -517,7 +518,8 @@ function useCard(slot){
  if(c.heal){const hv=Math.min(c.heal,P.max-P.hp);P.hp+=hv;num(px,py-74,'+'+hv,'#b9e07a');SFX.heal();for(let k=0;k<12;k++)parts.push({x:px+(Math.random()-.5)*tw*.4,y:py,vx:0,vy:-(.05+Math.random()*.08)*tw/100,g:0,life:500,max:500,col:'185,224,122',sz:tw*.02})}
  if(!c.dmg)return;
  const tiles=cardTiles(c,P.c,P.r),hits=Math.max(1,c.hits||1),c0=P.c,r0=P.r;
- for(let h=0;h<hits;h++){const go=()=>cardHit(c,tiles,c0,r0);if(h===0)go();else later.push({at:gt+90*h,fn:go})}
+ const lead=S.hitOnStrike?(STRIKE[c.anim||'slash']||0):0;
+ for(let h=0;h<hits;h++){const go=()=>cardHit(c,tiles,c0,r0);if(h===0&&!lead)go();else later.push({at:gt+lead+90*h,fn:go})}
 }
 function cardHit(c,tiles,c0,r0){
  if(c.fx==='lob'||/^lob/.test(c.shape||'')){const t=tiles.length?tiles:[[c0+3,r0]];fx.push({k:'bomb',c0,r0,c1:t[0][0],r1:t[0][1],tiles:t,t:0,dur:380,card:c});return}
@@ -727,13 +729,13 @@ const CHAR={key:'knight',meta:ASSET.knight,img:null,white:null,ghost:null,stance
 const charSheets={};
 function setCharSprite(key){
  const cs=(CT().charSprites||{})[key];
- if(!key||key==='knight'||!cs){Object.assign(CHAR,{key:'knight',meta:ASSET.knight,img:null,white:null,ghost:null,stance:null});return}
+ if(!key||!cs){Object.assign(CHAR,{key:'knight',meta:ASSET.knight,img:null,white:null,ghost:null,stance:null});return}
  let e=charSheets[key];
- if(!e){e=charSheets[key]={meta:Object.assign({},cs,{_fi:Object.fromEntries(cs.frames.map((n,i)=>[n,i]))}),img:null};const im=new Image();im.onload=()=>{e.img=im;e.white=tinted(im,'#fff8e8');e.ghost=tinted(im,'#4f7c82');if(CHAR.key===key)setCharSprite(key)};im.src=cs.sheet}
+ if(!e){e=charSheets[key]={meta:Object.assign({},cs,{_fi:Object.fromEntries(cs.frames.map((n,i)=>[n,i]))}),img:null};const im=new Image();im.onload=()=>{e.img=im;e.white=tinted(im,'#fff8e8');e.ghost=tinted(im,'#4f7c82');if(CHAR.key===key){const st=CHAR.stance;setCharSprite(key);if(st!=null)CHAR.stance=st}};im.src=cs.sheet}
  Object.assign(CHAR,{key,meta:e.meta,img:e.img,white:e.white,ghost:e.ghost,stance:cs.stance});
 }
 const kImg=()=>CHAR.img||IMG.knight,kWhite=()=>CHAR.img?CHAR.white:IMG.knightW,kGhost=()=>CHAR.img?CHAR.ghost:IMG.ghost,kStance=()=>CHAR.stance!=null?CHAR.stance:S.stance;
-function frameDraw(sheet,meta,name,fx,fy,sx=1,sy=1){const fi=meta===ASSET.knight?FI.knight:meta._fi;let i=fi[name];if(i==null)i=0;const w=meta.w,h=meta.h,dw=Math.round(w*sx),dh=Math.round(h*sy);const cc=meta.cols||1e9;X.drawImage(sheet,(i%cc)*w,Math.floor(i/cc)*h,w,h,Math.round(fx-meta.ax*sx),Math.round(fy-meta.foot*sy),dw,dh)}
+function frameDraw(sheet,meta,name,fx,fy,sx=1,sy=1){const fi=meta===ASSET.knight?FI.knight:meta._fi;let i=fi[name];if(i==null){const o=oldName(name);if(o!=null)i=fi[o]}if(i==null)i=0;const w=meta.w,h=meta.h,dw=Math.round(w*sx),dh=Math.round(h*sy);const cc=meta.cols||1e9;X.drawImage(sheet,(i%cc)*w,Math.floor(i/cc)*h,w,h,Math.round(fx-meta.ax*sx),Math.round(fy-meta.foot*sy),dw,dh)}
 const eh=k=>Math.round((E.def.foot||100)*k);
 /* overlays built once */
 const SHADOW=(()=>{const c=mk(30,6),g=c.getContext('2d');for(let y=0;y<6;y++)for(let x=0;x<30;x++){const dx=(x-14.5)/15,dy=(y-2.5)/3;const d=dx*dx+dy*dy;if(d<=1&&dith(x,y,d<.45?1:.55)){g.fillStyle='rgba(4,3,8,.75)';g.fillRect(x,y,1,1)}}return c})();
@@ -812,7 +814,16 @@ function flameAt(cx,base,fi,scale=1){const F=ASSET.flame,w=Math.round(F.w*scale)
 /* ambient embers */
 const AMB=[...Array(44)].map((_,i)=>{const r=RND(100+i);return{x:r()*VW,y:60+r()*200,v:.006+r()*.014,ph:r()*6}});
 let lastGt=0,lagP=200,lagE=600,wasMoving=false,landT=-9e9;
-const KSEQ={slash:[['swing_hi',40],['swing_lo',60],['follow',90],['slash_rec',90]],thrust:[['thrust',60],['thrust2',80],['thrust_rec',100]],cast:[['cast_up',80],['cast_fw',90],['cast_rec',90]]};
+/* card animations (tools/sprites/kanim3.py): anticipation, strike with smear, held follow-through, three recovery
+   frames back into the stance. '_rec<n>' frames are per stance. STRIKE is when the blade connects (ms in). */
+const KSEQ={slash:[['sl_wind',30],['sl_hi',25],['sl_mid',30],['sl_lo',40],['sl_follow',60],['sl_hold',70],['sl_rec1',55],['sl_rec2',55],['sl_rec3',60]],
+ thrust:[['th_wind',35],['th_push',25],['th_ext',50],['th_hold',70],['th_hold2',70],['th_rec1',55],['th_rec2',55],['th_rec3',60]],
+ cast:[['cs_gather',30],['cs_up',30],['cs_peak',35],['cs_fw',50],['cs_fw2',70],['cs_rec1',55],['cs_rec2',55],['cs_rec3',60]]};
+const STRIKE={slash:55,thrust:60,cast:95};
+const isRec=q=>/_rec\d$/.test(q||'');
+/* sheets made before the detailed animations only have the old 3-pose set: map the new names onto it */
+const OLDF={sl_wind:'swing_hi',sl_hi:'swing_hi',sl_mid:'swing_lo',sl_lo:'swing_lo',sl_follow:'follow',sl_hold:'follow',th_wind:'thrust',th_push:'thrust',th_ext:'thrust',th_hold:'thrust2',th_hold2:'thrust2',cs_gather:'cast_up',cs_up:'cast_up',cs_peak:'cast_up',cs_fw:'cast_fw',cs_fw2:'cast_fw'};
+const oldName=n=>{const m=/^(s\d+_)(sl|th|cs)_rec\d$/.exec(n);if(m)return m[1]+{sl:'slash',th:'thrust',cs:'cast'}[m[2]]+'_rec';return OLDF[n]};
 const RSLAM=[['slam_mid',70],['slam_hit',110],['slam_hold',60],['slam_rec',150]];
 function pick(seq,t){for(const [n,d] of seq){if(t<d)return n;t-=d}return null}
 
@@ -844,16 +855,15 @@ function render(){
   const bb=Math.sin(P.bonk*Math.PI)*P.bonk;let px=Math.round(tx(P.x)+P.bdx*bb*5+P.lunge*3);const py=Math.round(ty(P.y)+P.bdy*bb*3);
   X.drawImage(SHADOW,px-15,py-3);
   const since=gt-(P.actT??-9e9),dfl=gt-(P.deflT??-9e9);
-  const sp='s'+kStance()+'_';let f=sp+'idle'+((gt/160|0)%6);
+  const sp='s'+kStance()+'_';let f=sp+'idle'+((gt/160|0)%6),aq=null;
   if(P.inv>680)f='hurt';else if(P.inv>570)f=sp+'hurt_rec';
   else if(dfl<140)f='deflect';else if(dfl<230)f=sp+'deflect_rec';
   else if(P.gbrk>0)f=(gt/90|0)%2?'hurt':sp+'hurt_rec';
-  else if(P.actK&&since<300&&pick(KSEQ[P.actK],since)){const q=pick(KSEQ[P.actK],since);f=q.endsWith('_rec')?sp+q:q}
+  else if(P.actK&&(aq=pick(KSEQ[P.actK],since))&&!(isRec(aq)&&(P.moving||P.block||P.pst===1||P.bstun>0||dodgeT>0||FL.drinkT>=0||focusP>=0)))f=isRec(aq)?sp+aq:aq;
   else if(P.bstun>0)f=sp+'deflect_rec';
   else if(P.pst===1||P.block)f=(gt-(P.pT0??0))<35?sp+'parry_in':'parry';
   else if(FL.drinkT>=0){const q=FL.drinkT/S.drinkMs;f=q<.18||q>.86?'drink1':'drink2'}
   else if(focusP>=0)f=(gt/220|0)%2?'focus2':'focus';
-  else if(P.actK&&since<300){const q=pick(KSEQ[P.actK],since);if(q)f=q.endsWith('_rec')?sp+q:q;else if(P.moving)f=sp+'dash'}
   else if(dodgeT>0)f=sp+'dash';
   else if(P.moving)f=sp+'dash';else if(gt-landT<70)f=sp+'land';
   if(dodgeT>0){px-=Math.round(Math.sin(Math.PI*(1-dodgeT/S.dodgeIf))*7);if((gt/40|0)%2)X.globalAlpha=.55}
@@ -981,5 +991,5 @@ function startFight(cfg){
 function startLab(){const deck=LAB_DECK.map(Poker.ensure);if(window.DeckView)DeckView.set({deck,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();

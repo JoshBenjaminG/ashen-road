@@ -1,28 +1,42 @@
-"""Render the character variants of the knight into sprite sheets.
-Each character uses one fixed ready stance, so a sheet holds the 14 shared action frames plus that stance's 11.
+"""Render the characters into sprite sheets: shared action frames (kanim2 + the detailed card animations in kanim3)
+plus each stance's idle / move / recovery frames. Pyre and Warden hold one stance; the knight (Edric) sheet has all
+ten, for the Testing Grounds stance picker.
 usage: python3 tools/sprites/render_chars.py [pyre warden] [--preview]
 writes assets/char_<id>.png and js/content/char_sprites.js (generated)."""
 import os,sys,json,io
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.abspath(os.path.join(HERE,'..','..'))
 sys.path.insert(0,HERE);os.chdir(HERE)
 from multiprocessing import Pool
-CHARS={'pyre':2,'warden':2}           # everyone holds the Plow stance           # character -> stance index in stances.STANCES
+CHARS={'knight':None,'pyre':2,'warden':2}   # character -> stance index in stances.STANCES (None: all of them)
 def frames_for(i):
-    import kanim2
+    import kanim2,kanim3
     from stances import STANCES
-    f=dict(kanim2.SHARED);f.update(kanim2.stance_frames(i,STANCES[i][1]));return f
+    f=dict(kanim2.SHARED);f.update(kanim3.SHARED)
+    for k in (range(len(STANCES)) if i is None else [i]):
+        f.update(kanim2.stance_frames(k,STANCES[k][1]));f.update(kanim3.recoveries(k,STANCES[k][1]))
+    return f
 def job(item):
     v,n,pose=item
     import knight3d
     knight3d.set_variant(v)
     im=knight3d.frame(**pose);return v,n,im.tobytes(),im.size
+def to_palette(im):
+    """lossless: the sheets use well under 256 colours, so store them as an indexed PNG (about a third of the size)"""
+    from PIL import Image
+    import numpy as np
+    a=np.array(im.convert('RGBA'));flat=a.reshape(-1,4);flat=np.where(flat[:,3:4]>0,flat,0)
+    cols,idx=np.unique(flat,axis=0,return_inverse=True)
+    if len(cols)>256: return im
+    P=Image.fromarray(idx.reshape(a.shape[:2]).astype(np.uint8),'P')
+    P.putpalette([int(v) for c in cols for v in c[:3]]+[0]*(3*(256-len(cols))))
+    t=[int(c[3]) for c in cols];P.info['transparency']=bytes(t);return P
 if __name__=='__main__':
     from PIL import Image
     want=[a for a in sys.argv[1:] if not a.startswith('--')] or list(CHARS)
     items=[];order={}
     for v in want:
         fr=frames_for(CHARS[v]);order[v]=list(fr);items+=[(v,n,p) for n,p in fr.items()]
-    with Pool(2) as pool:res=pool.map(job,items,chunksize=2)
+    with Pool(os.cpu_count() or 2) as pool:res=pool.map(job,items,chunksize=4)
     ims={}
     for v,n,b,sz in res: ims[(v,n)]=Image.frombytes('RGBA',sz,b)
     import knight3d
@@ -35,8 +49,8 @@ if __name__=='__main__':
         names=order[v];rows=(len(names)+COLS-1)//COLS
         sheet=Image.new('RGBA',(COLS*W,rows*H),(0,0,0,0))
         for i,n in enumerate(names):sheet.alpha_composite(ims[(v,n)],((i%COLS)*W,(i//COLS)*H))
-        out=os.path.join(ROOT,'assets',f'char_{v}.png');sheet.save(out,optimize=True)
-        meta[v]=dict(sheet=f'assets/char_{v}.png',w=W,h=H,ax=AX,foot=FOOT,cols=COLS,stance=str(CHARS[v]),frames=names)
+        out=os.path.join(ROOT,'assets',f'char_{v}.png');pal=to_palette(sheet);pal.save(out,optimize=True,**({'transparency':pal.info['transparency']} if 'transparency' in pal.info else {}))
+        meta[v]=dict(sheet=f'assets/char_{v}.png',w=W,h=H,ax=AX,foot=FOOT,cols=COLS,stance=None if CHARS[v] is None else str(CHARS[v]),frames=names)
         print('wrote',out,sheet.size,os.path.getsize(out),'bytes')
         if '--preview' in sys.argv:
             pick=[n for n in names if n.endswith('idle0') or n in('swing_lo','thrust','cast_fw','parry','hurt','drink2','focus')]

@@ -2,12 +2,17 @@
    CardInfo.show(entry) opens it (or swaps the card), CardInfo.hide() closes it, CardInfo.open says whether it is up.
    CardInfo.mini(entry, anchorEl, {above}) shows just the demo, small, under (or above) anchorEl; it takes no input and CardInfo.open stays
    false. CardInfo.mini(null) hides it. The card reward screen uses it for the focused card.
-   Needs window.Engine (cardDef, iconOf, stance) and window.ASSET.knight. */
+   Needs window.Engine (cardDef, iconOf, stance, charKey, anim). Draws the current character from its sheet
+   (CONTENT.charSprites), falling back to window.ASSET.knight. */
 window.CardInfo=(()=>{
 const W=380,H=176,TW=60,TH=33,FW=58,FH=25,X0=10,Y0=70,COLS=6,ROWS=3,LOOP=2100,T_ACT=560;
 let el=null,cv=null,g=null,entry=null,raf=0,t0=0,isOpen=false,miniAt=null,miniUp=false;
 const sheet=new Image();sheet.src=(window.ASSET&&ASSET.knight&&ASSET.knight.src)||'';
 const K=window.ASSET&&ASSET.knight,FI=K?Object.fromEntries(K.frames.map((n,i)=>[n,i])):{};
+const SHEETS={};   // character key -> {meta, fi, img}
+function sheetFor(){const key=window.Engine&&Engine.charKey,cs=key&&((window.CONTENT||{}).charSprites||{})[key];if(!cs)return null;
+ let e=SHEETS[key];if(!e){e=SHEETS[key]={meta:cs,fi:Object.fromEntries(cs.frames.map((n,i)=>[n,i])),img:new Image()};e.img.src=cs.sheet}
+ return e.img.complete&&e.img.naturalWidth?e:null}
 const tx=c=>X0+(c+.5)*TW,ty=r=>Y0+r*TH+19;
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
@@ -80,7 +85,10 @@ function place(){
 /* ---------- drawing ---------- */
 const px=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w,h)};
 function knightFrame(name,x,y){
- if(!K||!sheet.complete)return;let i=FI[name];if(i==null)i=FI['s0_idle0']||0;const cc=K.cols||1e9;
+ const e=sheetFor(),A=window.Engine&&Engine.anim;
+ if(e){let i=e.fi[name];if(i==null&&A)i=e.fi[A.oldName(name)];if(i==null)i=e.fi['s'+((window.Engine&&Engine.stance)||'2')+'_idle0']||0;const m=e.meta,cc=m.cols||1e9;
+  g.drawImage(e.img,(i%cc)*m.w,Math.floor(i/cc)*m.h,m.w,m.h,Math.round(x-m.ax),Math.round(y-m.foot),m.w,m.h);return}
+ if(!K||!sheet.complete)return;let i=FI[name];if(i==null&&A)i=FI[A.oldName(name)];if(i==null)i=FI['s0_idle0']||0;const cc=K.cols||1e9;
  g.drawImage(sheet,(i%cc)*K.w,Math.floor(i/cc)*K.h,K.w,K.h,Math.round(x-K.ax),Math.round(y-K.foot),K.w,K.h);
 }
 function dummy(x,y,flash,shake){
@@ -112,9 +120,9 @@ function loop(now){
  if(d.step&&t<T_ACT){const ax=tx(st.c0)+(d.step>0?18:-18),ay=ty(st.r)-50;numText(d.step>0?'→':'←',ax,ay,'#c8f2e6')}
  // knight position (steps right before the action)
  const kc=t<T_ACT-140?st.c0:st.c,stepP=Math.max(0,Math.min(1,(t-(T_ACT-140))/120)),kx=tx(st.c0)+(tx(st.c)-tx(st.c0))*(d.step?stepP:0),ky=ty(st.r);
- const seq={slash:[['swing_hi',40],['swing_lo',60],['follow',140]],thrust:[['thrust',60],['thrust2',160]],cast:[['cast_up',80],['cast_fw',160]]}[d.anim||'slash'];
- let f='s'+((window.Engine&&Engine.stance)||'0')+'_idle'+((now/160|0)%6),acc=0;
- if(act>=0&&!d.unplayable)for(const [n,ms] of seq){if(act<acc+ms){f=n;break}acc+=ms}
+ const A=window.Engine&&Engine.anim,an=d.anim||'slash',seq=(A&&A.seq[an])||[],sp='s'+((window.Engine&&Engine.stance)||'0')+'_';
+ let f=sp+'idle'+((now/160|0)%6),acc=0;const a0=act+((A&&A.strike[an])||0);   // the animation starts early so its strike frame lands on the hit
+ if(a0>=0&&!d.unplayable)for(const [n,ms] of seq){if(a0<acc+ms){f=/_rec\d$/.test(n)?sp+n:n;break}acc+=ms}
  // dummy reaction
  const lob=d.fx==='lob'||/^lob/.test(d.shape||''),hitAt=lob?380:0,hits=Math.max(1,d.hits||1);
  let flash=false,shake=0;const hitT=[];for(let h=0;h<hits;h++)hitT.push(hitAt+90*h);

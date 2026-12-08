@@ -220,3 +220,13 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 ## Energy (switched off for now)
 - Rack `energyOn` (default off). Off: playing a card costs nothing, no cost is shown on any card face (`body[data-energy=off]` hides `.cost`, `.ui-cost`, `.ui-mc`, `.cinfo-cost` and the hand-stack cost badge), the energy bar under the stage is hidden, and `energy` card effects do nothing. The cost field stays in the data so it can come back.
 - Cards and relics that only worked through energy were changed: Steady Breath is "Step back." (upgrade adds a short guard); Second Wind is "Clear your posture. Exhaust." (new card key `calm:true`: resets the player's posture); Ember Locket +15 max HP; Emberheart +15% card damage; Black Censer +15 posture per deflect; Revenant's Cinder +25% card damage, −25 max HP; Maren's perk Kindled +10% card damage.
+
+## Card animations (`tools/sprites/kanim3.py`)
+- Each card animation is a full sequence: anticipation, strike (slash smear arc, thrust speed lines, cast ember at the blade's point), held follow-through, and three recovery frames that ease back into the stance with a small settle.
+  - Shared frames: `sl_wind sl_hi sl_mid sl_lo sl_follow sl_hold`, `th_wind th_push th_ext th_hold th_hold2`, `cs_gather cs_up cs_peak cs_fw cs_fw2`.
+  - Per stance: `s<i>_sl_rec1..3`, `s<i>_th_rec1..3`, `s<i>_cs_rec1..3`.
+  - Timings are in `KSEQ` in engine.js (and `kanim3.SEQ`; keep them in step). Slash and thrust run about 0.4 s, cast about 0.45 s.
+- `STRIKE` (engine.js) is when the blade connects: slash 55 ms, thrust 60 ms, cast 95 ms. With the rack's `hitOnStrike` on (the default), a card's hit lands then instead of on the press.
+- Recovery frames give way to moving, guarding, dodging, drinking and focus, so you never wait on them. The player can act again after `recovery` (180 ms) as before.
+- All three characters, Edric included, now draw from `assets/char_<id>.png` (indexed PNGs). Edric's sheet holds all ten stances for the Testing Grounds. `ASSET.knight` in assets.js is only the fallback while a sheet loads, and the engine maps new frame names onto its old 3-pose set (`oldName`).
+- The card info popup plays the same sequence, timed so the strike lands on the demo's hit.
