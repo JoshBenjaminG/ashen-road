@@ -626,3 +626,38 @@ body .screen .ui-hints p{margin:0;display:flex;flex-wrap:wrap;gap:.15em 1.1em}
 /* energy is off for now (rack: energyOn): no costs on any card face; the suit chip moves up into the corner */
 body[data-energy=off] .ui-cost,body[data-energy=off] .ui-mc{display:none}
 body[data-energy=off] .ui-suit{top:3.5%}
+/* ---------- levelling: level badge in the top bar, the level-up flourish on the map, the Attune screen ---------- */
+.ov .tb-lvl{position:relative;display:grid;place-items:center;width:calc(var(--tbh)*.74);height:calc(var(--tbh)*.74);transform:rotate(45deg);
+ background:#16131a;border:1px solid var(--gold3);box-shadow:inset 0 0 0 1px #0b090e}
+.ov .tb-lvl b{transform:rotate(-45deg);font:700 calc(var(--tbh)*.4)/1 "Pixelify Sans",Inter,sans-serif;color:var(--gold)}
+.ov .tb-lvl i{position:absolute;right:-30%;top:-30%;transform:rotate(-45deg);min-width:1.4em;padding:0 .2em;border-radius:2px;background:var(--ember2);color:#fff4dc;
+ font:700 calc(var(--tbh)*.3)/1.25 "Pixelify Sans",Inter,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 1px #0b090e}
+.ov .tb-lvl.has-pts{border-color:var(--ember);animation:tb-pts 1.6s steps(4) infinite}
+@keyframes tb-pts{50%{box-shadow:inset 0 0 0 1px #0b090e,0 0 6px rgba(255,138,42,.7)}}
+
+.ui-lvlup{position:absolute;left:50%;top:44%;z-index:6;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:.15em;pointer-events:none;
+ animation:ui-lvl 2.1s ease-out forwards}
+.ui-lvl-h{font:700 clamp(18px,6.2cqw,64px)/1 "Pixelify Sans",Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);
+ text-shadow:0 2px 0 #3a2414,0 0 18px rgba(255,170,60,.45)}
+.ui-lvl-n{display:flex;align-items:baseline;gap:.4em;font:700 clamp(12px,3cqw,30px)/1 "Pixelify Sans",Inter,sans-serif;color:var(--mute)}
+.ui-lvl-n s{text-decoration:none;opacity:.7}.ui-lvl-n i{font-style:normal;color:var(--dim)}.ui-lvl-n em{font-style:normal;color:#fff1c0;animation:ui-lvln .5s .45s steps(3) both}
+.ui-lvlup small{font:600 clamp(9px,1.6cqw,16px)/1.2 Inter,sans-serif;color:var(--ember);letter-spacing:.06em}
+.ui-lvl-burst{position:absolute;left:50%;top:40%;width:0;height:0}
+.ui-lvl-burst i{position:absolute;left:-2px;top:-2px;width:4px;height:4px;background:#ffd277;box-shadow:0 0 0 1px #c2661c;
+ transform:rotate(var(--a)) translateY(0);animation:ui-lvlb .9s var(--d) cubic-bezier(.2,.8,.3,1) forwards;opacity:0}
+@keyframes ui-lvl{0%{opacity:0;transform:translate(-50%,-40%) scale(.85)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}20%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
+@keyframes ui-lvln{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ui-lvlb{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-90px)}}
+@media (prefers-reduced-motion:reduce){.ui-lvlup{animation:none;opacity:0}}
+
+.ui-at-head{margin:.3em 0 .4em;color:var(--mute)}.ui-at-head b{color:var(--ember);font-weight:700}
+.ui-attrs{display:flex;flex-direction:column;gap:.3em;flex:1;min-height:0}
+.ui-attr{display:grid;grid-template-columns:6.5em 3.2em 1fr;align-items:baseline;column-gap:.8em;text-align:left;
+ padding:.3em .7em;background:#16131a;border:1px solid var(--line);border-radius:2px;color:var(--ink);cursor:pointer;font:inherit}
+.ui-attr.ui-cur{border-color:var(--mint);background:#1b1820}
+.ui-attr.is-up{border-color:var(--gold3)}
+.ui-at-n{font:600 1.08em/1.1 "Pixelify Sans",Inter,sans-serif;color:var(--gold)}
+.ui-at-v{font:700 1.2em/1 "Pixelify Sans",Inter,sans-serif;color:#fff1c0}.ui-at-v em{font-style:normal;font-size:.75em;color:var(--ember);margin-left:.2em}
+.ui-at-e{color:var(--mute);font-size:.92em}.ui-at-e i{font-style:normal;color:var(--dim)}.ui-at-e b{color:var(--heal);font-weight:600}
+.ui-atpanel .ui-attrs{justify-content:flex-start}
+.ov .tb-lvl{margin:0 .35em 0 .25em}

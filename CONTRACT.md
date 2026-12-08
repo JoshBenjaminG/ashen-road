@@ -236,3 +236,17 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - Fights start with what's left (`startFight({flasksNow})`) and hand back what remains (`out.flasks`, capped at capacity, so Ashen Draught's extra charge is for that fight only).
 - Resting at a campfire heals and refills the flasks. Event `flasks` ops change the capacity and the current charges together.
 - Off: flasks refill at the start of every fight, as before. The Testing Grounds always refill.
+
+## Levels and attributes
+- `CONTENT.attributes` (characters.js) lists six attributes: Vigor, Resolve, Might, Kindling, Grace and Devotion. Each character has base `attrs`, where 10 is neutral.
+- `CONTENT.attrMods(attrs)` turns attributes into fight mods:
+  - Might → `meleeMult` (+4%/pt on slash and thrust cards);
+  - Kindling → `castMult` (+5%/pt on cast cards);
+  - Grace → `parryWin` (+6 ms/pt);
+  - Devotion → `flaskHeal` (+5/pt);
+  - Resolve → `blockPostMult` (−4%/pt, floor 0.4).
+  Vigor is max HP: +10 per point, applied to `run.maxHp` when spent. Characters' `maxHp` = 100 + 10 × Vigor.
+- run.js merges these with the character's perk mods (`fightMods()`) for every fight.
+- You level up after every floor you finish (`next()`): `run.level` +1 and `run.points` + rack `pointsPerLevel`. The map plays a "Level up" flourish (`show('map', {levelUp:{from,to,pts}})`) with `Engine.sfx('level')`.
+- Points are spent at a campfire through the **Attune** choice, which opens `show('attrs', {...})`. It doesn't use up your rest. Unspent points carry over.
+- The top bar shows a level badge with unspent points. Its info box lists the attributes.
