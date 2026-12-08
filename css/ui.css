@@ -757,11 +757,15 @@ body[data-energy=off] .ui-suit{top:3.5%}
   /* 1: a pale silhouette fades in, 2: it swells to a white-hot bloom, 3: the gold lettering resolves out of the light */
   .ui-s.is-title .ui-h1g{animation:ui-ttl-ghost 2.5s steps(30) both}
   .ui-s.is-title .ui-h1t{animation:ui-ttl-real 2.5s steps(30) both}
+  /* the title swells slowly as it comes in ... */
+  .ui-s.is-title .ui-h1{transform-origin:left center;animation:ui-ttl-grow 2.3s cubic-bezier(.4,.15,.6,1) both}
+  @keyframes ui-ttl-grow{0%{transform:scale(.97)}100%{transform:scale(1.07)}}
   @keyframes ui-ttl-ghost{0%{opacity:0;color:#b8b4c4}22%{opacity:.32;color:#c8c2cc}48%{opacity:.85}62%{opacity:1;color:#fffaf0}82%{opacity:.5}96%,100%{opacity:0}}
   @keyframes ui-ttl-real{0%,46%{opacity:0;color:#fff4dc}70%{opacity:1;color:#ffe6b0}92%,100%{opacity:1;color:var(--gold)}}
   /* 4: it snaps in: a short flash, the rule draws out, an ember halo lingers and fades, and the whole menu snaps in with it */
-  .ui-s.is-intro.is-locked .ui-h1{animation:ui-ttl-lock .26s steps(4) both,ui-ttl-after 1.8s steps(12) .26s both}
-  @keyframes ui-ttl-lock{0%{filter:brightness(1.7);transform:scale(1.035)}100%{filter:none;transform:none}}
+  /* ... and contracts sharply when it snaps in: a hard pull past its size, then settled */
+  .ui-s.is-intro.is-locked .ui-h1{transform-origin:left center;animation:ui-ttl-lock .24s linear both,ui-ttl-after 1.8s steps(12) .24s both}
+  @keyframes ui-ttl-lock{0%{filter:brightness(1.7);transform:scale(1.07)}30%{transform:scale(.975)}55%{filter:brightness(1.25);transform:scale(1.008)}100%{filter:none;transform:none}}
   @keyframes ui-ttl-after{0%{text-shadow:0 3px 0 var(--void),0 -1px 0 #5a4520,2px 0 0 rgba(255,154,60,.45),-2px 0 0 rgba(255,154,60,.45),0 2px 0 rgba(255,154,60,.45),0 -2px 0 rgba(255,154,60,.45),4px 0 0 rgba(194,80,28,.22),-4px 0 0 rgba(194,80,28,.22)}
     100%{text-shadow:0 3px 0 var(--void),0 -1px 0 #5a4520,2px 0 0 rgba(255,154,60,0),-2px 0 0 rgba(255,154,60,0),0 2px 0 rgba(255,154,60,0),0 -2px 0 rgba(255,154,60,0),4px 0 0 rgba(194,80,28,0),-4px 0 0 rgba(194,80,28,0)}}
   .ui-s.is-intro.is-locked .ui-rule{transform-origin:left;animation:ui-ttl-rule .2s steps(4) both}
