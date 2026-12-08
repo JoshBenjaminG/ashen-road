@@ -37,7 +37,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 
 ## Before you open a PR
 1. Serve the repo (`python3 -m http.server`) and check that the game loads with no console errors.
-2. Run `python3 tools/lead/fullrun.py`. It must finish with `ERRORS []`.
+2. Run `python3 tools/lead/fullrun.py` (it runs a winning and a losing run in parallel, under a minute). It must finish with `ERRORS []`. While iterating, `--quick` gives a fast check in about 12 s.
 3. If you touched content, run `node tools/cards/validate.js` and `node tools/events/validate.js`.
 4. If you changed something visual, take a screenshot and actually look at it.
 
