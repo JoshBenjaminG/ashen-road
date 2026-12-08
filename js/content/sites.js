@@ -11,6 +11,8 @@ CONTENT.sites={
     attune:{label:'Attune', title:'Attune'},
     body:'Someone kept this fire before you. The stones are blackened deep, and a spade stands in a mound of turned ash beside them, as if whoever dug here meant to come back.\n\nThe wood is dry. The night is long.',
     rest:{label:'Rest', result:'You sleep with your back to the stones. When you wake the fire is low and the ache has gone out of you.'},
+    smith:{label:'Smith', title:'Smith a card',
+      result:'You lay the steel in the coals until it glows the colour of the sky at dusk, then work it on a flat stone until the edge holds the firelight.'},
     dig:{label:'Dig',
       relic:'Under the ash the spade strikes metal. You lift it out, still warm.',
       cards:'The spade turns up a bundle wrapped in oilcloth. Inside, pages of someone’s teaching, kept dry.'},

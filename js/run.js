@@ -286,7 +286,7 @@ function shop(){
 }
 
 /* ---------- the campfire ---------- */
-/* the campfire: one choice between Rest and Dig. Attune is always there and free, before and after that choice. */
+/* the campfire: one choice between Rest, Smith (upgrade a card) and Dig. Attune is always there and free, before and after that choice. */
 function camp(after){
  const s=(C.sites||{}).campfire||{title:'Campfire',rest:{label:'Rest'},dig:{label:'Dig'}};
  // Attune sits apart from the choice (it's free): a side button on the campfire screen, before and after resting or digging
@@ -298,9 +298,19 @@ function camp(after){
  const pct=set('restPct'),heal=Math.max(0,Math.min(run.maxHp-run.hp,Math.round(run.maxHp*pct/100))),pr=Math.max(0,Math.min(100,set('digRelic')));
  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.body||'',choices:[
   {label:s.rest.label},
+  {label:(s.smith&&s.smith.label)||'Smith'},
   {label:s.dig.label}]};
+ const canSmith=run.deck.some(canUp);
  const done=(text,mech,changes)=>show('eventResult',{event:ev,run:runView(),changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>T(()=>camp(true))});
- show('event',{event:ev,run:runView(),aside:aside(()=>camp()),canChoose:()=>({ok:true}),onChoose:i=>{
+ show('event',{event:ev,run:runView(),aside:aside(()=>camp()),canChoose:ch=>ch===ev.choices[1]&&!canSmith?{ok:false,why:'Nothing left to smith'}:{ok:true},onChoose:i=>{
+  if(i===1){   // smith: upgrade one card; backing out of the picker returns to the fire without spending the choice
+   if(!canSmith)return;
+   return T(()=>pickCard('Upgrade a card','',canUp,e=>Poker.upgrade(e),k=>{
+    if(k==null)return T(()=>camp());
+    const was=run.deck[k];run.deck[k]=Poker.upgrade(was);log('camp',s.title,`Smithed ${cname(was)}.`);
+    T(()=>done((s.smith&&s.smith.result)||'',`${cname(was)} upgraded.`,[{t:'upgrade',e:run.deck[k]}]));
+   },true,'camp'));
+  }
   if(i===0){const fill=flaskMax()-flaskNow();run.hp+=heal;run.flaskNow=null;
    const mech=[heal?`Healed ${heal}.`:'',carry()&&fill>0?`Refilled ${fill} flask charge${fill===1?'':'s'}.`:''].filter(Boolean).join(' ')||'You were already whole.';
    log('camp',s.title,'Rested. '+mech);return done(s.rest.result||'',mech,[])}
