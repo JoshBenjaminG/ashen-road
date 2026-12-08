@@ -2,7 +2,7 @@
 
 A roguelike deck builder crossed with a souls-like real-time duel, on a Mega Man Battle Network–style 3×6 grid. You play as a knight on the left 3×3 and fight on the right 3×3. Cards cost energy. You can guard, deflect, dodge and drink flasks, and holding A charges a Focus that pauses the fight for a card draft.
 
-This repo is a **vertical slice**: one act, four floors.
+This repo is a **vertical slice**: one act on a branching road of eleven floors (fights, elites, events, the pedlar, campfires).
 - **Main menu:** New Run, History, Testing Grounds.
 - **Oath:** pick a starter deck and a bonus card.
 - **Fight:** a normal enemy, then a reward screen.

@@ -26,7 +26,7 @@ window.DeckView=(()=>{
   });
   layer.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(c&&window.CardInfo){e.preventDefault();CardInfo.show(c.dataset.entry)}});
  }
- const hasMap=()=>(st.floors||[]).length>0;
+ const hasMap=()=>!!(st.floors&&st.floors.rows&&st.floors.rows.length);
  function stat(){const l=live||{};return {hp:l.hp!=null?l.hp:st.hp,maxHp:l.maxHp!=null?l.maxHp:st.maxHp,flasks:l.flasks!=null?l.flasks:st.flasks,gold:st.gold}}
  function statHTML(){
   const s=stat();let h='';
@@ -51,7 +51,7 @@ window.DeckView=(()=>{
  function set(s){
   const g0=st.gold;
   st={deck:[...((s&&s.deck)||[])],relics:[...((s&&s.relics)||[])],level:s&&s.level,points:s&&s.points,attrs:s&&s.attrs,hp:s&&s.hp,maxHp:s&&s.maxHp,flasks:s&&s.flasks,flaskMax:s&&s.flaskMax,flaskCarry:!!(s&&s.flaskCarry),gold:s&&s.gold,
-   floors:s&&s.floors?s.floors.map(f=>({...f})):(s&&s.force?st.floors:[]),force:!!(s&&s.force)};
+   floors:s&&s.floors?JSON.parse(JSON.stringify(s.floors)):(s&&s.force?st.floors:null),force:!!(s&&s.force)};
   renderBar();renderStat();if(view)show(view);else onBtn();
   if(g0!=null&&st.gold!=null&&st.gold!==g0)goldPop(st.gold-g0);
  }
@@ -70,7 +70,7 @@ window.DeckView=(()=>{
   const swap=!!view&&view!==v;
   layer.innerHTML=v==='map'?UI.mapHTML(st.floors):UI.deckHTML(st.deck,'Your Deck');
   if(swap)layer.querySelector('.ui-modal').classList.add('dv-swap');
-  if(v==='map'){const n=[...layer.querySelectorAll('[data-f^="n"]')];items=[...n,layer.querySelector('[data-f="close"]')];cur=Math.max(0,st.floors.findIndex(f=>f.state==='current'))}
+  if(v==='map'){const n=[...layer.querySelectorAll('[data-f^="n"]')];items=[...n,layer.querySelector('[data-f="close"]')];const here=n.findIndex(el=>/s-(here|current)/.test(el.className));cur=Math.max(0,here)}
   else{items=[...layer.querySelectorAll('[data-f^="dk"]'),layer.querySelector('[data-f="close"]')].filter(Boolean);cur=0}
   view=v;host.classList.add('dv-open');onBtn();mark();
  }

@@ -4,7 +4,50 @@ const C=window.CONTENT=window.CONTENT||{};
 const HKEY='gridSlice.history.v1';
 const root=document.getElementById('screen');
 let BGS={menu:'assets/bg_menu.png',map:'assets/bg_map.png',road:'assets/bg_road.png',shrine:'assets/bg_shrine.png',oath:'assets/bg_oath.png',summary:'assets/bg_summary.png',boss:'assets/bg_boss.png',camp:'assets/bg_camp.png',shop:'assets/bg_shop.png'};
-const FLOORS=[{type:'oath',label:'Oath'},{type:'fight',label:'Fight'},{type:'event',label:'?'},{type:'shop',label:'Pedlar'},{type:'camp',label:'Campfire'},{type:'boss',label:'Ashen Revenant'}];
+/* ---------- the road: a branching act map (Slay the Spire style). Row 0 is the Oath, the last row the boss, the one before it campfires.
+   Each row in between has 2–4 nodes in 4 lanes; edges never cross, every node has a way in and a way out.
+   run.floor is the row you're on; run.node is the node you're at (or are in). */
+const ROW_TYPES=[
+ null,                                                       // 0: oath
+ {fight:1},                                                  // 1: always a fight
+ {fight:.6,event:.4},
+ {fight:.4,event:.35,shop:.25},
+ {fight:.4,elite:.3,event:.3},
+ {camp:.4,shop:.3,event:.3},
+ {fight:.45,elite:.3,event:.25},
+ {fight:.45,event:.3,shop:.25},
+ {fight:.35,elite:.35,event:.3},
+ {camp:1},                                                   // before the boss: rest
+ null];                                                      // boss
+const NROWS=ROW_TYPES.length;
+const NODE_LABEL={oath:'Oath',fight:'Fight',elite:'Elite',event:'?',shop:'Pedlar',camp:'Campfire',boss:'Ashen Revenant'};
+function wpick(w){let r=Math.random()*Object.values(w).reduce((a,b)=>a+b,0);for(const [k,v] of Object.entries(w)){r-=v;if(r<=0)return k}return Object.keys(w)[0]}
+function genMap(){
+ const rows=[];let id=0;
+ for(let r=0;r<NROWS;r++){
+  const ends=r===0||r===NROWS-1,n=ends?1:r===1||r===NROWS-2?3:2+(Math.random()<.55?1:0)+(Math.random()<.2?1:0);
+  const lanes=ends?[1.5]:shuffled([0,1,2,3]).slice(0,n).sort((a,b)=>a-b);
+  rows.push(lanes.map(l=>({id:'n'+(id++),row:r,lane:l,type:r===0?'oath':r===NROWS-1?'boss':wpick(ROW_TYPES[r]),next:[]})));
+ }
+ for(let r=0;r<NROWS-1;r++){   // a monotone staircase from the leftmost pair to the rightmost: no crossings, nobody stranded
+  const A=rows[r],B=rows[r+1];let i=0,j=0;A[0].next.push(B[0].id);
+  while(i<A.length-1||j<B.length-1){
+   if(i===A.length-1)j++;else if(j===B.length-1)i++;
+   else{const both=Math.abs(A[i+1].lane-B[j+1].lane),ai=Math.abs(A[i+1].lane-B[j].lane),bj=Math.abs(A[i].lane-B[j+1].lane);
+    if(both<=ai&&both<=bj&&Math.random()<.7){i++;j++}else if(ai<bj)i++;else j++}
+   if(!A[i].next.includes(B[j].id))A[i].next.push(B[j].id);
+  }
+ }
+ // variety: no two pedlars or two elites back to back on one path, at least one pedlar and one elite on the map
+ const byId=Object.fromEntries(rows.flat().map(n=>[n.id,n]));
+ for(const n of rows.flat())for(const m of n.next.map(k=>byId[k]))if(m.type===n.type&&(n.type==='shop'||n.type==='elite'||n.type==='camp')&&m.row<NROWS-2)m.type='fight';
+ const ensure=(t,okRows)=>{if(rows.flat().some(n=>n.type===t))return;const c=rows.filter((_,r)=>okRows.includes(r)).flat();if(c.length)rnd(c).type=t};
+ ensure('shop',[3,5,7]);ensure('elite',[4,6,8]);
+ return {rows};
+}
+const mapNode=id=>run&&run.map&&run.map.rows.flat().find(n=>n.id===id);
+const curNode=()=>mapNode(run.node);
+const choices=()=>{const n=curNode();return n?n.next:run.map.rows[0].map(x=>x.id)};
 const set=k=>{const v=Engine.setting(k);return v==null?0:+v};
 const rnd=a=>a[Math.random()*a.length|0];
 const shuffled=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -27,7 +70,14 @@ function screenInput(a){
  UI.input(a);
 }
 root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
-const floorView=()=>FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
+/* the map as the UI sees it: rows of {id,type,lane,label,next,state}. state: done (on your path), here (where you stand),
+   current (a choice you can take now), passed (a row behind you, not taken), locked (ahead). */
+function mapView(){
+ if(!run||!run.map)return null;const ch=new Set(run.choosing?choices():[]);
+ return {rows:run.map.rows.map(row=>row.map(n=>({id:n.id,type:n.type,lane:n.lane,row:n.row,next:n.next,label:NODE_LABEL[n.type]||n.type,
+  state:ch.has(n.id)?'current':(run.path||[]).includes(n.id)?(n.id===run.node?'here':'done'):n.row<run.floor||(n.row===run.floor&&!run.choosing)?'passed':'locked'}))),floor:run.floor,total:NROWS};
+}
+const floorView=mapView;
 const tagDeck=()=>{if(run&&run.deck)run.deck=run.deck.map(Poker.ensure)};
 /* flasks: run.flasks is the run's bonus on top of the base 3 (characters, events); run.flaskNow is what's left in them.
    With flaskCarry on, drinking in one fight stays drunk until a campfire rest refills them. */
@@ -41,12 +91,12 @@ const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...
 
 function menu(){
  run=null;
- show('menu',{hasHistory:loadHistory().length>0,onNewRun:()=>T(newRun),onHistory:()=>show('history',{runs:loadHistory(),totalFloors:FLOORS.length,onBack:menu}),onLab:()=>T(()=>{hideScreens();Engine.startLab()})});
+ show('menu',{hasHistory:loadHistory().length>0,onNewRun:()=>T(newRun),onHistory:()=>show('history',{runs:loadHistory(),totalFloors:NROWS,onBack:menu}),onLab:()=>T(()=>{hideScreens();Engine.startLab()})});
 }
 
 /* ---------- run state ---------- */
 function newRun(){
- run={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startedAt:Date.now(),hp:200,maxHp:200,deck:[],relics:[],floor:0,flasks:0,gold:set('goldStart'),starter:null,level:1,points:0,attrs:null,
+ run={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startedAt:Date.now(),map:genMap(),path:[],node:null,choosing:false,hp:200,maxHp:200,deck:[],relics:[],floor:0,flasks:0,gold:set('goldStart'),starter:null,level:1,points:0,attrs:null,
   log:[],killedBy:null,floorsCleared:0,stats:{parries:0,damageDealt:0,damageTaken:0,flasksUsed:0,cardsPlayed:0,timeMs:0},pendingFight:null};
  oath();
 }
@@ -70,17 +120,19 @@ function oath(){
   let txt=ch?`${ch.n} swore the ${st.n} oath.`:`Swore the ${st?st.n:'Lab'} oath.`;
   if(st&&st.relic){gainRelic(st.relic);txt+=` Carries ${rname(st.relic)}.`}
   if(bonusId){run.deck.push(bonusId);txt+=` Took ${cname(bonusId)}.`}else txt+=' Took no bonus card.';
-  log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;T(map);
+  run.node=run.map.rows[0][0].id;run.path=[run.node];
+  log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;run.choosing=true;T(map);
  }});
 }
 function map(levelUp){
- const floors=FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
- show('map',{floors,run:runView(),levelUp:levelUp||null,onEnter:()=>T(enterFloor)});
+ run.choosing=true;
+ show('map',{map:mapView(),run:runView(),levelUp:levelUp||null,onEnter:id=>{if(!choices().includes(id))return;T(()=>enterFloor(id))}});
  if(levelUp)Engine.sfx('level');
 }
-function enterFloor(){
- const f=FLOORS[run.floor];
+function enterFloor(id){
+ run.choosing=false;run.node=id;run.path.push(id);const f=curNode();
  if(f.type==='fight')fight(rnd((C.encounters&&C.encounters.normal&&C.encounters.normal.length)?C.encounters.normal:['revenant']),'road',false,'fight');
+ else if(f.type==='elite')fight(rnd((C.encounters&&C.encounters.elite&&C.encounters.elite.length)?C.encounters.elite:C.encounters.normal),'road',true,'elite');
  else if(f.type==='boss')fight('revenant','boss',true,'boss');
  else if(f.type==='event')event();
  else if(f.type==='shop')shop();
@@ -91,21 +143,22 @@ function enterFloor(){
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
  hideScreens();if(window.DeckView)DeckView.set(barState());
- Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,flasksNow:carry()?flaskNow():null,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:fightMods(),bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
+ const el=kind==='elite'&&!(C.enemies&&C.enemies[enemy]&&C.enemies[enemy].tier==='elite');   // a normal enemy standing in for an elite: tougher
+ Engine.startFight({mode:'run',enemy,enemyHpMult:el?1.5:1,enemyDmgMult:el?1.25:1,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,flasksNow:carry()?flaskNow():null,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:fightMods(),bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 const theName=n=>/^the /i.test(n||'')?n:`the ${n}`;
 function afterFight(out,kind){
  run.hp=out.hp;if(out.flasks!=null)run.flaskNow=out.flasks;for(const k in out.stats)run.stats[k]=(run.stats[k]||0)+out.stats[k];
  const st=out.stats,detail=out.skipped?'(Skipped for testing.)':`${st.damageDealt} dealt, ${st.damageTaken} taken, ${st.parries} parr${st.parries===1?'y':'ies'}, ${st.flasksUsed} flask${st.flasksUsed===1?'':'s'}.`;
- const title=kind==='boss'?'Boss':kind==='event'?'Ambush':'Fight';
- if(!out.won){run.killedBy=out.enemyName;log(kind==='boss'?'boss':'fight',title,`Fell to ${theName(out.enemyName)}. ${detail}`);return finish('defeat')}
+ const title=kind==='boss'?'Boss':kind==='event'?'Ambush':kind==='elite'?'Elite':'Fight';
+ if(!out.won){run.killedBy=out.enemyName;log(kind==='boss'?'boss':kind==='elite'?'elite':'fight',title,`Fell to ${theName(out.enemyName)}. ${detail}`);return finish('defeat')}
  let heal=0;const wh=run.relics.reduce((s,id)=>s+((C.relics&&C.relics[id]&&C.relics[id].mods||{}).winHeal||0),0);
  if(wh){heal=Math.min(wh,run.maxHp-run.hp);run.hp+=heal}
- const gold=kind==='boss'?0:Math.max(0,set('goldFight')+Math.round((Math.random()-.5)*10));run.gold+=gold;
- log(kind==='boss'?'boss':'fight',title,`Defeated ${theName(out.enemyName)}. ${detail}${heal?` Healed ${heal}.`:''}${gold?` Found ${gold} gold.`:''}`);
+ const gold=kind==='boss'?0:Math.max(0,Math.round(set('goldFight')*(kind==='elite'?1.6:1))+Math.round((Math.random()-.5)*10));run.gold+=gold;
+ log(kind==='boss'?'boss':kind==='elite'?'elite':'fight',title,`Defeated ${theName(out.enemyName)}. ${detail}${heal?` Healed ${heal}.`:''}${gold?` Found ${gold} gold.`:''}`);
  run.floorsCleared=run.floor+1;
  if(kind==='boss')return finish('victory');
- reward();
+ reward(kind==='elite');
 }
 function cardsOf(r){return Object.values(C.cards||{}).filter(c=>c.rarity===r).map(c=>c.id||Object.keys(C.cards).find(k=>C.cards[k]===c))}
 function rollCard(exclude){
@@ -118,9 +171,9 @@ function rollRelic(pool){
  const p=pool?all.filter(r=>r.rarity===pool):all;return (p.length?rnd(p):all.length?rnd(all):null)?.id||null;
 }
 function threeCards(){const cards=[];for(let i=0;i<3;i++){const c=rollCard(cards);if(c)cards.push(c)}return cards.map(Poker.ensure)}
-function reward(){
+function reward(elite){
  const cards=threeCards();
- const relic=rollRelic();
+ const relic=rollRelic(elite?(Math.random()<.5?'uncommon':'rare'):null);   // elites always offer a relic, and a better one
  show('reward',{cards,relic,run:runView(),onPick:pick=>{
   let t='Took nothing.';
   if(pick&&pick.type==='card'){run.deck.push(pick.id);t=`Took ${cname(pick.id)}.`}
@@ -134,7 +187,7 @@ function fightMods(){
  add(run.char&&run.char.perk&&run.char.perk.mods);if(run.attrs&&C.attrMods)add(C.attrMods(run.attrs));return out;
 }
 function next(){
- run.floor++;if(run.floor>=FLOORS.length)return finish('victory');
+ run.floor++;if(run.floor>=NROWS)return finish('victory');
  const from=run.level,pts=set('pointsPerLevel');run.level++;run.points+=pts;
  map({from,to:run.level,pts});
 }
@@ -281,14 +334,14 @@ function attune(back){
 function finish(result){
  run.stats.timeMs=Date.now()-run.startedAt;
  const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,level:run.level,attrs:run.attrs,deck:[...run.deck],relics:[...run.relics],level:run.level,attrs:run.attrs,
-  floorsCleared:result==='victory'?FLOORS.length:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
+  floorsCleared:result==='victory'?NROWS:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
  saveHistory(rec);run=null;
- show('summary',{run:rec,totalFloors:FLOORS.length,onDone:()=>T(menu)});if(window.DeckView)DeckView.set({deck:rec.deck,relics:rec.relics,force:true});
+ show('summary',{run:rec,totalFloors:NROWS,onDone:()=>T(menu)});if(window.DeckView)DeckView.set({deck:rec.deck,relics:rec.relics,force:true});
 }
 Engine.onQuit=m=>{
  if(m==='lab'||!run)return T(menu);
  const sn=Engine.snapshot();run.hp=sn.hp;for(const k in sn.stats)run.stats[k]=(run.stats[k]||0)+sn.stats[k];
- const ft=FLOORS[run.floor].type;log(ft==='boss'?'boss':'fight',ft==='boss'?'Boss':ft==='event'?'Ambush':'Fight',`Abandoned the run mid-fight. ${sn.stats.damageDealt} dealt, ${sn.stats.damageTaken} taken.`);T(()=>finish('abandoned'));
+ const ft=(curNode()||{}).type;log(ft==='boss'?'boss':'fight',ft==='boss'?'Boss':ft==='event'?'Ambush':ft==='elite'?'Elite':'Fight',`Abandoned the run mid-fight. ${sn.stats.damageDealt} dealt, ${sn.stats.damageTaken} taken.`);T(()=>finish('abandoned'));
 };
 window.__run=()=>run;
 
