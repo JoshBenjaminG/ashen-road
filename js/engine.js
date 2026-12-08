@@ -262,10 +262,19 @@ const slowF=()=>(FL.drinkT>=0||focusP>=0)?S.slowMult:1;
 let paused=false;
 const pauseEl=$('#pause');
 let pf=0;const pbtns=()=>['#resume','#restart','#skipwin','#skiplose','#quit'].map(q=>$(q)).filter(b=>!b.hidden);
+/* the same pause menu opens over out-of-combat screens during a run (Esc / Menu): just Resume and Abandon run.
+   Abandoning asks once more before it ends the run. */
+let scrPause=false,quitArm=false;
+function quitLabel(){$('#quit').textContent=quitArm?'Abandon run? Press again':(mode==='lab'&&!scrPause?'Main menu':'Abandon run');$('#quit').classList.toggle('arm',quitArm)}
+function screenPause(){
+ if(paused)return;scrPause=true;
+ for(const q of ['#restart','#skipwin','#skiplose'])$(q).hidden=true;
+ setPause(true);
+}
 function markPause(){pbtns().forEach((b,i)=>b.classList.toggle('on',i===pf))}
 function setPause(v){
  if(v===paused)return;paused=v;held.clear();P.block=false;buf.length=0;trauma=0;
- pauseEl.hidden=!v;if(v){pf=0;markPause()}$('#pauseBtn').firstChild.textContent=v?'Resume ':'Pause ';
+ pauseEl.hidden=!v;quitArm=false;if(!v&&scrPause){scrPause=false;$('#restart').hidden=mode!=='lab';$('#skipwin').hidden=$('#skiplose').hidden=mode==='lab'}quitLabel();if(v){pf=0;markPause()}$('#pauseBtn').firstChild.textContent=v?'Resume ':'Pause ';
  if(v){focusEl.hidden=true;tone(520,.08,'triangle',.05,.6)}else{tone(520,.08,'triangle',.05,1.6);fig.focus({preventScroll:true})}
 }
 
@@ -286,15 +295,26 @@ function devEnd(win){
  if(win){E.broken=0;hitEnemy(E.hp)}else{P.inv=0;P.block=false;P.pst=0;hurtPlayer(Math.max(1,P.hp))}
 }
 function restartRound(){if(mode!=='lab')return;P.hp=P.max;resetRound()}
-$('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();ac();setPause(!paused)});
+$('#pauseBtn').addEventListener('click',e=>{e.currentTarget.blur();ac();if(screenOpen&&!paused){if(screenInput)screenInput('pause')}else setPause(!paused)});
 $('#resume').addEventListener('click',()=>setPause(false));
 $('#restart').addEventListener('click',restartRound);
 $('#skipwin').addEventListener('click',()=>devEnd(true));$('#skiplose').addEventListener('click',()=>devEnd(false));
-$('#quit').addEventListener('click',()=>{setPause(false);if(onQuit)onQuit(mode)});
+$('#quit').addEventListener('click',()=>{
+ const run=scrPause||mode!=='lab';
+ if(run&&!quitArm){quitArm=true;quitLabel();SFX.warn();return}      // abandoning a run takes a second press
+ const sp=scrPause;setPause(false);if(onQuit)onQuit(sp?'screen':mode);
+});
+function pauseInput(a){
+ const bs=pbtns();if(a==='pause'||a==='dodge'){setPause(false);return}
+ if(a==='up'||a==='left'||a==='prev'){pf=(pf+bs.length-1)%bs.length;if(quitArm){quitArm=false;quitLabel()}markPause();SFX.move()}
+ else if(a==='down'||a==='right'||a==='next'){pf=(pf+1)%bs.length;if(quitArm){quitArm=false;quitLabel()}markPause();SFX.move()}
+ else if(a==='use'||a==='flask'||a==='go')bs[pf].click();
+}
 function press(a){
  if(window.DeckView&&DeckView.active){DeckView.input(a);return}
  if(a==='deck'||a==='map'){if(window.DeckView&&DeckView.visible){held.clear();P.block=false;DeckView.show(a)}else SFX.fail();return}
- if(screenOpen){if(screenInput)screenInput(a);return}
+ if(screenOpen&&!paused){if(screenInput)screenInput(a);return}
+ if(screenOpen&&paused){pauseInput(a);return}
  if(fightOver>0)return;
  if(a==='devwin'){devEnd(true);return}
  if(intro&&a!=='pause')return;
@@ -305,7 +325,7 @@ function press(a){
  if(a==='info'){if(!paused)infoFor(draft.open?draft.hand[draft.cur]:hand[sel]);return}
  if(draft.open&&!paused&&a!=='pause'){draftInput(a);return}
  if(a==='pause'){setPause(!paused);return}
- if(paused){const bs=pbtns();if(a==='up'||a==='left'||a==='prev'){pf=(pf+bs.length-1)%bs.length;markPause();SFX.move()}else if(a==='down'||a==='right'||a==='next'){pf=(pf+1)%bs.length;markPause();SFX.move()}else if(a==='use'||a==='flask'||a==='go')bs[pf].click();else if(a==='dodge')setPause(false);return}
+ if(paused){pauseInput(a);return}
  if(a==='go')return;
  if(a==='flask'){if(aDown<0){aDown=gt;nrWarned=false}return}
  if(DIRS[a]){if(!held.has(a)){held.set(a,{t0:gt,last:gt});pushInput({type:'move',dir:a})}return}
@@ -1104,11 +1124,11 @@ function startFight(cfg){
  const d=enemyDef(cfg.enemy);ensureEnemyImg(d);E.def=d;E.max=Math.round(d.hp*(cfg.enemyHpMult||1));E.dmgMult=cfg.enemyDmgMult||1;
  P.max=cfg.maxHp||200;P.hp=Math.min(P.max,cfg.hp==null?P.max:cfg.hp);
  deckList=(cfg.deck||LAB_DECK).map(Poker.ensure);bgKey=cfg.bg||'boss';braziers=cfg.braziers!==false;
- document.body.dataset.mode=mode;$('#restart').hidden=mode!=='lab';$('#skipwin').hidden=$('#skiplose').hidden=mode==='lab';$('#quit').textContent=mode==='lab'?'Main menu':'Abandon run';
+ document.body.dataset.mode=mode;$('#restart').hidden=mode!=='lab';$('#skipwin').hidden=$('#skiplose').hidden=mode==='lab';quitLabel();
  setScreen(false);resetRound();fig.focus({preventScroll:true});banner(d.name);
 }
 function startLab(){const deck=LAB_DECK.map(Poker.ensure);if(window.DeckView)DeckView.set({deck,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},sfx:k=>{try{SFX[k]&&SFX[k]()}catch(e){}},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {screenPause,get paused(){return paused},snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},sfx:k=>{try{SFX[k]&&SFX[k]()}catch(e){}},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();
