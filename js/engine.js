@@ -2,16 +2,18 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:35,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
+const DEF={style:'bn',moveOut:50,moveIn:84,moveEnd:84,movev:2,moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:35,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
  'Heavy':{moveMs:140,ease:'outBack',chain:90,buffer:80,das:230,arr:140,recovery:280,hitstop:110,shake:1.4},
- 'Snap (BN-like)':{style:'snap',moveMs:90,chain:100,buffer:40,das:200,arr:110,ghosts:false,dust:false},
+ 'Snap':{style:'snap',moveMs:90,chain:100,buffer:40,das:200,arr:110,ghosts:false,dust:false},
+ 'Battle Network 6':{style:'bn',moveOut:50,moveIn:84,moveEnd:84,ghosts:false},
  'No juice':{squash:false,ghosts:false,dust:false,bonk:false,hitstop:0,shake:0,buffer:0}
 };
 let S={...DEF};
-try{const saved=JSON.parse(localStorage.getItem('gridFeelLab.v1')||'null');if(saved)S={...DEF,...saved}}catch(e){}
+/* movement v2: Battle Network 6 timing became the default; settings saved before that move over to it once */
+try{const saved=JSON.parse(localStorage.getItem('gridFeelLab.v1')||'null');if(saved){S={...DEF,...saved};if((saved.movev||0)<2)Object.assign(S,{style:'bn',moveOut:DEF.moveOut,moveIn:DEF.moveIn,moveEnd:DEF.moveEnd,movev:2})}}catch(e){}
 const save=()=>{try{localStorage.setItem('gridFeelLab.v1',JSON.stringify(S))}catch(e){}};
 
 const CTRL=[
@@ -19,7 +21,10 @@ const CTRL=[
  {k:'char',t:'sel',l:'Character (Testing Grounds)',o:[['knight','Edric, the Oathsworn (Vanguard)'],['pyre','Maren, the Cinder Adept (Pyre)'],['warden','Tobin, the Gatewarden (Warden)']],hint:'Which character sprite to use in Testing Grounds. Runs use the chosen starter\'s character. Stance below only applies to Edric.'},
  {k:'stance',t:'sel',l:'Ready stance',o:[["0", "Vanguard"], ["1", "Ox Guard"], ["2", "Plow"], ["3", "Roof"], ["4", "Fool's Guard"], ["5", "Tail Guard"], ["6", "Shield Wall"], ["7", "Duelist"], ["8", "Berserker"], ["9", "Hanging Guard"]],hint:'The pose he holds between actions. Steps, landings and recoveries all return to it.'},
  {h:'Movement'},
- {k:'style',t:'sel',l:'Move style',o:[['tween','Slide (tween)'],['snap','Snap (blink)']],hint:'Slide shows travel; snap teleports and locks you for the move time.'},
+ {k:'style',t:'sel',l:'Move style',o:[['bn','Battle Network 6'],['tween','Slide (tween)'],['snap','Snap (blink)']],hint:'Battle Network 6: a short wind-up, then you step, then a short lock. Holding repeats each cycle; taps during a step are dropped.'},
+ {k:'moveOut',t:'rng',l:'BN: wind-up before the step',min:0,max:150,step:1,u:' ms',hint:'BN6: 3 frames (50 ms). You are still on the old panel and can still be hit there.'},
+ {k:'moveIn',t:'rng',l:'BN: arrival',min:0,max:200,step:1,u:' ms',hint:'BN6: 5 frames (84 ms) of landing animation on the new panel.'},
+ {k:'moveEnd',t:'rng',l:'BN: lock after arriving',min:0,max:200,step:1,u:' ms',hint:'BN6: 5 frames (84 ms) standing before you can act. One full step is 13 frames (218 ms).'},
  {k:'moveMs',t:'rng',l:'Move time',min:30,max:220,step:5,u:' ms',hint:'How long one step takes.'},
  {k:'ease',t:'sel',l:'Easing',o:[['outCubic','Out cubic'],['outExpo','Out expo'],['outBack','Out back (overshoot)'],['linear','Linear']]},
  {k:'chain',t:'rng',l:'Chain window',min:30,max:100,step:5,u:'%',hint:'How far into a step the next action may start.'},
@@ -244,7 +249,7 @@ function setPause(v){
 }
 
 function resetRound(){
- Object.assign(P,{c:1,r:1,x:1,y:1,fx:1,fy:1,mt:1,moving:false,rec:0,inv:0,sx:1,sy:1,lunge:0,bonk:0,guard:0,guardT:0,dead:0});
+ Object.assign(P,{c:1,r:1,x:1,y:1,fx:1,fy:1,mt:1,moving:false,mv:null,rec:0,inv:0,sx:1,sy:1,lunge:0,bonk:0,guard:0,guardT:0,dead:0});
  Object.assign(E,{c:4,r:1,x:4,y:1,fx:4,fy:1,mt:1,hp:E.max,flash:0,moveCd:1200,atkCd:E.def.tier==='boss'?1300:1900,dead:0,charge:0,kb:0,post:0,postT:0,broken:0,swing:0,p2:false,atk:null});P.pst=0;P.pt=0;Object.assign(P,{block:false,post:0,pzT:0,gbrk:0,home:null,bstun:0});E.home=null;E.awayT=0;
  warns.length=fx.length=parts.length=nums.length=ghosts.length=later.length=0;fightOver=0;fightResult=null;
  draw=shuffle([...deckList]);discard=[];exhausted=[];fuse.src=-1;fuse.parts.clear();fuse.msg='';for(let i=0;i<5;i++){hand[i]=null;slotT[i]=0}draft.hand=[];sel=0;energy=Math.min(emax(),3+mod('energyStart'));buildPips();renderHand();renderDeckList();
@@ -453,12 +458,17 @@ function rumble(weak,strong,ms){
   else if(p.hapticActuators&&p.hapticActuators[0])p.hapticActuators[0].pulse(Math.max(weak,strong),ms);
  }catch(e){}
 }
-function canAct(){return P.rec<=0&&(!P.moving||P.mt*100>=S.chain)}
+/* Battle Network 6 movement (style 'bn', from the BN6 disassembly): the step starts the frame you press, the hitbox
+   stays on the old panel for moveOut (3 frames), jumps to the new one, lands for moveIn (5 frames), then stands locked for
+   moveEnd (5 frames): 13 frames (218 ms) per step, no actions during it, no buffering, holding repeats each cycle. */
+const bnTotal=()=>(S.moveOut+S.moveIn+S.moveEnd)*slowF();
+function canAct(){if(S.style==='bn')return P.rec<=0&&!P.mv;return P.rec<=0&&(!P.moving||P.mt*100>=S.chain)}
 function pushInput(a){a.t=gt;buf.push(a);if(buf.length>3){buf.shift();stats.dropped++}processBuffer()}
 function processBuffer(){
  if(stop>0)return;
  while(buf.length){
   const a=buf[0];
+  if(S.style==='bn'&&a.type==='move'&&!canAct()){buf.shift();stats.dropped++;continue}   // BN: a tap mid-step is lost; holding still repeats
   if(canAct()){buf.shift();const w=gt-a.t;if(w>1)stats.buffered++;stats.waits.push(w);if(stats.waits.length>30)stats.waits.shift();a.type==='move'?startMove(a.dir,false):useCard(a.slot);continue}
   if(gt-a.t>S.buffer){buf.shift();stats.dropped++;continue}
   break;
@@ -471,6 +481,7 @@ function startMove(dir,repeat){
  const [dc,dr]=DIRS[dir],nc=P.c+dc,nr=P.r+dr;
  if(!E.dead&&E.c===nc&&E.r===nr){if(!repeat&&S.bonk){P.bonk=1;P.bdx=dc;P.bdy=dr;SFX.bonk()}return}
  if(nc<0||nc>2||nr<0||nr>2){if(!repeat&&S.bonk){P.bonk=1;P.bdx=dc;P.bdy=dr;SFX.bonk();addShake(.12);rumble(0,.35,60)}if(!repeat)stats.bonks++;return}
+ if(S.style==='bn'){P.mv={nc,nr,dc,dr,t:0,done:false};P.moving=true;P.mt=0;stats.moves++;SFX.move();if(S.rumbleStep)rumble(.12,0,28);return}
  const ox=P.x,oy=P.y;
  P.fx=P.x;P.fy=P.y;P.c=nc;P.r=nr;P.mt=0;P.moving=true;stats.moves++;
  if(S.style==='snap'){P.x=nc;P.y=nr;ghosts.push({x:ox,y:oy,a:.8});if(S.squash){P.sx=.55;P.sy=1.35}}
@@ -503,7 +514,7 @@ function useCard(slot){
  if(energy<costOf(c)){SFX.fail();nope(i);rumble(0,.2,70);banner('Not enough energy');return}
  energy-=costOf(c);cancelFocus();fs.cards++;
  if(P.moving&&S.style==='tween'){P.x=P.c;P.y=P.r}
- P.moving=false;P.mt=1;P.rec=S.recovery;P.lunge=1;P.actK=c.anim||'slash';P.actT=gt;
+ P.moving=false;P.mv=null;P.mt=1;P.rec=S.recovery;P.lunge=1;P.actK=c.anim||'slash';P.actT=gt;
  const blink=P.block&&(c.anim==='slash'||c.anim==='thrust')&&c.dmg>0&&!E.dead&&P.r===E.r&&E.c-1!==P.c;
  if(blink){const home=P.home||{c:P.c,r:P.r};fx.push({k:'blink',x:tx(P.x),y:ty(P.y),t:0,dur:220});ghosts.push({x:P.x,y:P.y,a:.9});P.c=E.c-1;P.x=P.fx=P.c;P.y=P.fy=P.r;P.home=home;fx.push({k:'blink',x:tx(P.x),y:ty(P.y),t:0,dur:220});SFX.move();rumble(.2,.3,50);
   later.push({at:gt+300,fn:()=>{const h=P.home;if(!h)return;P.home=null;if(P.dead)return;fx.push({k:'blink',x:tx(P.x),y:ty(P.y),t:0,dur:200});P.c=h.c;P.r=h.r;P.x=P.fx=h.c;P.y=P.fy=h.r;P.mt=1;P.moving=false;fx.push({k:'blink',x:tx(P.x),y:ty(P.y),t:0,dur:200})}})}
@@ -659,8 +670,17 @@ function update(dt){
  }
  // held-direction auto repeat
  let best=null;for(const [d,h] of held)if(!best||h.t0>best[1].t0)best=[d,h];
- if(best&&!buf.length){const h=best[1];if(gt-h.t0>=S.das&&gt-h.last>=S.arr*slowF()&&canAct()){h.last=gt;startMove(best[0],true)}}
- if(P.moving){P.mt=Math.min(1,P.mt+dt/(S.moveMs*slowF()));
+ if(S.style==='bn'){if(best&&!buf.length&&canAct()){best[1].last=gt;startMove(best[0],true)}}
+ else if(best&&!buf.length){const h=best[1];if(gt-h.t0>=S.das&&gt-h.last>=S.arr*slowF()&&canAct()){h.last=gt;startMove(best[0],true)}}
+ if(P.mv){const m=P.mv;m.t+=dt;
+  if(!m.done&&m.t+8>=S.moveOut*slowF()){m.done=true;   // +8 ms: a half-frame tolerance so 3 frames = 50 ms at 60 Hz
+   m.done=true;const ox=P.x,oy=P.y;   // the step: hitbox and sprite move to the new panel now
+   P.c=m.nc;P.r=m.nr;P.x=P.fx=m.nc;P.y=P.fy=m.nr;ghosts.push({x:ox,y:oy,a:.7});tileFlash[m.nc][m.nr]=.55;
+   if(S.squash){if(m.dc){P.sx=1.18;P.sy=.86}else{P.sx=.88;P.sy=1.14}}
+   if(S.dust)for(let i=0;i<5;i++)parts.push({x:tx(ox),y:ty(oy),vx:(-m.dc*.08+(Math.random()-.5)*.08)*tw/100,vy:(-m.dr*.05-Math.random()*.06)*tw/100,g:.0002*tw/100,life:240+Math.random()*120,max:360,col:'200,210,235',sz:tw*(.02+Math.random()*.025)})}
+  if(m.t+8>=bnTotal()){if(!m.done){P.c=m.nc;P.r=m.nr;P.x=P.fx=m.nc;P.y=P.fy=m.nr}P.mv=null;P.moving=false;P.mt=1;
+   if(best&&!buf.length&&canAct()){best[1].last=gt;startMove(best[0],true)}}}   // still held: the next step starts on this frame, as in BN6
+ else if(P.moving){P.mt=Math.min(1,P.mt+dt/(S.moveMs*slowF()));
   if(S.style==='tween'){const e=EASE[S.ease](P.mt);P.x=P.fx+(P.c-P.fx)*e;P.y=P.fy+(P.r-P.fy)*e;if(S.ghosts)ghosts.push({x:P.x,y:P.y,a:.35})}
   if(P.mt>=1){P.moving=false;P.x=P.c;P.y=P.r;if(S.squash&&S.style==='tween'){P.sx=1.1;P.sy=.9}}}
  P.rec=Math.max(0,P.rec-dt);P.inv=Math.max(0,P.inv-dt);if(P.guardT>0){P.guardT-=dt;if(P.guardT<=0){P.guardT=0;P.guard=0}}
@@ -897,7 +917,8 @@ function render(){
   else if(FL.drinkT>=0){const q=FL.drinkT/S.drinkMs;f=q<.18||q>.86?'drink1':'drink2'}
   else if(focusP>=0)f=(gt/220|0)%2?'focus2':'focus';
   else if(dodgeT>0)f=sp+'dash';
-  else if(P.moving)f=sp+'dash';else if(gt-landT<70)f=sp+'land';
+  else if(P.mv)f=!P.mv.done?sp+'dash':P.mv.t<(S.moveOut+S.moveIn)*slowF()?sp+'land':f;
+  else if(P.moving)f=sp+'dash';else if(S.style!=='bn'&&gt-landT<70)f=sp+'land';
   if(dodgeT>0){px-=Math.round(Math.sin(Math.PI*(1-dodgeT/S.dodgeIf))*7);if((gt/40|0)%2)X.globalAlpha=.55}
   if(P.dead){f='hurt';X.globalAlpha=Math.max(.15,1-deathT/1600)}
   else if(P.inv>0&&P.inv<=570&&(P.inv/70|0)%2)return;

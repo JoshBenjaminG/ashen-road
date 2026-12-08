@@ -251,3 +251,10 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - Points are spent at a campfire through **Attune**, which opens `show('attrs', {...})`. It's free and offered both before and after the Rest/Dig choice. Unspent points carry over.
 - The top bar shows a level badge with unspent points. Its info box lists the attributes.
 - The event screen takes an optional `aside: {label, badge, pts, onPick}`. It's a side action shown apart from the choices, right-aligned above them behind a dashed rule. The campfire uses it for Attune, so Rest or Dig reads as the one choice. The campfire choices have no hint text.
+
+## Movement: Battle Network 6 timing (style `bn`, the default)
+Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its phase handlers, asm31.s:108006–108215.
+- A step starts on the frame the direction is pressed. The hitbox stays on the old panel for `moveOut` (50 ms, 3 frames), then moves to the new panel. The player lands for `moveIn` (84 ms, 5 frames), then stands locked for `moveEnd` (84 ms, 5 frames). That's 218 ms (13 frames) per step.
+- No card or other action can start during a step (`canAct()` is false while `P.mv` is set). A direction tapped during a step is dropped, not buffered. A held direction starts the next step on the frame the lock ends, so holding moves one panel every 13 frames.
+- Sprite: `dash` during the wind-up, `land` while arriving, then idle.
+- The rack has the three times and the old `tween` and `snap` styles. Settings saved before this change move to `bn` once (`movev: 2`).
