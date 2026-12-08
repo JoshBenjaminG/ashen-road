@@ -760,8 +760,12 @@ body[data-energy=off] .ui-suit{top:3.5%}
   /* the title swells slowly, from its centre, a little past its final size as it comes in ... */
   .ui-s.is-title .ui-h1{transform-origin:50% 55%;animation:ui-ttl-grow 2.3s cubic-bezier(.4,.15,.6,1) both}
   @keyframes ui-ttl-grow{0%{transform:scale(.985)}100%{transform:scale(1.035)}}
-  @keyframes ui-ttl-ghost{0%{opacity:0;color:#b8b4c4}22%{opacity:.32;color:#c8c2cc}48%{opacity:.85}62%{opacity:1;color:#fffaf0}82%{opacity:.5}96%,100%{opacity:0}}
-  @keyframes ui-ttl-real{0%,46%{opacity:0;color:#fff4dc}70%{opacity:1;color:#ffe6b0}92%,100%{opacity:1;color:var(--gold)}}
+  /* both layers stay diffuse (blurred) the whole way, so the words can't quite be read until the snap makes them sharp at once */
+  @keyframes ui-ttl-ghost{0%{opacity:0;color:#b8b4c4;filter:blur(14px)}22%{opacity:.32;color:#c8c2cc;filter:blur(12px)}48%{opacity:.85;filter:blur(9px)}62%{opacity:1;color:#fffaf0;filter:blur(9px)}82%{opacity:.5;filter:blur(9px)}96%,100%{opacity:0;filter:blur(9px)}}
+  @keyframes ui-ttl-real{0%,46%{opacity:0;color:#fff4dc;filter:blur(11px)}70%{opacity:1;color:#ffe6b0;filter:blur(8px)}92%,100%{opacity:1;color:var(--gold);filter:blur(6px)}}
+  /* the snap: sharp in a single frame */
+  .ui-s.is-intro.is-locked .ui-h1t{animation:none;opacity:1;color:var(--gold);filter:none}
+  .ui-s.is-intro.is-locked .ui-h1g{animation:none;opacity:0}
   /* 4: it snaps in: a short flash, the rule draws out, an ember halo lingers and fades, and the whole menu snaps in with it */
   /* ... and contracts sharply when it snaps in: a hard pull past its size, then settled */
   .ui-s.is-intro.is-locked .ui-h1{transform-origin:50% 55%;animation:ui-ttl-lock .22s linear both,ui-ttl-after 1.8s steps(12) .22s both}
@@ -792,3 +796,21 @@ body[data-energy=off] .ui-suit{top:3.5%}
   40%{transform:translate(calc(-50% + var(--nx,0)*1px + var(--ny,0)*1px),calc(-50% + var(--ny,0)*1px + var(--nx,0)*1px))}
   60%{transform:translate(calc(-50% + var(--nx,0)*2px - var(--ny,0)*1px),calc(-50% + var(--ny,0)*2px - var(--nx,0)*1px))}
   80%{transform:translate(calc(-50% + var(--nx,0)*-1px),calc(-50% + var(--ny,0)*-1px))}}
+/* ---------- main menu: a sconce beside each option, lit for the chosen one (replaces the diamond and the focus box) ---------- */
+.ui-mi::before{content:none}
+.screen .ui-mi.ui-cur{outline:none}
+.ui-mi.ui-cur,.ui-mi:hover{border-left-color:var(--iron)}
+.ui-mi{padding-left:2.1em}
+.ui-sconce{position:absolute;left:.5em;top:50%;width:.95em;height:1.5em;transform:translateY(-56%);pointer-events:none}
+.ui-sconce svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ui-sc-flame{position:absolute;inset:0;opacity:0;transform-origin:50% 45%}
+.ui-sc-flame svg{opacity:0}
+.ui-mi.ui-cur .ui-sc-flame,.ui-mi:hover .ui-sc-flame{opacity:1;filter:drop-shadow(0 0 .18em rgba(255,140,50,.75))}
+.ui-mi.ui-cur .ui-sc-f0,.ui-mi:hover .ui-sc-f0{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .ui-mi.ui-cur .ui-sc-flame,.ui-mi:hover .ui-sc-flame{animation:ui-sc-ign .16s steps(3) both}
+  @keyframes ui-sc-ign{0%{transform:scale(.3)}100%{transform:none}}
+  .ui-mi.ui-cur .ui-sc-f,.ui-mi:hover .ui-sc-f{animation:ui-sc-flk .39s step-end infinite}
+  .ui-mi .ui-sc-f1{animation-delay:-.13s !important}.ui-mi .ui-sc-f2{animation-delay:-.26s !important}
+  @keyframes ui-sc-flk{0%{opacity:1}33.333%,100%{opacity:0}}
+}

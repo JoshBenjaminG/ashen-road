@@ -255,6 +255,20 @@
       '.............'],
     lock: ['.####.', '##..##', '##..##', '######', '##..##', '######']
   };
+  /* the main menu's sconces: a brass cup on an iron bracket, cold until its option is chosen, then lit with a three-frame
+     flame (stepped, like the rest of the pixel art). Drawn as crisp SVG rects from these rows; one letter per colour. */
+  const SCONCE_PAL = { y: '#ffd890', o: '#ff9a3c', r: '#c2501c', d: '#5a2414', B: '#c09a52', b: '#8a6a3a', k: '#1a1418', i: '#3a3440', I: '#5e5666' };
+  const SCONCE_BASE = ['.......', '.......', '.......', '.......', '.......', 'BbbkbbB', '.bbbbb.', '..bbb..', '...i...', '.iIIIi.', '..iii..'];
+  const SCONCE_FLAME = [
+    ['...y...', '..yo...', '..ooy..', '.rooor.', '..rdr..'],
+    ['....y..', '...oy..', '..oyo..', '.roooo.', '..rdr..'],
+    ['..y....', '..yo...', '..ooo..', '.ryoor.', '..rdr..']];
+  function pixc(rows, cls) {
+    let r = '';
+    rows.forEach((row, y) => { let x = 0; while (x < row.length) { const ch = row[x]; if (ch === '.') { x++; continue; } let x2 = x; while (x2 < row.length && row[x2] === ch) x2++; r += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1" fill="${SCONCE_PAL[ch]}"/>`; x = x2; } });
+    return `<svg class="${cls}" viewBox="0 0 7 11" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+  }
+  const SCONCE = `<span class="ui-sconce" aria-hidden="true">${pixc(SCONCE_BASE, 'ui-sc-base')}<span class="ui-sc-flame">${SCONCE_FLAME.map((f, i) => pixc(f, 'ui-sc-f ui-sc-f' + i)).join('')}</span></span>`;
   function pix(name, cls) {
     const rows = PIX[name] || PIX.dot, h = rows.length, w = rows[0].length;
     let r = '';
@@ -789,7 +803,7 @@
       const ttl = ESC(p.title || 'The Ashen Road');
       return `<canvas class="ui-bgfx" width="480" height="270" aria-hidden="true"></canvas><canvas class="ui-fgfx" width="480" height="270" aria-hidden="true"></canvas><div class="ui-menu">` +
         `<div class="ui-title">${p.kicker ? `<span class="ui-kicker">${ESC(p.kicker)}</span>` : ''}<h1 class="ui-h1"><span class="ui-h1t">${ttl}</span><span class="ui-h1g" aria-hidden="true">${ttl}</span></h1><i class="ui-rule" aria-hidden="true"></i>${p.subtitle ? `<p class="ui-tag">${ESC(p.subtitle)}</p>` : ''}</div>` +
-        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c], i) => `<button type="button" class="ui-mi${c}" style="--i:${i}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
+        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c], i) => `<button type="button" class="ui-mi${c}" style="--i:${i}" data-f="${k}">${SCONCE}<b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
         `</div>` + foot(['vmove', 'choose'], p.onSettings ? btn('settings', 'Settings', 'ui-setbtn') : '');
     },
     act(k) { if (introOn) { introEnd(true); return; } if (k === 'settings') fire(p.onSettings); else if (k === 'cont') fire(p.onContinue); else if (k === 'new') fire(p.onNewRun); else if (k === 'asc') fire(p.onAsc); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
