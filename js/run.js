@@ -233,14 +233,20 @@ function shop(){
 }
 
 /* ---------- the campfire ---------- */
-function camp(){
+/* the campfire: one choice between Rest and Dig. Attune is always there and free, before and after that choice. */
+function camp(after){
  const s=(C.sites||{}).campfire||{title:'Campfire',rest:{label:'Rest'},dig:{label:'Dig'}};
- const pct=set('restPct'),heal=Math.max(0,Math.min(run.maxHp-run.hp,Math.round(run.maxHp*pct/100))),pr=set('digRelic'),pc=set('digCard');
+ const attuneCh={label:(s.attune&&s.attune.label)||'Attune',hint:run.points?`Spend ${run.points} attribute point${run.points===1?'':'s'}.`:'Look over your attributes. No points to spend.'};
+ if(after){   // rested or dug: Attune, or move on
+  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.after||'The fire has burned low.',choices:[attuneCh,{label:(s.leave&&s.leave.label)||'Move on',hint:'Leave the fire.'}]};
+  return show('event',{event:ev,run:runView(),canChoose:()=>({ok:true}),onChoose:i=>{if(i===0)return T(()=>attune(()=>T(()=>camp(true))));run.floorsCleared=run.floor+1;T(next)}});
+ }
+ const pct=set('restPct'),heal=Math.max(0,Math.min(run.maxHp-run.hp,Math.round(run.maxHp*pct/100))),pr=Math.max(0,Math.min(100,set('digRelic')));
  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.body||'',choices:[
   {label:s.rest.label,hint:`Heal ${pct}% of your max HP${heal?` (+${heal})`:''}${carry()?' and refill your flasks':''}.`},
-  {label:s.dig.label,hint:`${pr}%: a relic. ${pc}%: a choice of three cards. Otherwise nothing.`},
-  {label:(s.attune&&s.attune.label)||'Attune',hint:run.points?`Spend ${run.points} attribute point${run.points===1?'':'s'}. Doesn't use up your rest.`:'Look over your attributes. No points to spend yet.',free:true}]};
- const done=(text,mech,changes)=>show('eventResult',{event:ev,run:runView(),changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{run.floorsCleared=run.floor+1;T(next)}});
+  {label:s.dig.label,hint:pr>=100?'A relic.':pr<=0?'A choice of three cards.':`${pr}%: a relic. Otherwise a choice of three cards.`},
+  attuneCh]};
+ const done=(text,mech,changes)=>show('eventResult',{event:ev,run:runView(),changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>T(()=>camp(true))});
  show('event',{event:ev,run:runView(),canChoose:()=>({ok:true}),onChoose:i=>{
   if(i===2)return T(()=>attune(()=>T(camp)));
   if(i===0){const fill=flaskMax()-flaskNow();run.hp+=heal;run.flaskNow=null;
@@ -248,12 +254,11 @@ function camp(){
    log('camp',s.title,'Rested. '+mech);return done(s.rest.result||'',mech,[])}
   const roll=Math.random()*100;
   if(roll<pr){const id=rollRelic();if(id){gainRelic(id);log('camp',s.title,`Dug up the relic ${rname(id)}.`);return done(s.dig.relic||'',`Gained the relic ${rname(id)}.`,[{t:'relic',id}])}}
-  if(roll<pr+pc){const cards=threeCards();
+  {const cards=threeCards();
    return T(()=>show('reward',{title:'Unearthed',bg:'camp',cards,relic:null,run:runView(),onPick:pick=>{
     if(pick&&pick.type==='card'){run.deck.push(pick.id);log('camp',s.title,`Dug up teachings. Took ${cname(pick.id)}.`);T(()=>done(s.dig.cards||'',`${cname(pick.id)} added to your deck.`,[{t:'add',e:pick.id}]))}
     else{log('camp',s.title,'Dug up teachings. Took none.');T(()=>done(s.dig.cards||'','You leave the pages to the fire.',[]))}
    }}))}
-  log('camp',s.title,'Dug. Found nothing.');done(s.dig.nothing||'','',[]);
  }});
 }
 

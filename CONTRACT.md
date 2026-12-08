@@ -205,9 +205,9 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - Floors (`FLOORS` in run.js): Oath, Fight, ?, Pedlar (`shop`), Campfire (`camp`), Boss. Backgrounds `bg_shop.png`, `bg_camp.png` (tools/art/bg_shop.py, bg_camp.py).
 - Gold: `run.gold`, starts at `goldStart`; every won fight except the boss pays `goldFight` ± 5. Shown in the top bar (coin + number; a +N/−N pops off it when it changes). `DeckView.set` takes `gold`.
 - Pedlar: three cards (rolled like rewards), one relic, and a one-time card removal. Prices from `priceCommon` / `priceUncommon` / `priceRare` / `priceRelic` / `priceRemove`. Stock is kept while you stay on the floor; buying re-shows the shop with that slot sold. `show('shop', {site, items, gold, focus, again, canRemove, onBuy(i), onLeave})`; items are `{kind:'card'|'relic'|'remove', id, price, sold}`.
-- Campfire: shown with the event screens. Rest heals `restPct`% of max HP. Dig: `digRelic`% a relic, `digCard`% a pick of three cards ("Unearthed", the reward screen with `title`, `bg` and no relic), otherwise nothing.
+- Campfire: shown with the event screens. Rest heals `restPct`% of max HP. Dig always finds something: `digRelic`% a relic, otherwise a pick of three cards ("Unearthed", the reward screen with `title`, `bg` and no relic). Attune is free, before and after the Rest/Dig choice (after it: Attune or Move on).
 - All of those numbers are in DEF and the "Road" section of the tuning rack.
-- `CONTENT.sites`: `{shop:{title,bg,label,removeName}, campfire:{title,bg,label,body,rest:{label,result},dig:{label,relic,cards,nothing}}}`.
+- `CONTENT.sites`: `{shop:{title,bg,label,removeName}, campfire:{title,bg,label,body,rest:{label,result},dig:{label,relic,cards},after,leave:{label},attune:{label,title}}}`.
 
 ## Poker suits, values and hands (`js/poker.js`)
 - Deck entries carry a per-copy suit and value: `'<id>[+][@<value><suit>|@W][#n]'`, e.g. `'cleave@7s'`, `'cleave+@12h'` (upgraded queen of hearts), `'second_wind@W'` (wild). Values 2–14 (J=11 … A=14), suits `s h d c`. Fused cards in the draft keep their first part's tag: `'ember_blade@7s#3'`.
@@ -248,5 +248,5 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
   Vigor is max HP: +10 per point, applied to `run.maxHp` when spent. Characters' `maxHp` = 100 + 10 × Vigor.
 - run.js merges these with the character's perk mods (`fightMods()`) for every fight.
 - You level up after every floor you finish (`next()`): `run.level` +1 and `run.points` + rack `pointsPerLevel`. The map plays a "Level up" flourish (`show('map', {levelUp:{from,to,pts}})`) with `Engine.sfx('level')`.
-- Points are spent at a campfire through the **Attune** choice, which opens `show('attrs', {...})`. It doesn't use up your rest. Unspent points carry over.
+- Points are spent at a campfire through **Attune**, which opens `show('attrs', {...})`. It's free and offered both before and after the Rest/Dig choice. Unspent points carry over.
 - The top bar shows a level badge with unspent points. Its info box lists the attributes.

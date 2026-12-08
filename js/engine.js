@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:35,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -86,8 +86,7 @@ const CTRL=[
  {k:'pointsPerLevel',t:'rng',l:'Attribute points per level',min:0,max:5,step:1,u:'',hint:'You level up after each floor; spend the points at a campfire.'},
  {k:'flaskCarry',t:'tog',l:'Flasks carry over between fights',hint:'On: what you drink stays drunk until you rest at a campfire. Off: flasks refill at the start of every fight.'},
  {k:'restPct',t:'rng',l:'Campfire: rest heals',min:5,max:100,step:5,u:'% max HP'},
- {k:'digRelic',t:'rng',l:'Campfire: dig finds a relic',min:0,max:100,step:5,u:'%'},
- {k:'digCard',t:'rng',l:'Campfire: dig finds cards',min:0,max:100,step:5,u:'%',hint:'Whatever is left of 100% after relic and cards finds nothing.'},
+ {k:'digRelic',t:'rng',l:'Campfire: dig finds a relic',min:0,max:100,step:5,u:'%',hint:'Otherwise it finds a choice of three cards. Digging always finds something.'},
  {h:'Opponent'},
  {k:'atkGap',t:'rng',l:'Enemy attack gap',min:700,max:4000,step:100,u:' ms',hint:'Shortest time between enemy attacks. Lower it to drill parries.'},
  {k:'enemyMove',t:'tog',l:'Enemy moves'},{k:'enemyAtk',t:'tog',l:'Enemy attacks (telegraphed)'}
