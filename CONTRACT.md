@@ -5,7 +5,7 @@ Read this whole file before you write anything. Every agent builds against it. I
 ## The game in one paragraph
 A roguelike deck builder crossed with a souls-like real-time duel on a Mega Man Battle Network 3×6 grid. The player (a knight) stands on the left 3×3 (cols 0–2), the enemy on the right 3×3 (cols 3–5). Combat is real time: move on your 3×3, play cards from a 5-slot hand (they cost energy, which regenerates), parry (any telegraphed enemy attack can be parried), dodge, and drink a flask (3 charges). Holding A charges a **Focus**, which pauses the fight and opens a draft. The draft deals 6 cards from the draw pile and you pick some to fill empty hand slots. Focus unlocks 8 s into each bout. The tone is grim, quiet dark fantasy: ash, embers, tarnished gold, moonlit ruins. All art is **original**; never imitate Elden Ring, Dark Souls or any other existing IP.
 
-## The slice we're building: one act, five floors
+## The slice we're building: one act (see "The road" below)
 1. **Main menu**: New Run · History · Testing Grounds (the old sandbox).
 2. **Floor 1: Oath (setup)**: choose a starter deck (3 options), then choose 1 bonus card from 3.
 3. **Floor 2: Fight**: a normal, *not intimidating* first enemy (random from the normal pool).
@@ -269,3 +269,15 @@ Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its pha
 - No card or other action can start during a step (`canAct()` is false while `P.mv` is set). A direction tapped during a step is dropped, not buffered. A held direction starts the next step on the frame the lock ends, so holding moves one panel every 13 frames.
 - Sprite: `dash` during the wind-up, `land` while arriving, then idle.
 - The rack has the three times and the old `tween` and `snap` styles. Settings saved before this change move to `bn` once (`movev: 2`).
+
+## The road: a branching act map (`js/run.js` `genMap`)
+- Eleven rows, left to right: the Oath, then nine rows of 2–4 nodes each, then the boss. Row 1 is always fights and the row before the boss is always campfires. The other rows are weighted mixes of fight, elite, event, pedlar and campfire (`ROW_TYPES`). Every map has at least one pedlar and one elite.
+- Edges come from a monotone staircase between each pair of rows, so they never cross and every node has a way in and a way out. A pedlar, elite or campfire never leads straight into another of the same type.
+- Run state:
+  - `run.map = {rows:[[{id,row,lane,type,next:[ids]}]]}`
+  - `run.node` is the node you're at;
+  - `run.path` lists the nodes you've taken;
+  - `run.floor` is the row;
+  - `run.choosing` is true while the map is waiting for a choice.
+- `mapView()` is what the UI and DeckView get: the same rows, each node with a `state` of `done`, `here`, `current` (a choice), `passed` or `locked`. `UI.show('map',{map, run, levelUp, onEnter:id})`.
+- **Elite** nodes fight `CONTENT.encounters.elite` (with an enemy that has `tier:'elite'`). If there's none, a normal enemy stands in with ×1.5 HP and ×1.25 damage. Elites pay 1.6× gold and always offer an uncommon or rare relic.

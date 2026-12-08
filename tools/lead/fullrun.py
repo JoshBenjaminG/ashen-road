@@ -43,24 +43,23 @@ with sync_playwright() as p:
     print(pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('gridSlice.history.v1'))[0].log)"))
     key(pg,'ArrowDown',8,100);key(pg,'Space');print('menu?',cur(pg))
   else:
-    key(pg,'Space');print('8 reward picked',cur(pg),pg.evaluate("JSON.stringify(__run().log.slice(-1))"))
-    shot('07_map2');key(pg,'Space');print('9',cur(pg));shot('08_event')
-    key(pg,'Space');print('10',cur(pg));shot('09_event_next')
-    for i in range(6):
+    # the road branches at random: handle whatever screen comes up until the run ends
+    seen=[];last=None
+    for step in range(260):
       c=cur(pg)
-      if c in('map',):break
-      if c=='cardPick':key(pg,'Space');continue
-      if c=='eventResult':shot('10_eventResult');key(pg,'Space');continue
-      if c=='reward':key(pg,'Space');continue
-      if not pg.evaluate("document.body.classList.contains('in-screen')"):fight('10b_eventfight');continue
+      if c=='summary':break
+      if c=='map':
+        if 'map' not in seen:shot('07_map2')
+        seen.append('map:'+pg.evaluate("(()=>{const r=__run();const n=r.map.rows.flat().find(x=>x.id===(UI.focused||'').slice(1));return n?n.type:'?'})()"));key(pg,'Space');continue
+      if not pg.evaluate("document.body.classList.contains('in-screen')"):
+        fight('11_boss' if seen and seen[-1]=='map:boss' else '10b_fight');continue
+      if c not in seen:shot('x_'+c);seen.append(c)
+      if c=='shop':key(pg,'Space');key(pg,'KeyL');key(pg,'Space');continue
+      if c=='attrs':key(pg,'KeyL');continue
       key(pg,'Space')
-    print('11',cur(pg),pg.evaluate("JSON.stringify(__run()&&{floor:__run().floor,hp:__run().hp,deck:__run().deck.length,log:__run().log.map(l=>l.title+': '+l.text)})"))
-    key(pg,'Space');print('11s shop',cur(pg),pg.evaluate("__run().gold"));shot('11s_shop')
-    key(pg,'Space');print('11s bought',cur(pg),pg.evaluate("JSON.stringify({gold:__run().gold,deck:__run().deck.length})"))
-    key(pg,'KeyL');key(pg,'Space');print('11c map',cur(pg))
-    key(pg,'Space');print('11c camp',cur(pg));shot('11c_camp')
-    key(pg,'Space');print('11c rested',cur(pg));key(pg,'Space');print('11c after',cur(pg));key(pg,'Space');print('11c map',cur(pg),pg.evaluate("JSON.stringify(__run().log.slice(-2).map(l=>l.title+': '+l.text))"))
-    key(pg,'Space');print('11b',cur(pg),pg.evaluate('document.body.classList.contains("in-screen")'));fight('11_boss');print('12',cur(pg),pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('gridSlice.history.v1')||'[]').map(r=>r.result))"));pg.wait_for_timeout(500);shot('12_summary')
+    print('road',' > '.join(x[4:] for x in seen if x.startswith('map:')))
+    print('screens',sorted(set(x for x in seen if not x.startswith('map:'))))
+    print('12',cur(pg),pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('gridSlice.history.v1')||'[]').map(r=>r.result))"));pg.wait_for_timeout(500);shot('12_summary')
     key(pg,'ArrowDown',10,80);key(pg,'Space');print('13',cur(pg))
     key(pg,'ArrowDown');key(pg,'Space');print('14',cur(pg));shot('13_history')
   b.close()

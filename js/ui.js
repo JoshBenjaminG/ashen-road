@@ -9,7 +9,7 @@
   const ESC = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const COLOR = c => (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)) ? c : '#a39a8c';
   const CAP = s => String(s || '').replace(/(^|[_\s-])(\w)/g, (m, a, b) => (a ? ' ' : '') + b.toUpperCase());
-  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV'];
   const paras = t => String(t || '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => `<p>${ESC(p).replace(/\n/g, '<br>')}</p>`).join('');
   const fmtTime = ms => { if (!(ms >= 0)) return '–'; const s = Math.round(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = s % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(ss).padStart(2, '0'); };
   const fmtDate = t => { const d = new Date(t); if (isNaN(d)) return 'Unknown date'; return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); };
@@ -238,6 +238,20 @@
       '.............'],
     arrow: ['....#..', '....##.', '#######', '#######', '....##.', '....#..'],
     check: ['......', '.....#', '....##', '#..##.', '####..', '.##...'],
+    elite: [
+      '#...........#',
+      '##.........##',
+      '.##.#####.##.',
+      '..##ooooo##..',
+      '...#o###o#...',
+      '..#o#.#.#o#..',
+      '..#o#####o#..',
+      '..#oo#.#oo#..',
+      '...#ooooo#...',
+      '....#o#o#....',
+      '....#####....',
+      '.............',
+      '.............'],
     lock: ['.####.', '##..##', '##..##', '######', '##..##', '######']
   };
   function pix(name, cls) {
@@ -255,7 +269,7 @@
     });
     return `<svg class="ui-pix ${cls || ''}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
   }
-  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'fight', shop: 'shop', camp: 'camp' };
+  const TYPE_ICON = { oath: 'oath', fight: 'fight', event: 'event', boss: 'boss', reward: 'reward', elite: 'elite', shop: 'shop', camp: 'camp' };
 
   /* ---------- shared chrome ---------- */
   const K = s => `<kbd class="ui-k">${s}</kbd>`;
@@ -522,23 +536,38 @@
       foot(['move', 'info', 'close'], btn('close', 'Close')) +
       `</div></div>`;
   }
-  function pathHTML(floors) {
-    return floors.map((f, i) => {
-      const lab = f.label || NODE_NAME[f.type] || CAP(f.type);
-      const state = f.state || 'locked';
-      const link = i < floors.length - 1 ? `<i class="ui-link${floors[i + 1].state !== 'locked' ? ' is-lit' : ''}" aria-hidden="true"></i>` : '';
-      const sr = state === 'done' ? 'cleared' : state === 'current' ? 'you are here' : 'locked';
-      return `<div class="ui-nwrap s-${state}"><button type="button" class="ui-node t-${ESC(f.type)} s-${state}" data-f="n${i}" ${state !== 'current' ? 'aria-disabled="true"' : ''} aria-label="Floor ${i + 1}, ${ESC(lab)}, ${sr}" data-info="${ESC(`<b>${ROMAN[i]} · ${ESC(lab)}</b> ${NODE_LINE[f.type] || ''}`)}">` +
-        `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[f.type] || 'dot', 'ui-nico')}` +
-        (state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') + `</button>` +
-        `<span class="ui-nl"><i>${ROMAN[i] || i + 1}</i><b>${ESC(lab)}</b></span></div>` + link;
+  /* the branching road: rows run left to right (row 0, the Oath, at the left; the boss at the right), lanes top to bottom.
+     mv = {rows:[[{id,type,lane,row,next,label,state}]], floor, total}. state: done | here | current | passed | locked.
+     pick: 'choices' makes only the current choices focusable (the map screen); 'all' makes every node focusable (viewer). */
+  const NODE_TIP = { oath: 'Where you swore your oath.', fight: 'A fight.', elite: 'A tougher fight. Always offers a relic.', event: 'Something on the road.',
+    shop: 'The pedlar: cards, a relic, and a card removed for a price.', camp: 'Rest, or dig. Attune your attributes.', boss: 'The Ashen Revenant.' };
+  function bmapHTML(mv, pick) {
+    if (!mv || !mv.rows) return '';
+    const rows = mv.rows, n = rows.length, all = rows.flat(), by = Object.fromEntries(all.map(x => [x.id, x]));
+    const X = r => 4 + r / Math.max(1, n - 1) * 92, Y = l => 13 + l / 3 * 74;
+    const on = s => s === 'done' || s === 'here';
+    const lines = all.flatMap(a => a.next.map(id => {
+      const b = by[id]; if (!b) return '';
+      const cls = on(a.state) && on(b.state) ? 'is-path' : a.state === 'here' && b.state === 'current' ? 'is-open' : (a.state === 'passed' || b.state === 'passed') ? 'is-gone' : '';
+      return `<line class="${cls}" x1="${X(a.row)}" y1="${Y(a.lane)}" x2="${X(b.row)}" y2="${Y(b.lane)}" vector-effect="non-scaling-stroke"/>`;
+    })).join('');
+    const nodes = all.map(x => {
+      const lab = x.label || NODE_NAME[x.type] || CAP(x.type), focus = pick === 'all' || (pick === 'choices' && x.state === 'current');
+      const tag = focus ? 'button type="button"' : 'span', end = focus ? 'button' : 'span';
+      const sr = { done: 'cleared', here: 'you are here', current: 'you can go here', passed: 'not taken', locked: 'ahead' }[x.state] || '';
+      const tip = `<b>${ROMAN[x.row] || x.row + 1} · ${ESC(lab)}</b> ${NODE_TIP[x.type] || ''}`;
+      const showL = x.state === 'current' || x.type === 'boss' || x.state === 'here';
+      return `<${tag} class="ui-node ui-bnode t-${ESC(x.type)} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}"${focus ? ` data-f="n${x.id}" data-info="${ESC(tip)}"` : ' aria-hidden="true"'} aria-label="Floor ${x.row + 1}, ${ESC(lab)}, ${sr}">` +
+        `<span class="ui-dia" aria-hidden="true"></span>${pix(TYPE_ICON[x.type] || 'dot', 'ui-nico')}` +
+        (x.state === 'done' ? `<span class="ui-nmark">${pix('check')}</span>` : '') +
+        (showL ? `<span class="ui-bl">${ESC(lab)}</span>` : '') + `</${end}>`;
     }).join('');
+    return `<div class="ui-bmap"><svg class="ui-bedges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
   }
-  function mapModal(floors) {
-    const ci = Math.max(0, floors.findIndex(f => f.state === 'current'));
+  function mapModal(mv) {
     return `<div class="ui-modal" data-modal="map"><div class="ui-mbox ui-mbox-map ui-panel" role="dialog" aria-label="Map">` +
-      head('The Road', `Act I · Floor ${ci + 1} of ${floors.length}`) +
-      `<div class="ui-path ui-mpath">${pathHTML(floors)}</div>` +
+      head('The Road', `Act I · Floor ${Math.min((mv && mv.floor || 0) + 1, mv && mv.total || 1)} of ${mv && mv.total || 1}`) +
+      `<div class="ui-mpath">${bmapHTML(mv, 'all')}</div><p class="ui-mdetail" data-detail>&nbsp;</p>` +
       foot(['move', 'close'], btn('close', 'Close')) +
       `</div></div>`;
   }
@@ -683,29 +712,29 @@
   const NODE_LINE = {
     oath: '', fight: '', event: '', boss: ''
   };
-  const NODE_NAME = { oath: 'Oath', fight: 'Fight', event: 'Unknown', boss: 'Boss', shop: 'Pedlar', camp: 'Campfire' };
+  const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Unknown', boss: 'Boss', shop: 'Pedlar', camp: 'Campfire' };
   SCR.map = p => {
-    const floors = p.floors || [];
+    const mv = p.map || { rows: [] };
     const run = p.run || {};
-    const ci = Math.max(0, floors.findIndex(f => f.state === 'current'));
+    const ch = mv.rows.flat().filter(x => x.state === 'current');
     const st = { modal: false };
     return {
-      name: 'map', bg: 'map', shade: 'map', first: 'n' + ci,
+      name: 'map', bg: 'map', shade: 'map', first: ch.length ? 'n' + ch[0].id : 'deck',
       get modal() { return st.modal; },
       html() {
-        const nodes = pathHTML(floors);
         const lu = p.levelUp ? `<div class="ui-lvl-dim" aria-hidden="true"></div><div class="ui-lvlup" aria-live="polite"><div class="ui-lvl-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 3) * 40}ms"></i>`).join('')}</div>` +
           `<b class="ui-lvl-h">Level up</b><span class="ui-lvl-n"><s>${num(p.levelUp.from)}</s><i>→</i><em>${num(p.levelUp.to)}</em></span>` +
           (p.levelUp.pts ? `<small>+${num(p.levelUp.pts)} attribute point${p.levelUp.pts === 1 ? '' : 's'}</small>` : '') + `</div>` : '';
-        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div></div>` + lu +
+        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol ui-bcol"><h2 class="ui-h ui-maph">The Road <small>Floor ${num(Math.min(mv.floor + 1, mv.total))} of ${num(mv.total)}</small></h2>${bmapHTML(mv, 'choices')}<p class="ui-mdetail" data-detail>&nbsp;</p></div></div>` + lu +
           foot(['move', 'enter', 'info'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
       },
-      onCur(k, el) { setDetail(el); },
+      onCur(k, el) { const d = R && R.querySelector('.ui-bcol [data-detail]'); if (d) d.innerHTML = el && el.dataset.info ? el.dataset.info : '&nbsp;'; },
       act(k) {
         if (k === 'close') { this.close(); return; }
         if (k === 'deck' && window.DeckView) { DeckView.show(); return; }
         if (k === 'deck') { st.modal = true; this.first = 'dk0'; render(); return; }
-        if (k === 'enter' || k === 'n' + ci) { fire(p.onEnter, ci); return; }
+        if (k === 'enter') { const f = UI.focused; if (f && f[0] === 'n') fire(p.onEnter, f.slice(1)); return; }
+        if (k[0] === 'n' && ch.some(x => 'n' + x.id === k)) { fire(p.onEnter, k.slice(1)); return; }
         if (k.startsWith('rel')) return; // relic: tooltip only
       },
       close() {
@@ -1051,7 +1080,7 @@
     },
     card: cardHTML,
     deckHTML: (deck, title) => deckModal(deck, title),
-    mapHTML: floors => mapModal(floors),
+    mapHTML: mv => mapModal(mv),
     relicIcon: (id, cls) => relicIcon(id, cls),
     relicData: id => relicData(id),
     cardLine,
