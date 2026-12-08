@@ -778,8 +778,8 @@
       });
       const sv = p.save, as = p.asc;
       const items = [
-        ...(sv ? [['cont', 'Continue', `Floor ${num(sv.floor)} of ${num(sv.total)} · ${num(sv.hp)}/${num(sv.maxHp)} HP${sv.asc ? ` · Ascension ${num(sv.asc)}` : ''}`, '']] : []),
-        ['new', 'New Run', sv ? 'Abandons the saved run' : '', ''],
+        ...(sv ? [['cont', 'Continue', '', '']] : []),
+        ['new', 'New Run', '', ''],
         ...(as ? [['asc', `Ascension ${as.level ? num(as.level) : 'off'}`, ESC(as.text), as.level ? ' is-asc' : '']] : []),
         ['hist', 'History', '', p.hasHistory ? '' : ' is-dim'],
         ['lab', 'Testing Grounds', '', '']
