@@ -58,6 +58,9 @@ with sync_playwright() as p:
   pg.add_init_script("localStorage.setItem('gridFeelLab.v1',JSON.stringify({movev:2,trans:'off',turnBanner:false}))")
   pg.goto(f'http://localhost:{PORT}/index.html')
   pg.wait_for_function("window.UI&&UI.current==='menu'",timeout=8000)
+  pg.wait_for_timeout(300);pg.keyboard.press('Space')   # skip the opening (it takes 7 s); the press must not also start a run
+  pg.wait_for_function("!document.querySelector('.ui-s.is-intro:not(.is-ready)')",timeout=4000)
+  if pg.evaluate("UI.current")!='menu':errs.append('skipping the opening also chose a menu item')
   shot=lambda n:pg.screenshot(path=f'{ROOT_}/qa/run_{n}.png',clip={'x':40,'y':60,'width':860,'height':490})
   print('1',cur(pg));shot('01_menu')
   key(pg,'Space');print('2',cur(pg));shot('02_oath')

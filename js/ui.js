@@ -588,9 +588,194 @@
   const SCR = {};
 
   /* ---- menu ---- */
-  SCR.menu = p => ({
+  /* ---------- the main menu's living background and title card ----------
+     A 480x270 canvas over the menu background (same cover fit) redraws only what moves: stars twinkle, the moon's halo breathes
+     and a glint crosses it, the keep's one lit window flickers. Positions come from the background itself (tools/art/bg_keep.py:
+     moon (382,60) r27, window at x 370..372, y 96..101); stars are found by scanning the image for isolated bright pixels.
+     Everything is drawn pixel by pixel with ordered dithering, stepped at ~12 fps like the rest of the pixel art. */
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  const bay = (x, y) => (BAYER[(y & 3) * 4 + (x & 3)] + .5) / 16;
+  let menuFxSrc = null;           // {data, stars:[{x,y,c,ph,sp,big}]} from the background image, computed once
+  function menuFxPrep(cb) {
+    if (menuFxSrc) return cb(menuFxSrc);
+    const im = new Image();
+    im.onload = () => {
+      const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      let d; try { d = g.getImageData(0, 0, 480, 270).data; } catch (e) { return; }
+      const L = (x, y) => { const i = (y * 480 + x) * 4; return d[i] + d[i + 1] + d[i + 2]; };
+      const stars = [];
+      for (let y = 2; y < 200; y++) for (let x = 2; x < 478; x++) {
+        if (Math.hypot(x - 382, y - 60) < 34) continue;                        // not the moon
+        const l = L(x, y);
+        if (l < 190) continue;
+        const nb = Math.max(L(x - 1, y), L(x + 1, y), L(x, y - 1), L(x, y + 1));
+        if (l - nb < 45) continue;                                            // a lone bright pixel: a star (a cross's centre counts)
+        const r = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453, u = r - Math.floor(r);
+        stars.push({ x, y, l, ph: u * 6.283, sp: .6 + u * 1.4, big: l > 480, sky: [d[((y - 2) * 480 + x) * 4], d[((y - 2) * 480 + x) * 4 + 1], d[((y - 2) * 480 + x) * 4 + 2]] });
+      }
+      menuFxSrc = { d, stars }; cb(menuFxSrc);
+    };
+    im.src = BG.menu;
+  }
+  function menuFx(cv, lightAt) {   // lightAt: performance.now() time the keep's window lights (0: already lit)
+    const g = cv.getContext('2d'), calmNow = calm();
+    let src = null, raf = 0, last = -1, lit = lightAt || 0;
+    const px = (x, y, c) => { g.fillStyle = c; g.fillRect(x, y, 1, 1); };
+    const at = (x, y) => { const i = (y * 480 + x) * 4, D = src.d; return [D[i], D[i + 1], D[i + 2]]; };
+    function frame(now) {
+      if (!cv.isConnected) return;                                            // the menu is gone: stop
+      raf = requestAnimationFrame(frame);
+      const step = Math.floor(now / 83);                                       // ~12 fps, stepped like the rest of the pixel art
+      if (step === last || !src) return; last = step;
+      const t = now / 1000;
+      g.clearRect(0, 0, 480, 270);
+      // stars: dim, rest, brighten; the bright ones sometimes flare into a small cross
+      for (const s of src.stars) {
+        const b = Math.sin(t * s.sp + s.ph) + .35 * Math.sin(t * s.sp * 2.7 + s.ph * 3);
+        if (b < -.9) { const k = s.sky; px(s.x, s.y, `rgb(${k[0]},${k[1]},${k[2]})`); }
+        else if (b > 1.05) {
+          px(s.x, s.y, '#f4ecdc');
+          if (s.big || b > 1.25) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(s.x + dx, s.y + dy, b > 1.25 ? '#a89cb0' : '#5a5068');
+          if (s.big && b > 1.25) for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) px(s.x + dx, s.y + dy, '#4a4258');
+        }
+      }
+      // the moon: a halo that breathes (dithered, only on open sky, never over the keep), and a slow band of light across its face
+      const mx = 382, my = 60, mr = 27, breathe = .5 + .5 * Math.sin(t * 1.1);
+      for (let y = my - mr - 5; y <= my + mr + 5; y++) for (let x = mx - mr - 5; x <= mx + mr + 5; x++) {
+        const r = Math.hypot(x - mx, y - my);
+        if (r <= mr + .5 || r > mr + 5) continue;
+        const o = at(x, y); if (o[0] + o[1] + o[2] < 60 || o[0] > 120) continue;   // keep silhouette / clouds' bright edge: leave alone
+        const dens = (1 - (r - mr) / 5) * (.06 + .24 * breathe);
+        if (bay(x, y) < dens) px(x, y, r < mr + 2.5 ? '#5a5266' : '#3e3750');
+      }
+      const band = ((t * 9) % 90) - 30;                                          // a soft band of light drifting across the face
+      for (let y = my - mr; y <= my + mr; y++) for (let x = mx - mr; x <= mx + mr; x++) {
+        if (Math.hypot(x - mx, y - my) > mr - .5) continue;
+        const o = at(x, y); if (o[0] < 150) continue;                             // only lit moon pixels
+        const k = 1 - Math.abs((x - mx) + (y - my) * .6 - band) / 9;
+        if (k > 0 && bay(x + 1, y) < k * .45) px(x, y, '#f6f0e2');
+      }
+      const gp = (t % 7.5) / .6;                                                // every 7.5 s a glint swells on the rim, then fades
+      if (gp < 1) {
+        const gx = mx - 18, gy = my - 19, n = gp < .5 ? Math.round(gp * 8) : Math.round((1 - gp) * 8);
+        px(gx, gy, '#ffffff');
+        for (let i = 1; i <= n; i++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) px(gx + dx * i, gy + dy * i, i < n / 2 + 1 ? '#f6f0e2' : '#a89cb0');
+      }
+      // the lit window: three flame columns that rise and fall, and a flickering spill of light on the stone around it
+      const wx = 370, wy = 96, f = step, ign = (now - lit) / 600;           // ign: 0 when it's lit, 1 once the flame has grown
+      const hsh = i => { const r = Math.sin((f + i * 17) * 12.9898) * 43758.5453; return r - Math.floor(r); };
+      g.fillStyle = ign < 0 ? '#06050a' : '#2a0e08'; g.fillRect(wx, wy, 3, 6);   // before it lights, the window is as dark as the wall
+      if (ign >= 0 && ign < .25) px(wx + 1, wy + 5, (step & 1) ? '#ffd890' : '#c2501c');   // a spark catches
+      else if (ign >= .25) for (let i = 0; i < 3; i++) {
+        const grow = Math.min(1, (ign - .25) / .75);
+        const h = Math.max(1, Math.round((3 + Math.floor(hsh(i) * 3) + (i === 1 ? 1 : 0)) * grow) - (i !== 1 && grow < .6 ? 1 : 0));  // 3..6 tall, the middle one tallest
+        for (let j = 0; j < h; j++) px(wx + i, wy + 5 - j, j >= h - 1 ? '#5a2414' : j >= h - 2 ? '#c2501c' : i === 1 && j < 2 ? '#ffd890' : '#ff9a3c');
+      }
+      const spill = ign < .25 ? 0 : (.25 + .35 * hsh(9)) * Math.min(1, ign);
+      for (let y = wy - 3; y < wy + 9; y++) for (let x = wx - 3; x < wx + 6; x++) {
+        if (x >= wx && x < wx + 3 && y >= wy && y < wy + 6) continue;
+        const r = Math.hypot(x - (wx + 1), y - (wy + 3)); if (r > 4.5) continue;
+        const o = at(x, y); if (o[0] + o[1] + o[2] > 60) continue;              // only on the dark keep wall
+        if (bay(x, y) < spill * (1 - r / 4.5)) px(x, y, r < 2.6 ? '#3a160c' : '#22100c');
+      }
+      // match the menu's left-side shade, so effects sit in the picture instead of on top of it
+      g.globalCompositeOperation = 'source-atop';
+      const sh = g.createLinearGradient(0, 0, 480, 0);
+      sh.addColorStop(0, 'rgba(8,7,12,.82)'); sh.addColorStop(.42, 'rgba(8,7,12,.55)'); sh.addColorStop(.75, 'rgba(8,7,12,.08)'); sh.addColorStop(1, 'rgba(8,7,12,.08)');
+      g.fillStyle = sh; g.fillRect(0, 0, 480, 270);
+      g.globalCompositeOperation = 'source-over';
+    }
+    menuFxPrep(sv => { src = sv; if (calmNow) { frame(0); cancelAnimationFrame(raf); } });
+    if (!calmNow) raf = requestAnimationFrame(frame);
+    return { light() { if (lit > performance.now()) lit = performance.now() - 600; } };
+  }
+  /* flames on the title: a second 480x270 canvas over the menu (same fit as the background) on which small flame tongues lick up
+     from the top edges of the letters and embers drift off them. The letters are found by drawing the title, in its own font,
+     into a scratch canvas at the background's pixel scale and taking the topmost lit pixel of each column. Stepped at
+     ~16 fps; the palette is the keep window's. rate(now) says how strong the fire is (0..1, more for a burst). */
+  function titleFlames(fg, scr, rate) {
+    const g = fg.getContext('2d'), P = [], FL = ['#fff0c0', '#ffd890', '#ff9a3c', '#c2501c', '#5a2414'];
+    let tops = [], measured = 0, last = -1;
+    function measure(now) {
+      measured = now;
+      const t = scr.querySelector('.ui-h1t'); if (!t) return;
+      const sr = scr.getBoundingClientRect(), tr = t.getBoundingClientRect(); if (!sr.width) return;
+      const k = 480 / sr.width, cs = getComputedStyle(t);
+      const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+      const x = c.getContext('2d'); x.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; x.textBaseline = 'alphabetic';
+      const m = x.measureText(t.textContent), asc = m.actualBoundingBoxAscent || parseFloat(cs.fontSize) * k * .75;
+      const ox = (tr.left - sr.left) * k, oy = (tr.top - sr.top) * k + (tr.height * k - (asc + (m.actualBoundingBoxDescent || 0))) / 2 + asc;
+      x.fillStyle = '#fff'; x.fillText(t.textContent, ox, oy);
+      const d = x.getImageData(0, 0, 480, 270).data, on = (xx, yy) => d[(yy * 480 + xx) * 4 + 3] > 110;
+      tops = [];
+      for (let xx = 0; xx < 480; xx++) for (let yy = 1; yy < 269; yy++) if (on(xx, yy)) { tops.push([xx, yy]); break; }   // the top of each column: flames lick from the outline, not inside the letters
+    }
+    function frame(now) {
+      if (!fg.isConnected) return;
+      requestAnimationFrame(frame);
+      if (!measured || now - measured > 700) measure(now);                  // the title swells during the card: follow it
+      const step = Math.floor(now / 62); if (step === last) return;
+      const n = step - last; last = step;
+      const r = rate(now);
+      if (tops.length && r > 0) {
+        for (let i = 0; i < 9 * r * Math.min(n, 3); i++) { const [x, y] = tops[(Math.random() * tops.length) | 0]; P.push({ x, y, h: 2 + (Math.random() * (2 + 4 * Math.min(r, 1))) | 0, w: Math.random() < .4 ? 2 : 1, life: 3 + (Math.random() * 5 | 0), t: 0, k: 'tongue' }); }
+        for (let e = 0; e < (Math.random() < .9 * r % 1 ? 1 : 0) + Math.floor(.9 * r); e++) { const [x, y] = tops[(Math.random() * tops.length) | 0]; P.push({ x, y: y - 2, vx: (Math.random() - .5) * .5, vy: -.45 - Math.random() * .5, life: 14 + (Math.random() * 16 | 0), t: 0, k: 'ember' }); }
+      }
+      g.clearRect(0, 0, 480, 270);
+      for (let i = P.length - 1; i >= 0; i--) {
+        const q = P[i]; q.t++;
+        if (q.t > q.life) { P.splice(i, 1); continue; }
+        const a = q.t / q.life;
+        if (q.k === 'tongue') {                                              // a 1px flame column that rises, thins and goes out
+          const h = Math.max(1, Math.round(q.h * (a < .5 ? 1 : 2 * (1 - a)))), lift = Math.round(a * 2), sway = (q.t + q.x) % 3 === 0 ? (q.x & 1 ? 1 : -1) : 0;
+          for (let j = 0; j < h; j++) { g.fillStyle = FL[Math.min(4, Math.floor(j / Math.max(1, h) * 3 + a * 2))]; g.fillRect(q.x + (j >= h - 2 ? sway : 0), q.y - 1 - lift - j, j < h / 2 ? q.w : 1, 1); }
+        } else {                                                             // an ember: drifts up, sways, cools
+          q.x += q.vx + Math.sin((q.t + q.y) * .5) * .25; q.y += q.vy;
+          g.fillStyle = FL[Math.min(4, 1 + Math.floor(a * 4))]; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1);
+        }
+      }
+    }
+    return { start() { requestAnimationFrame(frame); }, burst(n) { for (let i = 0; i < n && tops.length; i++) { const [x, y] = tops[(Math.random() * tops.length) | 0]; P.push({ x, y: y - 1, vx: (Math.random() - .5) * 1.4, vy: -.6 - Math.random() * 1.1, life: 10 + (Math.random() * 14 | 0), t: 0, k: 'ember' }); } } };
+  }
+  /* the opening, once per page load (any key or click skips it): the moon and the keep alone; at 2 s the keep's window lights;
+     at 5 s the title card: a pale silhouette fades in, swells to a white-hot bloom and the gold lettering resolves out of the
+     light; when it snaps in (7.3 s) the rest of the menu snaps in with it, and an ember halo lingers on the title and fades. */
+  let menuIntroSeen = false;
+  const INTRO_LIGHT = 2000, INTRO_TITLE = 5000, INTRO_LOCK = INTRO_TITLE + 2300;
+  SCR.menu = p => {
+   const intro = !menuIntroSeen && !calm();
+   let introT = [], introOn = intro, fx = null, flames = null;
+   function introEnd(skip) {
+     if (!introOn) return; introOn = false; menuIntroSeen = true; introT.forEach(clearTimeout);
+     if (fx) fx.light();
+     if (flames) setTimeout(() => flames && flames.burst(skip ? 14 : 36), 16);   // the title catches as it snaps in
+     const s = R && R.querySelector('.ui-s.ui-menu'); if (!s) return;
+     s.classList.add('is-locked', 'is-ready'); if (skip) s.classList.add('is-skip');
+   }
+   return {
     name: 'menu', bg: 'menu', shade: 'left', first: p.focus || (p.save ? 'cont' : 'new'),
+    onKey(a) { if (introOn) { introEnd(true); return true; } return false; },
     html() {
+      queueMicrotask(() => {
+        const s = R && R.querySelector('.ui-s.ui-menu'); if (!s) return;
+        const fg = s.querySelector('.ui-fgfx');
+        if (fg && !fg.dataset.on && !calm()) {
+          fg.dataset.on = 1; s.appendChild(fg);                                // over everything, sized like the background
+          flames = titleFlames(fg, s, () => introOn ? 0 : 1);   // no fire until the title snaps in; then it catches all at once
+          flames.start();
+        }
+        const cv = s.querySelector('.ui-bgfx'); if (cv && !cv.dataset.on) { cv.dataset.on = 1; s.insertBefore(cv, s.querySelector('.ui-c'));   // sized like the background, not the content box
+          fx = menuFx(cv, introOn ? performance.now() + INTRO_LIGHT : 0); }
+        if (introOn && !s.classList.contains('is-intro')) {
+          s.classList.add('is-intro');
+          introT.push(setTimeout(() => s.classList.add('is-title'), INTRO_TITLE));
+          introT.push(setTimeout(() => introEnd(false), INTRO_LOCK));
+          R.addEventListener('pointerdown', () => introEnd(true), { once: true });
+          const anyKey = e => { window.removeEventListener('keydown', anyKey, true); if (!introOn) return; e.preventDefault(); e.stopPropagation(); introEnd(true); };
+          window.addEventListener('keydown', anyKey, true);   // any key at all skips it, and that press goes no further
+        } else if (!introOn) s.classList.add('is-ready');
+      });
       const sv = p.save, as = p.asc;
       const items = [
         ...(sv ? [['cont', 'Continue', `Floor ${num(sv.floor)} of ${num(sv.total)} · ${num(sv.hp)}/${num(sv.maxHp)} HP${sv.asc ? ` · Ascension ${num(sv.asc)}` : ''}`, '']] : []),
@@ -599,14 +784,16 @@
         ['hist', 'History', '', p.hasHistory ? '' : ' is-dim'],
         ['lab', 'Testing Grounds', '', '']
       ];
-      return `<div class="ui-menu">` +
-        `<div class="ui-title">${p.kicker ? `<span class="ui-kicker">${ESC(p.kicker)}</span>` : ''}<h1 class="ui-h1">${ESC(p.title || 'The Ashen Road')}</h1><i class="ui-rule" aria-hidden="true"></i>${p.subtitle ? `<p class="ui-tag">${ESC(p.subtitle)}</p>` : ''}</div>` +
-        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c]) => `<button type="button" class="ui-mi${c}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
+      const ttl = ESC(p.title || 'The Ashen Road');
+      return `<canvas class="ui-bgfx" width="480" height="270" aria-hidden="true"></canvas><canvas class="ui-fgfx" width="480" height="270" aria-hidden="true"></canvas><div class="ui-menu">` +
+        `<div class="ui-title">${p.kicker ? `<span class="ui-kicker">${ESC(p.kicker)}</span>` : ''}<h1 class="ui-h1"><span class="ui-h1t">${ttl}</span><span class="ui-h1g" aria-hidden="true">${ttl}</span></h1><i class="ui-rule" aria-hidden="true"></i>${p.subtitle ? `<p class="ui-tag">${ESC(p.subtitle)}</p>` : ''}</div>` +
+        `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c], i) => `<button type="button" class="ui-mi${c}" style="--i:${i}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
         `</div>` + foot(['vmove', 'choose'], p.onSettings ? btn('settings', 'Settings', 'ui-setbtn') : '');
     },
-    act(k) { if (k === 'settings') fire(p.onSettings); else if (k === 'cont') fire(p.onContinue); else if (k === 'new') fire(p.onNewRun); else if (k === 'asc') fire(p.onAsc); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
+    act(k) { if (introOn) { introEnd(true); return; } if (k === 'settings') fire(p.onSettings); else if (k === 'cont') fire(p.onContinue); else if (k === 'new') fire(p.onNewRun); else if (k === 'asc') fire(p.onAsc); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
     back() { return false; }
-  });
+   };
+  };
 
   /* ---- settings: a list of setting pages (only Controls so far). p: {onControls, onBack} ---- */
   SCR.settings = p => {
