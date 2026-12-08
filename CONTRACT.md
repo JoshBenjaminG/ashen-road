@@ -250,3 +250,4 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - You level up after every floor you finish (`next()`): `run.level` +1 and `run.points` + rack `pointsPerLevel`. The map plays a "Level up" flourish (`show('map', {levelUp:{from,to,pts}})`) with `Engine.sfx('level')`.
 - Points are spent at a campfire through **Attune**, which opens `show('attrs', {...})`. It's free and offered both before and after the Rest/Dig choice. Unspent points carry over.
 - The top bar shows a level badge with unspent points. Its info box lists the attributes.
+- The event screen takes an optional `aside: {label, badge, pts, onPick}`. It's a side action shown apart from the choices, right-aligned above them behind a dashed rule. The campfire uses it for Attune, so Rest or Dig reads as the one choice. The campfire choices have no hint text.
