@@ -648,7 +648,10 @@ body[data-energy=off] .ui-suit{top:3.5%}
 @keyframes ui-lvl{0%{opacity:0;transform:translate(-50%,-40%) scale(.85)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.04)}20%{transform:translate(-50%,-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%) scale(1)}}
 @keyframes ui-lvln{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes ui-lvlb{0%{opacity:1;transform:rotate(var(--a)) translateY(0)}100%{opacity:0;transform:rotate(var(--a)) translateY(-90px)}}
-@media (prefers-reduced-motion:reduce){.ui-lvlup{animation:none;opacity:0}}
+.ui-lvl-dim{position:absolute;inset:0;z-index:5;pointer-events:none;opacity:0;
+ background:radial-gradient(70% 34% at 50% 44%,rgba(6,5,9,.94),rgba(6,5,9,.86) 60%,rgba(6,5,9,.72));animation:ui-lvldim 2.1s ease-out forwards}
+@keyframes ui-lvldim{0%{opacity:0}10%{opacity:1}74%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ui-lvlup,.ui-lvl-dim{animation:none;opacity:0}}
 
 .ui-at-head{margin:.3em 0 .4em;color:var(--mute)}.ui-at-head b{color:var(--ember);font-weight:700}
 .ui-attrs{display:flex;flex-direction:column;gap:.3em;flex:1;min-height:0}

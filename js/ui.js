@@ -694,7 +694,7 @@
       get modal() { return st.modal; },
       html() {
         const nodes = pathHTML(floors);
-        const lu = p.levelUp ? `<div class="ui-lvlup" aria-live="polite"><div class="ui-lvl-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 3) * 40}ms"></i>`).join('')}</div>` +
+        const lu = p.levelUp ? `<div class="ui-lvl-dim" aria-hidden="true"></div><div class="ui-lvlup" aria-live="polite"><div class="ui-lvl-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 3) * 40}ms"></i>`).join('')}</div>` +
           `<b class="ui-lvl-h">Level up</b><span class="ui-lvl-n"><s>${num(p.levelUp.from)}</s><i>→</i><em>${num(p.levelUp.to)}</em></span>` +
           (p.levelUp.pts ? `<small>+${num(p.levelUp.pts)} attribute point${p.levelUp.pts === 1 ? '' : 's'}</small>` : '') + `</div>` : '';
         return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div></div>` + lu +
