@@ -781,3 +781,5 @@ body[data-energy=off] .ui-suit{top:3.5%}
   .ui-s.is-skip .ui-h1t{animation:none;opacity:1;color:var(--gold)}
 }
 }
+.ui-fgfx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;z-index:2}
+.ui-s.is-intro:not(.is-title):not(.is-locked) .ui-fgfx{opacity:0}

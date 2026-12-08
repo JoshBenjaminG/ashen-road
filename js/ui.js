@@ -690,6 +690,54 @@
     if (!calmNow) raf = requestAnimationFrame(frame);
     return { light() { if (lit > performance.now()) lit = performance.now() - 600; } };
   }
+  /* flames on the title: a second 480x270 canvas over the menu (same fit as the background) on which small flame tongues lick up
+     from the top edges of the letters and embers drift off them. The letters are found by drawing the title, in its own font,
+     into a scratch canvas at the background's pixel scale and taking the topmost lit pixel of each column. Stepped at
+     ~16 fps; the palette is the keep window's. rate(now) says how strong the fire is (0..1, more for a burst). */
+  function titleFlames(fg, scr, rate) {
+    const g = fg.getContext('2d'), P = [], FL = ['#fff0c0', '#ffd890', '#ff9a3c', '#c2501c', '#5a2414'];
+    let tops = [], measured = 0, last = -1;
+    function measure(now) {
+      measured = now;
+      const t = scr.querySelector('.ui-h1t'); if (!t) return;
+      const sr = scr.getBoundingClientRect(), tr = t.getBoundingClientRect(); if (!sr.width) return;
+      const k = 480 / sr.width, cs = getComputedStyle(t);
+      const c = document.createElement('canvas'); c.width = 480; c.height = 270;
+      const x = c.getContext('2d'); x.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; x.textBaseline = 'alphabetic';
+      const m = x.measureText(t.textContent), asc = m.actualBoundingBoxAscent || parseFloat(cs.fontSize) * k * .75;
+      const ox = (tr.left - sr.left) * k, oy = (tr.top - sr.top) * k + (tr.height * k - (asc + (m.actualBoundingBoxDescent || 0))) / 2 + asc;
+      x.fillStyle = '#fff'; x.fillText(t.textContent, ox, oy);
+      const d = x.getImageData(0, 0, 480, 270).data, on = (xx, yy) => d[(yy * 480 + xx) * 4 + 3] > 110;
+      tops = [];
+      for (let xx = 0; xx < 480; xx++) for (let yy = 1; yy < 269; yy++) if (on(xx, yy)) { tops.push([xx, yy]); break; }   // the top of each column: flames lick from the outline, not inside the letters
+    }
+    function frame(now) {
+      if (!fg.isConnected) return;
+      requestAnimationFrame(frame);
+      if (!measured || now - measured > 700) measure(now);                  // the title swells during the card: follow it
+      const step = Math.floor(now / 62); if (step === last) return;
+      const n = step - last; last = step;
+      const r = rate(now);
+      if (tops.length && r > 0) {
+        for (let i = 0; i < 9 * r * Math.min(n, 3); i++) { const [x, y] = tops[(Math.random() * tops.length) | 0]; P.push({ x, y, h: 2 + (Math.random() * (2 + 4 * Math.min(r, 1))) | 0, w: Math.random() < .4 ? 2 : 1, life: 3 + (Math.random() * 5 | 0), t: 0, k: 'tongue' }); }
+        for (let e = 0; e < (Math.random() < .9 * r % 1 ? 1 : 0) + Math.floor(.9 * r); e++) { const [x, y] = tops[(Math.random() * tops.length) | 0]; P.push({ x, y: y - 2, vx: (Math.random() - .5) * .5, vy: -.45 - Math.random() * .5, life: 14 + (Math.random() * 16 | 0), t: 0, k: 'ember' }); }
+      }
+      g.clearRect(0, 0, 480, 270);
+      for (let i = P.length - 1; i >= 0; i--) {
+        const q = P[i]; q.t++;
+        if (q.t > q.life) { P.splice(i, 1); continue; }
+        const a = q.t / q.life;
+        if (q.k === 'tongue') {                                              // a 1px flame column that rises, thins and goes out
+          const h = Math.max(1, Math.round(q.h * (a < .5 ? 1 : 2 * (1 - a)))), lift = Math.round(a * 2), sway = (q.t + q.x) % 3 === 0 ? (q.x & 1 ? 1 : -1) : 0;
+          for (let j = 0; j < h; j++) { g.fillStyle = FL[Math.min(4, Math.floor(j / Math.max(1, h) * 3 + a * 2))]; g.fillRect(q.x + (j >= h - 2 ? sway : 0), q.y - 1 - lift - j, j < h / 2 ? q.w : 1, 1); }
+        } else {                                                             // an ember: drifts up, sways, cools
+          q.x += q.vx + Math.sin((q.t + q.y) * .5) * .25; q.y += q.vy;
+          g.fillStyle = FL[Math.min(4, 1 + Math.floor(a * 4))]; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1);
+        }
+      }
+    }
+    return { start() { requestAnimationFrame(frame); }, burst(n) { for (let i = 0; i < n && tops.length; i++) { const [x, y] = tops[(Math.random() * tops.length) | 0]; P.push({ x, y: y - 1, vx: (Math.random() - .5) * 1.4, vy: -.6 - Math.random() * 1.1, life: 10 + (Math.random() * 14 | 0), t: 0, k: 'ember' }); } } };
+  }
   /* the opening, once per page load (any key or click skips it): the moon and the keep alone; at 2 s the keep's window lights;
      at 5 s the title card: a pale silhouette fades in, swells to a white-hot bloom and the gold lettering resolves out of the
      light; when it snaps in (7.3 s) the rest of the menu snaps in with it, and an ember halo lingers on the title and fades. */
@@ -697,10 +745,11 @@
   const INTRO_LIGHT = 2000, INTRO_TITLE = 5000, INTRO_LOCK = INTRO_TITLE + 2300;
   SCR.menu = p => {
    const intro = !menuIntroSeen && !calm();
-   let introT = [], introOn = intro, fx = null;
+   let introT = [], introOn = intro, fx = null, flames = null;
    function introEnd(skip) {
      if (!introOn) return; introOn = false; menuIntroSeen = true; introT.forEach(clearTimeout);
      if (fx) fx.light();
+     if (flames) setTimeout(() => flames && flames.burst(skip ? 14 : 36), 16);   // the title catches as it snaps in
      const s = R && R.querySelector('.ui-s.ui-menu'); if (!s) return;
      s.classList.add('is-locked', 'is-ready'); if (skip) s.classList.add('is-skip');
    }
@@ -710,6 +759,13 @@
     html() {
       queueMicrotask(() => {
         const s = R && R.querySelector('.ui-s.ui-menu'); if (!s) return;
+        const fg = s.querySelector('.ui-fgfx');
+        if (fg && !fg.dataset.on && !calm()) {
+          fg.dataset.on = 1; s.appendChild(fg);                                // over everything, sized like the background
+          const t0 = performance.now(), from = t0 + INTRO_TITLE + 1300, to = t0 + INTRO_LOCK;
+          flames = titleFlames(fg, s, now => !introOn ? 1 : now < from ? 0 : Math.min(1, (now - from) / (to - from)));
+          flames.start();
+        }
         const cv = s.querySelector('.ui-bgfx'); if (cv && !cv.dataset.on) { cv.dataset.on = 1; s.insertBefore(cv, s.querySelector('.ui-c'));   // sized like the background, not the content box
           fx = menuFx(cv, introOn ? performance.now() + INTRO_LIGHT : 0); }
         if (introOn && !s.classList.contains('is-intro')) {
@@ -730,7 +786,7 @@
         ['lab', 'Testing Grounds', '', '']
       ];
       const ttl = ESC(p.title || 'The Ashen Road');
-      return `<canvas class="ui-bgfx" width="480" height="270" aria-hidden="true"></canvas><div class="ui-menu">` +
+      return `<canvas class="ui-bgfx" width="480" height="270" aria-hidden="true"></canvas><canvas class="ui-fgfx" width="480" height="270" aria-hidden="true"></canvas><div class="ui-menu">` +
         `<div class="ui-title">${p.kicker ? `<span class="ui-kicker">${ESC(p.kicker)}</span>` : ''}<h1 class="ui-h1"><span class="ui-h1t">${ttl}</span><span class="ui-h1g" aria-hidden="true">${ttl}</span></h1><i class="ui-rule" aria-hidden="true"></i>${p.subtitle ? `<p class="ui-tag">${ESC(p.subtitle)}</p>` : ''}</div>` +
         `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c], i) => `<button type="button" class="ui-mi${c}" style="--i:${i}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
         `</div>` + foot(['vmove', 'choose'], p.onSettings ? btn('settings', 'Settings', 'ui-setbtn') : '');
