@@ -256,6 +256,72 @@ function cycle(d){for(let k=1;k<=5;k++){const i=(sel+d*k+10)%5;if(hand[i]){setSe
 /* ---------- input ---------- */
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 const KEYMAP={ArrowUp:'up',KeyW:'up',ArrowDown:'down',KeyS:'down',ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',KeyQ:'prev',KeyE:'next',Space:'use',KeyJ:'use',Digit1:'s0',Digit2:'s1',Digit3:'s2',Digit4:'s3',Digit5:'s4',KeyK:'parry',KeyN:'devwin',KeyI:'info',KeyC:'combine',KeyV:'deck',KeyM:'map',ShiftLeft:'parry',ShiftRight:'parry',Escape:'pause',KeyP:'pause',KeyF:'flask',KeyL:'dodge',Enter:'go',NumpadEnter:'go'};
+/* ---------- rebindable fight controls (Settings > Controls) ----------
+   Fights use the player's bindings (CTL). Everything else (screens, pause, the Focus draft, card info, the deck viewer)
+   always uses the standard KEYMAP above and the standard pad map in pollPad, so a bad binding can never lock you out
+   of a menu. Keyboard bindings are KeyboardEvent.code strings plus Mouse0-4 and WheelUp/WheelDown; pad bindings are
+   standard-mapping button indexes. Saved in localStorage 'gridSlice.controls.v1'. Up to 2 bindings per action and
+   device; a key or button belongs to one action at a time (binding it again moves it). */
+const CTL_KEY='gridSlice.controls.v1';
+const CTL_ACTIONS=[['up','Move up'],['down','Move down'],['left','Move left'],['right','Move right'],['use','Play selected card'],['prev','Select previous card'],['next','Select next card'],['s0','Play card 1'],['s1','Play card 2'],['s2','Play card 3'],['s3','Play card 4'],['s4','Play card 5'],['parry','Guard (hold) / deflect (tap)'],['dodge','Dodge'],['flask','Flask (tap) / Focus (hold)'],['info','Card info'],['deck','Deck'],['map','Map'],['pause','Pause']];
+const CTL_DEF={
+ kb:{up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],use:['Space','KeyJ'],prev:['KeyQ','WheelUp'],next:['KeyE','WheelDown'],s0:['Digit1'],s1:['Digit2'],s2:['Digit3'],s3:['Digit4'],s4:['Digit5'],parry:['KeyK','ShiftLeft'],dodge:['KeyL'],flask:['KeyF'],info:['KeyI'],deck:['KeyV'],map:['KeyM'],pause:['Escape','KeyP']},
+ pad:{up:[12],down:[13],left:[14],right:[15],use:[2,7],prev:[4],next:[5],s0:[],s1:[],s2:[],s3:[],s4:[],parry:[6],dodge:[1],flask:[0],info:[3],deck:[8],map:[],pause:[9]}};
+const PAD_NAME=['A / Cross','B / Circle','X / Square','Y / Triangle','LB / L1','RB / R1','LT / L2','RT / R2','View / Share','Menu / Options','L3 (left stick)','R3 (right stick)','D-pad up','D-pad down','D-pad left','D-pad right','Home / PS'];
+const PAD_SHORT=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →','Home'];
+const KEY_NAME={Space:'Space',Escape:'Esc',Enter:'Enter',NumpadEnter:'Num Enter',Tab:'Tab',CapsLock:'Caps Lock',Backspace:'Backspace',ShiftLeft:'Left Shift',ShiftRight:'Right Shift',ControlLeft:'Left Ctrl',ControlRight:'Right Ctrl',AltLeft:'Left Alt',AltRight:'Right Alt',MetaLeft:'Left Cmd/Win',MetaRight:'Right Cmd/Win',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',Mouse0:'Left click',Mouse1:'Middle click',Mouse2:'Right click',Mouse3:'Mouse 4',Mouse4:'Mouse 5',WheelUp:'Wheel up',WheelDown:'Wheel down',Backquote:'`',Minus:'-',Equal:'=',BracketLeft:'[',BracketRight:']',Semicolon:';',Quote:"'",Comma:',',Period:'.',Slash:'/',Backslash:'\\'};
+const keyName=c=>c==null?'':KEY_NAME[c]||(/^Key[A-Z]$/.test(c)?c[3]:/^Digit\d$/.test(c)?c[5]:/^Numpad/.test(c)?'Num '+c.slice(6):String(c).replace(/([a-z])([A-Z0-9])/g,'$1 $2'));
+const padName=i=>PAD_NAME[i]||('Button '+i);
+function loadCtl(){
+ let sv=null;try{sv=JSON.parse(localStorage.getItem(CTL_KEY)||'null')}catch(e){}
+ const o={kb:{},pad:{}};
+ for(const d of ['kb','pad'])for(const [a] of CTL_ACTIONS){const v=sv&&sv[d]&&sv[d][a];o[d][a]=Array.isArray(v)?v.filter(x=>d==='kb'?typeof x==='string':Number.isInteger(x)).slice(0,2):[...CTL_DEF[d][a]]}
+ return o;
+}
+let CTL=loadCtl(),FIGHT_KB={},FIGHT_PAD={};
+function rebuildCtl(){
+ FIGHT_KB={};FIGHT_PAD={};
+ for(const [a] of CTL_ACTIONS){for(const c of CTL.kb[a])FIGHT_KB[c]=a;for(const b of CTL.pad[a])(FIGHT_PAD[b]=FIGHT_PAD[b]||[]).push(a)}
+ renderLegend();
+}
+function saveCtl(){try{localStorage.setItem(CTL_KEY,JSON.stringify(CTL))}catch(e){}rebuildCtl()}
+/* bind v (a code / button index) to action a in slot 0|1, or v==='clear' to empty that slot. Returns the action it was taken from, if any. */
+function bindCtl(dev,a,slot,v){
+ if(!CTL[dev]||!CTL[dev][a])return null;const L=CTL[dev][a];
+ if(v==='clear'){if(slot<L.length)L.splice(slot,1);saveCtl();return null}
+ let from=null;
+ for(const [o] of CTL_ACTIONS){const M=CTL[dev][o],i=M.indexOf(v);if(i>=0&&!(o===a&&i===slot)){if(o!==a)from=o;M.splice(i,1)}}
+ if(slot<L.length)L[slot]=v;else L.push(v);
+ saveCtl();return from;
+}
+function resetCtl(dev){for(const d of dev?[dev]:['kb','pad'])for(const [a] of CTL_ACTIONS)CTL[d][a]=[...CTL_DEF[d][a]];saveCtl()}
+/* is a fight taking input right now (as opposed to a menu, pause, the draft, card info or the deck viewer)? */
+const inFight=()=>!(screenOpen||paused||draft.open||(window.DeckView&&DeckView.active)||(window.CardInfo&&CardInfo.open));
+/* the in-fight legend under the stage, written from the bindings */
+function renderLegend(){
+ const kbL=document.querySelector('.legend.kb'),gpL=document.querySelector('.legend.gp');if(!kbL||!gpL)return;
+ const E_=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const k=a=>CTL.kb[a].map(c=>`<kbd>${E_(keyName(c))}</kbd>`).join('/')||'<i>unbound</i>';
+ const kd=(a,i)=>CTL.kb[a][i]!=null?`<kbd>${E_(keyName(CTL.kb[a][i]))}</kbd>`:'';
+ const dirs=['up','left','down','right'],row=i=>dirs.map(a=>kd(a,i)).join('');
+ const XB={0:'a',1:'b',2:'x',3:'y'};
+ const g=a=>CTL.pad[a].map(b=>`<i class="xb ${XB[b]||'sh'}">${E_(PAD_SHORT[b]||'B'+b)}</i>`).join(' or ')||'<i>unbound</i>';
+ const sl=['s0','s1','s2','s3','s4'];
+ kbL.innerHTML=`<span>${row(0)}${row(1)?'/'+row(1):''} move</span><span>${k('prev')} ${k('next')} select</span><span>${k('use')} use selected</span>`+
+  `<span>${sl.map(a=>kd(a,0)).join('')||'<i>unbound</i>'} use slot directly</span><span>${k('parry')} hold to guard, tap on impact to deflect</span><span>guard + sword card in the enemy's row: blink strike</span>`+
+  `<span>${k('info')} or right-click: card info</span><span><kbd>N</kbd> skip fight as a win (testing)</span><span>${k('flask')} tap: flask &middot; hold: focus</span><span>${k('dodge')} dodge</span>`;
+ const dDef=dirs.every(a=>CTL.pad[a].length===1&&CTL.pad[a][0]===CTL_DEF.pad[a][0]);
+ const pslot=sl.filter(a=>CTL.pad[a].length);
+ gpL.innerHTML=`<span>${dDef?'<i class="xb sh">D-pad</i>':dirs.map(g).join(' ')} or <i class="xb sh">L stick</i> move</span><span>${g('prev')}${g('next')} select</span><span>${g('use')} use selected</span>`+
+  (pslot.length?`<span>${pslot.map(a=>g(a)+' card '+(+a[1]+1)).join(' &middot; ')}</span>`:'')+
+  `<span>${g('parry')} hold to guard, tap on impact to deflect</span><span>${g('parry')}+${g('use')} in the enemy's row: blink strike</span><span>${g('info')} card info</span><span>${g('flask')} tap: flask &middot; hold: focus</span><span>${g('dodge')} dodge</span>`;
+}
+/* "press a key" capture for the Controls screen: the next key / mouse button / wheel (dev 'kb') or pad button (dev 'pad')
+   goes to cb instead of the game. Esc cancels (cb(null)), Backspace/Delete clears (cb('clear')), 6 s with nothing cancels. */
+let capture=null,swallowClick=false;
+function startCapture(dev,cb){cancelCapture();capture={dev,cb,t0:performance.now(),raw:null,to:setTimeout(()=>endCapture(null),6000)}}
+function endCapture(v){const c=capture;if(!c)return;capture=null;clearTimeout(c.to);try{c.cb(v)}catch(e){console.error(e)}}
+function cancelCapture(){if(capture){const c=capture;capture=null;clearTimeout(c.to)}}
 const FL={n:S.flasks,drinkT:-1,healed:false,bonus:0};let aDown=-1,focusP=-1,boutT=0,bouts=0,dodgeT=0,dodgeCd=0,nrWarned=false;
 const draft={open:false,hand:[],sel:[],cur:0};
 const slowF=()=>(FL.drinkT>=0||focusP>=0)?S.slowMult:1;
@@ -434,18 +500,32 @@ function draftInput(a){
 dhand.addEventListener('pointerdown',e=>{const c=e.target.closest('.pc');if(!c||c.dataset.i==null||e.button===2)return;e.preventDefault();ac();draft.cur=+c.dataset.i;if(fuse.src>=0||e.shiftKey||e.altKey)draftCombine(+c.dataset.i);else togglePick(+c.dataset.i)});
 $('#draftFuse').addEventListener('click',()=>{ac();draftCombine()});
 $('#draftGo').addEventListener('click',()=>{ac();confirmDraft()});
+const kbDown={};   // code -> the action its keydown pressed, so keyup releases the same one even if the context changed
+function kbAction(code){if(inFight()){const a=FIGHT_KB[code];if(a)return a;return code==='KeyN'?'devwin':code==='Escape'?'pause':null}return KEYMAP[code]||null}
 addEventListener('keydown',e=>{
- const a=KEYMAP[e.code];if(!a)return;const t=e.target;
+ if(capture){e.preventDefault();e.stopPropagation();if(e.repeat)return;
+  if(e.code==='Escape')endCapture(null);else if(capture.dev!=='kb')return;else if(e.code==='Backspace'||e.code==='Delete')endCapture('clear');else endCapture(e.code);return}
+ const a=kbAction(e.code);if(!a)return;const t=e.target;
  if(!(screenOpen&&t.closest&&t.closest('#screen'))&&(t.tagName==='SELECT'||(t.type==='range'&&e.code.startsWith('Arrow'))||(t.tagName==='BUTTON'&&e.code==='Space'&&!t.closest('.pad'))))return;
- e.preventDefault();ac();setDev('kb');if(e.repeat)return;press(a);
+ e.preventDefault();ac();setDev('kb');if(e.repeat)return;kbDown[e.code]=a;press(a);
 });
-addEventListener('keyup',e=>{const a=KEYMAP[e.code];if(a)release(a)});
+addEventListener('keyup',e=>{const a=kbDown[e.code];delete kbDown[e.code];if(a)release(a)});
 const focusEl=$('#focus');
 addEventListener('blur',()=>{held.clear();if(!screenOpen&&fightOver<=0)setPause(true)});
 addEventListener('focus',()=>{if(!paused)focusEl.hidden=true});
 focusEl.hidden=true;
 focusEl.addEventListener('pointerdown',()=>{focusEl.hidden=true;fig.focus();ac()});
-let wheelT=0;fig.addEventListener('wheel',e=>{if(screenOpen)return;e.preventDefault();if(paused||draft.open)return;const n=performance.now();if(n-wheelT<70)return;wheelT=n;cycle(e.deltaY>0?1:-1)},{passive:false});
+let wheelT=0;fig.addEventListener('wheel',e=>{if(screenOpen||capture)return;e.preventDefault();if(!inFight()||!e.deltaY)return;const n=performance.now();if(n-wheelT<70)return;wheelT=n;const a=FIGHT_KB[e.deltaY>0?'WheelDown':'WheelUp'];if(a){press(a);release(a)}},{passive:false});
+/* mouse buttons bound to fight actions (only on the stage, only in a fight) */
+const mouseDown={};
+fig.addEventListener('pointerdown',e=>{if(capture||e.pointerType==='touch'||!inFight())return;const a=FIGHT_KB['Mouse'+e.button];if(!a)return;e.preventDefault();ac();setDev('kb');mouseDown[e.button]=a;press(a)});
+addEventListener('pointerup',e=>{const a=mouseDown[e.button];if(a){delete mouseDown[e.button];release(a)}});
+fig.addEventListener('contextmenu',e=>{if(inFight()&&FIGHT_KB.Mouse2)e.preventDefault()});
+/* capture: mouse buttons and the wheel (keyboard & mouse bindings). The click that started the capture is ignored. */
+addEventListener('pointerdown',e=>{if(!capture||capture.dev!=='kb'||performance.now()-capture.t0<200)return;e.preventDefault();e.stopPropagation();swallowClick=true;endCapture('Mouse'+e.button)},true);
+addEventListener('click',e=>{if(swallowClick){swallowClick=false;e.preventDefault();e.stopPropagation()}},true);
+addEventListener('contextmenu',e=>{if(capture||swallowClick){e.preventDefault();e.stopPropagation()}},true);
+addEventListener('wheel',e=>{if(!capture)return;e.preventDefault();e.stopPropagation();if(capture.dev==='kb'&&e.deltaY&&performance.now()-capture.t0>200)endCapture(e.deltaY>0?'WheelDown':'WheelUp')},{passive:false,capture:true});
 document.querySelectorAll('.dpad button').forEach(b=>{const d=b.dataset.d;b.addEventListener('pointerdown',e=>{e.preventDefault();ac();press(d)});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>release(d)))});
 $('#tPar').addEventListener('pointerdown',e=>{e.preventDefault();ac();press('parry')});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>$('#tPar').addEventListener(t,()=>{if(P.block)release('parry')}));
@@ -473,13 +553,31 @@ function readStick(ax,ay){
  else if(want!==stickDir&&Math.max(ah,av)>Math.min(ah,av)*1.35)stickDir=want; // diagonals keep the current direction
  return stickDir;
 }
+let padFight=false;
 function pollPad(){
  const p=getPad();if(!p)return;
  const b=i=>{const x=p.buttons[i];return !!x&&(x.pressed||x.value>.5)};
  let du=b(12),dd=b(13),dl=b(14),dr=b(15);
  if(p.mapping!=='standard'){const hx=p.axes[6]||0,hy=p.axes[7]||0;du=du||hy<-.5;dd=dd||hy>.5;dl=dl||hx<-.5;dr=dr||hx>.5}
  const sd=readStick(p.axes[0]||0,p.axes[1]||0);
- const st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9),deck:b(8),parry:b(6),info:b(3)};
+ const fight=inFight();
+ let st;
+ if(fight){          // the player's bindings; the left stick (and a non-standard pad's hat) always move too
+  st={};for(const [a] of CTL_ACTIONS)st[a]=false;
+  for(const i in FIGHT_PAD)if(b(+i))for(const a of FIGHT_PAD[i])st[a]=true;
+  if(b(9)&&!FIGHT_PAD[9])st.pause=true;      // Menu/Options always pauses unless it's bound to something else
+  const hat=p.mapping!=='standard';
+  st.up=st.up||sd==='up'||(hat&&du);st.down=st.down||sd==='down'||(hat&&dd);st.left=st.left||sd==='left'||(hat&&dl);st.right=st.right||sd==='right'||(hat&&dr);
+ }else st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9),deck:b(8),parry:b(6),info:b(3)};
+ if(capture){          // binding a control: the first newly pressed button goes to the Controls screen, nothing reaches the game
+  const raw=p.buttons.map((x,i)=>b(i));
+  if(capture.raw&&capture.dev==='pad'){const i=raw.findIndex((v,j)=>v&&!capture.raw[j]);if(i>=0){capture.raw=raw;padPrev=st;padFight=fight;endCapture(i);return}}
+  if(capture)capture.raw=raw;padPrev=st;padFight=fight;return;
+ }
+ if(fight!==padFight){padFight=fight;       // buttons just changed roles: drop what the old role was holding and swallow the edges
+  if(padPrev.parry)release('parry');if(padPrev.flask){if(focusP>=0)cancelFocus();aDown=-1}for(const d in DIRS)if(padPrev[d])held.delete(d);
+  padPrev=Object.assign({},st);
+ }
  const any=p.buttons.some(x=>x&&x.pressed)||!!sd;
  if(any){setDev('pad');if(!focusEl.hidden)focusEl.hidden=true}
  if(screenOpen){for(const k in st){if(st[k]&&!padPrev[k])press(k)}padPrev=st;return}
@@ -1130,5 +1228,8 @@ function startFight(cfg){
 function startLab(){const deck=LAB_DECK.map(Poker.ensure);if(window.DeckView)DeckView.set({deck,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {screenPause,get paused(){return paused},snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},sfx:k=>{try{SFX[k]&&SFX[k]()}catch(e){}},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+rebuildCtl();
+const controls={actions:CTL_ACTIONS.map(([id,label])=>({id,label})),get:dev=>JSON.parse(JSON.stringify(dev?CTL[dev]:CTL)),defaults:dev=>JSON.parse(JSON.stringify(dev?CTL_DEF[dev]:CTL_DEF)),
+ bind:bindCtl,reset:resetCtl,capture:startCapture,cancel:cancelCapture,get capturing(){return !!capture},keyName,padName,get padConnected(){return !!getPad()}};
+return {controls,screenPause,get paused(){return paused},snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},sfx:k=>{try{SFX[k]&&SFX[k]()}catch(e){}},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();

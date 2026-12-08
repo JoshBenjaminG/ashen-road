@@ -121,8 +121,11 @@ function menu(focus){
   save:sv&&sv.map?{floor:(sv.floor||0)+1,total:NROWS,hp:sv.hp,maxHp:sv.maxHp,asc:sv.asc||0}:null,onContinue:()=>T(resume),
   asc:A.unlocked>0?{level:A.pick,unlocked:A.unlocked,text:A.pick?ASC[A.pick]+(A.pick>1?' Plus every tier below.':''):'The road as it was first walked.'}:null,
   onAsc:()=>{A.pick=(A.pick+1)%(A.unlocked+1);saveAsc(A);menu('asc')},
-  onNewRun:()=>T(newRun),onHistory:()=>show('history',{runs:loadHistory(),totalFloors:NROWS,onBack:menu}),onLab:()=>T(()=>{hideScreens();Engine.startLab()})});
+  onNewRun:()=>T(newRun),onHistory:()=>show('history',{runs:loadHistory(),totalFloors:NROWS,onBack:menu}),onLab:()=>T(()=>{hideScreens();Engine.startLab()}),
+  onSettings:()=>settings()});
 }
+/* settings live outside the run: they only change saved preferences (controls), never run state */
+function settings(focus){show('settings',{focus,onBack:()=>menu('settings'),onControls:()=>show('controls',{controls:Engine.controls,onBack:()=>settings('controls')})})}
 
 /* ---------- run state ---------- */
 function newRun(){
