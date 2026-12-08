@@ -292,3 +292,27 @@ Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its pha
 - The next run marks a random node on that row with a pulsing red blot. Map tooltip: "Your bloodstain lies here". Clearing that node gives the gold back, logs a `stain` entry ("Bloodstain") and shows a notice on the map.
 - If you die before you take it back, it's gone, and your new death leaves the new stain. A run that ends any other way (victory, abandoning) leaves an unrecovered stain where it was.
 - The summary shows "Gold left where you fell". The history record has `lostGold`.
+
+## Save and resume
+- The run is saved to `localStorage['gridSlice.run.v1']` at three points: on the map, when you enter a floor, and before a fight's reward. It's cleared when the run ends.
+- The menu shows **Continue** with the floor, HP and ascension.
+  - From the map, you resume on the map.
+  - From a reward, you resume at the reward.
+  - Mid-floor (in a fight, an event, the pedlar or a campfire), you start that floor over.
+- **New Run** over a saved run files the saved one in history as abandoned.
+
+## Ascension
+- Tiers unlock one at a time. Winning at your highest unlocked tier unlocks the next, up to 5. `localStorage['gridSlice.ascension.v1'] = {unlocked, pick}`.
+- Once any tier is unlocked, the menu shows an Ascension item. Pressing it cycles through off, 1, 2 and up to your highest unlocked tier.
+- Effects stack:
+  1. Enemies deal 15% more damage.
+  2. Enemies have 15% more HP.
+  3. You start with one fewer flask charge.
+  4. Resting heals a third less.
+  5. Elites and the Revenant hit 20% harder still.
+- `run.asc` is shown in the map header and the summary. History records `asc` and `ascUnlocked`.
+
+## Event ops added
+- `{op:'gold',n}`: gain or lose gold (never below 0).
+- `req.minGold`: the choice needs that much gold.
+- The validator allows up to 2 events with a `fight` op.

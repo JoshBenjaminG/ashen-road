@@ -589,10 +589,13 @@
 
   /* ---- menu ---- */
   SCR.menu = p => ({
-    name: 'menu', bg: 'menu', shade: 'left', first: 'new',
+    name: 'menu', bg: 'menu', shade: 'left', first: p.focus || (p.save ? 'cont' : 'new'),
     html() {
+      const sv = p.save, as = p.asc;
       const items = [
-        ['new', 'New Run', '', ''],
+        ...(sv ? [['cont', 'Continue', `Floor ${num(sv.floor)} of ${num(sv.total)} · ${num(sv.hp)}/${num(sv.maxHp)} HP${sv.asc ? ` · Ascension ${num(sv.asc)}` : ''}`, '']] : []),
+        ['new', 'New Run', sv ? 'Abandons the saved run' : '', ''],
+        ...(as ? [['asc', `Ascension ${as.level ? num(as.level) : 'off'}`, ESC(as.text), as.level ? ' is-asc' : '']] : []),
         ['hist', 'History', '', p.hasHistory ? '' : ' is-dim'],
         ['lab', 'Testing Grounds', '', '']
       ];
@@ -601,7 +604,7 @@
         `<nav class="ui-mlist" aria-label="Main menu">${items.map(([k, l, s, c]) => `<button type="button" class="ui-mi${c}" data-f="${k}"><b>${l}</b>${s ? `<small>${s}</small>` : ''}</button>`).join('')}</nav>` +
         `</div>` + foot(['vmove', 'choose']);
     },
-    act(k) { if (k === 'new') fire(p.onNewRun); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
+    act(k) { if (k === 'cont') fire(p.onContinue); else if (k === 'new') fire(p.onNewRun); else if (k === 'asc') fire(p.onAsc); else if (k === 'hist') fire(p.onHistory); else if (k === 'lab') fire(p.onLab); },
     back() { return false; }
   });
 
@@ -727,7 +730,7 @@
         const lu = p.levelUp ? `<div class="ui-lvl-dim" aria-hidden="true"></div><div class="ui-lvlup" aria-live="polite"><div class="ui-lvl-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 3) * 40}ms"></i>`).join('')}</div>` +
           `<b class="ui-lvl-h">Level up</b><span class="ui-lvl-n"><s>${num(p.levelUp.from)}</s><i>→</i><em>${num(p.levelUp.to)}</em></span>` +
           (p.levelUp.pts ? `<small>+${num(p.levelUp.pts)} attribute point${p.levelUp.pts === 1 ? '' : 's'}</small>` : '') + `</div>` : '';
-        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol ui-bcol"><h2 class="ui-h ui-maph">The Road <small>Floor ${num(Math.min(mv.floor + 1, mv.total))} of ${num(mv.total)}</small></h2>${p.notice ? `<p class="ui-mnotice" role="status">${pix('stain')}<span>${ESC(p.notice)}</span></p>` : ''}${bmapHTML(mv, 'choices')}<p class="ui-mdetail" data-detail>&nbsp;</p></div></div>` + lu +
+        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol ui-bcol"><h2 class="ui-h ui-maph">The Road <small>Floor ${num(Math.min(mv.floor + 1, mv.total))} of ${num(mv.total)}${mv.asc ? ` · Ascension ${num(mv.asc)}` : ''}</small></h2>${p.notice ? `<p class="ui-mnotice" role="status">${pix('stain')}<span>${ESC(p.notice)}</span></p>` : ''}${bmapHTML(mv, 'choices')}<p class="ui-mdetail" data-detail>&nbsp;</p></div></div>` + lu +
           foot(['move', 'enter', 'info'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
       },
       onCur(k, el) { const d = R && R.querySelector('.ui-bcol [data-detail]'); if (d) d.innerHTML = el && el.dataset.info ? el.dataset.info : '&nbsp;'; },
@@ -988,6 +991,8 @@
         const rels = (run.relics || []).map(id => { const r = relicData(id); return `<li>${relicIcon(id)}<span><b>${ESC(r.n)}</b><small>${ESC(r.text || '')}</small></span></li>`; }).join('');
         const stats = [['Floors', `${num(run.floorsCleared || 0)} / ${total}`], ['Level', run.level != null ? num(run.level) : '–'], ['HP left', `${num(run.hp)} / ${num(run.maxHp)}`], ['Time', fmtTime(time)], ['Parries', num(st.parries)], ['Damage dealt', num(st.damageDealt)], ['Damage taken', num(st.damageTaken)], ['Cards played', num(st.cardsPlayed)], ['Flasks drunk', num(st.flasksUsed)]];
         if (run.lostGold) stats.push(['Gold left where you fell', num(run.lostGold)]);
+        if (run.asc) stats.push(['Ascension', num(run.asc)]);
+        if (run.ascUnlocked) stats.push(['Unlocked', `Ascension ${num(run.ascUnlocked)}`]);
         return `<header class="ui-banner ${win ? 'is-win' : 'is-loss'}"><span class="ui-bword">${word}</span><span class="ui-bsub">${ESC(starterName(run.starter))}${fate ? ' · ' + fate : ''}</span></header>` +
           `<div class="ui-body ui-sumgrid">` +
           `<section class="ui-panel ui-sumroad" data-f="road" tabindex="0" aria-label="Floor log"><div class="ui-scin" data-scroll="road"><h3 class="ui-h3">The Road</h3><ol class="ui-tlist">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol></div></section>` +

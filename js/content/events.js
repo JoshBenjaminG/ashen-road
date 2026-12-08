@@ -101,6 +101,42 @@ CONTENT.events={
         ops:[],
         result:'You step around her. Behind you, she asks again, more quietly.' }
     ]
+  },
+
+  gravediggers_wager:{
+    id:'gravediggers_wager', title:'The Gravedigger’s Wager', bg:'road',
+    body:'A row of fresh graves runs beside the road, each marked with a stick and a scrap of cloth. At the end of the row a gravedigger leans on his spade, rattling something in a closed fist.\n\n“Knucklebones,” he says, and opens his hand. They are small and yellow and very old. “I dig for whoever loses. Most days that’s me.”\n\nHe nods at your purse, then at the open grave beside him, as if the two are the same kind of hole.',
+    choices:[
+      { label:'Wager 40 gold', hint:'Lose 40 gold. 50%: win 100 gold.', req:{minGold:40},
+        ops:[{op:'gold',n:-40},{op:'chance',p:.5,
+          then:[{op:'gold',n:100}],
+          else:[],
+          thenText:'The bones come up all crowns. He pays you out of a sack that clinks like teeth.',
+          elseText:'The bones come up all blanks. He pockets your gold and pats the earth beside him, kindly.'}],
+        result:'He throws without looking.' },
+      { label:'Dig the next grave for him', hint:'Lose 15 HP. Upgrade a random card.', req:{minHp:16},
+        ops:[{op:'hp',n:-15},{op:'upgrade',random:true}],
+        result:'The earth is cold and full of stones. By the time the hole is deep enough, your hands remember something they had forgotten.' },
+      { label:'Walk on', hint:'No effect.',
+        ops:[],
+        result:'Behind you the bones rattle again, and the gravedigger laughs at his own luck.' }
+    ]
+  },
+
+  blind_armorer:{
+    id:'blind_armorer', title:'The Blind Armorer', bg:'shrine',
+    body:'The armory burned years ago, but the forge at its heart is still warm. A woman works the bellows with her foot, her eyes milk-white, listening to the coals instead of watching them.\n\nRacks of blades line the walls, blackened and warped. One near the door is clean. Something moves among the racks at the back, heavy and slow, dragging iron across the floor.\n\n“Bring me what you carry,” she says. “Steel tells me where it has been.”',
+    choices:[
+      { label:'Pay her to work your steel', hint:'Lose 50 gold. Upgrade a card. Remove a card.', req:{minGold:50,minDeck:8},
+        ops:[{op:'gold',n:-50},{op:'upgrade',pick:true},{op:'removeCard',pick:true}],
+        result:'She runs a thumb down each edge and sets one aside. “That one lies,” she says, and drops it in the coals.' },
+      { label:'Take the clean blade from the rack', hint:'Add a random rare card. Then fight what lives at the back.',
+        ops:[{op:'addCard',pool:'rare'},{op:'fight',enemy:'sapper'}],
+        result:'The blade comes free with a sound like a held breath let go. At the back of the armory, the dragging stops, and something turns toward you.' },
+      { label:'Warm yourself at her forge', hint:'Heal 20 HP.',
+        ops:[{op:'hp',n:20}],
+        result:'She works on, and you sit by the coals until your hands stop shaking.' }
+    ]
   }
 
 };
