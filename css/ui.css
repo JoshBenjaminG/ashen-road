@@ -787,3 +787,21 @@ body[data-energy=off] .ui-suit{top:3.5%}
 }
 .ui-fgfx{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none;z-index:2}
 .ui-s.is-intro:not(.is-title):not(.is-locked) .ui-fgfx{opacity:0}
+/* ---------- main menu: a sconce beside each option, lit for the chosen one (replaces the diamond and the focus box) ---------- */
+.ui-mi::before{content:none}
+.screen .ui-mi.ui-cur{outline:none}
+.ui-mi.ui-cur,.ui-mi:hover{border-left-color:var(--iron)}
+.ui-mi{padding-left:2.1em}
+.ui-sconce{position:absolute;left:.5em;top:50%;width:.95em;height:1.5em;transform:translateY(-56%);pointer-events:none}
+.ui-sconce svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ui-sc-flame{position:absolute;inset:0;opacity:0;transform-origin:50% 45%}
+.ui-sc-flame svg{opacity:0}
+.ui-mi.ui-cur .ui-sc-flame,.ui-mi:hover .ui-sc-flame{opacity:1;filter:drop-shadow(0 0 .18em rgba(255,140,50,.75))}
+.ui-mi.ui-cur .ui-sc-f0,.ui-mi:hover .ui-sc-f0{opacity:1}
+@media (prefers-reduced-motion:no-preference){
+  .ui-mi.ui-cur .ui-sc-flame,.ui-mi:hover .ui-sc-flame{animation:ui-sc-ign .16s steps(3) both}
+  @keyframes ui-sc-ign{0%{transform:scale(.3)}100%{transform:none}}
+  .ui-mi.ui-cur .ui-sc-f,.ui-mi:hover .ui-sc-f{animation:ui-sc-flk .39s step-end infinite}
+  .ui-mi .ui-sc-f1{animation-delay:-.13s !important}.ui-mi .ui-sc-f2{animation-delay:-.26s !important}
+  @keyframes ui-sc-flk{0%{opacity:1}33.333%,100%{opacity:0}}
+}
