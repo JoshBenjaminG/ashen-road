@@ -57,7 +57,7 @@ qa/                   screenshots from test scripts (git-ignored)
 |---|---|---|
 | `js/content/cards.js` | `tools/cards/cards.src.js` + `tools/cards/card_icons.py` | `python3 tools/cards/build.py`, then `node tools/cards/validate.js` |
 | `js/content/enemies.js` | `tools/enemy/gen_js.py` | `python3 tools/enemy/gen_js.py` |
-| `assets/enemy_*.png` | `tools/enemy/` (render_set.py, then build_sheet.py) | see `tools/enemy/` |
+| `assets/enemy_*.png` | `tools/enemy/`: one model module per enemy (`conscript.py`, `scav.py` (gravepicker), `keybearer.py`, `sapper.py`, `lancer.py`, `captain.py` = the lancer rig dressed as the elite) and its animation module | `python3 tools/enemy/render_set.py <id>`, then `build_sheet.py <id>`, then `gen_js.py` |
 | `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
 | `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
 | `assets/card_back.png`, `assets/map_icon.png`, `assets/flask_icon.png`, `assets/coin_icon.png` | `tools/art/card_back.py`, `map_icon.py`, `flask_icon.py`, `coin_icon.py` | run each script |

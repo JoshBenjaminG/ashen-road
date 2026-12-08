@@ -128,7 +128,7 @@ Reach and recovery (added after the review): `range:'melee'|'ranged'` (default: 
 Pattern `'blink'`: telegraphs the player's tile, then the enemy teleports to the tile in front of it (one column toward the enemy side, which may be on the player's side), strikes, and blinks home when its recovery ends.
 Attack patterns (always tiles on the player's 3×3, cols 0..2):
 `'target'` (the player's tile when the telegraph starts) · `'enemyRow'` (the enemy's row, all 3 player columns) · `'playerRow'` · `'playerCol'` · `'cross'` (target + orthogonal neighbours) · `'around'` (target + 8 neighbours) · `'random3'` / `'random4'` (n random tiles) · `'checker'` (alternating tiles) · `'col0'` / `'col1'` / `'col2'` · `'front'` (col 2, all rows) · or an explicit `tiles:[[c,r],...]`.
-`CONTENT.encounters = { normal:['hollow',...], boss:['revenant'] }`.
+`CONTENT.encounters = { normal:['hollow',...], elite:['captain'], boss:['revenant'] }`. `tier:'elite'` enemies fight at their own numbers; elite nodes use them.
 
 #### Battle Network-style attack options (added with the encounter retune)
 - `pattern:'wave'` + `travel` (ms per panel): a shockwave runs down a row from your front column (col 2) to the back (col 0). The front panel lands at `windup` and each panel after it `travel` ms later. `row:'player'` aims it at your row; otherwise it runs along the enemy's row.
@@ -285,4 +285,4 @@ Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its pha
   - `run.floor` is the row;
   - `run.choosing` is true while the map is waiting for a choice.
 - `mapView()` is what the UI and DeckView get: the same rows, each node with a `state` of `done`, `here`, `current` (a choice), `passed` or `locked`. `UI.show('map',{map, run, levelUp, onEnter:id})`.
-- **Elite** nodes fight `CONTENT.encounters.elite` (with an enemy that has `tier:'elite'`). If there's none, a normal enemy stands in with ×1.5 HP and ×1.25 damage. Elites pay 1.6× gold and always offer an uncommon or rare relic.
+- **Elite** nodes fight `CONTENT.encounters.elite` (enemies with `tier:'elite'`; the first is the Cindermarch Captain). If there's none, a normal enemy stands in with ×1.5 HP and ×1.25 damage. Elites pay 1.6× gold and always offer an uncommon or rare relic.
