@@ -4,7 +4,7 @@ import sys, pickle, importlib
 from multiprocessing import Pool
 from PIL import Image
 EN = sys.argv[1]
-MOD = {'conscript': ('conscript', 'canim'), 'scav': ('scav', 'sanim'), 'keybearer': ('keybearer', 'kbanim')}[EN]
+MOD = {'conscript': ('conscript', 'canim'), 'scav': ('scav', 'sanim'), 'keybearer': ('keybearer', 'kbanim'), 'sapper': ('sapper', 'spanim'), 'lancer': ('lancer', 'lanim'), 'captain': ('captain', 'capanim')}[EN]
 def job(item):
     import rig
     mod = importlib.import_module(MOD[0]); n, pose = item; rig.WARN.clear()

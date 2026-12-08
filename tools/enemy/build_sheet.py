@@ -6,7 +6,7 @@ from PIL import Image
 from anim import preview
 from view import grid
 EN = sys.argv[1]
-MOD = {'conscript': ('conscript', 'canim'), 'scav': ('scav', 'sanim'), 'keybearer': ('keybearer', 'kbanim')}[EN]
+MOD = {'conscript': ('conscript', 'canim'), 'scav': ('scav', 'sanim'), 'keybearer': ('keybearer', 'kbanim'), 'sapper': ('sapper', 'spanim'), 'lancer': ('lancer', 'lanim'), 'captain': ('captain', 'capanim')}[EN]
 base = importlib.import_module(MOD[0]); A = importlib.import_module(MOD[1])
 ANIMS = A.ANIMS; WINDUPS = getattr(A, 'WINDUPS', {})
 F = pickle.load(open('/tmp/%s_frames.pkl' % EN, 'rb'))
