@@ -664,3 +664,11 @@ body[data-energy=off] .ui-suit{top:3.5%}
 .ui-at-e{color:var(--mute);font-size:.92em}.ui-at-e i{font-style:normal;color:var(--dim)}.ui-at-e b{color:var(--heal);font-weight:600}
 .ui-atpanel .ui-attrs{justify-content:flex-start}
 .ov .tb-lvl{margin:0 .35em 0 .25em}
+/* event side action (campfire Attune): set apart from the choices, right-aligned above them */
+.ui-evaside{display:flex;justify-content:flex-end;align-items:center;gap:.6em;margin:.2em 0 .5em;padding-top:.4em;border-top:1px dashed var(--line)}
+.ui-aside{display:inline-flex;align-items:center;gap:.55em;padding:.35em .8em .35em .5em;background:none;border:1px solid var(--iron);border-radius:2px;
+ color:var(--ink);font:600 1em/1 "Pixelify Sans",Inter,sans-serif;letter-spacing:.04em;cursor:pointer}
+.ui-aside.ui-cur{border-color:var(--mint);background:#1b1820}
+.ui-aside-ic{display:grid;place-items:center;width:1.5em;height:1.5em;transform:rotate(45deg);border:1px solid var(--gold3);background:#16131a}
+.ui-aside-ic b{transform:rotate(-45deg);font:700 .75em/1 "Pixelify Sans",Inter,sans-serif;color:var(--gold)}
+.ui-aside i{font-style:normal;min-width:1.4em;padding:.1em .3em;border-radius:2px;background:var(--ember2);color:#fff4dc;font-size:.8em;text-align:center}

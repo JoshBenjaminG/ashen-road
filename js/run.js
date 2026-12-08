@@ -236,19 +236,18 @@ function shop(){
 /* the campfire: one choice between Rest and Dig. Attune is always there and free, before and after that choice. */
 function camp(after){
  const s=(C.sites||{}).campfire||{title:'Campfire',rest:{label:'Rest'},dig:{label:'Dig'}};
- const attuneCh={label:(s.attune&&s.attune.label)||'Attune',hint:run.points?`Spend ${run.points} attribute point${run.points===1?'':'s'}.`:'Look over your attributes. No points to spend.'};
+ // Attune sits apart from the choice (it's free): a side button on the campfire screen, before and after resting or digging
+ const aside=back=>({label:(s.attune&&s.attune.label)||'Attune',badge:run.level,pts:run.points,onPick:()=>T(()=>attune(()=>T(back)))});
  if(after){   // rested or dug: Attune, or move on
-  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.after||'The fire has burned low.',choices:[attuneCh,{label:(s.leave&&s.leave.label)||'Move on',hint:'Leave the fire.'}]};
-  return show('event',{event:ev,run:runView(),canChoose:()=>({ok:true}),onChoose:i=>{if(i===0)return T(()=>attune(()=>T(()=>camp(true))));run.floorsCleared=run.floor+1;T(next)}});
+  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.after||'The fire has burned low.',choices:[{label:(s.leave&&s.leave.label)||'Move on'}]};
+  return show('event',{event:ev,run:runView(),aside:aside(()=>camp(true)),canChoose:()=>({ok:true}),onChoose:()=>{run.floorsCleared=run.floor+1;T(next)}});
  }
  const pct=set('restPct'),heal=Math.max(0,Math.min(run.maxHp-run.hp,Math.round(run.maxHp*pct/100))),pr=Math.max(0,Math.min(100,set('digRelic')));
  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.body||'',choices:[
-  {label:s.rest.label,hint:`Heal ${pct}% of your max HP${heal?` (+${heal})`:''}${carry()?' and refill your flasks':''}.`},
-  {label:s.dig.label,hint:pr>=100?'A relic.':pr<=0?'A choice of three cards.':`${pr}%: a relic. Otherwise a choice of three cards.`},
-  attuneCh]};
+  {label:s.rest.label},
+  {label:s.dig.label}]};
  const done=(text,mech,changes)=>show('eventResult',{event:ev,run:runView(),changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>T(()=>camp(true))});
- show('event',{event:ev,run:runView(),canChoose:()=>({ok:true}),onChoose:i=>{
-  if(i===2)return T(()=>attune(()=>T(camp)));
+ show('event',{event:ev,run:runView(),aside:aside(()=>camp()),canChoose:()=>({ok:true}),onChoose:i=>{
   if(i===0){const fill=flaskMax()-flaskNow();run.hp+=heal;run.flaskNow=null;
    const mech=[heal?`Healed ${heal}.`:'',carry()&&fill>0?`Refilled ${fill} flask charge${fill===1?'':'s'}.`:''].filter(Boolean).join(' ')||'You were already whole.';
    log('camp',s.title,'Rested. '+mech);return done(s.rest.result||'',mech,[])}

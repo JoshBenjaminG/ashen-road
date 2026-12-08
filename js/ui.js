@@ -813,9 +813,12 @@
             (c.hint ? `<span class="ui-ch">${ESC(c.hint)}</span>` : '') +
             (!r.ok ? `<span class="ui-why">${ESC(r.why || 'Unavailable')}</span>` : '') + `</button>`;
         }).join('');
-        return evLayout(ev, p.run, `<div class="ui-evbody" data-f="body" data-scroll="main" tabindex="0" aria-label="Event text">${paras(ev.body)}</div><div class="ui-choices">${choices}</div>`, ['vmove', 'choose']);
+        // an optional side action that isn't part of the choice (the campfire's Attune): set apart above the choices
+        const as = p.aside ? `<div class="ui-evaside"><button type="button" class="ui-aside" data-f="aside"><span class="ui-aside-ic" aria-hidden="true">${p.aside.badge != null ? `<b>${ESC(p.aside.badge)}</b>` : ''}</span>${ESC(p.aside.label)}${p.aside.pts ? `<i>${num(p.aside.pts)}</i>` : ''}</button></div>` : '';
+        return evLayout(ev, p.run, `<div class="ui-evbody" data-f="body" data-scroll="main" tabindex="0" aria-label="Event text">${paras(ev.body)}</div>${as}<div class="ui-choices">${choices}</div>`, ['vmove', 'choose']);
       },
       act(k) {
+        if (k === 'aside') { if (p.aside && p.aside.onPick) fire(p.aside.onPick); return; }
         if (k === 'body') { const c = R.querySelector('[data-f="c0"]'); if (c) setCur(c); return; }
         const i = +k.slice(1), c = ch[i];
         if (!c) return;
