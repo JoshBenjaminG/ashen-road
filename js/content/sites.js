@@ -13,7 +13,8 @@ CONTENT.sites={
     rest:{label:'Rest', result:'You sleep with your back to the stones. When you wake the fire is low and the ache has gone out of you.'},
     dig:{label:'Dig',
       relic:'Under the ash the spade strikes metal. You lift it out, still warm.',
-      cards:'The spade turns up a bundle wrapped in oilcloth. Inside, pages of someone’s teaching, kept dry.',
-      nothing:'Ash, and under the ash, more ash. Whatever was buried here is long gone.'}
+      cards:'The spade turns up a bundle wrapped in oilcloth. Inside, pages of someone’s teaching, kept dry.'},
+    after:'The fire has burned down to coals. You could sit with it a while longer, or take to the road.',
+    leave:{label:'Move on'}
   }
 };
