@@ -213,12 +213,17 @@ Run object (`run`) passed to screens: `{hp, maxHp, deck, relics, floor, flasks, 
 - `CardInfo.mini(entry, anchorEl)`: the demo alone, small, under a card. Takes no input (`CardInfo.open` stays false); `CardInfo.mini(null)` hides it. The reward screen shows it for the focused card.
 
 ## The road, gold, pedlar and campfire
-- Floors (`FLOORS` in run.js): Oath, Fight, ?, Pedlar (`shop`), Campfire (`camp`), Boss. Backgrounds `bg_shop.png`, `bg_camp.png` (tools/art/bg_shop.py, bg_camp.py).
+- Floors: see "The road" below for the branching map. Node types: oath, fight, elite, event, shop, camp, boss. Backgrounds `bg_shop.png`, `bg_camp.png` (tools/art/bg_shop.py, bg_camp.py).
 - Gold: `run.gold`, starts at `goldStart`; every won fight except the boss pays `goldFight` ± 5. Shown in the top bar (coin + number; a +N/−N pops off it when it changes). `DeckView.set` takes `gold`.
 - Pedlar: three cards (rolled like rewards), one relic, and a one-time card removal. Prices from `priceCommon` / `priceUncommon` / `priceRare` / `priceRelic` / `priceRemove`. Stock is kept while you stay on the floor; buying re-shows the shop with that slot sold. `show('shop', {site, items, gold, focus, again, canRemove, onBuy(i), onLeave})`; items are `{kind:'card'|'relic'|'remove', id, price, sold}`.
-- Campfire: shown with the event screens. Rest heals `restPct`% of max HP. Dig always finds something: `digRelic`% a relic, otherwise a pick of three cards ("Unearthed", the reward screen with `title`, `bg` and no relic). Attune is free, before and after the Rest/Dig choice (after it: Attune or Move on).
+- Campfire: shown with the event screens. You make one choice:
+  - **Rest** heals `restPct`% of max HP and refills flasks.
+  - **Smith** upgrades one card you pick. Backing out of the picker returns you to the fire without using up the choice. Smith is disabled when no card can be upgraded.
+  - **Dig** always finds something: `digRelic`% of the time a relic, otherwise a pick of three cards ("Unearthed": the reward screen with `title`, `bg` and no relic).
+
+  Attune is free, before and after the choice. After it, you can Attune or Move on.
 - All of those numbers are in DEF and the "Road" section of the tuning rack.
-- `CONTENT.sites`: `{shop:{title,bg,label,removeName}, campfire:{title,bg,label,body,rest:{label,result},dig:{label,relic,cards},after,leave:{label},attune:{label,title}}}`.
+- `CONTENT.sites`: `{shop:{title,bg,label,removeName}, campfire:{title,bg,label,body,rest:{label,result},smith:{label,title,result},dig:{label,relic,cards},after,leave:{label},attune:{label,title}}}`.
 
 ## Poker suits, values and hands (`js/poker.js`)
 - Deck entries carry a per-copy suit and value: `'<id>[+][@<value><suit>|@W][#n]'`, e.g. `'cleave@7s'`, `'cleave+@12h'` (upgraded queen of hearts), `'second_wind@W'` (wild). Values 2–14 (J=11 … A=14), suits `s h d c`. Fused cards in the draft keep their first part's tag: `'ember_blade@7s#3'`.
