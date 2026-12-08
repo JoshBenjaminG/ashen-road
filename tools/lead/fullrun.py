@@ -83,8 +83,8 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300);shot(label)
     if LOSE: pg.evaluate("(()=>{const d=Engine.debug();d.P.hp=1;d.E.atkCd=0})()")
     else: pg.evaluate("Engine.debug().E.hp=1")
-    for _ in range(80):
-      if LOSE: pg.evaluate("(()=>{const d=Engine.debug();d.P.r=d.E.r;d.P.y=d.E.r;d.P.inv=0;d.P.block=false})()")
+    for _ in range(160 if LOSE else 80):
+      if LOSE: pg.evaluate("(()=>{const d=Engine.debug();d.P.r=d.E.r;d.P.y=d.E.r;d.P.inv=0;d.P.block=false;if(!d.warns.length)d.E.atkCd=Math.min(d.E.atkCd,0)})()")   # keep it attacking until a hit lands
       else:
         pg.evaluate("(()=>{const d=Engine.debug();d.E.c=3;d.E.x=3;d.E.r=d.P.r;d.E.y=d.P.r;d.P.c=2;d.P.x=2;if(!d.hand.some(x=>x))d.hand[0]='cleave'})()")
         for k in ('Digit1','Space','Digit2','Digit3'):pg.keyboard.press(k);pg.wait_for_timeout(30)
@@ -96,6 +96,7 @@ with sync_playwright() as p:
     fight('05_fight');print('7',cur(pg));shot('06_after_fight')
     res=pg.evaluate("(JSON.parse(localStorage.getItem('gridSlice.history.v1')||'[]')[0]||{}).result")
     print('result',res)
+    if res!='defeat':print('enemy',pg.evaluate("(()=>{try{const d=Engine.debug();return d.E.def.id+' hp '+d.P.hp+' warns '+d.warns.length}catch(e){return '?'}})()"))
     if res!='defeat':errs.append(f'lose run ended in {res}, not defeat')
     key(pg,'ArrowDown',8,w=60);key(pg,'Space');print('menu?',cur(pg))
   else:
