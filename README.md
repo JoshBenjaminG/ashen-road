@@ -68,7 +68,10 @@ qa/                   screenshots from test scripts (git-ignored)
 Python tools need `numpy`, `scipy` and `Pillow`. The browser tests need Playwright for Python (`pip install playwright && playwright install chromium`).
 
 ## Tests
-- `python3 tools/lead/fullrun.py` plays a whole run through the real UI in headless Chromium and prints any console errors. It serves the repo on port 8765.
+- `python3 tools/lead/fullrun.py` plays a winning run and a losing run through the real UI in headless Chromium, side by side (ports 8765 and 8766), and prints any console errors. It takes about 20–50 s, depending on the road.
+  - `--quick`: the winning run walks a short road (fight > pedlar > event > campfire > boss). About 12 s. Use it while iterating; run the full check before a PR.
+  - `--win` / `--lose`: one run only. `--port N` picks the port.
+  - For speed, it switches screen transitions and the TURN banner off, waits for each screen to change rather than for a fixed time, and plays only the first fight for real (later fights use the testing skip, N). It fails if the win run doesn't end in victory or the lose run in defeat.
 - `tools/review/` holds the product-lead review scripts: events, rewards, relic mods, input, defeat paths.
 - `node tools/cards/validate.js` and `node tools/events/validate.js` check the content data.
 - `node tools/enemy/fairness.js` checks every enemy attack's wind-up against Battle Network 6 movement.
