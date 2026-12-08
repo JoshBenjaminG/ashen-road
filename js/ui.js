@@ -423,7 +423,7 @@
       const sc = (el && el.closest('[data-scroll]')) || (scope() && scope().querySelector('[data-scroll]'));
       if (sc && scrollStep(sc, dir)) return;
     }
-    if (el) nope(el);
+    if (el) nope(el, dir);
   }
   function cycle(d) {
     const els = focusables(); if (!els.length) return;
@@ -436,7 +436,9 @@
     el.classList.toggle('ui-more-t', t); el.classList.toggle('ui-more-b', b);
   }
   function markAll() { if (R) R.querySelectorAll('[data-scroll]').forEach(mark); }
-  function nope(el) {
+  function nope(el, dir) {   // dir (optional): the way you pushed, so the element can strain that way and snap back
+    const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[dir] || [0, 0];
+    el.style.setProperty('--nx', d[0]); el.style.setProperty('--ny', d[1]);
     el.classList.remove('ui-nope'); void el.offsetWidth; el.classList.add('ui-nope');
   }
   function activate(el) {
