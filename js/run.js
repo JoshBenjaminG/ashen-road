@@ -34,7 +34,7 @@ const tagDeck=()=>{if(run&&run.deck)run.deck=run.deck.map(Poker.ensure)};
 const flaskMax=()=>Math.max(0,set('flasks')+run.flasks+run.relics.reduce((s,id)=>s+((C.relics&&C.relics[id]&&C.relics[id].mods||{}).flasks||0),0));
 const carry=()=>!!Engine.setting('flaskCarry');
 const flaskNow=()=>carry()?Math.min(flaskMax(),run.flaskNow==null?flaskMax():run.flaskNow):flaskMax();
-const barState=()=>({deck:(tagDeck(),run.deck),relics:run.relics,floors:floorView(),hp:run.hp,maxHp:run.maxHp,flasks:flaskNow(),flaskMax:flaskMax(),flaskCarry:carry(),gold:run.gold});
+const barState=()=>({deck:(tagDeck(),run.deck),relics:run.relics,floors:floorView(),hp:run.hp,maxHp:run.maxHp,flasks:flaskNow(),flaskMax:flaskMax(),flaskCarry:carry(),gold:run.gold,level:run.level,points:run.points,attrs:run.attrs});
 function show(name,props){if(window.DeckView)DeckView.set(run?barState():null);root.hidden=false;if(window.CardInfo)CardInfo.hide();Engine.setScreen(true,screenInput);UI.show(name,props)}
 function hideScreens(){UI.hide();root.hidden=true;Engine.setScreen(false)}
 const runView=()=>run&&{hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],floor:run.floor,flasks:flaskNow(),gold:run.gold,starter:run.starter};
@@ -46,7 +46,7 @@ function menu(){
 
 /* ---------- run state ---------- */
 function newRun(){
- run={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startedAt:Date.now(),hp:200,maxHp:200,deck:[],relics:[],floor:0,flasks:0,gold:set('goldStart'),starter:null,
+ run={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startedAt:Date.now(),hp:200,maxHp:200,deck:[],relics:[],floor:0,flasks:0,gold:set('goldStart'),starter:null,level:1,points:0,attrs:null,
   log:[],killedBy:null,floorsCleared:0,stats:{parries:0,damageDealt:0,damageTaken:0,flasksUsed:0,cardsPlayed:0,timeMs:0},pendingFight:null};
  oath();
 }
@@ -65,6 +65,7 @@ function oath(){
   run.starter=st?st.id:'none';run.deck=st?[...st.deck]:[...Engine.LAB_DECK];
   const ch=st&&(C.characters||{})[st.id];run.char=ch||null;
   if(ch){run.maxHp=ch.maxHp||200;run.hp=run.maxHp;run.flasks=(ch.flasks||3)-3}
+  run.attrs={vig:10,res:10,mig:10,kin:10,gra:10,dev:10,...((ch&&ch.attrs)||{})};
   run.flaskNow=null;   // full
   let txt=ch?`${ch.n} swore the ${st.n} oath.`:`Swore the ${st?st.n:'Lab'} oath.`;
   if(st&&st.relic){gainRelic(st.relic);txt+=` Carries ${rname(st.relic)}.`}
@@ -72,9 +73,10 @@ function oath(){
   log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;T(map);
  }});
 }
-function map(){
+function map(levelUp){
  const floors=FLOORS.map((f,i)=>({...f,state:i<run.floor?'done':i===run.floor?'current':'locked'}));
- show('map',{floors,run:runView(),onEnter:()=>T(enterFloor)});
+ show('map',{floors,run:runView(),levelUp:levelUp||null,onEnter:()=>T(enterFloor)});
+ if(levelUp)Engine.sfx('level');
 }
 function enterFloor(){
  const f=FLOORS[run.floor];
@@ -89,7 +91,7 @@ function enterFloor(){
 /* ---------- fights ---------- */
 function fight(enemy,bg,braziers,kind){
  hideScreens();if(window.DeckView)DeckView.set(barState());
- Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,flasksNow:carry()?flaskNow():null,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:run.char&&run.char.perk?run.char.perk.mods:null,bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
+ Engine.startFight({mode:'run',enemy,deck:run.deck,relics:run.relics,hp:run.hp,maxHp:run.maxHp,flaskBonus:run.flasks,flasksNow:carry()?flaskNow():null,sprite:run.char?run.char.sprite:'knight',stance:run.char&&run.char.stance!=null?run.char.stance:null,mods:fightMods(),bg,braziers,onEnd:out=>T(()=>afterFight(out,kind))});
 }
 const theName=n=>/^the /i.test(n||'')?n:`the ${n}`;
 function afterFight(out,kind){
@@ -126,7 +128,16 @@ function reward(){
   log('reward','Spoils',t);T(next);
  }});
 }
-function next(){run.floor++;if(run.floor>=FLOORS.length)return finish('victory');map()}
+/* levelling: every floor you finish is a level and an attribute point (rack: pointsPerLevel); spend them at a campfire */
+function fightMods(){
+ const out={},add=m=>{for(const [k,v] of Object.entries(m||{})){if(/Mult$/.test(k))out[k]=(out[k]==null?1:out[k])*v;else out[k]=(out[k]||0)+v}};
+ add(run.char&&run.char.perk&&run.char.perk.mods);if(run.attrs&&C.attrMods)add(C.attrMods(run.attrs));return out;
+}
+function next(){
+ run.floor++;if(run.floor>=FLOORS.length)return finish('victory');
+ const from=run.level,pts=set('pointsPerLevel');run.level++;run.points+=pts;
+ map({from,to:run.level,pts});
+}
 
 /* ---------- events ---------- */
 function reqCheck(ch){
@@ -227,9 +238,11 @@ function camp(){
  const pct=set('restPct'),heal=Math.max(0,Math.min(run.maxHp-run.hp,Math.round(run.maxHp*pct/100))),pr=set('digRelic'),pc=set('digCard');
  const ev={id:'campfire',title:s.title,bg:s.bg||'camp',body:s.body||'',choices:[
   {label:s.rest.label,hint:`Heal ${pct}% of your max HP${heal?` (+${heal})`:''}${carry()?' and refill your flasks':''}.`},
-  {label:s.dig.label,hint:`${pr}%: a relic. ${pc}%: a choice of three cards. Otherwise nothing.`}]};
+  {label:s.dig.label,hint:`${pr}%: a relic. ${pc}%: a choice of three cards. Otherwise nothing.`},
+  {label:(s.attune&&s.attune.label)||'Attune',hint:run.points?`Spend ${run.points} attribute point${run.points===1?'':'s'}. Doesn't use up your rest.`:'Look over your attributes. No points to spend yet.',free:true}]};
  const done=(text,mech,changes)=>show('eventResult',{event:ev,run:runView(),changes,text:text+(mech?`\n\n${mech}`:''),onContinue:()=>{run.floorsCleared=run.floor+1;T(next)}});
  show('event',{event:ev,run:runView(),canChoose:()=>({ok:true}),onChoose:i=>{
+  if(i===2)return T(()=>attune(()=>T(camp)));
   if(i===0){const fill=flaskMax()-flaskNow();run.hp+=heal;run.flaskNow=null;
    const mech=[heal?`Healed ${heal}.`:'',carry()&&fill>0?`Refilled ${fill} flask charge${fill===1?'':'s'}.`:''].filter(Boolean).join(' ')||'You were already whole.';
    log('camp',s.title,'Rested. '+mech);return done(s.rest.result||'',mech,[])}
@@ -244,10 +257,26 @@ function camp(){
  }});
 }
 
+/* ---------- attributes: spend level points (campfire) ---------- */
+function attune(back){
+ const s=(C.sites||{}).campfire||{};
+ show('attrs',{title:(s.attune&&s.attune.title)||'Attune',bg:'camp',attrs:{...run.attrs},points:run.points,level:run.level,
+  maxHpFor:v=>run.maxHp+10*(v-run.attrs.vig),
+  onConfirm:a=>{
+   const spent=Object.keys(a).reduce((n,k)=>n+Math.max(0,a[k]-run.attrs[k]),0);
+   if(spent>0){
+    const dv=a.vig-run.attrs.vig;if(dv){run.maxHp+=10*dv;run.hp+=10*dv}
+    const ups=(C.attributes||[]).filter(d=>a[d.id]>run.attrs[d.id]).map(d=>`${d.n} ${run.attrs[d.id]}→${a[d.id]}`);
+    run.attrs=a;run.points-=spent;log('camp','Attuned',ups.join(', ')+'.');
+   }
+   back();
+  },onBack:back});
+}
+
 /* ---------- end of run ---------- */
 function finish(result){
  run.stats.timeMs=Date.now()-run.startedAt;
- const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,deck:[...run.deck],relics:[...run.relics],
+ const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,level:run.level,attrs:run.attrs,deck:[...run.deck],relics:[...run.relics],level:run.level,attrs:run.attrs,
   floorsCleared:result==='victory'?FLOORS.length:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
  saveHistory(rec);run=null;
  show('summary',{run:rec,totalFloors:FLOORS.length,onDone:()=>T(menu)});if(window.DeckView)DeckView.set({deck:rec.deck,relics:rec.relics,force:true});

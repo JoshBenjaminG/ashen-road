@@ -275,6 +275,7 @@
     skipb: [`${K('L')} to Skip`, `${PB('B', 'b')} to Skip`],
     buy: [`${K('Space')}/${K('Enter')} buy`, `${PB('A', 'a')} buy`],
     leave: [`${K('L')} leave`, `${PB('B', 'b')} leave`],
+    adjust: [`${K('←')}${K('→')} or ${K('Space')} add / take back`, `${PB('D-pad')} ←→ or ${PB('A', 'a')} add / take back`],
     info: [`${K('I')} info`, `${PB('Y', 'y')} info`]
   };
   function hints(keys) {
@@ -693,7 +694,10 @@
       get modal() { return st.modal; },
       html() {
         const nodes = pathHTML(floors);
-        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div></div>` +
+        const lu = p.levelUp ? `<div class="ui-lvlup" aria-live="polite"><div class="ui-lvl-burst" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--a:${i * 360 / 14}deg;--d:${(i % 3) * 40}ms"></i>`).join('')}</div>` +
+          `<b class="ui-lvl-h">Level up</b><span class="ui-lvl-n"><s>${num(p.levelUp.from)}</s><i>→</i><em>${num(p.levelUp.to)}</em></span>` +
+          (p.levelUp.pts ? `<small>+${num(p.levelUp.pts)} attribute point${p.levelUp.pts === 1 ? '' : 's'}</small>` : '') + `</div>` : '';
+        return `<div class="ui-mapgrid ui-mapsolo"><div class="ui-pathcol"><h2 class="ui-h ui-maph">The Road</h2><div class="ui-path">${nodes}</div></div></div>` + lu +
           foot(['move', 'enter', 'info'], '') + (st.modal ? deckModal(run.deck, 'Your Deck') : '');
       },
       onCur(k, el) { setDetail(el); },
@@ -838,6 +842,54 @@
     };
   };
 
+  /* ---- attrs: spend attribute points. p: {title, bg, attrs, points, level, maxHpFor(v), onConfirm(attrs), onBack} ---- */
+  SCR.attrs = p => {
+    const defs = CT().attributes || [], base = { ...(p.attrs || {}) }, cur = { ...base };
+    const left = () => (p.points || 0) - defs.reduce((n, d) => n + (cur[d.id] - base[d.id]), 0);
+    const show = (id, a) => CT().attrShow ? CT().attrShow(id, a, { maxHpFor: p.maxHpFor }) : String(a[id]);
+    const rowInner = (d) => {
+      const up = cur[d.id] - base[d.id];
+      return `<span class="ui-at-n">${ESC(d.n)}</span><span class="ui-at-v">${num(cur[d.id])}${up ? `<em>+${up}</em>` : ''}</span>` +
+        `<span class="ui-at-e"><i>${ESC(d.what)}</i> ${ESC(show(d.id, base))}${up ? ` <b>→ ${ESC(show(d.id, cur))}</b>` : ''}</span>`;
+    };
+    const head = () => `Level ${num(p.level || 1)} · ${left() ? `<b>${num(left())}</b> point${left() === 1 ? '' : 's'} to spend` : 'no points to spend'}`;
+    const paint = () => {
+      if (!R) return;
+      defs.forEach((d, i) => { const el = R.querySelector(`[data-f="a${i}"]`); if (el) { el.innerHTML = rowInner(d); el.classList.toggle('is-up', cur[d.id] > base[d.id]); } });
+      const h = R.querySelector('[data-athead]'); if (h) h.innerHTML = head();
+      R.querySelectorAll('[data-f^="a"]').forEach(el => el.classList.toggle('is-max', !left()));
+    };
+    const bump = (k, n) => {
+      const i = +k.slice(1), d = defs[i]; if (!d) return false;
+      if (n > 0 && left() <= 0) { const el = curEl(); if (el) { el.classList.remove('ui-deny'); void el.offsetWidth; el.classList.add('ui-deny'); } return true; }
+      if (n < 0 && cur[d.id] <= base[d.id]) return true;
+      cur[d.id] += n; paint(); return true;
+    };
+    return {
+      name: 'attrs', bg: p.bg || 'camp', shade: 'event', first: 'a0',
+      html() {
+        const rows = defs.map((d, i) => `<button type="button" class="ui-attr${!left() ? ' is-max' : ''}" style="--i:${i}" data-f="a${i}" title="${ESC(d.per)} per point" aria-label="${ESC(d.n)}">${rowInner(d)}</button>`).join('');
+        return `<div class="ui-evgrid"><div class="ui-evleft"></div><section class="ui-evpanel ui-panel ui-atpanel"><h2 class="ui-h">${ESC(p.title || 'Attune')}</h2><i class="ui-rule" aria-hidden="true"></i>` +
+          `<p class="ui-at-head" data-athead>${head()}</p><div class="ui-attrs">${rows}</div>` +
+          foot(['vmove', 'adjust', 'back'], btn('back', 'Back') + btn('ok', 'Confirm', 'ui-primary')) + `</section></div>`;
+      },
+      onKey(a) {
+        const k = S && S.curKey;
+        if (!k || k[0] !== 'a') return false;
+        if (a === 'right' || a === 'next' || a === 'use' || a === 'flask' || a === 'go') return bump(k, 1);
+        if (a === 'left' || a === 'prev') return bump(k, -1);
+        return false;
+      },
+      act(k) {
+        if (k === 'ok') return fire(p.onConfirm, { ...cur });
+        if (k === 'back') return fire(p.onBack);
+        if (k[0] === 'a') bump(k, 1);
+      },
+      back() { const changed = defs.some(d => cur[d.id] !== base[d.id]); if (changed) { defs.forEach(d => cur[d.id] = base[d.id]); paint(); return true; } fire(p.onBack); return true; },
+      pauseBack: false
+    };
+  };
+
   /* ---- cardPick ---- */
   SCR.cardPick = p => {
     const deck = p.deck || [];
@@ -900,7 +952,7 @@
         const icons = CT().cardIcons || {};
         const deckL = g.map(x => `<li class="ui-dli${x.d.isUp ? ' is-up' : ''}${x.d.rarity === 'curse' ? ' is-curse' : ''}">${icons[x.d.id] ? `<img src="${ESC(icons[x.d.id])}" alt="">` : '<i class="ui-noico"></i>'}<b>${x.count}×</b><span>${ESC(x.d.n)}${x.d.isUp ? '+' : ''}</span></li>`).join('');
         const rels = (run.relics || []).map(id => { const r = relicData(id); return `<li>${relicIcon(id)}<span><b>${ESC(r.n)}</b><small>${ESC(r.text || '')}</small></span></li>`; }).join('');
-        const stats = [['Floors', `${num(run.floorsCleared || 0)} / ${total}`], ['HP left', `${num(run.hp)} / ${num(run.maxHp)}`], ['Time', fmtTime(time)], ['Parries', num(st.parries)], ['Damage dealt', num(st.damageDealt)], ['Damage taken', num(st.damageTaken)], ['Cards played', num(st.cardsPlayed)], ['Flasks drunk', num(st.flasksUsed)]];
+        const stats = [['Floors', `${num(run.floorsCleared || 0)} / ${total}`], ['Level', run.level != null ? num(run.level) : '–'], ['HP left', `${num(run.hp)} / ${num(run.maxHp)}`], ['Time', fmtTime(time)], ['Parries', num(st.parries)], ['Damage dealt', num(st.damageDealt)], ['Damage taken', num(st.damageTaken)], ['Cards played', num(st.cardsPlayed)], ['Flasks drunk', num(st.flasksUsed)]];
         return `<header class="ui-banner ${win ? 'is-win' : 'is-loss'}"><span class="ui-bword">${word}</span><span class="ui-bsub">${ESC(starterName(run.starter))}${fate ? ' · ' + fate : ''}</span></header>` +
           `<div class="ui-body ui-sumgrid">` +
           `<section class="ui-panel ui-sumroad" data-f="road" tabindex="0" aria-label="Floor log"><div class="ui-scin" data-scroll="road"><h3 class="ui-h3">The Road</h3><ol class="ui-tlist">${log || '<li class="ui-empty">No floors were logged.</li>'}</ol></div></section>` +
@@ -983,6 +1035,7 @@
     input(a) {
       if (!S || !R || R.hidden) return false;
       if (S.locked) return true;
+      if (S.onKey && S.onKey(a)) return true;
       switch (a) {
         case 'up': case 'down': case 'left': case 'right': move(a); return true;
         case 'prev': cycle(-1); return true;

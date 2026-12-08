@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true};
+const DEF={style:'tween',moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:30,digCard:45,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -83,6 +83,7 @@ const CTRL=[
  {k:'priceRare',t:'rng',l:'Pedlar: rare card',min:5,max:300,step:5,u:' g'},
  {k:'priceRelic',t:'rng',l:'Pedlar: relic',min:5,max:400,step:5,u:' g'},
  {k:'priceRemove',t:'rng',l:'Pedlar: remove a card',min:5,max:300,step:5,u:' g'},
+ {k:'pointsPerLevel',t:'rng',l:'Attribute points per level',min:0,max:5,step:1,u:'',hint:'You level up after each floor; spend the points at a campfire.'},
  {k:'flaskCarry',t:'tog',l:'Flasks carry over between fights',hint:'On: what you drink stays drunk until you rest at a campfire. Off: flasks refill at the start of every fight.'},
  {k:'restPct',t:'rng',l:'Campfire: rest heals',min:5,max:100,step:5,u:'% max HP'},
  {k:'digRelic',t:'rng',l:'Campfire: dig finds a relic',min:0,max:100,step:5,u:'%'},
@@ -146,6 +147,7 @@ const SFX={
  fizzle:()=>{noise(.16,.07,600);tone(300,.2,'sawtooth',.03,.4)},
  dodge:()=>{noise(.1,.08,2600);tone(700,.06,'triangle',.03,.6)},
  ko:()=>{noise(.4,.2,250);tone(300,.4,'square',.06,.25)},
+ level:()=>{[392,523,659,784].forEach((f,i)=>tone(f,.22,'triangle',.06,1,i*.08));tone(1046,.5,'sine',.05,1,.34)},
  died:()=>{tone(98,2.4,'sine',.13,.7,.35);tone(147,2.0,'triangle',.05,.7,.35);tone(49,3.0,'sine',.12,.9,.35);noise(1.2,.05,90)}
 };
 
@@ -532,7 +534,7 @@ function cardHit(c,tiles,c0,r0){
 }
 function resolve(hit,c){
  if(!hit){stats.whiffs++;return}
- stats.hits++;let dmg=c.dmg*multOf('dmgMult')*(1+boutBonus);if(E.broken>0)dmg*=(c.vsBroken||1);
+ stats.hits++;let dmg=c.dmg*multOf('dmgMult')*multOf(c.anim==='cast'?'castMult':'meleeMult')*(1+boutBonus);if(E.broken>0)dmg*=(c.vsBroken||1);
  hitEnemy(Math.round(dmg));if(c.posture&&!E.dead)addPosture(c.posture);
 }
 function hitEnemy(dmg){
@@ -1024,5 +1026,5 @@ function startFight(cfg){
 function startLab(){const deck=LAB_DECK.map(Poker.ensure);if(window.DeckView)DeckView.set({deck,relics:[]});startFight({mode:'lab',sprite:S.char,enemy:'revenant',deck,relics:[],bg:'boss',braziers:true})}
 requestAnimationFrame(frame);
 function snapshot(){return {hp:Math.max(0,P.hp),stats:{parries:fs.parries,damageDealt:fs.dealt,damageTaken:fs.taken,flasksUsed:fs.flasks,cardsPlayed:fs.cards,timeMs:Math.round(gt-fs.t0)}}}
-return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
+return {snapshot,startFight,startLab,setScreen,setBackgrounds,cardDef,iconOf,enemyDef,LAB_DECK,set onQuit(f){onQuit=f},get mode(){return mode},setting:k=>S[k],get energyOn(){return !!S.energyOn},sfx:k=>{try{SFX[k]&&SFX[k]()}catch(e){}},anim:{seq:KSEQ,strike:STRIKE,oldName},get stance(){return kStance()},get charKey(){return CHAR.key},charMeta:k=>(CT().charSprites||{})[k]||null,debug:()=>({P,E,hand,energy,warns,fightOver,draft,FL})};
 })();
