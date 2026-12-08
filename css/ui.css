@@ -698,3 +698,12 @@ body[data-energy=off] .ui-suit{top:3.5%}
 .ov .ui-mbox-map{max-width:min(860px,94cqw);width:min(860px,94cqw)}
 .ov .ui-mpath{flex:1;padding:4px 0;display:flex;min-height:min(46cqh,320px)}
 .ov .ui-mpath .ui-bmap{--ns:clamp(16px,min(8cqh,4.6cqw),44px)}
+/* the bloodstain: a dark red blot on the node where your last death's gold lies, and a notice when you take it back */
+.ui-stain{position:absolute;left:-14%;top:-14%;width:42%;color:#b0201c;filter:drop-shadow(0 0 0 #0b090e) drop-shadow(1px 1px 0 #0b090e)}
+@media (prefers-reduced-motion:no-preference){.ui-stain{animation:ui-stain 1.6s steps(4) infinite}}
+@keyframes ui-stain{50%{color:#e03a2a}}
+.ui-stip{display:block;font-style:normal;color:#e0705c;margin-top:.15em}
+.ui-mnotice{display:flex;align-items:center;gap:.5em;margin:.1em 0 0;color:#e8a080;font:600 1em/1.2 "Pixelify Sans",Inter,sans-serif}
+.ui-mnotice svg,.ui-mnotice img,.ui-mnotice .ui-pix{width:1.1em;color:#c0282a}
+@media (prefers-reduced-motion:no-preference){.ui-mnotice{animation:ui-notice 3.6s steps(12) both}}
+@keyframes ui-notice{0%{opacity:0;transform:translateY(-4px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:.55}}

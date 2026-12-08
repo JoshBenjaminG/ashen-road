@@ -2,6 +2,12 @@
 (()=>{
 const C=window.CONTENT=window.CONTENT||{};
 const HKEY='gridSlice.history.v1';
+/* the bloodstain (souls): when you die, the gold you carried stays on the floor (row) where you fell. The next run marks a node on
+   that row; clear that node to take the gold back. Die before you reach it and it's gone; your new death leaves the new stain.
+   Stored in localStorage until it's recovered or replaced; a run that ends any other way leaves an unrecovered stain where it was. */
+const SKEY='gridSlice.bloodstain.v1';
+const loadStain=()=>{try{return JSON.parse(localStorage.getItem(SKEY)||'null')}catch(e){return null}};
+const saveStain=v=>{try{v?localStorage.setItem(SKEY,JSON.stringify(v)):localStorage.removeItem(SKEY)}catch(e){}};
 const root=document.getElementById('screen');
 let BGS={menu:'assets/bg_menu.png',map:'assets/bg_map.png',road:'assets/bg_road.png',shrine:'assets/bg_shrine.png',oath:'assets/bg_oath.png',summary:'assets/bg_summary.png',boss:'assets/bg_boss.png',camp:'assets/bg_camp.png',shop:'assets/bg_shop.png'};
 /* ---------- the road: a branching act map (Slay the Spire style). Row 0 is the Oath, the last row the boss, the one before it campfires.
@@ -75,6 +81,7 @@ root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]')
 function mapView(){
  if(!run||!run.map)return null;const ch=new Set(run.choosing?choices():[]);
  return {rows:run.map.rows.map(row=>row.map(n=>({id:n.id,type:n.type,lane:n.lane,row:n.row,next:n.next,label:NODE_LABEL[n.type]||n.type,
+  stain:run.stain&&!run.stain.got&&run.stain.id===n.id?run.stain.gold:0,
   state:ch.has(n.id)?'current':(run.path||[]).includes(n.id)?(n.id===run.node?'here':'done'):n.row<run.floor||(n.row===run.floor&&!run.choosing)?'passed':'locked'}))),floor:run.floor,total:NROWS};
 }
 const floorView=mapView;
@@ -98,6 +105,9 @@ function menu(){
 function newRun(){
  run={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),startedAt:Date.now(),map:genMap(),path:[],node:null,choosing:false,hp:200,maxHp:200,deck:[],relics:[],floor:0,flasks:0,gold:set('goldStart'),starter:null,level:1,points:0,attrs:null,
   log:[],killedBy:null,floorsCleared:0,stats:{parries:0,damageDealt:0,damageTaken:0,flasksUsed:0,cardsPlayed:0,timeMs:0},pendingFight:null};
+ const bs=loadStain();
+ if(bs&&bs.gold>0){const row=Math.max(1,Math.min(NROWS-2,bs.row|0)),n=rnd(run.map.rows[row]);run.stain={id:n.id,gold:bs.gold,row,from:bs,got:false}}
+ saveStain(null);
  oath();
 }
 function log(type,title,text){run.log.push({floor:run.floor+1,type,title,text,hpAfter:run.hp})}
@@ -124,9 +134,9 @@ function oath(){
   log('oath','Oath',txt);run.floorsCleared=1;run.floor=1;run.choosing=true;T(map);
  }});
 }
-function map(levelUp){
+function map(levelUp,notice){
  run.choosing=true;
- show('map',{map:mapView(),run:runView(),levelUp:levelUp||null,onEnter:id=>{if(!choices().includes(id))return;T(()=>enterFloor(id))}});
+ show('map',{map:mapView(),run:runView(),levelUp:levelUp||null,notice:notice||null,onEnter:id=>{if(!choices().includes(id))return;T(()=>enterFloor(id))}});
  if(levelUp)Engine.sfx('level');
 }
 function enterFloor(id){
@@ -187,9 +197,11 @@ function fightMods(){
  add(run.char&&run.char.perk&&run.char.perk.mods);if(run.attrs&&C.attrMods)add(C.attrMods(run.attrs));return out;
 }
 function next(){
+ let notice=null;
+ if(run.stain&&!run.stain.got&&run.node===run.stain.id){run.stain.got=true;run.gold+=run.stain.gold;notice=`You take back your bloodstain: ${run.stain.gold} gold.`;log('stain','Bloodstain',`Took back ${run.stain.gold} gold left by a past death.`)}
  run.floor++;if(run.floor>=NROWS)return finish('victory');
  const from=run.level,pts=set('pointsPerLevel');run.level++;run.points+=pts;
- map({from,to:run.level,pts});
+ map({from,to:run.level,pts},notice);
 }
 
 /* ---------- events ---------- */
@@ -345,6 +357,8 @@ function finish(result){
  run.stats.timeMs=Date.now()-run.startedAt;
  const rec={id:run.id,startedAt:run.startedAt,endedAt:Date.now(),result,starter:run.starter,hp:run.hp,maxHp:run.maxHp,level:run.level,attrs:run.attrs,deck:[...run.deck],relics:[...run.relics],level:run.level,attrs:run.attrs,
   floorsCleared:result==='victory'?NROWS:Math.max(0,run.floorsCleared),killedBy:run.killedBy,log:run.log,stats:run.stats};
+ if(result==='defeat'){rec.lostGold=run.gold;saveStain(run.gold>0?{gold:run.gold,row:run.floor,enemy:run.killedBy,at:Date.now()}:null)}   // the old stain, if not taken back, is gone
+ else if(run.stain&&!run.stain.got)saveStain(run.stain.from);                                       // it stays where it was
  saveHistory(rec);run=null;
  show('summary',{run:rec,totalFloors:NROWS,onDone:()=>T(menu)});if(window.DeckView)DeckView.set({deck:rec.deck,relics:rec.relics,force:true});
 }
