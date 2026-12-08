@@ -90,7 +90,8 @@ function screenInput(a){
  if(window.CardInfo&&CardInfo.open){if(['info','dodge','pause','use','flask','go'].includes(a))CardInfo.hide();return}
  if(a==='info'&&['map','reward','shop','event','eventResult'].includes(UI.current)&&window.DeckView&&DeckView.focusBar())return;
  if(a==='info'){const k=UI.focused,el=k&&root.querySelector(`[data-f="${CSS.escape(k)}"]`),e=el&&el.dataset.entry;if(e&&window.CardInfo)CardInfo.show(e);return}
- UI.input(a);
+ if(a==='pause'&&run&&!(UI.input(a))){Engine.screenPause();return}   // Esc / Menu on a screen during a run: the pause menu
+ if(a!=='pause')UI.input(a);
 }
 root.addEventListener('contextmenu',e=>{const c=e.target.closest('[data-entry]');if(!c||!window.CardInfo)return;e.preventDefault();CardInfo.show(c.dataset.entry)});
 /* the map as the UI sees it: rows of {id,type,lane,label,next,state}. state: done (on your path), here (where you stand),
@@ -403,6 +404,7 @@ function finish(result){
 }
 Engine.onQuit=m=>{
  if(m==='lab'||!run)return T(menu);
+ if(m==='screen'){log('abandon','Abandoned','Abandoned the run on the road.');return T(()=>finish('abandoned'))}
  const sn=Engine.snapshot();run.hp=sn.hp;for(const k in sn.stats)run.stats[k]=(run.stats[k]||0)+sn.stats[k];
  const ft=(curNode()||{}).type;log(ft==='boss'?'boss':'fight',ft==='boss'?'Boss':ft==='event'?'Ambush':ft==='elite'?'Elite':'Fight',`Abandoned the run mid-fight. ${sn.stats.damageDealt} dealt, ${sn.stats.damageTaken} taken.`);T(()=>finish('abandoned'));
 };

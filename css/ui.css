@@ -708,3 +708,6 @@ body[data-energy=off] .ui-suit{top:3.5%}
 @media (prefers-reduced-motion:no-preference){.ui-mnotice{animation:ui-notice 3.6s steps(12) both}}
 @keyframes ui-notice{0%{opacity:0;transform:translateY(-4px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:.55}}
 .ui-mi.is-asc b{color:#e0703c}
+/* the pause menu also opens over out-of-combat screens (Esc on the map, rewards, events...) */
+#pause{z-index:30}
+#pause .btn.arm{background:#3a1410;border-color:#c0402c;color:#ffb8a0}
