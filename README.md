@@ -1,6 +1,6 @@
 # The Ashen Road (working title)
 
-A roguelike deck builder crossed with a souls-like real-time duel, on a Mega Man Battle Network–style 3×6 grid. You play as a knight on the left 3×3 and fight on the right 3×3. Cards cost energy. You can guard, deflect, dodge and drink flasks, and holding A charges a Focus that pauses the fight for a card draft.
+A roguelike deck builder crossed with a souls-like real-time duel, on a Mega Man Battle Network–style 3×6 grid. You play as a knight on the left 3×3 and fight on the right 3×3. Cards cost energy. You can guard, deflect, dodge and drink flasks, and holding F (LT on a pad) charges a Focus that pauses the fight for a card draft.
 
 This repo is a **vertical slice**: one act on a branching road of eleven floors (fights, elites, events, the pedlar, campfires).
 - **Main menu:** New Run, History, Testing Grounds.
@@ -24,9 +24,9 @@ It has to be served from a local server, not opened as a file, because the game 
 | Move | WASD / arrows | D-pad / left stick |
 | Play selected card / play slot | Space / 1–5 | X or RT |
 | Select card | Q / E, wheel | LB / RB |
-| Guard (hold) / deflect (press on impact) | K / Shift | LT |
+| Guard (hold) / deflect (press on impact) | K / Shift | A in a fight (A still selects in menus) |
 | Dodge | L | B |
-| Flask (tap) / Focus (hold) | F | A |
+| Flask (tap) / Focus (hold) | F | LT |
 | Card info (animated demo popup) | I, or right-click a card | Y |
 | Combine two cards (in the draft) | C on each, or shift-click | LB+RB on each |
 | Pause | Esc / P | Menu |

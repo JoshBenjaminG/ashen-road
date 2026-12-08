@@ -453,6 +453,7 @@ function readStick(ax,ay){
  else if(want!==stickDir&&Math.max(ah,av)>Math.min(ah,av)*1.35)stickDir=want; // diagonals keep the current direction
  return stickDir;
 }
+let padMenu=true;
 function pollPad(){
  const p=getPad();if(!p)return;
  const b=i=>{const x=p.buttons[i];return !!x&&(x.pressed||x.value>.5)};
@@ -460,6 +461,12 @@ function pollPad(){
  if(p.mapping!=='standard'){const hx=p.axes[6]||0,hy=p.axes[7]||0;du=du||hy<-.5;dd=dd||hy>.5;dl=dl||hx<-.5;dr=dr||hx>.5}
  const sd=readStick(p.axes[0]||0,p.axes[1]||0);
  const st={up:du||sd==='up',down:dd||sd==='down',left:dl||sd==='left',right:dr||sd==='right',use:b(2)||b(7),flask:b(0),dodge:b(1),prev:b(4),next:b(5),pause:b(9),deck:b(8),parry:b(6),info:b(3)};
+ // In a fight A guards/deflects and LT is flask/focus. Everywhere else (screens, pause, draft, deck, card info) A stays 'select'.
+ const menu=screenOpen||paused||draft.open||!!(window.DeckView&&DeckView.active)||!!(window.CardInfo&&CardInfo.open);
+ if(!menu){st.parry=b(0);st.flask=b(6)}
+ if(menu!==padMenu){padMenu=menu;            // the buttons just swapped roles: drop what the old role was holding, swallow the edge
+  if(padPrev.parry)release('parry');if(padPrev.flask){if(focusP>=0)cancelFocus();aDown=-1}
+  padPrev.parry=st.parry;padPrev.flask=st.flask}
  const any=p.buttons.some(x=>x&&x.pressed)||!!sd;
  if(any){setDev('pad');if(!focusEl.hidden)focusEl.hidden=true}
  if(screenOpen){for(const k in st){if(st[k]&&!padPrev[k])press(k)}padPrev=st;return}
