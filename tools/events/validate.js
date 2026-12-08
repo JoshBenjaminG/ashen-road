@@ -19,7 +19,7 @@ const BGS = ['shrine', 'road', 'oath', 'summary'];
 const CARD_POOLS = ['common', 'uncommon', 'rare', 'curse'];
 const RELIC_POOLS = ['common', 'uncommon', 'rare', 'boss'];
 const BASE_CARDS = ['cleave', 'sweep', 'lunge', 'ember_bolt', 'fire_pot', 'mend'];
-const REQ_KEYS = { minHp: 'int>=1', hasCard: 'string', minDeck: 'int>=1' };
+const REQ_KEYS = { minHp: 'int>=1', hasCard: 'string', minDeck: 'int>=1', minGold: 'int>=1' };
 const DECK_OPS = ['addCard', 'removeCard', 'upgrade', 'transform', 'duplicate'];
 const WORDS = { min: 50, max: 110 };
 const isInt = v => Number.isInteger(v);
@@ -37,7 +37,7 @@ function checkOp(where, o, ctx) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return err(where, 'op is not an object');
   const flag = (k) => o[k] === true;
   switch (o.op) {
-    case 'hp': case 'maxHp': case 'flasks':
+    case 'hp': case 'maxHp': case 'flasks': case 'gold':
       keysOnly(where, o, ['op', 'n']);
       if (!isInt(o.n) || o.n === 0) err(where, `${o.op}.n must be a non-zero integer`);
       if (o.op === 'hp' && o.n < 0) ctx.hpCost += -o.n;
@@ -200,7 +200,7 @@ for (const key of ids) {
   if (!deckChoice) err(W, 'no choice changes the deck');
   if (!leave) warn(W, 'no leave-style (empty ops) choice');
 }
-if (totalFights > 1) err('events', `fight op used ${totalFights} times (max 1)`);
+if (totalFights > 2) err('events', `fight op used ${totalFights} times (max 2: ambushes should stay rare)`);
 
 // ---- report ----------------------------------------------------------------
 for (const w of warnings) console.log('warn  ' + w);

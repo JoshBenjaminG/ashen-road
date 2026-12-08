@@ -707,3 +707,4 @@ body[data-energy=off] .ui-suit{top:3.5%}
 .ui-mnotice svg,.ui-mnotice img,.ui-mnotice .ui-pix{width:1.1em;color:#c0282a}
 @media (prefers-reduced-motion:no-preference){.ui-mnotice{animation:ui-notice 3.6s steps(12) both}}
 @keyframes ui-notice{0%{opacity:0;transform:translateY(-4px)}8%{opacity:1;transform:none}80%{opacity:1}100%{opacity:.55}}
+.ui-mi.is-asc b{color:#e0703c}
