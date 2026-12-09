@@ -35,9 +35,9 @@ export function buildNightRoad() {
     m.position.set(x, y, z); scene.add(m); return m;
   };
   plane(P.texture(P.nightSky(), { wrap: false, mip: false }), 300, 75, 0, 22, -120);
-  const MOON = new THREE.Vector3(27, 25, -112);                                 // high on the right, clear of the title
-  const halo = plane(P.glow(128, '#8ea4e6'), 30, 30, MOON.x, MOON.y, MOON.z + .5, { add: true, opacity: .2 });
-  const moonDisc = plane(P.texture(P.moon(), { wrap: false, mip: false }), 11, 11, MOON.x, MOON.y, MOON.z + 1, { alpha: true });
+  const MOON = new THREE.Vector3(36, 25, -112);                                 // high on the right, clear of the title
+  const halo = plane(P.glow(128, '#8ea4e6'), 60, 60, MOON.x, MOON.y, MOON.z + .5, { add: true, opacity: .2 });
+  const moonDisc = plane(P.texture(P.moon(), { wrap: false, mip: false }), 22, 22, MOON.x, MOON.y, MOON.z + 1, { alpha: true });
   plane(P.texture(P.skyline('mountains', 23), { wrap: false, mip: false }), 260, 22, 0, 6.5, -100, { alpha: true, color: 0x6a7398 });
   plane(P.texture(P.skyline('ruins', 24), { wrap: false, mip: false }), 120, 11, -4, 3.6, -80, { alpha: true, color: 0x4c5070 });
 

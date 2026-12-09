@@ -130,7 +130,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 /* the opening (ui/menuintro.js): dark, then the title white and blurred, then sharp and burning, then the items */
 .scr:has(> .menu){background:linear-gradient(90deg,rgba(3,3,6,.55),rgba(3,3,6,.1) 45%,rgba(0,0,0,0) 70%);place-items:stretch}
 /* the main menu, as in the original: a column on the left, the title over the night sky, the road running off to the right */
-.scr > .menu{justify-items:start;align-content:start;text-align:left;padding:6cqh 0 0 3cqw;gap:clamp(12px,4.5cqh,34px)}
+.scr > .menu{justify-items:start;align-content:space-between;height:100%;text-align:left;padding:6cqh 0 7cqh 3cqw;gap:clamp(12px,4.5cqh,34px)}   /* title at the top, items near the bottom */
 .scr > .menu .title{display:grid;justify-items:start}.scr > .menu .title h1{transform-origin:0 60%}
 .scr > .menu nav{min-width:min(300px,36cqw)}
 .tfire{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;z-index:2}
