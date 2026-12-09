@@ -1,14 +1,14 @@
 """Render the characters into sprite sheets: shared action frames (kanim2 + the detailed card animations in kanim3)
 plus each stance's idle / move / recovery frames. Pyre and Warden hold one stance; the knight (Edric) sheet has all
 ten, for the Testing Grounds stance picker.
-Rin has her own rig and poses (rin3d.py, rinanim.py) rather than the knight's.
-usage: python3 tools/sprites/render_chars.py [pyre warden rin] [--preview]
+Rin is not rendered here: her sprite is cut from drawn sheets by rin_sheet.py.
+usage: python3 tools/sprites/render_chars.py [pyre warden] [--preview]
 writes assets/char_<id>.png and js/content/char_sprites.js (generated)."""
 import os,sys,json,io
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.abspath(os.path.join(HERE,'..','..'))
 sys.path.insert(0,HERE);os.chdir(HERE)
 from multiprocessing import Pool
-CHARS={'knight':None,'pyre':2,'warden':2,'rin':'rin'}   # character -> stance index in stances.STANCES (None: all of them; 'rin': her own rig)
+CHARS={'knight':None,'pyre':2,'warden':2}   # character -> stance index in stances.STANCES (None: all of them). Rin: tools/sprites/rin_sheet.py
 def frames_for(i):
     if i=='rin':
         import rinanim;return dict(rinanim.FRAMES)
