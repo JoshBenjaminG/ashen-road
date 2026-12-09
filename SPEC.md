@@ -111,7 +111,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds, Settings, and Ascension once any tier is unlocked. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
   - **The opening,** once per page load (`src/ui/menuintro.js`):
     1. Darkness: only the moon and the moonlit road.
-    2. The sconces light one at a time, nearest first, each with a flare and sparks (3 of them, 1.15 s apart, starting at 1.9 s).
+    2. The sconces light one at a time, nearest first, each with a flare and sparks: the first at 1.9 s, a long wait (2.1 s), then the rest 0.85 s apart (3 in all).
     3. The title fades in white and out of focus, too soft to read.
     4. It snaps sharp with a flash and catches fire: pixel flames lick up off the letters and embers drift away (`src/ui/titlefire.js`). The menu items snap into place at the same moment.
   - Any key, click or pad button skips it, and that press does nothing else. Back on the menu later, the scene is already lit and the title already burning.
