@@ -1,8 +1,9 @@
 /* The game: menus and the run's screens over the live ash road, run fights, and the Testing Grounds.
    Modes: 'screen' (a menu or run screen is up; Kit idles on the board behind it), 'fight' (a run's fight), 'lab'
-   (the Testing Grounds: any opponent, endless restarts). The run (run/run.js) owns the run's state; fights
-   (combat/fight.js) own a fight's. Logic runs on a fixed 60 Hz step; drawing runs every frame. */
-import { T, buildRack } from './tuning.js';
+   (the Testing Grounds: any opponent, endless restarts). Any overlay (the pause menu, the deck and map viewers, card
+   info, Settings) pauses a fight while it's open. The run (run/run.js) owns the run's state; fights (combat/fight.js)
+   own a fight's. Logic runs on a fixed 60 Hz step; drawing runs every frame. */
+import { T, buildRack, setT } from './tuning.js';
 import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { buildAshRoad } from './stage/ashroad.js';
@@ -11,16 +12,19 @@ import { loadSheet, Sprite } from './render/sprite.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
+import { createCardDemo } from './ui/carddemo.js';
+import { createWipe } from './ui/wipe.js';
 import { createFight } from './combat/fight.js';
 import { copy } from './combat/poker.js';
 import { createRunner } from './run/run.js';
-import { createInput } from './input.js';
+import { createInput, ACTIONS } from './input.js';
+import { writeLegend } from './ui/legend.js';
 import { SFX } from './audio.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
-import { KIT, STARTER, TRIAL_DECK, attrMods } from '../content/kit.js';
+import { KIT, STARTER, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
 
 const STEP = 1000 / 60;
 const canvas = document.getElementById('stage'), stageEl = canvas.parentElement;
@@ -29,25 +33,27 @@ new ResizeObserver(() => pipe.resize()).observe(canvas);
 const stage = buildAshRoad(), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers), input = createInput(window);
 const rackEl = document.getElementById('rack'); buildRack(rackEl);
 document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; });
-const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick');
+const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
+writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend(legendEl, input.controls));
 
 const sheet = await loadSheet('assets/kit');
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
 const hudEl = stageEl.querySelector('.hud');
+const wipe = createWipe(stageEl);
 
 // Kit's portrait for the Oath: her first idle frame, four times over, hard pixels
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
-const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, attrMods, CARD_ICONS, RELIC_ICONS };
-const screens = createScreens({ stageEl, content, kitPortrait: portrait });
+const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS };
+const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet) });
 
 // ---- enemies and their looks ---------------------------------------------------------------------------------------
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
-let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0;
-window.__hd = { T, rig, pipe, kitSprite, screens };
+let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null;
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe };
 
 function setMode(m) {
   mode = m;
@@ -65,19 +71,25 @@ function beginFight(enemyId, opts, onEnd) {
   fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
 }
+/* the pixel wipe: between floors, into fights and out of them. The swap happens with the screen covered */
+const goes = (fn, on) => (on && T.wipeMs > 0 ? wipe.run(fn, T.wipeMs) : fn());
 
 // ---- the run -------------------------------------------------------------------------------------------------------
 let labBack = null;
 const runner = createRunner({
   content,
   ui: {
-    show(name, p) { setMode('screen'); screens.show(name, p); },
-    lab(back) { labBack = back; startLab(); },
+    show(name, p) { const leaving = mode !== 'screen' || (screens.current === 'map' && name !== 'map') || (screens.current === 'menu' && name === 'oath');
+      goes(() => { setMode('screen'); screens.show(name, p); }, leaving); },
+    lab(back) { labBack = back; goes(() => startLab(), true); },
+    overlay(name, p) { screens.push(name, p); },
+    close() { screens.pop(); },
+    settings: () => openSettings(),
   },
   startFight(o, onEnd) {
-    setMode('fight');
-    beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow,
-      enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
+    goes(() => { setMode('fight');
+      beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow,
+        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out)); }, true);
   },
 });
 window.__hd.runner = runner;
@@ -90,37 +102,91 @@ let labFoe = 'revenant'; try { const k = localStorage.getItem('ashenHD.foe'); if
 foeSel.value = labFoe;
 foeSel.addEventListener('change', () => { labFoe = foeSel.value; try { localStorage.setItem('ashenHD.foe', labFoe); } catch (e) {} foeSel.blur(); if (mode === 'lab') startLab(); });
 function startLab() {
-  setMode('lab');
-  beginFight(labFoe, { deck: TRIAL_DECK.map(id => copy(id, CARDS)), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks }, null);
+  setMode('lab'); labDeck = TRIAL_DECK.map(id => copy(id, CARDS));
+  beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks }, null);
 }
+function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
 window.__hd.setFoe = id => { foeSel.value = id; foeSel.dispatchEvent(new Event('change')); };
 window.__hd.lab = () => startLab();
 
+// ---- overlays: viewers, card info, Settings and the pause menu --------------------------------------------------------
+const inFight = () => mode === 'fight' || mode === 'lab';
+function openDeck() {
+  const deck = mode === 'lab' ? labDeck : runner.run && runner.run.deck; if (!deck) return;
+  if (screens.overlay === 'deck') return screens.pop();
+  screens.push('deck', { deck, title: mode === 'lab' ? 'The trial deck' : 'Your deck' });
+}
+function openMap() {
+  const v = runner.run && runner.view(); if (!v || !v.map) return;
+  if (screens.overlay === 'mapView') return screens.pop();
+  screens.push('mapView', { view: v, floor: v.floor });
+}
+function openSettings() {
+  const opt = { sound: T.sound, volume: T.volume, rumble: T.rumble };
+  screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, setOpt(k, v) { setT(k, v); opt[k] = v; if (k !== 'rumble') SFX.ui?.(); } });
+}
+function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
+function openPause() {
+  if (!inFight() || screens.overlay) return;
+  fight.release('guard'); fight.release('flask');
+  const lab = mode === 'lab', items = [{ label: 'Resume', on: () => screens.pop() }];
+  items.push({ label: 'Deck', hint: 'Tab', on: openDeck });
+  if (!lab) items.push({ label: 'The road', hint: 'M', on: openMap });
+  if (selectedCard()) items.push({ label: 'Card info', hint: 'I · the selected card', on: () => screens.openInfo(selectedCard()) });
+  items.push({ label: 'Settings', on: openSettings });
+  if (lab) items.push({ label: 'Restart the fight', hint: 'R', on: () => { screens.pop(); startLab(); } }, { label: 'Leave the Testing Grounds', on: () => { screens.pop(); leaveLab(); } });
+  else items.push({ label: 'Abandon the run', danger: true, on: () => screens.push('choices', { title: 'Abandon the run?', text: 'It goes in your history as abandoned. This can\'t be undone.',
+    items: [{ label: 'Keep going', on: () => screens.pop() }, { label: 'Abandon the run', danger: true, on: () => { screens.pop(); screens.pop(); fight = null; runner.abandon(); } }] }) });
+  screens.push('choices', { title: 'Paused', items });
+}
+screens.setHooks({
+  deck: openDeck, map: openMap,
+  relics: id => { const v = runner.view(); if (v) screens.push('relics', { relics: v.relics, focus: id }); },
+  level: () => { const v = runner.view(); if (v) screens.push('attune', { attributes: ATTRIBUTES, attrs: v.attrs, points: v.points, level: v.level, readOnly: true }); },
+});
+
 // ---- input -------------------------------------------------------------------------------------------------------
-const CONFIRM = new Set(['use', 'flask', 'go', 'pick']), BACK = new Set(['dodge', 'back']);
-function press(a) {
-  if (a === 'rack') { rackEl.hidden = !rackEl.hidden; return; }
-  if (a === 'push') return rig.push(kitSprite.root.position.clone().setY(.45));
-  if (mode === 'screen') {
-    if (['up', 'down', 'left', 'right'].includes(a)) return screens.input(a);
-    if (CONFIRM.has(a)) return screens.input('confirm');
-    if (BACK.has(a)) return screens.input('back');
-    return;
-  }
-  if (!fight) return;
-  if (a === 'win') return fight.devEnd(true);
-  if (mode === 'lab' && a === 'restart') return startLab();
-  if (mode === 'lab' && a === 'back') { const b = labBack; labBack = null; return b ? b() : runner.menu(); }
+function press(a) {                                   // a fight action (from the bindings, or the hand and draft buttons)
+  if (!fight || !inFight() || screens.overlay || wipe.covering) return;
   if (a.startsWith('__cur')) { fight.draft.cur = +a.slice(5); return; }
   if (fight.draft.open && (a === 'up' || a === 'down')) return;
   fight.press(a);
 }
 hud.setPress(press);
+function system(a) {                                  // keys that work everywhere
+  if (a === 'rack') { rackEl.hidden = !rackEl.hidden; return true; }
+  if (a === 'push') { rig.push(kitSprite.root.position.clone().setY(.45)); return true; }
+  return false;
+}
+function menuInput(a) {                               // a screen or an overlay is on top
+  if (system(a)) return;
+  if (a === 'deck') return openDeck();
+  if (a === 'map') return openMap();
+  if (a === 'pause') { if (inFight() && screens.overlay) screens.input('back'); return; }
+  screens.input(a);
+}
+function fightSys(a) {                                // the fight is on top
+  if (system(a)) return;
+  if (a === 'esc' || (a === 'pause' && !fight.draft.open)) return openPause();
+  if (a === 'deck') return openDeck();
+  if (a === 'map') return openMap();
+  if (a === 'info') { const cp = selectedCard(); if (cp) screens.openInfo(cp); return; }
+  if (a === 'win') return fight.devEnd(true);
+  if (a === 'restart' && mode === 'lab') return startLab();
+}
 
 function tick(dt) {
   const inp = input.poll();
+  if (wipe.covering) return;                          // the screen is going dark: nothing lands until the swap
+  if (mode === 'screen' || screens.overlay) {
+    for (const a of inp.menu) menuInput(a);
+    if (fight && inFight()) for (const a of inp.released) fight.release(a);
+    return;
+  }
+  if (!fight) return;
+  for (const a of inp.sys) fightSys(a);
+  if (screens.overlay) return;
   for (const a of inp.pressed) press(a);
-  if (!fight || mode === 'screen') return;
   for (const a of inp.released) fight.release(a);
   fight.update(dt, fight.draft.open ? [] : inp.dirPressed, fight.draft.open ? null : inp.held);
   if (fight.over) {
@@ -136,17 +202,19 @@ const IA = sheet.meta.anims.idle;
 function frame(now) {
   const dt = Math.min(100, now - last); last = now; acc += dt;
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
-  if (fight) for (const e of fight.events.splice(0)) if (mode !== 'screen') { view.onEvent(e, fight); hud.onEvent(e, fight); }
+  const live = fight && inFight(), paused = live && !!screens.overlay;
+  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const pitch = rig.update(dt, time);
   stage.update(dt, time, rig.camera);
   air.update(dt, time);
-  if (fight && mode !== 'screen') { view.update(fight, dt, time); hud.update(fight, dt, time); foeSprite.update(rig.camera, pitch); }
+  if (live) { if (!paused) { view.update(fight, dt, time); hud.update(fight, dt, time); } foeSprite.update(rig.camera, pitch); }
   else {                                              // behind the screens: Kit idles on her side of the board
     kitSprite.setFrame(IA.cells[Math.floor(time / IA.ms) % IA.cells.length]); kitSprite.root.position.set(-1.5, 0, 0);
     kitSprite.lift = 0; kitSprite.root.visible = true; kitSprite.pivot.scale.set(1, 1, 1);
   }
   kitSprite.update(rig.camera, pitch);
   pipe.render(stage.scene, rig.camera, rig.focusDist());
+  wipe.update(dt);
   requestAnimationFrame(frame);
 }
 setMode('screen');

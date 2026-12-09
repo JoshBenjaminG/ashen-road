@@ -1,178 +1,318 @@
-/* Every out-of-fight screen, as DOM over the live 3D stage (the ash road shows through, blurred and dimmed).
-   Screens never change the run: they call the callbacks they're given. Keyboard and pad move a focus ring spatially
-   (input(action): up down left right to move, confirm to press, back to go back); the mouse and touch work too. */
+/* Every out-of-fight screen, as DOM over the live 3D stage (the ash road shows through, blurred and dimmed), plus the
+   overlays that open over anything: the pause menu, the deck and map viewers, relics, Attune, Settings and card info.
+   Screens never change the run: they call the callbacks they're given.
+   show(name, p) replaces the base screen and closes every overlay; push(name, p) opens an overlay on top (over a
+   screen or over a fight) and pop() closes it. Keyboard and pad move a focus ring spatially on the top layer:
+   input(action) with up down left right, confirm, back / esc, info (card info for the focused card). The mouse works
+   too: hover focuses, click presses, right-click a card for its info. */
 import { cardHTML } from './hud.js';
+import { DW, DH } from './carddemo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
 const NODE_ICON = { oath: '✦', fight: '⚔', elite: '☠', event: '?', shop: '⚖', camp: '♨', boss: '♛' };
+const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Something on the road', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
+export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
-export function createScreens({ stageEl, content, kitPortrait }) {
+export function createScreens({ stageEl, content, kitPortrait, demo }) {
   const { CARDS, RELICS, CARD_ICONS, RELIC_ICONS } = content;
-  const root = document.createElement('div'); root.className = 'scr'; root.hidden = true; stageEl.append(root);
-  let cur = null, props = null, back = null, focusEl = null;
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
-  const card = (cp, o) => cardHTML(cp, def(cp), CARD_ICONS, o);
   const relicHTML = (id, extra = '') => { const r = RELICS[id] || { n: id, text: '' };
     return `<div class="relic r-${esc(r.rarity)}"><img src="${RELIC_ICONS[id] || ''}" alt=""><div><b>${esc(r.n)}</b><span>${esc(r.text)}</span>${extra}</div></div>`; };
+  let hooks = {};
+  const layers = [];                                   // [0] is the base screen; the rest are overlays
 
-  // ---- the run bar along the top of run screens ---------------------------------------------------------------------
+  function makeLayer(cls) {
+    const el = document.createElement('div'); el.className = cls; el.hidden = true; stageEl.append(el);
+    const L = { el, name: null, props: null, back: null, focusEl: null, cards: [], onClose: null };
+    L.card = (cp, o) => { L.cards.push(cp); return cardHTML(cp, def(cp), CARD_ICONS, o).replace('<div class="card', `<div data-ci="${L.cards.length - 1}" class="card`); };
+    L.mount = (html, { focusSel, onBack } = {}) => {
+      L.cards = []; el.innerHTML = typeof html === 'function' ? html() : html; el.hidden = false; L.back = onBack || null; L.focusEl = null;
+      el.querySelector('.panel')?.classList.add('enter');
+      focus(L, (focusSel && el.querySelector(focusSel)) || focusables(L)[0]);
+    };
+    L.on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', e => { if (!x.disabled && !x.classList.contains('off')) fn(x, e); }));
+    el.addEventListener('pointermove', e => { const x = e.target.closest('[data-f]'); if (x && x !== L.focusEl && !x.disabled) focus(L, x); });
+    el.addEventListener('contextmenu', e => { const x = e.target.closest('[data-ci]') || e.target.closest('[data-f]')?.querySelector('[data-ci]'); if (x) { e.preventDefault(); openInfo(L.cards[+x.dataset.ci]); } });
+    el.addEventListener('click', e => { const b = e.target.closest('[data-bar]'); if (b && hooks[b.dataset.bar]) { e.stopPropagation(); hooks[b.dataset.bar](b.dataset.arg); } });
+    return L;
+  }
+  const base = makeLayer('scr'); layers.push(base);
+  const top = () => layers[layers.length - 1];
+
+  // ---- the run bar along the top of run screens: HP, flasks, gold, level, relics, and the map and deck viewers ------
   function bar(v) {
     if (!v) return '';
-    return `<div class="rbar"><span class="hpb"><i style="width:${v.hp / v.maxHp * 100}%"></i><em>${v.hp} / ${v.maxHp}</em></span>
-      <span class="flk">${Array.from({ length: v.flaskCap }, (_, i) => `<i class="${i < v.flasks ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="gold">◉ ${v.gold}</span><span class="lvl" title="Level ${v.level}${v.points ? `, ${v.points} to spend at a campfire` : ''}">Lv ${v.level}${v.points ? ` <b>+${v.points}</b>` : ''}</span>
-      <span class="rel">${v.relics.map(id => `<img src="${RELIC_ICONS[id] || ''}" alt="${esc((RELICS[id] || {}).n)}" title="${esc((RELICS[id] || {}).n)}: ${esc((RELICS[id] || {}).text)}">`).join('')}</span>
-      <span class="dk" title="Cards in your deck">▤ ${v.deck.length}</span></div>`;
+    const rel = id => RELICS[id] || {};
+    return `<div class="rbar"><span class="hpb" title="Health"><i style="width:${v.hp / v.maxHp * 100}%"></i><em>${v.hp} / ${v.maxHp}</em></span>
+      <span class="flk" title="Flask charges: ${v.flasks} of ${v.flaskCap}">${Array.from({ length: v.flaskCap }, (_, i) => `<i class="${i < v.flasks ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="gold" title="Gold">◉ ${v.gold}</span>
+      <button type="button" class="tb lvl" data-bar="level" title="Level ${v.level}${v.points ? `: ${v.points} point${v.points === 1 ? '' : 's'} to spend at a campfire` : ''}">Lv ${v.level}${v.points ? ` <b>+${v.points}</b>` : ''}</button>
+      ${v.asc ? `<span class="ascb" title="Ascension ${v.asc}">A${v.asc}</span>` : ''}
+      <span class="rel">${v.relics.map(id => `<button type="button" class="tb" data-bar="relics" data-arg="${esc(id)}" title="${esc(rel(id).n)}: ${esc(rel(id).text)}"><img src="${RELIC_ICONS[id] || ''}" alt="${esc(rel(id).n)}"></button>`).join('')}</span>
+      <button type="button" class="tb mapb" data-bar="map" title="The road (M)">⌖</button>
+      <button type="button" class="tb dk" data-bar="deck" title="Your deck (Tab)">▤ ${v.deck.length}</button></div>`;
   }
 
   // ---- focus ------------------------------------------------------------------------------------------------------------
-  const focusables = () => [...root.querySelectorAll('[data-f]:not([disabled]):not(.off)')];
-  function focus(el) {
-    if (focusEl) focusEl.classList.remove('is-focus');
-    focusEl = el || null; if (!el) return;
+  const focusables = L => [...L.el.querySelectorAll('[data-f]:not([disabled]):not(.off)')];
+  function focus(L, el) {
+    if (L.focusEl) L.focusEl.classList.remove('is-focus');
+    L.focusEl = el || null; if (!el) return;
     el.classList.add('is-focus'); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
-    if (cur === 'cardPick' && props.preview) renderPreview();
+    if (L.name === 'cardPick' && L.props.preview) renderPreview(L);
   }
-  function move(dir) {
-    const all = focusables(); if (!all.length) return;
-    if (!focusEl || !all.includes(focusEl)) return focus(all[0]);
-    const a = focusEl.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  function move(L, dir) {
+    const all = focusables(L); if (!all.length) return;
+    if (!L.focusEl || !all.includes(L.focusEl)) return focus(L, all[0]);
+    if (L.focusEl.dataset.step && (dir === 'left' || dir === 'right')) return L.focusEl.dispatchEvent(new CustomEvent('step', { detail: dir === 'left' ? -1 : 1 }));
+    const a = L.focusEl.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bd = Infinity;
-    for (const el of all) { if (el === focusEl) continue; const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
+    for (const el of all) { if (el === L.focusEl) continue; const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
       const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy, across = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
       if (along <= 4) continue; const d = along + across * 2.2; if (d < bd) { bd = d; best = el; } }
-    if (best) focus(best);
+    if (best) focus(L, best);
   }
   function input(a) {
-    if (root.hidden) return false;
-    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { move(a); return true; }
-    if (a === 'confirm') { if (focusEl) focusEl.click(); return true; }
-    if (a === 'back') { if (back) back(); return true; }
+    const L = top(); if (L.el.hidden) return false;
+    if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { move(L, a); return true; }
+    if (a === 'confirm') { if (L.focusEl) L.focusEl.click(); return true; }
+    if (a === 'back' || a === 'esc') { if (L.back) L.back(); return true; }
+    if (a === 'info') { const x = L.focusEl && (L.focusEl.matches('[data-ci]') ? L.focusEl : L.focusEl.querySelector('[data-ci]')); if (x) { openInfo(L.cards[+x.dataset.ci]); return true; } }
     return false;
   }
-  root.addEventListener('pointermove', e => { const el = e.target.closest('[data-f]'); if (el && el !== focusEl && !el.disabled) focus(el); });
+  function openInfo(cp) { if (cp && def(cp)) push('cardInfo', { cp }); }
 
-  // ---- rendering a screen ---------------------------------------------------------------------------------------------
-  function mount(html, { focusSel, onBack } = {}) {
-    root.innerHTML = html; root.hidden = false; back = onBack || null; focusEl = null;
-    root.querySelector('.panel')?.classList.add('enter');
-    const f = (focusSel && root.querySelector(focusSel)) || focusables()[0]; focus(f);
+  // ---- the road, drawn for the map screen and the map viewer ---------------------------------------------------------
+  function road(rows, pick) {
+    const n = rows.length, pos = node => [(node.row + .5) / n * 100, (node.lane + .5) / 4 * 100];
+    const byId = Object.fromEntries(rows.flat().map(x => [x.id, x]));
+    const lines = rows.flat().flatMap(a => a.next.map(id => { const b = byId[id]; if (!b) return ''; const [x1, y1] = pos(a), [x2, y2] = pos(b);
+      const lit = (a.state === 'done' || a.state === 'here') && (b.state === 'done' || b.state === 'here' || b.state === 'current');
+      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${lit ? 'lit' : ''}"/>`; })).join('');
+    const nodes = rows.flat().map(x => { const [l, t] = pos(x), live = pick && x.state === 'current';
+      return `<button class="node ${x.type} ${x.state}${x.stain ? ' stain' : ''}" style="left:${l}%;top:${t}%" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} title="${esc(NODE_NAME[x.type])}${x.stain ? ` · your bloodstain: ${x.stain} gold` : ''}"><span>${NODE_ICON[x.type]}</span>${x.stain ? '<i class="blood" aria-hidden="true"></i>' : ''}</button>`; }).join('');
+    return `<div class="road"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${nodes}</div>
+      <p class="legend2">⚔ fight · ☠ elite · ? event · ⚖ pedlar · ♨ campfire · ♛ the Revenant${rows.flat().some(x => x.stain) ? ' · <span class="bl">●</span> your bloodstain' : ''}</p>`;
   }
-  const on = (sel, fn) => root.querySelectorAll(sel).forEach(el => el.addEventListener('click', e => { if (!el.disabled && !el.classList.contains('off')) fn(el, e); }));
 
   const S = {
-    menu(p) {
-      const date = r => new Date(r).toLocaleDateString();
-      mount(`<div class="menu"><div class="title"><h1>The Ashen Road</h1><p>a road of ash, a stray, a long night</p></div>
-        <nav>${p.saved ? `<button data-f data-a="continue">Continue <small>floor ${p.saved.floor + 1} · ${p.saved.hp} / ${p.saved.maxHp} HP</small></button>` : ''}
-        <button data-f data-a="new">New Run</button><button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
-        <button data-f data-a="lab">Testing Grounds</button></nav></div>`);
-      on('[data-a=continue]', () => p.onContinue()); on('[data-a=new]', () => p.onNewRun()); on('[data-a=history]', () => p.onHistory()); on('[data-a=lab]', () => p.onLab());
+    menu(p, L) {
+      L.mount(`<div class="menu"><div class="title"><h1>The Ashen Road</h1><p>a road of ash, a stray, a long night</p></div>
+        <nav>${p.saved ? `<button data-f data-a="continue">Continue <small>floor ${p.saved.floor + 1} · ${p.saved.hp} / ${p.saved.maxHp} HP${p.saved.asc ? ` · A${p.saved.asc}` : ''}</small></button>` : ''}
+        <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
+        ${p.ascMax ? `<button data-f data-a="asc" data-step="1">Ascension <b>${p.asc ? p.asc : 'off'}</b> <small>${p.asc ? esc(Array.from({ length: p.asc }, (_, i) => ASC_TEXT[i + 1]).join(' ')) : `up to ${p.ascMax} unlocked · ←→ to choose`}</small></button>` : ''}
+        <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
+        <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
+      L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory());
+      L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings());
+      L.on('[data-a=asc]', () => p.onAsc(1)); L.el.querySelector('[data-a=asc]')?.addEventListener('step', e => p.onAsc(e.detail));
     },
-    history(p) {
-      const row = (r, i) => `<button class="hrow ${esc(r.result)}" data-f data-i="${i}"><span>${new Date(r.endedAt).toLocaleString()}</span><b>${r.result === 'victory' ? 'Victory' : r.result === 'defeat' ? 'Defeat' : 'Abandoned'}</b>
+    history(p, L) {
+      const row = (r, i) => `<button class="hrow ${esc(r.result)}" data-f data-i="${i}"><span>${new Date(r.endedAt).toLocaleString()}</span><b>${r.result === 'victory' ? 'Victory' : r.result === 'defeat' ? 'Defeat' : 'Abandoned'}${r.asc ? ` <small>A${r.asc}</small>` : ''}</b>
         <span>${r.floorsCleared} / 11 floors</span><span>${r.killedBy ? 'fell to ' + esc(r.killedBy) : r.result === 'victory' ? 'the Revenant falls' : ''}</span></button>
         <div class="hlog" hidden>${(r.log || []).map(l => `<div><b>${esc(l.floor)}</b> ${esc(l.title)}: ${esc(l.text)} <em>${esc(l.hpAfter)} HP</em></div>`).join('')}</div>`;
-      mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
+      L.mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
-      on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); on('[data-a=back]', () => p.onBack());
+      L.on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); L.on('[data-a=back]', () => p.onBack());
     },
-    oath(p) {
+    oath(p, L) {
       const k = p.kit, A = { vig: 'Vigor', res: 'Resolve', mig: 'Might', kin: 'Kindling', gra: 'Grace', dev: 'Devotion' };
       const step1 = () => {
-        mount(`<div class="panel oath"><div class="who"><img class="portrait" src="${kitPortrait}" alt="Kit"></div>
-          <div class="about"><p class="kicker">${esc(p.starter.n)}</p><h2>${esc(k.n)} <small>${esc(k.title)}</small></h2>
+        L.mount(`<div class="panel oath"><div class="who"><img class="portrait" src="${kitPortrait}" alt="Kit"></div>
+          <div class="about"><p class="kicker">${esc(p.starter.n)}${p.asc ? ` · Ascension ${p.asc}` : ''}</p><h2>${esc(k.n)} <small>${esc(k.title)}</small></h2>
           <p class="stats">HP <b>${k.maxHp}</b> · Flasks <b>${k.flasks}</b></p>
           <div class="perk"><b>${esc(k.perk.n)}</b><span>${esc(k.perk.text)}</span></div>
           <div class="attrs">${Object.entries(k.attrs).map(([a, v]) => `<span>${A[a]} <b class="${v > 10 ? 'hi' : v < 10 ? 'lo' : ''}">${v}</b></span>`).join('')}</div>
           <p class="blurb">${esc(p.starter.blurb)}</p>
           <div class="foot"><button data-f data-a="back">Back</button><button data-f data-a="swear" class="go">Swear the oath</button></div></div></div>`, { focusSel: '[data-a=swear]', onBack: p.onBack });
-        on('[data-a=swear]', step2); on('[data-a=back]', () => p.onBack());
+        L.on('[data-a=swear]', step2); L.on('[data-a=back]', () => p.onBack());
       };
       const step2 = () => {
-        mount(`<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck.</p>
-          <div class="cards">${p.bonus.map((cp, i) => `<button class="pick" data-f data-i="${i}">${card(cp, { full: true })}</button>`).join('')}</div>
+        L.mount(() => `<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck. <span class="hint">I or right-click: card info</span></p>
+          <div class="cards">${p.bonus.map((cp, i) => `<button class="pick" data-f data-i="${i}">${L.card(cp, { full: true })}</button>`).join('')}</div>
           <div class="foot"><button data-f data-a="skip">Take nothing</button></div></div>`, { onBack: step1 });
-        on('.pick', el => p.onConfirm(p.bonus[+el.dataset.i])); on('[data-a=skip]', () => p.onConfirm(null));
+        L.on('.pick', el => p.onConfirm(p.bonus[+el.dataset.i])); L.on('[data-a=skip]', () => p.onConfirm(null));
       };
       step1();
     },
-    map(p) {
-      const rows = p.view.map, n = rows.length;
-      const pos = node => [(node.row + .5) / n * 100, (node.lane + .5) / 4 * 100];
-      const byId = Object.fromEntries(rows.flat().map(x => [x.id, x]));
-      const lines = rows.flat().flatMap(a => a.next.map(id => { const b = byId[id]; if (!b) return ''; const [x1, y1] = pos(a), [x2, y2] = pos(b);
-        const lit = (a.state === 'done' || a.state === 'here') && (b.state === 'done' || b.state === 'here' || b.state === 'current');
-        return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${lit ? 'lit' : ''}"/>`; })).join('');
-      const nodes = rows.flat().map(x => { const [l, t] = pos(x);
-        return `<button class="node ${x.type} ${x.state}" style="left:${l}%;top:${t}%" ${x.state === 'current' ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} title="${esc(({ oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Something on the road', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' })[x.type])}"><span>${NODE_ICON[x.type]}</span></button>`; }).join('');
-      mount(`${bar(p.view)}<div class="panel map"><div class="mh"><h2>The road</h2><p class="sub">${p.notice ? esc(p.notice) : 'Choose where to go next.'}</p></div>
-        <div class="road"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${nodes}</div>
-        <p class="legend2">⚔ fight · ☠ elite · ? event · ⚖ pedlar · ♨ campfire · ♛ the Revenant</p>
+    map(p, L) {
+      L.mount(`${bar(p.view)}<div class="panel map"><div class="mh"><h2>The road</h2><p class="sub">${p.notice ? esc(p.notice) : 'Choose where to go next.'}</p></div>
+        ${road(p.view.map, true)}
         ${p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : ''}</div>`);
-      on('.node[data-id]', el => p.onEnter(el.dataset.id));
+      L.on('.node[data-id]', el => p.onEnter(el.dataset.id));
     },
-    reward(p) {
-      mount(`${bar(p.view)}<div class="panel"><h2>${esc(p.title || 'Spoils')}</h2><p class="sub">${esc(p.prompt || 'Take one, or leave it all.')}</p>
-        <div class="cards">${p.cards.map((cp, i) => `<button class="pick" data-f data-i="${i}">${card(cp, { full: true })}</button>`).join('')}
+    reward(p, L) {
+      L.mount(() => `${bar(p.view)}<div class="panel"><h2>${esc(p.title || 'Spoils')}</h2><p class="sub">${esc(p.prompt || 'Take one, or leave it all.')} <span class="hint">I or right-click: card info</span></p>
+        <div class="cards">${p.cards.map((cp, i) => `<button class="pick" data-f data-i="${i}">${L.card(cp, { full: true })}</button>`).join('')}
         ${p.relic ? `<button class="pick relic-pick" data-f data-a="relic">${relicHTML(p.relic, '<em>Relic</em>')}</button>` : ''}</div>
         <div class="foot"><button data-f data-a="skip">Take nothing</button></div></div>`);
-      on('.pick[data-i]', el => p.onPick({ type: 'card', card: p.cards[+el.dataset.i] })); on('[data-a=relic]', () => p.onPick({ type: 'relic', id: p.relic })); on('[data-a=skip]', () => p.onPick(null));
+      L.on('.pick[data-i]', el => p.onPick({ type: 'card', card: p.cards[+el.dataset.i] })); L.on('[data-a=relic]', () => p.onPick({ type: 'relic', id: p.relic })); L.on('[data-a=skip]', () => p.onPick(null));
     },
-    event(p) {
+    event(p, L) {
       const ev = p.event;
-      mount(`${bar(p.view)}<div class="panel event ${p.site || ''}"><h2>${esc(ev.title)}</h2><div class="body">${paras(ev.body)}</div>
+      L.mount(`${bar(p.view)}<div class="panel event ${p.site || ''}"><h2>${esc(ev.title)}</h2><div class="body">${paras(ev.body)}</div>
         ${p.aside ? `<div class="aside"><button data-f data-a="aside">${esc(p.aside.label)} <small>Lv ${p.aside.badge}${p.aside.pts ? ` · ${p.aside.pts} to spend` : ''}</small></button></div>` : ''}
         <div class="choices">${ev.choices.map((c, i) => { const ok = p.canChoose(c);
           return `<button class="choice${ok.ok ? '' : ' off'}" data-f data-i="${i}" ${ok.ok ? '' : 'aria-disabled="true"'}><b>${esc(c.label)}</b>${c.hint ? `<span>${esc(c.hint)}</span>` : ''}${ok.ok ? '' : `<em>${esc(ok.why)}</em>`}</button>`; }).join('')}</div></div>`,
         { focusSel: '.choice:not(.off)' });
-      on('.choice', el => p.onChoose(+el.dataset.i)); on('[data-a=aside]', () => p.aside.onPick());
+      L.on('.choice', el => p.onChoose(+el.dataset.i)); L.on('[data-a=aside]', () => p.aside.onPick());
     },
-    eventResult(p) {
+    eventResult(p, L) {
       const chip = c => c.card && def(c.card) ? `<span class="chip ${c.t}">${c.t === 'remove' ? '−' : c.t === 'upgrade' ? '▲' : '+'} ${esc(def(c.card).n)}${c.card.up ? '+' : ''}</span>` : c.id ? `<span class="chip relic">✦ ${esc((RELICS[c.id] || {}).n)}</span>` : '';
-      mount(`${bar(p.view)}<div class="panel event ${p.site || ''}"><h2>${esc(p.event.title)}</h2><div class="body">${paras(p.text)}</div>
+      L.mount(`${bar(p.view)}<div class="panel event ${p.site || ''}"><h2>${esc(p.event.title)}</h2><div class="body">${paras(p.text)}</div>
         ${p.mech ? `<p class="mech">${esc(p.mech)}</p>` : ''}<div class="chips">${(p.changes || []).map(chip).join('')}</div>
         <div class="foot"><button data-f data-a="go" class="go">Continue</button></div></div>`);
-      on('[data-a=go]', () => p.onContinue());
+      L.on('[data-a=go]', () => p.onContinue());
     },
-    cardPick(p) {
-      mount(`${bar(p.view)}<div class="panel wide"><h2>${esc(p.title)}</h2><p class="sub">${esc(p.prompt || '')}</p>
-        <div class="deckgrid">${p.deck.map((cp, i) => { const ok = !p.filter || p.filter(cp); return `<button class="pick${ok ? '' : ' off'}" data-f data-i="${i}">${card(cp)}</button>`; }).join('')}</div>
+    cardPick(p, L) {
+      L.mount(() => `${bar(p.view)}<div class="panel wide"><h2>${esc(p.title)}</h2><p class="sub">${esc(p.prompt || '')}</p>
+        <div class="deckgrid">${p.deck.map((cp, i) => { const ok = !p.filter || p.filter(cp); return `<button class="pick${ok ? '' : ' off'}" data-f data-i="${i}">${L.card(cp)}</button>`; }).join('')}</div>
         <div class="preview"></div>
         <div class="foot">${p.cancellable ? '<button data-f data-a="cancel">Cancel</button>' : ''}</div></div>`, { onBack: p.cancellable ? () => p.onPick(null) : null });
-      on('.pick', el => p.onPick(+el.dataset.i)); on('[data-a=cancel]', () => p.onPick(null));
+      L.on('.pick', el => p.onPick(+el.dataset.i)); L.on('[data-a=cancel]', () => p.onPick(null));
     },
-    shop(p) {
+    shop(p, L) {
       const item = (it, i) => { const afford = p.view.gold >= it.price && !it.sold && (it.kind !== 'remove' || p.canRemove);
-        const inner = it.kind === 'card' ? card(it.card, { full: true }) : it.kind === 'relic' ? relicHTML(it.id) : `<div class="remove"><b>${esc(p.site.removeName || 'Remove a card')}</b><span>Take one card out of your deck.</span></div>`;
+        const inner = it.kind === 'card' ? L.card(it.card, { full: true }) : it.kind === 'relic' ? relicHTML(it.id) : `<div class="remove"><b>${esc(p.site.removeName || 'Remove a card')}</b><span>Take one card out of your deck.</span></div>`;
         return `<button class="pick ware${it.sold ? ' sold' : ''}${afford ? '' : ' off'}" data-f data-i="${i}">${inner}<span class="price">${it.sold ? 'sold' : '◉ ' + it.price}</span></button>`; };
-      mount(`${bar(p.view)}<div class="panel shop"><h2>${esc(p.site.title)}</h2><p class="sub">${esc(p.site.label || 'Coin for cards.')}</p>
+      L.mount(() => `${bar(p.view)}<div class="panel shop"><h2>${esc(p.site.title)}</h2><p class="sub">${esc(p.site.label || 'Coin for cards.')}</p>
         <div class="cards">${p.items.map(item).join('')}</div>
         <div class="foot"><button data-f data-a="leave" class="go">Move on</button></div></div>`, { focusSel: p.focus != null ? `.ware[data-i="${p.focus}"]` : null });
-      on('.ware', el => p.onBuy(+el.dataset.i)); on('[data-a=leave]', () => p.onLeave());
+      L.on('.ware', el => p.onBuy(+el.dataset.i)); L.on('[data-a=leave]', () => p.onLeave());
     },
-    summary(p) {
+    summary(p, L) {
       const r = p.rec, st = r.stats || {}, t = Math.round((st.timeMs || 0) / 1000);
-      mount(`<div class="panel wide summary ${esc(r.result)}"><h2>${r.result === 'victory' ? 'The Revenant falls' : r.result === 'defeat' ? 'Fallen on the road' : 'Abandoned'}</h2>
-        <p class="sub">${r.floorsCleared} of ${p.nrows} floors · ${Math.floor(t / 60)}m ${t % 60}s · ${st.dealt || 0} dealt · ${st.taken || 0} taken · ${st.parries || 0} deflects${r.killedBy ? ` · fell to ${esc(r.killedBy)}` : ''}${r.result === 'defeat' && r.gold ? ` · ${r.gold} gold left where you fell` : ''}</p>
+      L.mount(`<div class="panel wide summary ${esc(r.result)}"><h2>${r.result === 'victory' ? 'The Revenant falls' : r.result === 'defeat' ? 'Fallen on the road' : 'Abandoned'}</h2>
+        <p class="sub">${r.asc ? `Ascension ${r.asc} · ` : ''}${r.floorsCleared} of ${p.nrows} floors · ${Math.floor(t / 60)}m ${t % 60}s · ${st.dealt || 0} dealt · ${st.taken || 0} taken · ${st.parries || 0} deflects${r.killedBy ? ` · fell to ${esc(r.killedBy)}` : ''}${r.result === 'defeat' && r.gold ? ` · ${r.gold} gold left where you fell` : ''}</p>
+        ${p.unlocked ? `<p class="unlock">Ascension ${p.unlocked} unlocked: ${esc(ASC_TEXT[p.unlocked])}</p>` : ''}
         <div class="hlog open">${(r.log || []).map(l => `<div><b>${esc(l.floor)}</b> ${esc(l.title)}: ${esc(l.text)} <em>${esc(l.hpAfter)} HP</em></div>`).join('')}</div>
         <div class="chips">${r.deck.map(n => `<span class="chip">${esc(n)}</span>`).join('')}</div>
         <div class="chips">${r.relics.map(id => `<span class="chip relic">✦ ${esc((RELICS[id] || {}).n)}</span>`).join('')}</div>
         <div class="foot"><button data-f data-a="done" class="go">Continue</button></div></div>`);
-      on('[data-a=done]', () => p.onDone());
+      L.on('[data-a=done]', () => p.onDone());
+    },
+
+    // ---- overlays ---------------------------------------------------------------------------------------------------
+    /* a short list of choices: the pause menu, and confirmations */
+    choices(p, L) {
+      L.mount(`<div class="panel small"><h2>${esc(p.title)}</h2>${p.text ? `<p class="sub">${esc(p.text)}</p>` : ''}
+        <div class="choices">${p.items.map((it, i) => `<button class="choice${it.danger ? ' danger' : ''}" data-f data-i="${i}"><b>${esc(it.label)}</b>${it.hint ? `<span>${esc(it.hint)}</span>` : ''}</button>`).join('')}</div></div>`,
+        { onBack: p.onBack });
+      L.on('.choice', el => p.items[+el.dataset.i].on());
+    },
+    deck(p, L) {
+      const order = p.deck.map((cp, i) => i).sort((a, b) => (def(p.deck[a]) || {}).n.localeCompare((def(p.deck[b]) || {}).n) || (p.deck[a].up ? 1 : 0) - (p.deck[b].up ? 1 : 0));
+      L.mount(() => `<div class="panel wide"><h2>${esc(p.title || 'Your deck')} <small>${p.deck.length} cards</small></h2><p class="sub">Choose a card to see it played.</p>
+        <div class="deckgrid">${order.map(i => `<button class="pick" data-f data-i="${i}">${L.card(p.deck[i])}</button>`).join('')}</div>
+        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+      L.on('.pick', el => openInfo(p.deck[+el.dataset.i])); L.on('[data-a=back]', () => p.onBack());
+    },
+    mapView(p, L) {
+      L.mount(`<div class="panel map"><div class="mh"><h2>The road</h2><p class="sub">Floor ${p.floor + 1} of ${p.view.map.length}.</p></div>${road(p.view.map, false)}
+        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+      L.on('[data-a=back]', () => p.onBack());
+    },
+    relics(p, L) {
+      L.mount(`<div class="panel"><h2>Relics</h2><div class="rlist">${p.relics.length ? p.relics.map(id => `<div data-f tabindex="-1" class="rl${id === p.focus ? ' sel' : ''}" data-id="${esc(id)}">${relicHTML(id)}</div>`).join('') : '<p>None yet.</p>'}</div>
+        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { focusSel: p.focus ? `[data-id="${p.focus}"]` : null, onBack: p.onBack });
+      L.on('[data-a=back]', () => p.onBack());
+    },
+    /* Attune: spend level points on attributes. Points are only spent on Confirm; the screen holds the picks until then */
+    attune(p, L) {
+      const add = Object.fromEntries(p.attributes.map(a => [a.id, 0]));
+      const left = () => p.points - Object.values(add).reduce((s, v) => s + v, 0);
+      const draw = focusId => {
+        L.mount(`<div class="panel attune"><h2>${p.readOnly ? `Level ${p.level}` : 'Attune'} <small>${p.readOnly ? (p.points ? `${p.points} point${p.points === 1 ? '' : 's'} to spend at a campfire` : 'nothing to spend') : `${left()} of ${p.points} point${p.points === 1 ? '' : 's'} left`}</small></h2>
+          <p class="sub">${p.readOnly ? 'You gain a level and a point after every floor. Spend them at a campfire, through Attune.' : 'Each point raises an attribute by one. 10 is ordinary.'}</p>
+          <div class="atts">${p.attributes.map(a => { const v = p.attrs[a.id] + add[a.id];
+            return `<div class="att"><b>${esc(a.n)}</b><span class="what">${esc(a.what)} · ${esc(a.per)} per point</span>
+              <span class="val ${v > 10 ? 'hi' : v < 10 ? 'lo' : ''}">${v}${add[a.id] ? ` <em>+${add[a.id]}</em>` : ''}</span>
+              ${p.readOnly ? '' : `<button data-f data-a="minus" data-id="${a.id}" ${add[a.id] ? '' : 'disabled'} aria-label="Less ${esc(a.n)}">−</button><button data-f data-a="plus" data-id="${a.id}" ${left() > 0 ? '' : 'disabled'} aria-label="More ${esc(a.n)}">+</button>`}</div>`; }).join('')}</div>
+          <div class="foot"><button data-f data-a="back">${p.readOnly ? 'Back' : 'Cancel'}</button>${p.readOnly ? '' : `<button data-f data-a="ok" class="go" ${left() < p.points ? '' : 'disabled'}>Confirm</button>`}</div></div>`,
+          { focusSel: focusId || (p.readOnly ? null : '[data-a=plus]'), onBack: p.onBack });
+        L.on('[data-a=plus]', el => { if (left() > 0) { add[el.dataset.id]++; draw(`[data-a=${left() > 0 ? 'plus' : 'minus'}][data-id=${el.dataset.id}]`); } });
+        L.on('[data-a=minus]', el => { if (add[el.dataset.id]) { add[el.dataset.id]--; draw(`[data-a=${add[el.dataset.id] ? 'minus' : 'plus'}][data-id=${el.dataset.id}]`); } });
+        L.on('[data-a=ok]', () => p.onConfirm({ ...add })); L.on('[data-a=back]', () => p.onBack());
+      };
+      draw();
+    },
+    /* Settings: sound and rumble, and Controls: two keyboard / mouse and two pad bindings for every fight action */
+    settings(p, L) {
+      const C = p.controls, B = C.binds;
+      const draw = (focusSel, msg) => {
+        const slot = (a, kind, i) => { const v = B[a.id][kind][i];
+          return `<button data-f class="bind${v == null ? ' none' : ''}" data-a="bind" data-act="${a.id}" data-kind="${kind}" data-slot="${i}">${v == null ? '—' : esc(C.name(v, kind))}</button>`; };
+        L.mount(`<div class="panel wide settings"><h2>Settings</h2>
+          <div class="opts"><button data-f data-a="opt" data-k="sound">Sound <b>${p.opt.sound ? 'on' : 'off'}</b></button>
+            <button data-f data-a="vol" data-step="1">Volume <b>${Math.round(p.opt.volume * 100)}%</b> <small>←→</small></button>
+            <button data-f data-a="opt" data-k="rumble">Controller rumble <b>${p.opt.rumble ? 'on' : 'off'}</b></button></div>
+          <h3>Controls <small>${msg ? `<span class="warn">${esc(msg)}</span>` : 'Choose a slot, then press the key, mouse button or pad button. Backspace clears a slot, Esc cancels. Menus always use the standard buttons.'}</small></h3>
+          <div class="binds"><div class="bh"><span></span><span>Keyboard and mouse</span><span>Controller</span></div>
+            ${p.actions.map(a => `<div class="br"><span>${esc(a.n)}</span><span>${slot(a, 'keys', 0)}${slot(a, 'keys', 1)}</span><span>${slot(a, 'pad', 0)}${slot(a, 'pad', 1)}</span></div>`).join('')}</div>
+          <div class="foot"><button data-f data-a="reset">Reset controls</button><button data-f data-a="back" class="go">Done</button></div></div>`, { focusSel, onBack: p.onBack });
+        L.on('[data-a=opt]', el => { p.setOpt(el.dataset.k, p.opt[el.dataset.k] ? 0 : 1); draw(`[data-k=${el.dataset.k}]`); });
+        const vol = d => { p.setOpt('volume', Math.max(0, Math.min(1, Math.round((p.opt.volume + d * .1) * 10) / 10))); draw('[data-a=vol]'); };
+        L.on('[data-a=vol]', () => vol(p.opt.volume >= 1 ? -10 : 1)); L.el.querySelector('[data-a=vol]').addEventListener('step', e => vol(e.detail));
+        L.on('[data-a=reset]', () => { C.reset(); draw('[data-a=reset]', 'Controls reset to the defaults.'); });
+        L.on('[data-a=back]', () => { C.cancelCapture(); p.onBack(); });
+        L.on('[data-a=bind]', el => {
+          const { act, kind } = el.dataset, sl = +el.dataset.slot, sel = `[data-act=${act}][data-kind=${kind}][data-slot="${sl}"]`;
+          el.textContent = kind === 'pad' ? 'press a pad button…' : 'press a key…'; el.classList.add('wait');
+          const prevBack = L.back; L.back = null;
+          const off = e => { if (e.code === 'Backspace' || e.code === 'Delete') { e.preventDefault(); e.stopImmediatePropagation(); C.cancelCapture(); window.removeEventListener('keydown', off, true); L.back = prevBack;
+            if (B[act][kind][sl] != null) C.clear(act, kind, sl); draw(sel, 'Slot cleared.'); } };
+          window.addEventListener('keydown', off, true);
+          C.capture(kind, v => { window.removeEventListener('keydown', off, true); setTimeout(() => { L.back = prevBack; }, 0);
+            if (v == null) return draw(sel);
+            const r = C.set(act, kind, sl, v), nm = C.name(v, kind);
+            draw(sel, r === 'reserved' ? `${nm} is kept for menus and testing.` : r && r !== act ? `${nm} moved from “${(p.actions.find(a => a.id === r) || {}).n}”.` : `${nm} set.`);
+          });
+        });
+      };
+      draw(); L.onClose = () => C.cancelCapture();
+    },
+    cardInfo(p, L) {
+      const c = def(p.cp), up = !p.cp.up && CARDS[p.cp.id].up;
+      const facts = [c.dmg ? `${c.dmg}${c.hits > 1 ? ' × ' + c.hits : ''} damage` : '', c.heal ? `heals ${c.heal}` : '', c.guard ? `${Math.round(c.guard * 100)}% guard for ${(c.guardMs / 1000).toFixed(1)} s` : '',
+        c.posture ? `+${c.posture} posture` : '', c.step ? (c.step > 0 ? 'steps forward' : 'steps back') : '', c.exhaust ? 'exhausts' : '', c.vsBroken ? `×${c.vsBroken} vs a broken foe` : '',
+        `${c.anim || 'slash'}`, `${c.rarity}`].filter(Boolean);
+      const upTxt = up ? Object.entries(up).filter(([k]) => k !== 'text').map(([k, v]) => `${k} ${v === false ? 'off' : v}`).join(', ') + (up.text ? ` · “${up.text}”` : '') : '';
+      L.mount(() => `<div class="panel cinfo"><div class="ci-card">${L.card(p.cp, { full: true })}</div>
+        <div class="ci-side"><h2>${esc(c.n)}${p.cp.up ? '+' : ''} <small>${esc(c.area || '')}</small></h2>
+          <canvas class="ci-demo" width="${DW}" height="${DH}" aria-label="A demo of ${esc(c.n)}"></canvas>
+          <p class="ci-txt">${esc(c.text || '')}</p><p class="ci-facts">${facts.map(esc).join(' · ')}</p>
+          ${upTxt ? `<p class="ci-up">Upgraded: ${esc(upTxt)}</p>` : ''}
+          <div class="foot"><button data-f data-a="back" class="go">Close</button></div></div></div>`, { onBack: p.onBack || (() => pop()) });
+      L.on('[data-a=back]', () => (p.onBack || pop)());
+      if (demo) demo.play(L.el.querySelector('.ci-demo'), c);
+      L.onClose = () => demo && demo.stop();
     },
   };
 
-  function renderPreview() {
-    const el = root.querySelector('.preview'); if (!el) return;
-    const i = focusEl && focusEl.dataset.i != null ? +focusEl.dataset.i : -1, cp = props.deck[i];
-    el.innerHTML = cp && (!props.filter || props.filter(cp)) ? `<div class="pv">${card(cp, { full: true })}<span>→</span>${card(props.preview(cp), { full: true })}</div>` : '';
+  function renderPreview(L) {
+    const el = L.el.querySelector('.preview'); if (!el) return;
+    const i = L.focusEl && L.focusEl.dataset.i != null ? +L.focusEl.dataset.i : -1, cp = L.props.deck[i];
+    el.innerHTML = cp && (!L.props.filter || L.props.filter(cp)) ? `<div class="pv">${cardHTML(cp, def(cp), CARD_ICONS, { full: true })}<span>→</span>${cardHTML(L.props.preview(cp), def(L.props.preview(cp)), CARD_ICONS, { full: true })}</div>` : '';
+  }
+  function closeLayer(L) { if (L.onClose) L.onClose(); L.onClose = null; }
+  function pop() {
+    if (layers.length < 2) return;
+    const L = layers.pop(); closeLayer(L); L.el.remove();
+    const T = top(); if (T.focusEl && !T.el.contains(T.focusEl)) T.focusEl = null; if (T.focusEl) T.focusEl.classList.add('is-focus');
+  }
+  function push(name, p = {}) {
+    const L = makeLayer('scr ovl'); L.el.style.zIndex = 6 + layers.length; layers.push(L);
+    L.name = name; L.props = p; p.onBack = p.onBack || (() => pop());
+    S[name](p, L); return L;
   }
 
   return {
-    show(name, p) { cur = name; props = p; S[name](p); },
-    hide() { root.hidden = true; root.innerHTML = ''; cur = null; focusEl = null; },
-    input, get current() { return root.hidden ? null : cur; }, get focused() { return focusEl; },
+    show(name, p) { while (layers.length > 1) pop(); closeLayer(base); base.name = name; base.props = p; S[name](p, base); },
+    hide() { while (layers.length > 1) pop(); closeLayer(base); base.el.hidden = true; base.el.innerHTML = ''; base.name = null; base.focusEl = null; },
+    push, pop, input, openInfo, setHooks(h) { hooks = h; },
+    get current() { return base.el.hidden ? null : base.name; },
+    get overlay() { return layers.length > 1 ? top().name : null; },
+    get focused() { return top().focusEl; },
   };
 }
