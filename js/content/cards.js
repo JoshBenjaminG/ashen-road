@@ -72,7 +72,10 @@ CONTENT.starters=[
   deck:['cleave','cleave','cleave','cleave','cleave','shield_bash','shield_bash','sweep','sweep','lunge']},
  {id:'duelist',n:'Duelist',c:WARD,relic:'warden_seal',
   blurb:'Patient. Guard, deflect, and answer every blow.',
-  deck:['cleave','cleave','cleave','riposte','riposte','riposte','brace','brace','sweep','sweep']}
+  deck:['cleave','cleave','cleave','riposte','riposte','riposte','brace','brace','sweep','sweep']},
+ {id:'brawler',n:'Brawler',c:EMBER,relic:'ember_locket',
+  blurb:'Quick feet, hard kicks. Close the gap and keep moving.',
+  deck:['cleave','cleave','cleave','pommel','pommel','closing_step','closing_step','lunge','sweep','sweep']}
 ];
 
 // combine two cards in the draft (LB+RB / C on each). Order doesn't matter. Upgraded if either part is.

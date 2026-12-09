@@ -4,7 +4,8 @@ window.CONTENT=window.CONTENT||{};
    sprite: a key in CONTENT.charSprites. Rin's sheet is cut from drawn art by tools/sprites/rin_sheet.py; portrait is the
    drawn image the character select shows; portraitArt marks a painted illustration (shown smooth, not pixelated) and
    portraitFace is where the thumbnail centres (CSS object-position). Juno's sheet and portrait come from
-   tools/sprites/juno_sheet.py. (The knight sheet, ASSET.knight, is still used by the Testing Grounds.)
+   tools/sprites/juno_sheet.py, Kit's from tools/sprites/kit_sheet.py (she has no portrait, so the
+   select shows her sprite). (The knight sheet, ASSET.knight, is still used by the Testing Grounds.)
    perk.mods uses the relic mod keys (see CONTRACT.md), plus blockPostMult (scales the posture a guarded hit costs). */
 CONTENT.characters={
  vanguard:{id:'rin', n:'Rin', title:'the Timebound', sprite:'rin', stance:'2', portrait:'assets/portrait_rin.png', maxHp:220, flasks:3,
@@ -13,7 +14,10 @@ CONTENT.characters={
  duelist: {id:'juno', n:'Juno', title:'the Unbowed', sprite:'juno', stance:'2', portrait:'assets/portrait_juno.png',
   portraitArt:true, portraitFace:'40% 12%', maxHp:200, flasks:4,
   attrs:{vig:10,res:14,mig:10,kin:8,gra:13,dev:10},
-  perk:{n:'Quick Eye', text:'Your deflect window is 40 ms longer.', mods:{parryWin:40}}}
+  perk:{n:'Quick Eye', text:'Your deflect window is 40 ms longer.', mods:{parryWin:40}}},
+ brawler: {id:'kit', n:'Kit', title:'the Stray', sprite:'kit', stance:'2', maxHp:200, flasks:3,
+  attrs:{vig:10,res:9,mig:14,kin:8,gra:13,dev:10},
+  perk:{n:'Light Feet', text:'Your dodge is ready again 150 ms sooner.', mods:{dodgeCd:-150}}}
 };
 
 /* Attributes. 10 is neutral; each point above or below moves the stat. maxHp is 100 + 10 x Vigor (the characters'
