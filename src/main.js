@@ -160,9 +160,14 @@ window.addEventListener('keydown', e => {             // Alt+Enter, before the g
   if (e.altKey && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) fullscreen.toggle(); }
 }, true);
 window.__hd.fullscreen = fullscreen;
+// mute: the Mute button by Tuning turns all sound off and on (the same switch as Sound in Settings)
+const muteBtn = document.getElementById('muteBtn');
+const showMute = () => { muteBtn.textContent = T.sound ? 'Mute' : 'Unmute'; muteBtn.setAttribute('aria-pressed', String(!T.sound)); };
+muteBtn.addEventListener('click', () => { setT('sound', T.sound ? 0 : 1); showMute(); muteBtn.blur(); });
+showMute();
 function openSettings() {
   const opt = { sound: T.sound, volume: T.volume, music: T.music, rumble: T.rumble };
-  screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k !== 'rumble') SFX.ui?.(); } });
+  screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k === 'sound') showMute(); if (k !== 'rumble') SFX.ui?.(); } });
 }
 function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
 function openPause() {
@@ -270,6 +275,7 @@ function frame(now) {
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
   const opening = intro.active; intro.update(dt); fire.update(dt);
+  if ((muteBtn.textContent === 'Mute') !== !!T.sound) showMute();   // the rack's Sound switch, too
   // the menu's song, on the night road only. In the opening it starts musicLead ms before the title's snap (from
   // musicFrom s into the song) and fades in over that lead, reaching full volume on the snap. Skip the opening and it starts where
   // it would be at the snap. Coming back to the menu later, it fades in.
