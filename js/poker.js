@@ -1,4 +1,4 @@
-/* Poker suits and values on cards. Owner: lead.
+/* Poker suits and values on cards.
    Every copy of a card carries its own suit and value, written into the deck entry after the id and any '+':
      'cleave@7s'   Cleave, 7 of spades        'cleave+@12h'  upgraded Cleave, queen of hearts
      'second_wind@W'  a wild card (cards with wild:true in their definition)

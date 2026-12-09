@@ -1,40 +1,38 @@
-# Vertical Slice: shared contract
+# The Ashen Road: shared contract
 
-Read this whole file before you write anything. Every agent builds against it. If you need something it doesn't define, pick the simplest thing that fits, write it down in your report, and keep going. **Don't edit files owned by another agent.**
+Read this file before you write anything: every part of the game is built against it. If you need something it doesn't define, pick the simplest thing that fits and add it here.
 
 ## The game in one paragraph
-A roguelike deck builder crossed with a souls-like real-time duel on a Mega Man Battle Network 3×6 grid. The player (a knight) stands on the left 3×3 (cols 0–2), the enemy on the right 3×3 (cols 3–5). Combat is real time: move on your 3×3, play cards from a 5-slot hand (they cost energy, which regenerates), parry (any telegraphed enemy attack can be parried), dodge, and drink a flask (3 charges). Holding A charges a **Focus**, which pauses the fight and opens a draft. The draft deals 6 cards from the draw pile and you pick some to fill empty hand slots. Focus unlocks 8 s into each bout. The tone is grim, quiet dark fantasy: ash, embers, tarnished gold, moonlit ruins.
+A roguelike deck builder crossed with a souls-like real-time duel on a Mega Man Battle Network 3×6 grid. The player (Rin, Juno or Kit) stands on the left 3×3 (cols 0–2), the enemy on the right 3×3 (cols 3–5). Combat is real time: move on your 3×3, play cards from a 5-slot hand (cards have energy costs, but energy is switched off for now: see "Energy"), guard and deflect (any telegraphed enemy attack can be deflected), dodge, and drink a flask (3 charges by default; characters and relics change it). Holding A charges a **Focus**, which pauses the fight and opens a draft. The draft deals 6 cards from the draw pile and you pick some to fill empty hand slots. Focus unlocks 8 s into each bout. The tone is grim, quiet dark fantasy: ash, embers, tarnished gold, moonlit ruins.
 
-## The slice we're building: one act (see "The road" below)
-1. **Main menu**: New Run · History · Testing Grounds (the old sandbox).
-2. **Floor 1: Oath (setup)**: choose a starter deck (Rin's Vanguard, Juno's Duelist or Kit's Brawler), then choose 1 bonus card from 3.
-3. **Floor 2: Fight**: a normal, *not intimidating* first enemy (random from the normal pool).
-4. **Reward** (after each won normal fight): pick **one** of 3 cards or 1 relic, or skip.
-5. **Floor 3: ? (event)**: a random event with choices that modify the deck or run.
-6. **Floor 4: Boss**: Ashen Revenant (the existing enemy).
-7. **Run summary**: a floor-by-floor log of what happened and the result. Then back to the menu.
+## The run
+1. **Main menu**: Continue (when a run is saved) · New Run · History · Testing Grounds (the sandbox) · Settings.
+2. **Oath**: choose a character, which brings her starter deck (Rin's Vanguard, Juno's Duelist or Kit's Brawler), then choose 1 bonus card from 3.
+3. **The road**: a branching map of eleven rows (see "The road" below): fights, elites, events, the pedlar and campfires, then the boss, the Ashen Revenant.
+4. **Reward** after each won fight: pick **one** of 3 cards or a relic, or skip.
+5. **Run summary**: a floor-by-floor log of what happened and the result. Then back to the menu.
 - Defeat at any point ends the run and goes to the summary (result `defeat`). History lists past runs (localStorage).
-- A **map** screen between floors shows the 4 floors as a vertical path, StS-style, with the current node highlighted.
-- HP carries between fights. Flasks refill at the start of every fight. Max HP starts at 200.
+- HP carries between fights, and so do flasks (see "Flasks carry over"). Max HP comes from the character (100 + 10 × Vigor: Rin 220, Juno and Kit 200).
 
-## Files and owners
+## Files
 ```
 ashen-road/   (repo root)
-  index.html            lead (shell: stage, overlays, tuning rack, script tags)
-  js/assets.js          lead (existing knight/revenant/tiles sprites: window.ASSET)
-  js/engine.js          lead (combat, generalized from the old lab)
-  js/run.js             lead (run state machine, history, glue)
-  js/ui.js, css/ui.css  UI agent  → window.UI
-  js/content/cards.js   cards agent → CONTENT.cards, CONTENT.starters, CONTENT.relics, CONTENT.cardIcons, CONTENT.relicIcons
-  js/content/events.js  events agent → CONTENT.events
-  js/content/sites.js   lead → CONTENT.sites (pedlar and campfire prose)
-  js/content/enemies.js enemy agent → CONTENT.enemies, CONTENT.encounters
-  assets/enemy_<id>.png enemy agent (sprite sheets)
-  assets/bg_<id>.png    art agent (480×270 backgrounds) + assets/backgrounds.json manifest
-  qa/                   product lead (reports, screenshots)
-  tools/<agent>/        each agent's scratch scripts (keep your generators here so they can be rerun)
+  index.html            shell: stage, overlays, tuning rack, script tags
+  js/assets.js          the original knight/revenant/tile sprites as base64 (window.ASSET; generated)
+  js/engine.js          combat
+  js/run.js             run state machine, history, glue
+  js/ui.js, css/ui.css  out-of-combat screens → window.UI
+  js/content/cards.js   CONTENT.cards, CONTENT.starters, CONTENT.relics, CONTENT.cardIcons, CONTENT.relicIcons (generated from tools/cards/)
+  js/content/events.js  CONTENT.events
+  js/content/sites.js   CONTENT.sites (pedlar and campfire prose)
+  js/content/enemies.js CONTENT.enemies, CONTENT.encounters (generated from tools/enemy/)
+  js/content/characters.js, char_sprites.js   CONTENT.characters, CONTENT.charSprites
+  assets/enemy_<id>.png enemy sprite sheets
+  assets/bg_<id>.png    480×270 backgrounds + assets/backgrounds.json manifest
+  qa/                   screenshots from test scripts (git-ignored)
+  tools/<area>/         generators and test scripts (keep generators here so they can be rerun)
 ```
-Every content file starts with `window.CONTENT=window.CONTENT||{};` and only assigns its own keys. Plain browser JS: no modules, no build step, no external libraries, no network.
+Every content file starts with `window.CONTENT=window.CONTENT||{};` and only assigns its own keys. Plain browser JS with no build step. Outside libraries are fine as pinned copies in `js/lib/` (no CDN); no network calls.
 
 The sprite pipeline that made the knight and the revenant is `tools/sprites/`. Key files in it: `px3d.py` (3D SDF raymarch → pixel art renderer), `knight3d.py`, `rev3d.py`, `rposes.py`, `ranim.py` (how the revenant was built and animated), `juno_sheet.py` (Juno: her sheet is a checkerboard JPEG, so it finds the cells, keys out the checkerboard and frame numbers, shrinks to 0.65 and snaps to one palette; it also keys her portrait off white), `kit_sheet.py` (Kit: her sheet is 2x pixel art on grey cells, so it cuts each cell back to 1x and keeps her own 16 colours; each cell is cropped tight, so frames are placed by her hips (the skirt's centre) and the bottom of her body; she is about 48 px tall, and her frame is 128 px wide for the kick arcs), `rin_sheet.py` (Rin: her fight sprite is cut from drawn 64x64 sheets in `src/` and placed with her feet on the anchor; the art is not redrawn, only breath shifts and code effects are added. `rin3d.py` and `rinanim.py` are the retired 3D attempt), `anim.py`, `scene.py` (the current backdrop, tiles and flames), `icons.py` and `px.py` (22×22 card icons), `pal.py`.
 
@@ -43,7 +41,7 @@ The sprite pipeline that made the knight and the revenant is `tools/sprites/`. K
 - Palette anchors: ink `#0b090e`, bg `#0d0b10`, panel `#16131a`, line `#2c2630` / `#4a3d33`, text `#ece6d8`, muted `#a39a8c`, gold `#e0bf62` / `#e6bb55` / `#d9a843`, ember `#ff8a2a` / `#ec6418` / `#c2501c`, blood `#86262a` / `#b8382f`, teal-steel `#5f858c`, focus mint `#c8f2e6`, heal green `#b9e07a`.
 - Fonts in DOM UI: "Pixelify Sans" (headings, numbers) and Inter (body), already loaded by the page.
 
-## Arena layout (art and enemy agents)
+## Arena layout (backgrounds and enemy sprites)
 - Board origin x0=60, y0=137. Tile pitch 60×33, tile face 58×25. Columns 0..5, rows 0..2. Tile centre x = 60+(c+.5)*60; a sprite's **foot point** for row r is y = 137+r*33+19.
 - The board covers roughly x 60–420, y 137–236. The bottom band y 238–270 holds the boss bar and fog. The top-left x 8–200, y 8–50 holds the player HUD. Backgrounds must keep these areas calm enough to read over.
 
@@ -73,7 +71,7 @@ Shapes (relative to the player's tile; anything off the board is dropped; the en
 Extra effects (all optional, all resolve when the card is played):
 - `heal`: HP restored · `guard`+`guardMs`: incoming damage reduced by `guard` (0..1) for `guardMs` · `posture`: posture added to the enemy on hit · `energy`: energy refunded on play · `flask`: +n flask charges this fight
 - `step`: move ±1 column before the effect (stays on your side) · `vsBroken`: damage multiplier vs a posture-broken enemy (base game already doubles; this multiplies again) · `exhaust`: removed for the rest of the fight
-Balance anchors: player max HP 200; the boss has 600 HP; a normal enemy has 260–340 HP; energy regenerates 1 per 1.5 s, max 5. Cleave (1 energy, 80, ahead1) is the baseline: 80 dmg per energy at the shortest range.
+Balance anchors: player max HP about 200; the boss has 760 HP; normal enemies have 290–350 HP and the elite 560; energy (when it's on) regenerates 1 per 1.5 s, max 5. Cleave (1 energy, 80, ahead1) is the baseline: 80 dmg per energy at the shortest range.
 
 ### Characters (`CONTENT.characters`, keyed by starter id)
 `{id, n, title, sprite, portrait?, maxHp, flasks, perk:{n, text, mods}}`. One character per starter deck; `portrait` is a drawn image the character select shows in place of the sprite (`portraitArt:true` for a painted illustration, shown smooth; `portraitFace` is the thumbnail's focus point as CSS object-position). `sprite` is `'knight'` (the original sheet in `assets.js`) or a key in `CONTENT.charSprites`, which `tools/sprites/render_chars.py` generates along with `assets/char_<id>.png`. A character sheet holds the shared action frames plus one fixed stance's frames. A sheet may add frames the others lack: the engine checks with `hasF(name)` (Rin's `s2_land2` makes her step three beats: dash, land, land2). `KSEQ` timings are shared by every character. `perk.mods` uses the relic mod keys, plus `blockPostMult` (scales the posture a guarded hit costs). The Oath screen shows the characters only; the deck contents and the starting relic are found during play.
@@ -85,7 +83,7 @@ Balance anchors: player max HP 200; the boss has 600 HP; a normal enemy has 260�
 ```js
 { id:'vanguard', n:'Vanguard', blurb:'Close-range steel. Hits hard if you stand your ground.', deck:['cleave','cleave',...], relic:'oath_ring'|null, c:'#e0bf62' }
 ```
-Each starter has about 10 cards (8–12). `CONTENT.bonusPool` is an array of card ids offered on floor 1 (3 are drawn at random).
+Each starter has about 10 cards. `CONTENT.bonusPool` is an array of at least 3 card ids offered at the Oath (3 are drawn at random).
 
 ### Relics (`CONTENT.relics[id]`)
 ```js
@@ -140,7 +138,7 @@ Attack patterns (always tiles on the player's 3×3, cols 0..2):
 - Enemy-level `punish` (ms): raising a flask shortens its next attack's wait to this (rack: `punish`).
 - The fight config takes `enemyHpMult` and `enemyDmgMult` (elites, ascension). Rack `enemyDmg` multiplies every hit.
 - `node tools/enemy/fairness.js` checks every attack against BN6 movement: a 250 ms reaction, then 50 ms to the hitbox switch and 218 ms per further step. It prints the dodge margin for each attack and fails on any attack that can't be stepped out of, deflected, guarded or rolled through.
-The revenant entry (reusing the old sheet in `window.ASSET.rev`) is written by the **lead** in engine.js; enemy agents don't redefine it.
+The revenant entry (reusing the old sheet in `window.ASSET.rev`) lives in engine.js, not in enemies.js.
 
 ### Events (`CONTENT.events[id]`)
 ```js
@@ -154,7 +152,7 @@ The revenant entry (reusing the old sheet in `window.ASSET.rev`) is written by t
   ]
 }
 ```
-Ops (the lead's run.js executes them in order):
+Ops (run.js executes them in order):
 `{op:'hp',n}` (+heal / −damage, never below 1) · `{op:'maxHp',n}` · `{op:'addCard',id}` · `{op:'addCard',pool:'common'|'uncommon'|'rare'|'curse'}` (random by rarity) ·
 `{op:'removeCard',pick:true}` / `{op:'removeCard',random:true}` · `{op:'upgrade',pick:true}` / `{op:'upgrade',random:true}` / `{op:'upgrade',all:'cleave'}` ·
 `{op:'transform',pick:true}` (replace with a random non-starter, non-curse card) · `{op:'duplicate',pick:true}` · `{op:'relic',id}` / `{op:'relic',pool:'common'}` ·
@@ -167,16 +165,16 @@ Ops (the lead's run.js executes them in order):
 ```
 Arena backgrounds (`road`, and any others) are drawn under the board in combat, so they follow the arena layout above and leave the board area as ground. The engine still draws the tiles, braziers (optional per encounter) and fog over them. Menu and event backgrounds sit behind DOM panels, so a darker centre band or vignette helps.
 
-## UI API (`window.UI`, built by the UI agent)
-The stage is `<div class="fig" id="fig">` (16:9, contains the game canvas). The UI agent renders screens into `<div id="screen" class="screen" hidden></div>`, an absolutely positioned overlay inside `.fig` that the lead adds. Screens are DOM, styled by `css/ui.css`, pixel-styled to match the game. They must work at the stage's real size (roughly 640–1100 px wide) and below 700 px wide too.
+## UI API (`window.UI`, in js/ui.js)
+The stage is `<div class="fig" id="fig">` (16:9, contains the game canvas). `ui.js` renders screens into `<div id="screen" class="screen" hidden></div>`, an absolutely positioned overlay inside `.fig` that the lead adds. Screens are DOM, styled by `css/ui.css`, pixel-styled to match the game. They must work at the stage's real size (roughly 640–1100 px wide) and below 700 px wide too.
 ```js
 UI.init({root:document.getElementById('screen'), content:CONTENT, backgrounds:{...}})
 UI.show(name, props)   // replaces the current screen
 UI.hide()
-UI.input(action)       // the lead forwards every input while a screen is open; return true if handled
-UI.card(id, opts)      // returns an HTML string for one card (deck entry ids may end in '+'); reused by the lead
+UI.input(action)       // run.js forwards every input while a screen is open; return true if handled
+UI.card(id, opts)      // returns an HTML string for one card (deck entry ids may end in '+'); reused by the engine and run.js
 ```
-Input actions forwarded by the lead: `'up','down','left','right','use','flask','dodge','go','pause','prev','next'`.
+Input actions forwarded to screens: `'up','down','left','right','use','flask','dodge','go','pause','prev','next'`.
 Keyboard: arrows/WASD move, Space/J = `use`, F = `flask`, L = `dodge`, Enter = `go`, Esc/P = `pause`. Xbox: D-pad/stick, A = `flask`, B = `dodge`, X = `use`, Menu = `pause`.
 **Confirm** = `use`, `flask` or `go`. **Back** = `dodge` (also `pause` on sub-screens). Every screen must also work with the mouse (click) and touch. A visible focus ring (`#c8f2e6`) follows keyboard/pad focus.
 
@@ -317,7 +315,6 @@ Taken from the BN6 Falzar disassembly (dism-exe/bn6f): `sub_80EB04C` and its pha
 ## Event ops added
 - `{op:'gold',n}`: gain or lose gold (never below 0).
 - `req.minGold`: the choice needs that much gold.
-- The validator allows up to 2 events with a `fight` op.
 
 ## Controls (rebinding)
 - Fight controls are rebindable from **Settings → Controls**. Saved in `localStorage['gridSlice.controls.v1'] = {kb:{action:[code,...]}, pad:{action:[button,...]}}`, up to 2 per action and device. Keyboard entries are `KeyboardEvent.code` strings plus `Mouse0`–`Mouse4` and `WheelUp`/`WheelDown`; pad entries are standard-mapping button indexes. A key or button belongs to one action at a time: binding it again moves it.

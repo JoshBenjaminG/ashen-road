@@ -1,4 +1,4 @@
-/* ui.js: out-of-combat screens for the vertical slice (owner: UI agent).
+/* ui.js: out-of-combat screens for the vertical slice.
    Defines window.UI. Plain browser JS, no modules, no network.
    Screens render into the #screen overlay from props; they never mutate run state,
    they only call the callbacks they were given. See CONTRACT.md > UI API. */
