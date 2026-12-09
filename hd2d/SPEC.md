@@ -125,7 +125,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Kindling:** +5% cast damage per point.
   - **Grace:** +6 ms deflect window per point.
   - **Devotion:** flasks heal 5 more per point.
-- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost.
+- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after.
 - **Save and resume:** the run is saved on the map, when you enter a floor, and before a reward. Continue resumes on the map or at the reward. A run left mid-floor restarts that floor.
 - **Ascension 1–5**, unlocked one tier at a time by winning at your highest tier. The effects stack:
   1. Enemies deal 15% more damage.
@@ -135,7 +135,11 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   5. Elites and the boss hit 20% harder still.
 - **History and run summary:** a floor-by-floor log with HP, the final deck and relics, time and stats, plus gold left where you fell.
 - **Top bar, deck and map viewers, card info:** the HP and flask bar, gold, level badge, relics, and map and deck icons. Map and deck viewers open from anywhere, and the card info popup plays a looping demo of the card.
-- **Settings → Controls:** every fight control can be rebound for keyboard/mouse and controller (up to 2 bindings each, saved in the browser). Menus always use the standard buttons. Xbox pad support throughout.
+- **Settings → Controls:** every fight control can be rebound for keyboard/mouse and controller (up to 2 bindings each, saved in the browser). Menus always use the standard buttons. Xbox pad support throughout. Settings also holds sound, volume and rumble.
+  - Menus: arrows or WASD, d-pad or stick to move; Enter, Space or A to choose; Esc, Backspace or B to go back; Tab or X the deck, M or View the map, I or Y card info, right-click a card for its info.
+  - Kept for the system, so they can't be bound: Esc, Tab, M, I, Backspace, `, and the testing keys R, N, P.
+- **Pause:** Esc (or the pad's Menu button, outside the draft) pauses a fight: Resume, Deck, the road, Card info, Settings, and Abandon the run (it asks first) or, in the Testing Grounds, Restart and Leave. Any overlay over a fight pauses it.
+- **Transitions:** a dithered pixel wipe to black and back between floors, into and out of fights, and from the menu into a run (`wipeMs` in the tuning rack; 0 turns it off). Nothing takes input while it darkens.
 - **Testing Grounds:** a sandbox fight against the boss with a fixed deck, an endless restart, and the testing skip (N wins the fight).
 - **Tuning rack:** every combat and road number is live-tunable and saved in the browser, with the same sections as today (minus the knight's stances), plus a new **Look** section: camera, light, bloom, blur and ember density.
 
@@ -206,7 +210,7 @@ Names, numbers and text carry over. The data format may change.
 - **Tests:** port `fullrun.py` (a winning and a losing run through the real UI), the content validators and the fairness check. The same "Before you open a PR" checks apply.
 
 ### Stages
-Each stage ends playable, with a new artifact for you to try. Done so far: stage 1 (PR #68), stage 2 (PR #69) and stage 3.
+Each stage ends playable, with a new artifact for you to try. Done so far: stage 1 (PR #68), stage 2 (PR #69), stage 3, and stage 4 (PRs #71 and #72).
 
 1. **The stage and Kit.** The ash road in 3D, lighting and effects, the camera, and Kit moving on the board with Battle Network timing. A sandbox to judge the look.
 2. **Combat core.** Cards and the hand, Focus with poker hands and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.

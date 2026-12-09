@@ -177,6 +177,30 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .hrow b{font:500 14px "Pixelify Sans",monospace}.hrow.victory b{color:var(--gold)}.hrow.defeat b{color:#ff7a6a}
 .hlog{display:grid;gap:2px;padding:6px 10px;font-size:12px;color:#cfc6b8;max-height:34cqh;overflow:auto}.hlog b{color:var(--gold);margin-right:4px}.hlog em{color:var(--muted);font-style:normal}
 .summary.victory h2{color:var(--gold)}.summary.defeat h2{color:#ff7a6a}
+/* ---- stage 4b: overlays, the top bar's buttons, Attune, Settings, card info, the wipe ---- */
+.scr.ovl{background:rgba(6,5,8,.62)}
+.wipe{position:absolute;inset:0;width:100%;height:100%;z-index:50;pointer-events:none;image-rendering:pixelated}.wipe[hidden]{display:none}
+.rbar .tb{display:inline-flex;align-items:center;gap:3px;font:inherit!important;color:inherit;cursor:pointer;padding:1px 3px!important;border-radius:2px}
+.rbar .tb:hover{background:rgba(224,191,98,.15)!important}.rbar .mapb{margin-left:4px;color:var(--gold)}.ascb{color:#ff7a6a}
+.node .blood{position:absolute;right:-3px;top:-3px;width:9px;height:9px;background:#b8262a;border:1px solid #000;border-radius:50% 50% 50% 0;transform:rotate(-45deg)}
+.node.stain{border-color:#b8262a!important}.bl{color:#e0504a!important}
+.hint{color:#7a7068;font-size:.85em;margin-left:6px}
+.panel.small{width:min(100%,440px)}.choice.danger b{color:#ff9a7a}
+.unlock{margin:0;color:var(--mint);font:500 15px "Pixelify Sans",monospace}
+.rlist{display:grid;gap:8px}.rlist .rl{padding:6px 8px;border:1px solid transparent;border-radius:3px}.rlist .rl.sel{border-color:#6a5426}
+.atts{display:grid;gap:6px}.att{display:grid;grid-template-columns:110px 1fr 70px 34px 34px;align-items:center;gap:8px;padding:6px 10px;background:rgba(30,24,32,.6)}
+.att b{font:500 16px "Pixelify Sans",monospace;color:var(--gold)}.att .what{font-size:12px;color:var(--muted)}.att .val{font:700 18px "Pixelify Sans",monospace;text-align:right}
+.att .val.hi{color:#b9e07a}.att .val.lo{color:#ff9a7a}.att .val em{font-style:normal;color:var(--mint);font-size:.75em}
+.att button{height:30px;border:1px solid var(--line)!important;border-radius:3px;text-align:center!important;font:700 18px "Pixelify Sans",monospace!important;background:var(--panel)!important}.att button[disabled]{opacity:.3}
+.settings h3{margin:6px 0 0;font:500 17px "Pixelify Sans",monospace;color:var(--gold)}.settings h3 small{font:400 12px Inter;color:var(--muted);margin-left:8px}.warn{color:#ffb070}
+.opts{display:flex;gap:8px;flex-wrap:wrap}.opts button{padding:6px 12px!important;border:1px solid var(--line)!important;border-radius:3px;background:var(--panel)!important;font-size:13px}.opts b{color:var(--gold);margin-left:4px}.opts small{color:var(--muted)}
+.binds{display:grid;gap:2px;max-height:48cqh;overflow:auto;font-size:13px}.binds .bh,.binds .br{display:grid;grid-template-columns:minmax(150px,1.4fr) 1fr 1fr;gap:10px;align-items:center}
+.binds .bh{color:var(--muted);font-size:12px;padding:0 6px}.binds .br{padding:3px 6px;background:rgba(30,24,32,.5)}.binds .br>span{display:flex;gap:6px}
+.bind{flex:1;min-height:26px;padding:0 8px!important;border:1px solid var(--line)!important;border-radius:3px;background:#120e14!important;font:500 13px "Pixelify Sans",monospace!important;text-align:center!important}
+.bind.none{color:#5a5048!important}.bind.wait{border-color:var(--ember)!important;color:var(--ember)!important;animation:pulse 1s infinite}
+.cinfo{flex-direction:row;gap:18px;align-items:flex-start;width:min(100%,820px)}.ci-card{width:clamp(130px,22cqw,190px);aspect-ratio:5/7;flex:none}.ci-card .card{height:100%}
+.ci-side{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}.ci-demo{width:100%;max-width:480px;image-rendering:pixelated;border:1px solid #4a3d33;background:#100d13}
+.ci-txt{margin:0;color:#ddd5c6}.ci-facts{margin:0;color:var(--muted);font-size:13px}.ci-up{margin:0;color:var(--gold);font-size:13px}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#rack{grid-column:1;grid-row:auto;width:100%;max-height:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
@@ -190,10 +214,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>
-  <p class="legend"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> play card · <kbd>1</kbd>–<kbd>5</kbd> play a slot · <kbd>Q</kbd>/<kbd>E</kbd> or wheel: select ·
-    <kbd>K</kbd>/<kbd>Shift</kbd> guard (press just before a hit to deflect) · <kbd>L</kbd> dodge · <kbd>F</kbd> tap: flask, hold: Focus ·
-    guard + a kick card in the enemy's row: blink strike · <kbd>N</kbd> win the fight (testing) · <kbd>`</kbd> tuning<br>Menus: arrows move · <kbd>Space</kbd>/<kbd>Enter</kbd> choose · <kbd>Esc</kbd>/<kbd>L</kbd> back · Testing Grounds: <kbd>R</kbd> restart, <kbd>Esc</kbd> leave<br>
-    Pad: d-pad/stick move · X or RT play · LB/RB select · LT guard · B dodge · A flask/Focus · Y combine (draft) · Menu fight (draft) · View restart</p>
+  <p class="legend" aria-label="Controls"></p>
   <aside id="rack" hidden aria-label="Tuning"></aside>
 </main>
 <script type="module" src="src/main.js"></script>

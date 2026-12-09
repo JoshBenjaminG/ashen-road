@@ -68,6 +68,7 @@ export const GROUPS = [
     { k: 'restPct', d: 30, min: 0, max: 100, step: 5, u: '%', hint: 'Resting heals this share of max HP and refills the flasks.' },
     { k: 'digRelic', d: 35, min: 0, max: 100, step: 5, u: '%', hint: 'Chance that digging finds a relic; otherwise a pick of three cards.' },
     { k: 'pointsPerLevel', d: 1, min: 0, max: 5, step: 1, u: '', hint: 'Attribute points per floor finished.' },
+    { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
   { h: 'Camera', rows: [
     { k: 'camPitch', d: 24, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
@@ -107,6 +108,8 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.map(r => [r.k, 
 export const T = { ...DEF };
 try { Object.assign(T, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) {} };
+/* set one value and save it (Settings uses this for sound, volume and rumble) */
+export function setT(k, v) { T[k] = v; save(); }
 
 /* builds the rack into el: one slider per row, grouped, with Reset */
 export function buildRack(el) {

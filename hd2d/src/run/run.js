@@ -1,10 +1,13 @@
 /* The run: one act on a branching road, from the Oath to the Ashen Revenant. This module owns the run's state; screens
    only call back into it (ui.show(name, props) with callbacks), and fights are started through startFight(opts, onEnd).
-   See hd2d/SPEC.md section 4. Saved in localStorage: the run in progress, the history of finished runs. */
+   See hd2d/SPEC.md section 4. Saved in localStorage: the run in progress, the history of finished runs, the bloodstain
+   (the gold you died with, and the row you died on) and the Ascension tiers unlocked. Overlays (Attune, Settings) open
+   through ui.overlay(name, props) and close with ui.close(). */
 import { T } from '../tuning.js';
 import { copy, reserveUids } from '../combat/poker.js';
 
-const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1';
+const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
+export const ASC_MAX = 5;
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const store = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -16,7 +19,7 @@ export const NROWS = ROW_TYPES.length;
 export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 
 export function createRunner({ ui, startFight, content, rand = Math.random }) {
-  const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, attrMods } = content;
+  const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
   const rnd = a => a[rand() * a.length | 0];
   const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const wpick = w => { let r = rand() * Object.values(w).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) return k; } return Object.keys(w)[0]; };
@@ -87,7 +90,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random }) {
 
   // ---- state, saving, history ---------------------------------------------------------------------------------------
   const view = () => run && { hp: run.hp, maxHp: run.maxHp, gold: run.gold, deck: run.deck, relics: run.relics, flasks: flaskNow(), flaskCap: flaskCap(),
-    level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, map: run.map && mapView() };
+    level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, attrs: { ...run.attrs }, map: run.map && mapView() };
   const log = (type, title, text) => run.log.push({ floor: run.floor + 1, type, title, text, hpAfter: run.hp });
   const save = () => store(RUN_KEY, run);
   const history = () => load(HIST_KEY) || [];
@@ -100,23 +103,32 @@ export function createRunner({ ui, startFight, content, rand = Math.random }) {
   }
 
   // ---- the flow -----------------------------------------------------------------------------------------------------
-  function menu() {
-    const saved = load(RUN_KEY);
-    ui.show('menu', { saved: saved && { floor: saved.floor, hp: saved.hp, maxHp: saved.maxHp }, hasHistory: history().length > 0,
-      onContinue: resume, onNewRun: newRun, onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onLab: () => ui.lab(menu) });
+  // ---- Ascension: tiers unlock one at a time, by winning at the highest one unlocked --------------------------------
+  const ascState = () => { const a = load(ASC_KEY) || {}; const max = Math.max(0, Math.min(ASC_MAX, a.max | 0)); return { max, pick: Math.max(0, Math.min(max, a.pick | 0)) }; };
+  function setAsc(d) { const a = ascState(); a.pick = (a.pick + d + a.max + 1) % (a.max + 1); store(ASC_KEY, a); menu('asc'); }
+  function unlockAsc() { const a = ascState(); if ((run.asc || 0) < a.max || a.max >= ASC_MAX) return 0; a.max++; a.pick = a.max; store(ASC_KEY, a); return a.max; }
+
+  function menu(focus) {
+    const saved = load(RUN_KEY), a = ascState(), stain = load(STAIN_KEY);
+    ui.show('menu', { saved: saved && { floor: saved.floor, hp: saved.hp, maxHp: saved.maxHp, asc: saved.asc || 0 }, hasHistory: history().length > 0,
+      stain: stain && stain.gold > 0 ? stain : null, ascMax: a.max, asc: a.pick, focus: typeof focus === 'string' ? focus : null,
+      onContinue: resume, onNewRun: newRun, onAsc: setAsc, onSettings: () => ui.settings && ui.settings(),
+      onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onLab: () => ui.lab(menu) });
   }
   function newRun() {
     const saved = load(RUN_KEY);
     if (saved) { run = saved; finishSilently('abandoned'); }
-    run = { id: Date.now().toString(36), startedAt: Date.now(), asc: 0, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: [], relics: [], gold: T.goldStart,
+    run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: [], relics: [], gold: T.goldStart,
       level: 1, points: 0, attrs: { ...KIT.attrs }, flasks: KIT.flasks - 3, flaskNow: null, floor: 0, node: null, path: [], map: genMap(),
       choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null };
+    const stain = load(STAIN_KEY);                     // last death's gold waits on a node of the row you fell on
+    if (stain && stain.gold > 0) { const row = run.map.rows[Math.max(1, Math.min(NROWS - 1, stain.row | 0))]; rnd(row).stain = stain.gold; }
     oath();
   }
   function finishSilently(result) { fileRun(result); }
   function oath() {
     const bonus = shuffled(BONUS_POOL.filter(id => CARDS[id])).slice(0, 3).map(id => copy(id, CARDS, { rand }));
-    ui.show('oath', { kit: KIT, starter: STARTER, bonus, view: view(), onBack: () => { run = null; menu(); }, onConfirm: pick => {
+    ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => { run = null; menu(); }, onConfirm: pick => {
       run.deck = STARTER.deck.map(id => copy(id, CARDS, { rand }));
       let txt = `${KIT.n} swore the ${STARTER.n} oath.`;
       if (STARTER.relic) { gainRelic(STARTER.relic); txt += ` Carries ${rname(STARTER.relic)}.`; }
@@ -181,13 +193,41 @@ export function createRunner({ ui, startFight, content, rand = Math.random }) {
       run.after = null; log('reward', 'Spoils', t); next();
     } });
   }
+  /* the bloodstain: clearing its node gives the gold back */
+  function claimStain() {
+    const n = nodeOf(run.node); if (!n || !n.stain) return '';
+    const g = n.stain; n.stain = 0; run.gold += g; store(STAIN_KEY, null);
+    log('stain', 'Bloodstain', `Took back ${g} gold from where you fell.`); return `You took back the ${g} gold you left here.`;
+  }
   function next(notice) {
+    const got = claimStain(); if (got) notice = notice ? notice + ' ' + got : got;
     run.floor++;
     if (run.floor >= NROWS) return finish('victory');
     const from = run.level; run.level++; run.points += T.pointsPerLevel;
     map({ from, to: run.level, pts: T.pointsPerLevel }, notice);
   }
-  function finish(result) { const rec = fileRun(result); ui.show('summary', { rec, nrows: NROWS, onDone: menu }); }
+  function finish(result) {
+    let unlocked = 0;
+    if (result === 'victory') { claimStain(); unlocked = unlockAsc(); }
+    if (result === 'defeat') store(STAIN_KEY, run.gold > 0 ? { row: Math.max(1, run.floor), gold: run.gold } : null);   // a new stain replaces the old
+    const rec = fileRun(result); ui.show('summary', { rec, unlocked, nrows: NROWS, onDone: menu });
+  }
+  /* from the pause menu: end the run here; it goes in the history as abandoned */
+  function abandon() { if (!run) return menu(); log('abandon', 'Abandoned', 'Left the road.'); finish('abandoned'); }
+
+  // ---- Attune: spend level points on attributes (at a campfire, before or after its choice) -------------------------
+  function attune(back) {
+    ui.overlay('attune', { attributes: ATTRIBUTES, attrs: { ...run.attrs }, points: run.points, level: run.level, view: view(),
+      onBack: () => ui.close(),
+      onConfirm: add => {
+        const spent = []; let n = 0;
+        for (const a of ATTRIBUTES) { const k = Math.max(0, add[a.id] | 0); if (!k || n + k > run.points) continue;
+          run.attrs[a.id] += k; n += k; spent.push(`${a.n} +${k}`);
+          if (a.id === 'vig') { run.maxHp += 10 * k; run.hp += 10 * k; } }
+        run.points -= n; if (n) { log('camp', 'Attune', `${spent.join(', ')}.`); save(); }
+        ui.close(); back();
+      } });
+  }
 
   // ---- card picks (remove, upgrade, transform, duplicate) -----------------------------------------------------------
   function pickCard(title, prompt, filter, preview, cb, cancellable = true) {
@@ -286,7 +326,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random }) {
   // ---- the campfire -------------------------------------------------------------------------------------------------
   function camp(after) {
     const s = SITES.campfire || { title: 'Campfire' };
-    const aside = back => ({ label: (s.attune && s.attune.label) || 'Attune', badge: run.level, pts: run.points, onPick: () => ui.attune ? ui.attune(run, () => back()) : back() });
+    const aside = back => ({ label: (s.attune && s.attune.label) || 'Attune', badge: run.level, pts: run.points, onPick: () => attune(back) });
     if (after) {
       const ev = { id: 'campfire', title: s.title, body: s.after || 'The fire has burned low.', choices: [{ label: (s.leave && s.leave.label) || 'Move on' }] };
       return ui.show('event', { event: ev, site: 'camp', view: view(), aside: aside(() => camp(true)), canChoose: () => ({ ok: true }), onChoose: () => { run.floorsCleared = run.floor + 1; next(); } });
@@ -320,7 +360,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random }) {
   }
 
   return {
-    menu, newRun, resume, get run() { return run; }, view, mapView, history,
+    menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState,
     /* testing: jump the road (fight > pedlar > event > campfire > boss) */
     shortRoad() { if (!run) return; const R = run.map.rows, boss = R[R.length - 1][0].id, ty = ['fight', 'shop', 'event', 'camp']; let prev = R[0][0];
       ty.forEach((t, k) => { const n = R[k + 1][0]; n.type = t; prev.next = [n.id]; prev = n; }); prev.next = [boss]; run.map.rows.forEach((row, r) => { if (r > 0 && r < 5) row.splice(1); }); R.slice(5, -1).forEach(row => row.length = 0); },

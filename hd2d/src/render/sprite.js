@@ -16,7 +16,7 @@ export async function loadSheet(base) {
 const hexRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /* the atlas recoloured: swap maps palette roles to new hex colours */
-function recolour(sheet, swap) {
+export function recolour(sheet, swap) {
   const c = document.createElement('canvas'); c.width = sheet.img.width; c.height = sheet.img.height;
   const ctx = c.getContext('2d'); ctx.drawImage(sheet.img, 0, 0);
   if (!swap) return c;

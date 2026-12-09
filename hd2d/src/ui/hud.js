@@ -50,9 +50,10 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   handEl.innerHTML = Array.from({ length: 5 }, (_, i) => `<button type="button" class="slot" data-i="${i}" aria-label="Card slot ${i + 1}"></button>`).join('');
   const slots = [...handEl.children];
   let press = () => {};
-  slots.forEach((b, i) => b.addEventListener('click', () => press('s' + i)));
+  slots.forEach((b, i) => { b.addEventListener('click', () => press('s' + i)); b.addEventListener('contextmenu', e => { e.preventDefault(); press('__info' + i); }); });
   $('.dcombine').addEventListener('click', () => press('combine'));
   $('.dgo').addEventListener('click', () => press('go'));
+  dcards.addEventListener('contextmenu', e => { const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); press('__dinfo' + c.dataset.i); });
   dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
 
   // world -> stage CSS position

@@ -5,6 +5,7 @@
    before impact), dodges, drinks flasks (tap the flask button) and charges Focus (hold it) to open the draft.
    Enemy: telegraphs attacks on the player's tiles, steps around its side, breaks when its posture fills.
    See hd2d/SPEC.md section 3 for every rule and number. */
+import { cardTiles } from './shapes.js';
 import { T } from '../tuning.js';
 import { createMover } from './movement.js';
 import { classify, feasible, HANDS, copy } from './poker.js';
@@ -13,7 +14,7 @@ export const STRIKE = { slash: 55, thrust: 60, cast: 95 };          // when a ca
 /* each card animation's frame times (ms), in the order of Kit's kick, palm and rising-strike cells; the last three
    are recovery, which gives way at once to moving, guarding, dodging, drinking or Focus */
 export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 25, 50, 70, 70, 55, 55, 60], cast: [30, 30, 35, 50, 70, 55, 55, 60] };
-const LOB_MS = 380, MULTI_MS = 90;
+export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
 /* flaskCap: charges the flask holds; flaskNow: charges left (null = full). enemyHpMult / enemyDmgMult: elites and ascension */
@@ -137,20 +138,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   // ---- the player's actions ---------------------------------------------------------------------------------------
   const canAct = () => P.rec <= 0 && !mover.mv && !P.dead && !over;
   function cancelFocus() { if (focusP < 0) return; focusP = -1; aDown = -1; emit('focusLost'); }
-  const cardTiles = (c, pc, pr) => {
-    const t = [];
-    switch (c.shape) {
-      case 'ahead1': t.push([pc + 1, pr]); break;
-      case 'ahead2': t.push([pc + 1, pr], [pc + 2, pr]); break;
-      case 'column': t.push([pc + 1, 0], [pc + 1, 1], [pc + 1, 2]); break;
-      case 'row': for (let k = pc + 1; k < 6; k++) t.push([k, pr]); break;
-      case 'lob3': t.push([pc + 3, pr]); break;
-      case 'lob2': t.push([pc + 2, pr]); break;
-      case 'self': break;
-      default: for (const [dc, dr] of c.tiles || []) t.push([pc + dc, pr + dr]);
-    }
-    return t.filter(([x, y]) => x >= 0 && x < 6 && y >= 0 && y < 3);
-  };
   const onTiles = (tiles, c, r) => tiles.some(([x, y]) => x === c && y === r);
 
   function useCard(slot) {
