@@ -271,7 +271,8 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
           <div class="opts"><button data-f data-a="opt" data-k="sound">Sound <b>${p.opt.sound ? 'on' : 'off'}</b></button>
             <button data-f data-a="vol" data-step="1">Volume <b>${Math.round(p.opt.volume * 100)}%</b> <small>←→</small></button>
             <button data-f data-a="mus" data-step="1">Music <b>${Math.round(p.opt.music * 100)}%</b> <small>←→</small></button>
-            <button data-f data-a="opt" data-k="rumble">Controller rumble <b>${p.opt.rumble ? 'on' : 'off'}</b></button></div>
+            <button data-f data-a="opt" data-k="rumble">Controller rumble <b>${p.opt.rumble ? 'on' : 'off'}</b></button>
+            ${p.fullscreen ? `<button data-f data-a="fs">Full screen <b>${p.fullscreen.on() ? 'on' : 'off'}</b> <small>Alt+Enter</small></button>` : ''}</div>
           <h3>Controls <small>${msg ? `<span class="warn">${esc(msg)}</span>` : 'Choose a slot, then press the key, mouse button or pad button (Esc cancels). To leave a slot unbound: right-click it, press I or the pad\'s Y on it, or Backspace while it waits. Menus always use the standard buttons.'}</small></h3>
           <div class="binds"><div class="bh"><span></span><span>Keyboard and mouse</span><span>Controller</span></div>
             ${p.actions.map(a => `<div class="br"><span>${esc(a.n)}</span><span>${slot(a, 'keys', 0)}${slot(a, 'keys', 1)}</span><span>${slot(a, 'pad', 0)}${slot(a, 'pad', 1)}</span></div>`).join('')}</div>
@@ -282,6 +283,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
         const mus = d => { p.setOpt('music', Math.max(0, Math.min(1, Math.round((p.opt.music + d * .1) * 10) / 10))); draw('[data-a=mus]'); };
         L.on('[data-a=mus]', () => mus(p.opt.music >= 1 ? -10 : 1)); L.el.querySelector('[data-a=mus]').addEventListener('step', e => mus(e.detail));
         L.on('[data-a=reset]', () => { C.reset(); draw('[data-a=reset]', 'Controls reset to the defaults.'); });
+        L.on('[data-a=fs]', () => p.fullscreen.toggle().then(ok => draw('[data-a=fs]', ok ? '' : 'Full screen isn\'t allowed here. Open the game in its own browser tab to use it.')));
         L.on('[data-a=back]', () => { C.cancelCapture(); p.onBack(); });
         // leave a slot unbound: right-click it, or I / the pad's Y while it's focused
         const unbind = el => { const { act, kind } = el.dataset, sl = +el.dataset.slot;

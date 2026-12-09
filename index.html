@@ -31,6 +31,13 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 .legend{grid-column:1;margin:0;color:var(--muted);font-size:13px;line-height:1.9}
 #hand{grid-column:1}
 kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
+/* full screen (Alt+Enter, the Full screen button, or Settings): the stage and the hand alone, as large as fits, on black */
+.wrap:fullscreen{max-width:none;width:100vw;height:100vh;margin:0;padding:1vh 1vw;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;background:#000}
+.wrap:fullscreen > header,.wrap:fullscreen > .legend{display:none}
+.wrap:fullscreen .stage{width:min(98vw,calc((97vh - 132px) * 16 / 9));border:0}
+.wrap:fullscreen:has(#hand[hidden]) .stage{width:min(98vw,calc(97vh * 16 / 9))}
+.wrap:fullscreen #hand{max-width:min(640px,60vw)}
+.wrap:fullscreen #rack:not([hidden]){position:fixed;right:1vw;top:1vh;max-height:96vh;z-index:60}
 #rack{width:300px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px 12px 12px;grid-row:2/4;grid-column:2}
 #rack[hidden]{display:none}
 #rack details{border-bottom:1px solid var(--line);padding:6px 0}
@@ -255,7 +262,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 <body>
 <main class="wrap">
   <header>
-    <div class="tools"><label class="foe-pick">Opponent <select id="foeSel" aria-label="Opponent"></select></label><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+    <div class="tools"><label class="foe-pick">Opponent <select id="foeSel" aria-label="Opponent"></select></label><button type="button" id="fsBtn">Full screen</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>

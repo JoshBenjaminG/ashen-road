@@ -145,9 +145,24 @@ function openMap() {
   if (screens.overlay === 'mapView') return screens.pop();
   screens.push('mapView', { view: v, floor: v.floor });
 }
+// ---- full screen: the stage and the hand alone, on black (Alt+Enter, the Full screen button, or Settings) -------------
+const wrapEl = document.querySelector('main.wrap'), fsBtn = document.getElementById('fsBtn');
+const fullscreen = {
+  on: () => document.fullscreenElement === wrapEl,
+  async toggle() {                                    // resolves false if the browser (or a frame around the page) refuses
+    try { if (this.on()) await document.exitFullscreen(); else await wrapEl.requestFullscreen({ navigationUI: 'hide' }); return true; }
+    catch (e) { return false; }
+  },
+};
+document.addEventListener('fullscreenchange', () => { fsBtn.textContent = fullscreen.on() ? 'Exit full screen' : 'Full screen'; });
+fsBtn.addEventListener('click', () => fullscreen.toggle().then(ok => { if (!ok) { fsBtn.textContent = 'Full screen: not allowed here'; fsBtn.title = 'Open the game in its own browser tab to use full screen.'; } }));
+window.addEventListener('keydown', e => {             // Alt+Enter, before the game sees the Enter
+  if (e.altKey && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) fullscreen.toggle(); }
+}, true);
+window.__hd.fullscreen = fullscreen;
 function openSettings() {
   const opt = { sound: T.sound, volume: T.volume, music: T.music, rumble: T.rumble };
-  screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, setOpt(k, v) { setT(k, v); opt[k] = v; if (k !== 'rumble') SFX.ui?.(); } });
+  screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k !== 'rumble') SFX.ui?.(); } });
 }
 function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
 function openPause() {
