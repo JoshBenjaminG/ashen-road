@@ -255,11 +255,14 @@ function frame(now) {
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
   const opening = intro.active; intro.update(dt); fire.update(dt);
-  // the menu's song, on the night road only. In the opening it starts musicLead ms before the title's snap, at full
-  // volume (from musicFrom s into the song), so a crescendo can land on the snap. Skip the opening and it starts where
+  // the menu's song, on the night road only. In the opening it starts musicLead ms before the title's snap (from
+  // musicFrom s into the song) and fades in over that lead, reaching full volume on the snap. Skip the opening and it starts where
   // it would be at the snap. Coming back to the menu later, it fades in.
   if (!onNight) music.stop();
-  else if (intro.active) { const at = intro.lockAt - T.musicLead; if (intro.time >= at) music.play('menu', { now: true, from: T.musicFrom + Math.max(0, -at) / 1000 }); }
+  else if (intro.active) {                          // it rises from silence over the lead, and is at full volume on the snap
+    const at = intro.lockAt - T.musicLead;
+    if (intro.time >= at) music.play('menu', { from: T.musicFrom + Math.max(0, -at) / 1000, fadeMs: Math.max(1, intro.lockAt - intro.time) });
+  }
   else music.play('menu', opening ? { now: true, from: T.musicFrom + T.musicLead / 1000 } : { from: T.musicFrom });
   music.update(dt);
   if (onNight) {                                      // the menu: the night road, with its own camera
