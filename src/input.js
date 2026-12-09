@@ -5,8 +5,9 @@
    - menu: the fixed buttons every screen uses, which can't be rebound: arrows / WASD / d-pad / stick to move, Enter or
      Space or A to choose, Esc or Backspace or B to go back, Tab or X the deck, M or View the map, I or Y card info.
    - sys: what a fight listens to besides its bindings: Esc or the pad's Menu button pauses, Tab the deck, M the map,
-     I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). Only the keyboard's system keys
-     count here, so pad buttons can be bound to fight actions freely (Menu is also the draft's Fight; the draft wins).
+     I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). From a pad only Menu (pause;
+     it's also the draft's Fight, and the draft wins) and Y (card info, unless Y is bound) count here, so pad buttons can
+     be bound to fight actions freely. LB+RB pressed together is Combine.
    capture(kind, cb) hands the next key / mouse button ('keys') or pad button ('pad') to cb instead (Esc cancels). */
 import { T } from './tuning.js';
 
@@ -16,7 +17,7 @@ export const ACTIONS = [
   { id: 'use', n: 'Play the selected card' }, { id: 'prev', n: 'Select the previous card' }, { id: 'next', n: 'Select the next card' },
   { id: 's0', n: 'Play slot 1' }, { id: 's1', n: 'Play slot 2' }, { id: 's2', n: 'Play slot 3' }, { id: 's3', n: 'Play slot 4' }, { id: 's4', n: 'Play slot 5' },
   { id: 'guard', n: 'Guard (press just before a hit: deflect)' }, { id: 'dodge', n: 'Dodge' },
-  { id: 'flask', n: 'Flask (tap) / Focus (hold)' }, { id: 'combine', n: 'Combine (in the draft)' }, { id: 'go', n: 'Fight (in the draft)' },
+  { id: 'flask', n: 'Flask (tap) / Focus (hold)' }, { id: 'combine', n: 'Combine (in the draft; on a pad, also LB+RB together)' }, { id: 'go', n: 'Fight (in the draft)' },
 ];
 export const DEFAULT_BINDS = {
   up: { keys: ['ArrowUp', 'KeyW'], pad: [12] }, down: { keys: ['ArrowDown', 'KeyS'], pad: [13] },
@@ -24,7 +25,7 @@ export const DEFAULT_BINDS = {
   use: { keys: ['Space', 'KeyJ'], pad: [2, 7] }, prev: { keys: ['KeyQ', 'WheelUp'], pad: [4] }, next: { keys: ['KeyE', 'WheelDown'], pad: [5] },
   s0: { keys: ['Digit1'], pad: [] }, s1: { keys: ['Digit2'], pad: [] }, s2: { keys: ['Digit3'], pad: [] }, s3: { keys: ['Digit4'], pad: [] }, s4: { keys: ['Digit5'], pad: [] },
   guard: { keys: ['KeyK', 'ShiftLeft'], pad: [6] }, dodge: { keys: ['KeyL'], pad: [1] },
-  flask: { keys: ['KeyF'], pad: [0] }, combine: { keys: ['KeyC'], pad: [3] }, go: { keys: ['Enter'], pad: [9] },
+  flask: { keys: ['KeyF'], pad: [0] }, combine: { keys: ['KeyC'], pad: [] }, go: { keys: ['Enter'], pad: [9] },
 };
 /* keys the system owns: they can't be bound to a fight action */
 export const RESERVED = new Set(['Escape', 'Backquote', 'Tab', 'KeyM', 'KeyI', 'KeyR', 'KeyN', 'KeyP', 'Backspace']);
@@ -114,7 +115,11 @@ export function createInput(target = window) {
         if (capture && capture.kind === 'pad') { const c = capture; capture = null; c.cb(i); continue; }
         if (capture) continue;
         if (MENU_PAD[i]) menu.push(MENU_PAD[i]); if (MENU_PAD[i] === 'pause') sys.push('pause');
+        if (MENU_PAD[i] === 'info' && !padMap.has(i)) sys.push('info');   // Y: card info in fights too, unless it's bound
         const a = padMap.get(i); if (a) pressed.push(a);
+        // LB+RB together combines (in the draft they move the cursor one way and back, so the chord lands where it started)
+        const lb = binds.prev.pad[0], rb = binds.next.pad[0];
+        if ((i === lb && s[rb]) || (i === rb && s[lb])) pressed.push('combine');
       } else if (!is && was) { const a = padMap.get(i); if (a) released.push(a); }
     }
     for (const d of DIR) {                             // the left stick always moves, in fights and menus

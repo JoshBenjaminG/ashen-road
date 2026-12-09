@@ -12,5 +12,5 @@ export function writeLegend(el, C) {
     <kbd>Esc</kbd> pause · <kbd>Tab</kbd> deck · <kbd>M</kbd> map · <kbd>I</kbd> card info · <kbd>\`</kbd> tuning · testing: <kbd>N</kbd> win the fight, <kbd>R</kbd> restart the Testing Grounds ·
     menus: arrows move, <kbd>Enter</kbd>/<kbd>Space</kbd> choose, <kbd>Esc</kbd> back · Settings rebinds every fight control<br>
     Pad: d-pad ${move('pad')} or stick move · ${k('use', 'pad')} play · ${k('prev', 'pad')}/${k('next', 'pad')} select · ${k('guard', 'pad')} guard · ${k('dodge', 'pad')} dodge · ${k('flask', 'pad')} flask/Focus ·
-    ${k('combine', 'pad')} combine · ${k('go', 'pad')} fight (draft) · Menu pause · menus: A choose, B back, X deck, View map, Y card info`;
+    <kbd>LB</kbd>+<kbd>RB</kbd> combine · ${k('go', 'pad')} fight (draft) · <kbd>Y</kbd> card info · Menu pause · menus: A choose, B back, X deck, View map`;
 }

@@ -15,13 +15,13 @@ export function tagHTML(cp) {
   if (cp.wild) return '<b class="tag wild" title="Wild">★</b>';
   return `<b class="tag ${RED[cp.suit] ? 'red' : ''}" title="${rankLabel(cp.rank)}${GLYPH[cp.suit]}">${rankLabel(cp.rank)}${GLYPH[cp.suit]}</b>`;
 }
-export function cardHTML(cp, c, icons, { full = false } = {}) {
+export function cardHTML(cp, c, icons) {
   if (!c) return '<div class="card empty"></div>';
   const big = c.unplayable ? '—' : c.dmg ? `${c.dmg}${c.hits > 1 ? '×' + c.hits : ''}` : c.heal ? `+${c.heal}` : c.guard ? `${Math.round(c.guard * 100)}%` : c.step ? (c.step > 0 ? '→' : '←') : '✦';
   const icon = icons[cp.id] ? `<img src="${icons[cp.id]}" alt="" draggable="false">` : '';
   return `<div class="card r-${esc(c.rarity || 'common')}${cp.up ? ' up' : ''}${cp.parts ? ' fused' : ''}" style="--c:${esc(c.c || '#e0bf62')}">
     ${tagHTML(cp)}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
-    <div class="big">${esc(big)}</div><div class="ar">${esc(c.area || '')}</div>${full && c.text ? `<div class="tx">${esc(c.text)}</div>` : ''}</div>`;
+    <div class="big">${esc(big)}</div></div>`;   // name, icon, damage and rank/suit only: card info (I, Y, right-click) has the rest
 }
 
 export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
@@ -37,22 +37,17 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     <div class="banner"></div>
     <div class="turn"><b></b><span></span></div>
     <div class="draft" hidden>
-      <div class="dh"><h2>Choose your cards</h2><p class="dinfo"></p></div>
       <div class="dcards"></div>
-      <div class="dfoot"><div class="dhand"></div><button type="button" class="dcombine">Combine</button><button type="button" class="dgo">Fight</button></div>
-      <p class="dkeys"><kbd>←→</kbd> move · <kbd>Space</kbd> / <kbd>F</kbd> pick · <kbd>C</kbd> combine · <kbd>Enter</kbd> fight · click to pick, shift-click to combine</p>
     </div>`;
   const $ = s => root.querySelector(s);
   const hp = $('.hp i'), hpT = $('.hp span'), fl = $('.flasks'), foc = $('.focus i'), focBox = $('.focus');
   const ehp = $('.ehp i'), ehpT = $('.ehp span'), ename = $('.hud-foe .who'), p2m = $('.p2mark');
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner');
-  const turn = $('.turn'), draftEl = $('.draft'), dinfo = $('.dinfo'), dcards = $('.dcards'), dhand = $('.dhand');
+  const turn = $('.turn'), draftEl = $('.draft'), dcards = $('.dcards');
   handEl.innerHTML = Array.from({ length: 5 }, (_, i) => `<button type="button" class="slot" data-i="${i}" aria-label="Card slot ${i + 1}"></button>`).join('');
   const slots = [...handEl.children];
   let press = () => {};
   slots.forEach((b, i) => { b.addEventListener('click', () => press('s' + i)); b.addEventListener('contextmenu', e => { e.preventDefault(); press('__info' + i); }); });
-  $('.dcombine').addEventListener('click', () => press('combine'));
-  $('.dgo').addEventListener('click', () => press('go'));
   dcards.addEventListener('contextmenu', e => { const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); press('__dinfo' + c.dataset.i); });
   dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
 
@@ -82,15 +77,10 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function drawDraft(f) {
     const d = f.draft;
     draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; return; }
-    const pick = f.picked(), hk = pick.length ? f.classify(pick) : null;
     const key = d.hand.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + d.cur + '|' + d.src + '|' + d.msg + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
     dcards.style.gridTemplateColumns = `repeat(${d.hand.length}, minmax(0, 1fr))`;
     dcards.innerHTML = d.hand.map((cp, i) => `<div class="dc${d.sel.includes(i) ? ' picked' : ''}${i === d.cur ? ' cur' : ''}${i === d.src ? ' src' : ''}" data-i="${i}">${cp ? cardHTML(cp, f.def(cp), icons, { full: true }) : '<div class="card gone"></div>'}</div>`).join('');
-    const bonus = hk ? Math.round(HANDS[hk].b * T.pokerBonus * 100) : 0;
-    dinfo.innerHTML = d.msg ? `<span class="warn">${esc(d.msg)}</span>` :
-      `Picked ${pick.length} of ${f.room()} · ${hk ? `<b>${esc(HANDS[hk].n)}</b>${bonus ? ` +${bonus}% damage this bout` : ''}` : pick.length ? '<span class="warn">not a hand yet</span>' : 'pick cards that make a poker hand'} · draw ${f.pile.draw} · discard ${f.pile.discard}`;
-    dhand.innerHTML = f.hand.map(cp => `<i class="${cp ? 'full' : ''}">${cp ? tagHTML(cp) : ''}</i>`).join('');
   }
 
   function update(f, dt, time) {
