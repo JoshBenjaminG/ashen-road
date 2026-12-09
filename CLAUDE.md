@@ -48,7 +48,8 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 1. Serve the repo (`python3 -m http.server`) and check that the game loads with no console errors.
 2. Run `python3 tools/lead/fullrun.py` (it runs a winning and a losing run in parallel, under a minute). It must finish with `ERRORS []`. While iterating, `--quick` gives a fast check in about 12 s.
 3. If you touched content, run `node tools/cards/validate.js` and `node tools/events/validate.js`.
-4. If you changed something visual, take a screenshot and actually look at it.
+4. If you touched `hd2d/`, run `python3 tools/hd2d/check.py`. It must finish with `movement: ok` and `ERRORS []`.
+5. If you changed something visual, take a screenshot and actually look at it.
 
 ## Files that are generated
 - Don't hand-edit `js/content/cards.js`, `js/content/enemies.js`, `js/assets.js`, `assets/enemy_*.png` or `assets/bg_*.png`. Edit their sources (see the README table) and regenerate.
