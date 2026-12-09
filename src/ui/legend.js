@@ -8,9 +8,9 @@ export function writeLegend(el, C) {
   const move = kind => [set(kind, 0), set(kind, 1)].filter(Boolean).join(' / ') || '<em>unbound</em>';
   const slots = B.s0.keys[0] != null && B.s4.keys[0] != null ? `<kbd>${esc(C.name(B.s0.keys[0]))}</kbd>–<kbd>${esc(C.name(B.s4.keys[0]))}</kbd> play a slot · ` : '';
   el.innerHTML = `${move('keys')} move · ${k('use')} play card · ${slots}${k('prev')}/${k('next')} select · ${k('guard')} guard (press just before a hit to deflect) · ${k('dodge')} dodge ·
-    ${k('flask')} tap: flask, hold: Focus · ${k('combine')} combine and ${k('go')} fight in the draft · guard + a melee card in the enemy's row: blink strike<br>
+    ${k('flask')} tap: flask, hold: Focus · in the draft: <kbd>Space</kbd> pick, <kbd>C</kbd> combine, <kbd>Enter</kbd> fight · guard + a melee card in the enemy's row: blink strike<br>
     <kbd>Esc</kbd> pause · <kbd>Tab</kbd> deck · <kbd>M</kbd> map · <kbd>I</kbd> card info · <kbd>\`</kbd> tuning · testing: <kbd>N</kbd> win the fight, <kbd>R</kbd> restart the Testing Grounds ·
     menus: arrows move, <kbd>Enter</kbd>/<kbd>Space</kbd> choose, <kbd>Esc</kbd> back · Settings rebinds every fight control<br>
     Pad: d-pad ${move('pad')} or stick move · ${k('use', 'pad')} play · ${k('prev', 'pad')}/${k('next', 'pad')} select · ${k('guard', 'pad')} guard · ${k('dodge', 'pad')} dodge · ${k('flask', 'pad')} flask/Focus ·
-    ${k('combine', 'pad')} combine · ${k('go', 'pad')} fight (draft) · Menu pause · menus: A choose, B back, X deck, View map, Y card info`;
+    draft: A pick, Y combine, Menu fight · Menu pause · menus: A choose, B back, X deck, View map, Y card info`;
 }

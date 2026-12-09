@@ -7,6 +7,8 @@
    - sys: what a fight listens to besides its bindings: Esc or the pad's Menu button pauses, Tab the deck, M the map,
      I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). Only the keyboard's system keys
      count here, so pad buttons can be bound to fight actions freely (Menu is also the draft's Fight; the draft wins).
+   - draft: the Focus draft's buttons, fixed like a menu's (Settings never changes them): ←→ / A D / Q E / LB RB / d-pad /
+     stick move, Space / J / F / pad A, X or RT pick, C / pad Y combine, Enter / pad Menu fight, 1–5 pick a slot.
    capture(kind, cb) hands the next key / mouse button ('keys') or pad button ('pad') to cb instead (Esc cancels). */
 import { T } from './tuning.js';
 
@@ -16,7 +18,7 @@ export const ACTIONS = [
   { id: 'use', n: 'Play the selected card' }, { id: 'prev', n: 'Select the previous card' }, { id: 'next', n: 'Select the next card' },
   { id: 's0', n: 'Play slot 1' }, { id: 's1', n: 'Play slot 2' }, { id: 's2', n: 'Play slot 3' }, { id: 's3', n: 'Play slot 4' }, { id: 's4', n: 'Play slot 5' },
   { id: 'guard', n: 'Guard (press just before a hit: deflect)' }, { id: 'dodge', n: 'Dodge' },
-  { id: 'flask', n: 'Flask (tap) / Focus (hold)' }, { id: 'combine', n: 'Combine (in the draft)' }, { id: 'go', n: 'Fight (in the draft)' },
+  { id: 'flask', n: 'Flask (tap) / Focus (hold)' },
 ];
 export const DEFAULT_BINDS = {
   up: { keys: ['ArrowUp', 'KeyW'], pad: [12] }, down: { keys: ['ArrowDown', 'KeyS'], pad: [13] },
@@ -24,8 +26,12 @@ export const DEFAULT_BINDS = {
   use: { keys: ['Space', 'KeyJ'], pad: [2, 7] }, prev: { keys: ['KeyQ', 'WheelUp'], pad: [4] }, next: { keys: ['KeyE', 'WheelDown'], pad: [5] },
   s0: { keys: ['Digit1'], pad: [] }, s1: { keys: ['Digit2'], pad: [] }, s2: { keys: ['Digit3'], pad: [] }, s3: { keys: ['Digit4'], pad: [] }, s4: { keys: ['Digit5'], pad: [] },
   guard: { keys: ['KeyK', 'ShiftLeft'], pad: [6] }, dodge: { keys: ['KeyL'], pad: [1] },
-  flask: { keys: ['KeyF'], pad: [0] }, combine: { keys: ['KeyC'], pad: [3] }, go: { keys: ['Enter'], pad: [9] },
+  flask: { keys: ['KeyF'], pad: [0] },
 };
+/* the Focus draft is a menu: its buttons are fixed and never follow the fight bindings */
+const DRAFT_KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyQ: 'prev', KeyE: 'next', Space: 'pick', KeyJ: 'pick', KeyF: 'pick',
+  KeyC: 'combine', Enter: 'go', NumpadEnter: 'go', Digit1: 's0', Digit2: 's1', Digit3: 's2', Digit4: 's3', Digit5: 's4' };
+const DRAFT_PAD = { 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 0: 'pick', 2: 'pick', 7: 'pick', 3: 'combine', 9: 'go' };
 /* keys the system owns: they can't be bound to a fight action */
 export const RESERVED = new Set(['Escape', 'Backquote', 'Tab', 'KeyM', 'KeyI', 'KeyR', 'KeyN', 'KeyP', 'Backspace']);
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -57,7 +63,7 @@ function loadBinds() {
 }
 
 export function createInput(target = window) {
-  const held = [], pressed = [], released = [], menu = [], sys = [];
+  const held = [], pressed = [], released = [], menu = [], sys = [], draft = [];
   let binds = loadBinds(), keyMap = new Map(), padMap = new Map(), capture = null, padPrev = {}, lastPad = null, listeners = [];
   function rebuild() {
     keyMap = new Map(); padMap = new Map();
@@ -78,9 +84,10 @@ export function createInput(target = window) {
     if (capture) { e.preventDefault(); if (e.repeat) return; const c = capture; capture = null;
       if (e.code === 'Escape') return c.cb(null); if (c.kind === 'keys') return c.cb(e.code); capture = c; return; }
     if (typing(e)) return;
-    const m = MENU_KEYS[e.code], a = keyMap.get(e.code);
-    if (m || a) e.preventDefault();
+    const m = MENU_KEYS[e.code], a = keyMap.get(e.code), d = DRAFT_KEYS[e.code];
+    if (m || a || d) e.preventDefault();
     if (e.repeat) return;
+    if (d) draft.push(d);
     if (m) { menu.push(m); if (!DIR.includes(m) && m !== 'confirm' && m !== 'back') sys.push(m); }
     down(e.code);
   });
@@ -120,15 +127,15 @@ export function createInput(target = window) {
         if (capture && capture.kind === 'pad') { const c = capture; capture = null; c.cb(i); continue; }
         if (capture) continue;
         if (MENU_PAD[i]) menu.push(MENU_PAD[i]); if (MENU_PAD[i] === 'pause') sys.push('pause');
-        const a = padMap.get(i); if (a) pressed.push(a);
+        const a = padMap.get(i); if (a) pressed.push(a); if (DRAFT_PAD[i]) draft.push(DRAFT_PAD[i]);
       } else if (!is && was) { const a = padMap.get(i); if (a) released.push(a); }
     }
     for (const d of DIR) {                             // the left stick always moves, in fights and menus
-      if (stick[d] && !padPrev['s' + d]) { pressed.push(d); menu.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
+      if (stick[d] && !padPrev['s' + d]) { pressed.push(d); menu.push(d); draft.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
     }
     padPrev = Object.fromEntries([...Object.keys(s).map(k => ['b' + k, s[k]]), ...DIR.map(d => ['s' + d, stick[d]])]);
     const padHeld = DIR.filter(d => stick[d] || binds[d].pad.some(i => i != null && s[i]));
-    const out = { pressed: pressed.splice(0), released: released.splice(0), menu: menu.splice(0), sys: sys.splice(0), held: held.length ? held[held.length - 1] : padHeld[0] || null };
+    const out = { pressed: pressed.splice(0), released: released.splice(0), menu: menu.splice(0), sys: sys.splice(0), draft: draft.splice(0), held: held.length ? held[held.length - 1] : padHeld[0] || null };
     out.dirPressed = out.pressed.filter(a => DIR.includes(a));
     return out;
   }

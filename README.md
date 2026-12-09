@@ -26,12 +26,12 @@ python3 -m http.server 8000
 | Guard (hold) / deflect (press just before a hit) | K / Left Shift | LT |
 | Dodge | L | B |
 | Flask (tap) / Focus (hold) | F | A |
-| Combine / fight (in the draft) | C / Enter | Y / Menu |
+| Combine / fight (in the draft; fixed, not rebindable) | C / Enter | Y / Menu |
 | Pause | Esc | Menu |
 | Deck, map, card info | Tab, M, I (or right-click a card) | X, View, Y in menus |
 | **Testing:** win the fight / restart the Testing Grounds | N / R | |
 
-These are the defaults. **Settings → Controls** rebinds every fight control, up to two keyboard or mouse bindings and two pad bindings each, saved in the browser. Menus always use the standard buttons. The legend under the game shows the current bindings.
+These are the defaults. **Settings → Controls** rebinds every fight control (the Focus draft, like every menu, keeps its fixed buttons), up to two keyboard or mouse bindings and two pad bindings each, saved in the browser. Menus always use the standard buttons. The legend under the game shows the current bindings.
 
 Guarding while you're in the enemy's row and playing a melee card (kick or palm) does a **blink strike**: Kit teleports in front of the enemy, hits, and blinks back. The **tuning rack** (the backquote key, or the Tuning button) changes nearly every number live; the values are saved in the browser.
 

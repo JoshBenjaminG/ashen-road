@@ -40,7 +40,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
       <div class="dh"><h2>Choose your cards</h2><p class="dinfo"></p></div>
       <div class="dcards"></div>
       <div class="dfoot"><div class="dhand"></div><button type="button" class="dcombine">Combine</button><button type="button" class="dgo">Fight</button></div>
-      <p class="dkeys"><kbd>←→</kbd> move · <kbd>Space</kbd> / <kbd>F</kbd> pick · <kbd>C</kbd> combine · <kbd>Enter</kbd> fight · click to pick, shift-click to combine</p>
+      <p class="dkeys"><kbd>←→</kbd> move · <kbd>Space</kbd> / <kbd>F</kbd> pick · <kbd>C</kbd> combine · <kbd>Enter</kbd> fight · click to pick, shift-click to combine<br>pad: <kbd>D-pad</kbd> / <kbd>LB</kbd><kbd>RB</kbd> move · <kbd>A</kbd> pick · <kbd>Y</kbd> combine · <kbd>Menu</kbd> fight</p>
     </div>`;
   const $ = s => root.querySelector(s);
   const hp = $('.hp i'), hpT = $('.hp span'), fl = $('.flasks'), foc = $('.focus i'), focBox = $('.focus');
