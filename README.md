@@ -1,99 +1,81 @@
 # The Ashen Road (working title)
 
-A roguelike deck builder crossed with a souls-like real-time duel, on a Mega Man Battle Network–style 3×6 grid. You play as a knight on the left 3×3 and fight on the right 3×3. Cards cost energy. You can guard, deflect, dodge and drink flasks, and holding A charges a Focus that pauses the fight for a card draft.
+A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you build poker hands and fusions from your deck; then you move with Battle Network timing, play cards, guard, deflect, dodge and drink flasks.
 
-This repo is a **vertical slice**: one act on a branching road of eleven floors (fights, elites, events, the pedlar, campfires).
-- **Main menu:** New Run, History, Testing Grounds.
-- **Oath:** pick a starter deck and a bonus card.
-- **Fight:** a normal enemy, then a reward screen.
-- **? floor:** a random event.
-- **Boss:** the Ashen Revenant.
-- **Run summary**, then back to the menu.
+This repo is a **vertical slice**: one act, the ash road, eleven floors on a branching map (fights, elites, events, the pedlar, campfires), ending at the Ashen Revenant.
+- **Menu:** Continue, New Run, Ascension (once unlocked), History, Testing Grounds, Settings.
+- **The Oath:** Kit, her perk and attributes, and a parting gift card.
+- **The road:** fights and their rewards, events, the pedlar, campfires (rest, smith, dig, and Attune to spend level points), the bloodstain from your last death, and the boss.
+- **Run summary**, then back to the menu. Runs save as you go.
+
+The old 2D build (with Rin, Juno and the knight) is kept on the `archive/v1-2d` branch.
 
 ## Run it
-There's no build step. It's plain HTML, CSS and JS.
+There's no build step: plain HTML and ES modules, with three.js pinned in `lib/`. Serve it from a local server (modules don't load from a file).
 ```
 python3 -m http.server 8000
 # open http://localhost:8000
 ```
-It has to be served from a local server, not opened as a file, because the game fetches `assets/backgrounds.json`.
 
 ## Controls
-| | Keyboard | Xbox pad |
+| | Keyboard and mouse | Xbox pad |
 |---|---|---|
 | Move | WASD / arrows | D-pad / left stick |
-| Play selected card / play slot | Space / 1–5 | X or RT |
-| Select card | Q / E, wheel | LB / RB |
-| Guard (hold) / deflect (press on impact) | K / Shift | LT |
+| Play the selected card / a slot | Space or J / 1–5 | X or RT |
+| Select a card | Q / E, mouse wheel | LB / RB |
+| Guard (hold) / deflect (press just before a hit) | K / Left Shift | LT |
 | Dodge | L | B |
 | Flask (tap) / Focus (hold) | F | A |
-| Card info (animated demo popup) | I, or right-click a card | Y |
-| Combine two cards (in the draft) | C on each, or shift-click | LB+RB on each |
-| Pause | Esc / P | Menu |
-| **Testing:** skip fight as a win | N | Pause → Skip fight |
+| Combine / fight (in the draft) | C / Enter | Y / Menu |
+| Pause | Esc | Menu |
+| Deck, map, card info | Tab, M, I (or right-click a card) | X, View, Y in menus |
+| **Testing:** win the fight / restart the Testing Grounds | N / R | |
 
-These are the defaults. **Settings → Controls** (bottom right of the main menu) rebinds every fight control for keyboard/mouse and controller; the bindings are saved in the browser. Menus, the pause menu and the Focus draft always use the standard buttons above.
+These are the defaults. **Settings → Controls** rebinds every fight control, up to two keyboard or mouse bindings and two pad bindings each, saved in the browser. Menus always use the standard buttons. The legend under the game shows the current bindings.
 
-Holding guard while you're in the enemy's row and playing a sword card does a **blink strike**: you teleport in front of the enemy, hit, and blink back. The tuning rack beside the game changes most combat numbers live, and the values are saved in localStorage.
+Guarding while you're in the enemy's row and playing a melee card (kick or palm) does a **blink strike**: Kit teleports in front of the enemy, hits, and blinks back. The **tuning rack** (the backquote key, or the Tuning button) changes nearly every number live; the values are saved in the browser.
 
 ## Layout
 ```
-index.html            stage, overlays, tuning rack, script tags
-js/engine.js          combat: grid, cards, enemies, guard/deflect/blockstun, relic mods
-js/run.js             run flow: floors, rewards, event ops, history (localStorage)
-js/ui.js, css/ui.css  every out-of-combat screen (window.UI)
-js/cardinfo.js        card info popup with a looping demo (window.CardInfo)
-js/transitions.js     one-pass pixel transitions between floors: snapshot the old stage, swap, wipe the snapshot away (window.Transitions)
-js/deckview.js        top bar (relics, map and deck icons) and the map/deck viewers you can open anywhere (window.DeckView)
-js/poker.js           poker suits and values on card copies, hand rules for the combat draft (window.Poker)
-js/assets.js          knight / revenant / tile sprites as base64 (generated, do not hand-edit)
-js/content/           cards.js, enemies.js, events.js, sites.js, characters.js (content data); char_sprites.js (generated)
-assets/               backgrounds and enemy sprite sheets
-CONTRACT.md           data formats and APIs every part is built against
-tools/                generators and test scripts (see below)
-qa/                   screenshots from test scripts (git-ignored)
+index.html          the page, its styles, the importmap for three.js
+lib/                three.js 0.186.1, pinned (MIT)
+src/main.js         modes, overlays, input routing, the frame loop
+src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), poker hands, movement, shapes
+src/run/run.js      the run: map, floors, rewards, event ops, pedlar, campfire, levels, Attune, saves, bloodstain, Ascension, history
+src/ui/             screens and overlays, the HUD, the card demo, the controls legend, the floor wipe
+src/render/         the post-FX pipeline, sprite cards, particles, the fight's view
+src/stage/          the ash road: geometry, pixel textures, props
+src/tuning.js       every tunable number, and the rack
+src/input.js        keyboard, mouse and pad, the bindings
+content/            the game's data: cards, icons, relics, enemies, events and sites, Kit, the enemies' looks
+assets/             Kit's sprite sheet (generated)
+tools/              the checks and tests, and the sprite cutter
+SPEC.md             the design: every system, its rules and numbers
+CONTRACT.md         every data format, module API and saved key
+qa/                 screenshots from the checks (git-ignored)
 ```
 
-## Generated files: edit the source, not the output
-| Output | Source | Regenerate |
-|---|---|---|
-| `js/content/cards.js` | `tools/cards/cards.src.js` + `tools/cards/card_icons.py` | `python3 tools/cards/build.py`, then `node tools/cards/validate.js` |
-| `js/content/enemies.js` | `tools/enemy/gen_js.py` | `python3 tools/enemy/gen_js.py` |
-| `assets/enemy_*.png` | `tools/enemy/`: one model module per enemy (`conscript.py`, `scav.py` (gravepicker), `keybearer.py`, `sapper.py`, `lancer.py`, `captain.py` = the lancer rig dressed as the elite) and its animation module | `python3 tools/enemy/render_set.py <id>`, then `build_sheet.py <id>`, then `gen_js.py` |
-| `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
-| `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
-| `assets/card_back.png`, `assets/map_icon.png`, `assets/flask_icon.png`, `assets/coin_icon.png` | `tools/art/card_back.py`, `map_icon.py`, `flask_icon.py`, `coin_icon.py` | run each script |
-| `assets/char_knight.png`, `js/content/char_sprites.js` (knight) | knight variants: `tools/sprites/knight3d.py` (`set_variant`), poses in `kanim2.py` + card animations in `kanim3.py`. | `python3 tools/sprites/render_chars.py --preview` (about 3 min) |
-| `assets/char_rin.png` and the `rin` entry of `char_sprites.js` | Josh's drawn sheets in `tools/sprites/src/`, mapped to frames in `tools/sprites/rin_sheet.py` | `python3 tools/sprites/rin_sheet.py` |
-| `assets/char_juno.png`, `assets/portrait_juno.png` and the `juno` entry of `char_sprites.js` | `tools/sprites/src/juno_sheet.jpg` (a checkerboard JPEG sheet) and `juno_portrait.jpg`, cut and mapped in `tools/sprites/juno_sheet.py` | `python3 tools/sprites/juno_sheet.py` |
-| `assets/char_kit.png` and the `kit` entry of `char_sprites.js` | `tools/sprites/src/kit_sheet.png` (a 2x pixel-art sheet on grey cells), cut back to 1x and mapped in `tools/sprites/kit_sheet.py` | `python3 tools/sprites/kit_sheet.py` |
+## Content
+`content/` is the source: edit it by hand, then run `node tools/validate.mjs`. The formats are in `CONTRACT.md`.
+- Every enemy is Kit in another palette and size (`content/variants.js`), so a new enemy needs a stats entry in `content/enemies.js` and a look in `content/variants.js`.
+- Icons are small PNGs as data URIs in `content/icons.js`.
 
-`js/content/events.js` and `js/content/sites.js` are hand-written. Check it with `node tools/events/validate.js`.
-
-Python tools need `numpy`, `scipy` and `Pillow`. The browser tests need Playwright for Python (`pip install playwright && playwright install chromium`).
+One file is generated: `assets/kit.png` and `assets/kit.json`, by `python3 tools/kit_sprite.py` from Josh's sheet in `tools/src/kit_sheet.png`. Don't hand-edit them. The cutter needs `Pillow` and `numpy`.
 
 ## Tests
-- `python3 tools/lead/fullrun.py` plays a winning run and a losing run through the real UI in headless Chromium, side by side (ports 8765 and 8766), and prints any console errors. It takes about 20–50 s, depending on the road.
-  - `--quick`: the winning run walks a short road (fight > pedlar > event > campfire > boss). About 12 s. Use it while iterating; run the full check before a PR.
-  - `--win` / `--lose`: one run only. `--port N` picks the port.
-  - For speed, it switches screen transitions and the TURN banner off, waits for each screen to change rather than for a fixed time, and plays only the first fight for real (later fights use the testing skip, N). It fails if the win run doesn't end in victory or the lose run in defeat.
-- `tools/review/` holds review scripts: events, rewards, relic mods, input, defeat paths.
-- `node tools/cards/validate.js` and `node tools/events/validate.js` check the content data.
-- `node tools/enemy/fairness.js` checks every enemy attack's wind-up against Battle Network 6 movement.
-
-## HD-2D rebuild (in progress)
-The game is being rebuilt in `hd2d/` as an HD-2D version: a 3D stage with Kit as a 2D pixel sprite. The plan, and every system that carries over, is in `hd2d/SPEC.md`. The 2D build at the repo root stays playable until the new one catches up; it's kept on the `archive/v1-2d` branch.
-```
-python3 -m http.server 8000
-# open http://localhost:8000/hd2d/
-```
-- Built on three.js 0.186.1, kept in `hd2d/lib/` (no CDN, no build step). Modules are plain ES modules.
-- `hd2d/assets/kit.png` and `kit.json` are generated by `python3 tools/hd2d/kit_sprite.py` from `tools/hd2d/src/kit_sheet.png`; don't hand-edit them.
-- `hd2d/content/cards.js`, `enemies.js` and `events.js` are ported from the 2D build's content by `node tools/hd2d/port_content.mjs`; don't hand-edit them before the swap.
-- `node tools/hd2d/test_rules.mjs` tests the fight rules headless (poker hands, the draft, steps, card damage, deflect, guard).
-- `node tools/hd2d/test_run.mjs` tests the run headless: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
-- `node tools/hd2d/fairness.mjs` checks every enemy attack against Battle Network movement (step out, deflect, guard or roll).
-- `python3 tools/hd2d/check.py` runs those, then loads the build in headless Chromium: Battle Network movement, a card hit, a telegraph, dodge, flask, beam, lob, blink strike, Focus, fusion, posture break, KO and restart, then a few seconds against every enemy, then a winning and a losing run through the real screens. Around those it checks the wipe, rebinding a control in Settings, the pause menu, the deck viewer and card info, the top bar's viewers, Attune, the bloodstain and the Ascension unlock. It reports console errors and saves screenshots to `qa/`.
+- `python3 tools/check.py` is the check to run before a PR. It takes about two minutes and must end with `movement: ok`, `checks: ok` and `ERRORS []`.
+  - It runs the headless tests below.
+  - Then it loads the game in headless Chromium and plays it:
+    - Battle Network movement, a card hit, a telegraph, dodge, flask, beam, lob, blink strike, Focus, fusion, posture break, KO and restart
+    - a few seconds against every enemy
+    - a winning and a losing run through the real screens
+  - Around those it checks the wipe, rebinding a control, the pause menu, the viewers, card info, Attune, the bloodstain and the Ascension unlock.
+  - Screenshots go to `qa/`.
+  - It needs Playwright for Python: `pip install playwright && playwright install chromium`.
+- `node tools/validate.mjs` checks the content against the contract.
+- `node tools/test_rules.mjs` tests the fight rules (poker hands, the draft, steps, card damage, deflect, guard).
+- `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
+- `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
 
 ## Working together
-See `CLAUDE.md`. In short: `main` is always playable, work happens on short feature branches, and changes merge through pull requests. `CLAUDE.md` also tells each collaborator's Claude to branch before editing, to check for unmerged work at the start of a session, and to ask before merging anything.
+See `CLAUDE.md`. In short, `main` is always playable and work happens on short feature branches that merge through pull requests. Either person can merge. `CLAUDE.md` also tells each collaborator's Claude how to keep its person informed about conflicts and changes.
