@@ -15,6 +15,7 @@ export const GROUPS = [
     { k: 'hitOnStrike', d: 1, t: 'tog', hint: 'Cards hit when the strike frame lands (slash 55, thrust 60, cast 95 ms), not on the press.' },
     { k: 'energyOn', d: 0, t: 'tog', hint: 'Cards cost energy. Off for now.' },
     { k: 'regen', d: 1.5, min: .3, max: 5, step: .1, u: 's', hint: 'Seconds per energy, when energy is on.' },
+    { k: 'flySpeed', d: 1, min: .25, max: 3, step: .05, u: '×', hint: 'How fast played cards fly to the discard pile and drawn cards fly from the deck to the hand (2 = twice as fast).' },
     { k: 'handSize', d: 3, min: 1, max: 5, step: 1, u: '', hint: 'Cards in hand. A played card is replaced at once from the top of the deck. Takes effect from the next fight.' },
   ]},
   { h: 'Impact', rows: [

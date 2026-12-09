@@ -74,6 +74,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   }
   // ---- the deck, the discard pile, and cards flying between them and the hand --------------------------------------
   const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const sp = () => Math.max(.05, T.flySpeed || 1);      // rack: card flight speed
   let toDiscard = 0, lastPile = '', lastCp = null;
   const incoming = new Map();                           // slot -> flight token: the slot's card stays hidden until it lands
   function drawPiles(f) {
@@ -86,7 +87,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
   /* a copy of a card flying from a to b (screen boxes) through a waypoint m (where its top-left passes, and its scale) */
   function fly(html, a, m, b, ms, delay, done) {
-    if (calm() || !a.w) { setTimeout(done, delay); return; }
+    if (calm() || !a.w) { setTimeout(done, delay / sp()); return; }
     const c = el('div', 'flycard', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
     document.body.append(c);
     const at = (x, y, s) => `translate(${x - a.x}px, ${y - a.y}px) scale(${s.toFixed(3)})`;
@@ -94,7 +95,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
       { transform: at(a.x, a.y, a.s), opacity: a.o ?? 1 },
       { transform: at(m.x, m.y, m.s), offset: m.at, opacity: 1 },
       { transform: at(b.x, b.y, b.s), opacity: 1 },
-    ], { duration: ms, delay, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+    ], { duration: ms / sp(), delay: delay / sp(), easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
     anim.onfinish = () => { c.remove(); done && done(); };
   }
   function toPile(f, e) {                               // played: out of the bottom of the slot, down and right, shrinking
@@ -102,7 +103,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     const a = box(s), html = cardHTML(e.cp, f.def(e.cp), icons);
     if (e.exhaust) {                                    // exhausted: it burns away where it was
       if (calm()) return; const c = el('div', 'flycard burnt', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
-      document.body.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-18px) scale(.8)', opacity: 0 }], { duration: 380, easing: 'ease-out' }).onfinish = () => c.remove();
+      document.body.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-18px) scale(.8)', opacity: 0 }], { duration: 380 / sp(), easing: 'ease-out' }).onfinish = () => c.remove();
       return;
     }
     const p = box(discEl.querySelector('.pstack')), ps = p.h / a.h;
@@ -118,7 +119,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     const a = box(s), d = box(deckEl.querySelector('.pstack')), ds = d.h / a.h, tok = {};
     if (!a.w) return;
     incoming.set(e.slot, tok); s.classList.add('incoming');
-    const delay = 140 + drawQ++ * 110; setTimeout(() => { drawQ = Math.max(0, drawQ - 1); }, delay);
+    const delay = 140 + drawQ++ * 110; setTimeout(() => { drawQ = Math.max(0, drawQ - 1); }, delay / sp());
     fly(cardHTML(cp, f.def(cp), icons), { x: d.x + (d.w - a.w * ds) / 2, y: d.y, s: ds, w: a.w, h: a.h },
       { x: a.x - (a.x - d.x) * .25, y: a.y - a.h * .75, s: (1 + ds) / 2 + .1, at: .6 },
       { ...a, s: 1 }, 460, delay,
