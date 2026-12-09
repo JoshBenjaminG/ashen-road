@@ -51,7 +51,7 @@ if __name__=='__main__':
     meta={}
     if os.path.exists(meta_path):
         t=open(meta_path).read();j=t[t.index('{',t.index('charSprites')):t.rindex('}')+1];meta=json.loads(j)
-    meta={k:v for k,v in meta.items() if k in CHARS or k=='rin'}      # sheets of characters that were removed go
+    meta={k:v for k,v in meta.items() if k in CHARS or k in ('rin','juno')}   # rin, juno: cut from drawn sheets      # sheets of characters that were removed go
     for v in want:
         names=order[v];rows=(len(names)+COLS-1)//COLS
         sheet=Image.new('RGBA',(COLS*W,rows*H),(0,0,0,0))

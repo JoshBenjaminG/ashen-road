@@ -938,13 +938,13 @@
     function thumbHTML(s, i) {
       const ch = chOf(s);
       return `<button type="button" class="ui-cs-thumb" data-f="s${i}" style="--c:${COLOR(s.c)}" aria-label="${ESC(s.n + (ch ? ', ' + ch.n : ''))}">` +
-        (ch ? (ch.portrait ? `<img class="ui-cs-tface" src="${ESC(ch.portrait)}" alt="" draggable="false">`
+        (ch ? (ch.portrait ? `<img class="ui-cs-tface${ch.portraitArt ? ' art' : ''}" src="${ESC(ch.portrait)}" alt="" draggable="false"${ch.portraitFace ? ` style="--face:${ESC(ch.portraitFace)}"` : ''}>`
           : `<canvas width="72" height="74" data-port="${ESC(ch.sprite)}" data-still="1"></canvas>`) : `<b>${ESC(s.n[0] || '?')}</b>`) + `</button>`;
     }
     // the big figure: the character's drawn portrait where it has one (shown as drawn, at a whole-number scale),
     // otherwise its sprite sheet's idle
     function bigHTML(ch) {
-      return ch.portrait ? `<img class="ui-cs-portrait" src="${ESC(ch.portrait)}" alt="" draggable="false">`
+      return ch.portrait ? `<img class="ui-cs-portrait${ch.portraitArt ? ' art' : ''}" src="${ESC(ch.portrait)}" alt="" draggable="false">`
         : `<canvas class="ui-cs-big" width="72" height="74" data-port="${ESC(ch.sprite)}" data-big="1"></canvas>`;
     }
     function showChar(i) {
