@@ -69,4 +69,4 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 - **Blink strike:** guard + a sword card in the enemy's row.
 
 ## Tone and art
-Grim, quiet dark fantasy: ash, embers, tarnished gold. All art and writing must be original; never imitate existing games' characters, logos or lore. Pixel art is 480×270, scaled with nearest-neighbour, with ordered dithering and no anti-aliasing.
+Grim, quiet dark fantasy: ash, embers, tarnished gold. Pixel art is 480×270, scaled with nearest-neighbour, with ordered dithering and no anti-aliasing.
