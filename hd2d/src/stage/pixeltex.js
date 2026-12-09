@@ -24,7 +24,7 @@ function noise2(w, h, cell, rand) {
 const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /* draw w x h pixels: fn(x, y) returns a palette index (dithered by the caller) or a [r,g,b,a] */
-function paint(w, h, fn) {
+export function paint(w, h, fn) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const ctx = c.getContext('2d'), img = ctx.createImageData(w, h), d = img.data;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
