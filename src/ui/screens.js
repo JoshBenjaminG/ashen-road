@@ -12,6 +12,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
 // the map's pixel icons (13×13; '#' is the icon's colour, 'o' the dark detail), drawn as crisp SVG
 const PIX = {
+  sconce: ['#########', '.#ooooo#.', '..#####..', '....#....', '....#....', '.#######.', '....#....', '....#....', '...###...'],
   oath: [".....###.....", ".....#o#.....", ".....###.....", "......#......", "......#......", ".####ooo####.", "..##.#o#.##..", ".....#o#.....", ".....#o#.....", ".....#o#.....", ".....#o#.....", "......#......", "...#######..."],
   fight: ["#...........#", ".#.........#.", "..#.......#..", "...#.....#...", "....#...#....", ".....#.#.....", "..#...#...#..", "...#.#.#.#...", "....#...#....", "...#.#.#.#...", "..#...#...#..", "##.........##", "##.........##"],
   elite: ["#...........#", "##.........##", ".##.#####.##.", "..##ooooo##..", "...#o###o#...", "..#o#.#.#o#..", "..#o#####o#..", "..#oo#.#oo#..", "...#ooooo#...", "....#o#o#....", "....#####....", ".............", "............."],
@@ -129,6 +130,11 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory());
       L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings());
       L.on('[data-a=asc]', () => p.onAsc(1)); L.el.querySelector('[data-a=asc]')?.addEventListener('step', e => p.onAsc(e.detail));
+      // a small iron sconce beside each item: it lights while the item is active (hovered, or chosen with keys or a pad)
+      L.el.querySelectorAll('.menu nav button').forEach(b => {
+        const t = document.createElement('span'); t.className = 'mt'; t.append(...b.childNodes);
+        b.innerHTML = `<span class="msc" aria-hidden="true"><i class="glow"></i><i class="fl"></i>${pix('sconce', 'iron')}</span>`; b.append(t);
+      });
     },
     history(p, L) {
       const row = (r, i) => `<button class="hrow ${esc(r.result)}" data-f data-i="${i}"><span>${new Date(r.endedAt).toLocaleString()}</span><b>${r.result === 'victory' ? 'Victory' : r.result === 'defeat' ? 'Defeat' : 'Abandoned'}${r.asc ? ` <small>A${r.asc}</small>` : ''}</b>

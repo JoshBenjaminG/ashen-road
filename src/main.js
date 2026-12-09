@@ -8,6 +8,7 @@ import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { buildAshRoad } from './stage/ashroad.js';
 import { buildNightRoad } from './stage/nightroad.js';
+import { flame as flameStrip } from './stage/pixeltex.js';
 import { createAir } from './render/particles.js';
 import { loadSheet, Sprite } from './render/sprite.js';
 import { createFightView } from './render/fightview.js';
@@ -46,6 +47,7 @@ const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSp
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
 const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
+document.documentElement.style.setProperty('--flame', `url(${flameStrip().toDataURL()})`);   // the sconce flame, for the menu's sconces
 // the main menu's scene: the night road, its burning title and its opening (once per page load)
 const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX });
 let introSeen = false;
