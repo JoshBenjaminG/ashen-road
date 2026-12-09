@@ -1,6 +1,8 @@
 /* The card info demo: a small looping scene of what a card does, drawn in hard pixels on a 2D canvas. Kit on her
    side of a 6×3 board, a Hollow Conscript on the other, the card's tiles lit, and the blow landing on the timing the
-   fight uses (STRIKE, LOB_MS, MULTI_MS). createCardDemo(sheet) -> { play(canvas, card), stop() }. */
+   fight uses (STRIKE, LOB_MS, MULTI_MS). The card's tiles light up a moment before she moves (a preview: in a fight
+   only enemy attacks are telegraphed) and flash when the blow lands.
+   createCardDemo(sheet) -> { play(canvas, card, { at }), stop() }; with `at` (ms into the loop) it draws one still frame. */
 import { cardTiles } from '../combat/shapes.js';
 import { SEQ, STRIKE, LOB_MS, MULTI_MS } from '../combat/fight.js';
 import { recolour } from '../render/sprite.js';
@@ -26,15 +28,19 @@ export function createCardDemo(sheet) {
   const kitImg = recolour(sheet, null), foeImg = recolour(sheet, VARIANTS.conscript.swap);
   const CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells };
   let raf = 0, cv = null, g = null, card = null, plan = null, t0 = 0;
+  const tc = document.createElement('canvas'), tg = tc.getContext('2d');   // scratch, for the hit flash
 
   function sprite(img, cell, x, y, flip, tint) {
     const f = F[cell]; if (!f) return;
     const ax = flip ? f.w - f.ax : f.ax, dx = Math.round(x - ax), dy = Math.round(y - f.ay);
-    g.save(); if (flip) { g.translate(dx + f.w, dy); g.scale(-1, 1); g.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h); } else g.drawImage(img, f.x, f.y, f.w, f.h, dx, dy, f.w, f.h);
-    g.restore();
+    let src = img, sx = f.x, sy = f.y;
     if (tint) {                                        // a white hit flash, cut to the sprite's own pixels
-      g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(dx, dy, f.w, f.h); g.restore();
+      tc.width = f.w; tc.height = f.h; tg.drawImage(img, f.x, f.y, f.w, f.h, 0, 0, f.w, f.h);
+      tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = tint; tg.fillRect(0, 0, f.w, f.h); tg.globalCompositeOperation = 'source-over';
+      src = tc; sx = 0; sy = 0;
     }
+    g.save(); if (flip) { g.translate(dx + f.w, dy); g.scale(-1, 1); g.drawImage(src, sx, sy, f.w, f.h, 0, 0, f.w, f.h); } else g.drawImage(src, sx, sy, f.w, f.h, dx, dy, f.w, f.h);
+    g.restore();
   }
   function cellAt(seq, cells, t) { let acc = 0; for (let i = 0; i < cells.length; i++) { acc += seq[i] || 60; if (t < acc) return cells[i]; } return null; }
 
@@ -46,20 +52,21 @@ export function createCardDemo(sheet) {
     if (c.step) pc = Math.max(0, Math.min(2, c.step > 0 ? 1 : 2));
     const land = Math.max(0, Math.min(2, pc + (c.step || 0)));
     const tiles = c.dmg ? cardTiles(c, land, 1) : [];
-    const onFoe = tiles.filter(([x]) => x >= 3), foe = onFoe.find(([, y]) => y === 1) || onFoe[0] || [4, 1];
+    const onFoe = tiles.filter(([x]) => x >= 3), mid = onFoe.filter(([, y]) => y === 1).sort((a, b) => b[0] - a[0]);
+    const foe = mid[0] || onFoe[0] || [4, 1];          // the farthest tile it reaches on her row, to show the reach
     return { pc, land, tiles, foe };
   }
 
-  function draw(now) {
-    raf = requestAnimationFrame(draw);
-    const t = (now - t0) % LOOP, c = card, P = plan;
+  function draw(now, still) {
+    if (still == null) raf = requestAnimationFrame(draw);
+    const t = still != null ? still : (now - t0) % LOOP, c = card, P = plan;
     g.fillStyle = '#100d13'; g.fillRect(0, 0, DW, DH);
     for (let y = 0; y < Y0 - 4; y += 2) { g.fillStyle = y % 4 ? '#140f17' : '#17111a'; g.fillRect(0, y, DW, 1); }   // a faint dusk band
     // the board
     const anim = c.anim || 'slash', start = T_ACT, cells = CELLS[anim] || CELLS.slash, seq = SEQ[anim] || SEQ.slash;
     const lob = c.fx === 'lob' || /^lob/.test(c.shape || ''), hits = Math.max(1, c.hits || 1);
     const strike = start + (STRIKE[anim] || 55) + (lob ? LOB_MS : 0);
-    const lit = c.dmg && t >= start && t < strike + 120 + MULTI_MS * (hits - 1), flash = c.dmg && t >= strike && t < strike + 90 + MULTI_MS * (hits - 1);
+    const pre = start - 260, lit = c.dmg && t >= pre && t < strike + 200 + MULTI_MS * (hits - 1), flash = c.dmg && t >= strike && t < strike + 160 + MULTI_MS * (hits - 1);
     for (let r = 0; r < 3; r++) for (let col = 0; col < 6; col++) {
       const x = X0 + col * TW, y = Y0 + r * TH, mine = col < 3;
       g.fillStyle = mine ? '#3a2522' : '#232838'; g.fillRect(x + 1, y + 1, TW - 2, TH - 2);
@@ -68,7 +75,7 @@ export function createCardDemo(sheet) {
       if (lit && P.tiles.some(([a, b]) => a === col && b === r)) {
         if (flash) { g.fillStyle = hexA(c.c || '#e0bf62', .9); g.fillRect(x + 1, y + 1, TW - 2, TH - 2); }
         else for (let py = 1; py < TH - 2; py++) for (let px = 1; px < TW - 1; px++) {      // dithered telegraph
-          const k = BAYER[(py & 3) * 4 + (px & 3)], phase = Math.min(1, (t - start) / Math.max(1, strike - start));
+          const k = BAYER[(py & 3) * 4 + (px & 3)], phase = Math.min(1, (t - pre) / Math.max(1, strike - pre));
           if (k < 4 + phase * 6) { g.fillStyle = hexA(c.c || '#e0bf62', .55); g.fillRect(x + px, y + py, 1, 1); }
         }
       }
@@ -122,9 +129,10 @@ export function createCardDemo(sheet) {
     }
   }
   return {
-    play(canvas, c) {
-      cancelAnimationFrame(raf); cv = canvas; card = c; plan = layout(c);
-      cv.width = DW; cv.height = DH; g = cv.getContext('2d'); g.imageSmoothingEnabled = false; t0 = performance.now(); raf = requestAnimationFrame(draw);
+    play(canvas, c, { at } = {}) {
+      cancelAnimationFrame(raf); raf = 0; cv = canvas; card = c; plan = layout(c);
+      cv.width = DW; cv.height = DH; g = cv.getContext('2d'); g.imageSmoothingEnabled = false; t0 = performance.now();
+      if (at != null) draw(0, at); else raf = requestAnimationFrame(draw);
     },
     stop() { cancelAnimationFrame(raf); raf = 0; },
   };

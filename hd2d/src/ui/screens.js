@@ -277,7 +277,9 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       const facts = [c.dmg ? `${c.dmg}${c.hits > 1 ? ' × ' + c.hits : ''} damage` : '', c.heal ? `heals ${c.heal}` : '', c.guard ? `${Math.round(c.guard * 100)}% guard for ${(c.guardMs / 1000).toFixed(1)} s` : '',
         c.posture ? `+${c.posture} posture` : '', c.step ? (c.step > 0 ? 'steps forward' : 'steps back') : '', c.exhaust ? 'exhausts' : '', c.vsBroken ? `×${c.vsBroken} vs a broken foe` : '',
         `${c.anim || 'slash'}`, `${c.rarity}`].filter(Boolean);
-      const upTxt = up ? Object.entries(up).filter(([k]) => k !== 'text').map(([k, v]) => `${k} ${v === false ? 'off' : v}`).join(', ') + (up.text ? ` · “${up.text}”` : '') : '';
+      const UPN = { dmg: v => `${v} damage`, heal: v => `heals ${v}`, guard: v => `${Math.round(v * 100)}% guard`, guardMs: v => `for ${(v / 1000).toFixed(1)} s`, cost: v => `costs ${v}`,
+        posture: v => `+${v} posture`, exhaust: v => (v ? 'exhausts' : 'no longer exhausts'), unplayable: v => (v ? 'unplayable' : 'playable') };
+      const upTxt = up ? (up.text || Object.entries(up).map(([k, v]) => (UPN[k] ? UPN[k](v) : '')).filter(Boolean).join(', ')) : '';
       L.mount(() => `<div class="panel cinfo"><div class="ci-card">${L.card(p.cp, { full: true })}</div>
         <div class="ci-side"><h2>${esc(c.n)}${p.cp.up ? '+' : ''} <small>${esc(c.area || '')}</small></h2>
           <canvas class="ci-demo" width="${DW}" height="${DH}" aria-label="A demo of ${esc(c.n)}"></canvas>

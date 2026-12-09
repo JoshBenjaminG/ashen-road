@@ -149,6 +149,8 @@ screens.setHooks({
 function press(a) {                                   // a fight action (from the bindings, or the hand and draft buttons)
   if (!fight || !inFight() || screens.overlay || wipe.covering) return;
   if (a.startsWith('__cur')) { fight.draft.cur = +a.slice(5); return; }
+  if (a.startsWith('__info')) { const cp = fight.hand[+a.slice(6)]; if (cp) screens.openInfo(cp); return; }
+  if (a.startsWith('__dinfo')) { const cp = fight.draft.hand[+a.slice(7)]; if (cp) screens.openInfo(cp); return; }
   if (fight.draft.open && (a === 'up' || a === 'down')) return;
   fight.press(a);
 }

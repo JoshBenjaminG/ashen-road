@@ -31,16 +31,36 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40}))")
     pg.goto(f'http://127.0.0.1:{PORT}/hd2d/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
     if pg.evaluate('__hd.screens.current') != 'menu': fails.append('the game should open on the main menu')
     pg.locator('main').screenshot(path=f'{QA}/hd2d_menu.png')
+    ev = lambda js: pg.evaluate(js)
+    # the pixel wipe: New Run darkens the screen first, and the Oath comes up behind it
+    ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=new]').click()"); pg.wait_for_timeout(120)
+    if not ev('__hd.wipe.active') or ev('__hd.screens.current') != 'menu': fails.append('New Run should start the wipe with the menu still up')
+    pg.wait_for_timeout(900)
+    if ev('__hd.screens.current') != 'oath': fails.append(f"after the wipe the Oath should show, got {ev('__hd.screens.current')}")
+    ev('__hd.T.wipeMs = 40'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    if ev('__hd.screens.current') != 'menu': fails.append('Esc on the Oath should go back to the menu')
+    # Settings: rebind Dodge to H, which the Testing Grounds then obey
+    ev("document.querySelector('.scr [data-a=settings]').click()"); pg.wait_for_timeout(300)
+    if ev('__hd.screens.overlay') != 'settings': fails.append('Settings should open over the menu')
+    ev("document.querySelector('.ovl [data-act=dodge][data-kind=keys][data-slot=\"0\"]').click()"); pg.wait_for_timeout(100)
+    pg.keyboard.press('KeyH'); pg.wait_for_timeout(150)
+    if ev('__hd.input.controls.binds.dodge.keys[0]') != 'KeyH': fails.append(f"rebinding Dodge to H failed: {ev('__hd.input.controls.binds.dodge.keys')}")
+    pg.locator('main').screenshot(path=f'{QA}/hd2d_settings.png')
+    ev("document.querySelector('.ovl [data-act=guard][data-kind=keys][data-slot=\"1\"]').click()"); pg.wait_for_timeout(100)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)                # Esc cancels a capture, and leaves Settings open
+    if ev('__hd.screens.overlay') != 'settings' or ev('__hd.input.controls.binds.guard.keys[1]') != 'ShiftLeft': fails.append('Esc while waiting for a key should cancel, not clear')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    if ev('__hd.screens.overlay'): fails.append('Esc should close Settings')
+    if 'KeyH' not in ev("document.querySelector('.legend').textContent") and 'H' not in ev("document.querySelector('.legend').textContent"): fails.append('the legend should show the new binding')
     # the fight checks run in the Testing Grounds, against the Hollow Conscript
     pg.evaluate("__hd.lab(); __hd.setFoe('conscript')"); pg.wait_for_timeout(600)
     shot = lambda n: pg.locator('main').screenshot(path=f'{QA}/hd2d_{n}.png')
-    ev = lambda js: pg.evaluate(js)
     if not ev('__hd.fight.draft.open'): fails.append('the fight should open on the draft')
     shot('draft')
     pg.keyboard.press('Space'); pg.wait_for_timeout(100); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
@@ -77,10 +97,27 @@ with sync_playwright() as p:
     ev('__hd.T.enemyAtk = 0; __hd.T.boutMs = 1000')
     setup = lambda js: ev("(() => { const f = __hd.fight; " + js + " })()")
     give = lambda slot, cid: setup(f"f.hand[{slot}] = {{ uid: {9100 + slot}, id: '{cid}', up: false, rank: 5, suit: 'h', wild: false }};")
-    # dodge: invulnerable for a moment
+    # dodge: invulnerable for a moment (bound to H in Settings above; L no longer dodges)
     pg.keyboard.press('KeyL'); pg.wait_for_timeout(60)
-    if not ev('__hd.fight.dodging'): fails.append('L should start a dodge')
-    pg.wait_for_timeout(700)
+    if ev('__hd.fight.dodging'): fails.append('L should no longer dodge once Dodge is rebound to H')
+    pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)
+    if not ev('__hd.fight.dodging'): fails.append('H (rebound) should start a dodge')
+    pg.wait_for_timeout(700); ev('__hd.input.controls.reset()')
+    # pause: Esc opens it and the fight stops; the deck viewer and card info open from it; Esc resumes
+    gt0 = ev('__hd.fight.gt'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    if ev('__hd.screens.overlay') != 'choices': fails.append(f"Esc in a fight should pause, got {ev('__hd.screens.overlay')}")
+    gt1 = ev('__hd.fight.gt'); pg.wait_for_timeout(300)
+    if ev('__hd.fight.gt') != gt1: fails.append('the fight should not run while paused')
+    shot('pause')
+    pg.keyboard.press('Tab'); pg.wait_for_timeout(300)
+    if ev('__hd.screens.overlay') != 'deck': fails.append(f"Tab should open the deck viewer, got {ev('__hd.screens.overlay')}")
+    pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
+    if ev('__hd.screens.overlay') != 'cardInfo': fails.append(f"choosing a card in the deck viewer should open card info, got {ev('__hd.screens.overlay')}")
+    shot('cardinfo')
+    for _ in range(3): pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    if ev('__hd.screens.overlay'): fails.append(f"three Escs should close card info, the deck and the pause menu: {ev('__hd.screens.overlay')}")
+    pg.wait_for_timeout(200)
+    if not ev('__hd.fight.gt') > gt1: fails.append('the fight should run again after resuming')
     # flask: a tap drinks and heals
     setup('f.P.hp = 100;'); pg.keyboard.press('KeyF'); pg.wait_for_timeout(1300)
     if not ev('__hd.fight.P.hp') > 100: fails.append(f"a flask should heal: hp {ev('__hd.fight.P.hp')}")
@@ -139,8 +176,9 @@ with sync_playwright() as p:
 
     # ---- whole runs through the real screens -----------------------------------------------------------------------------
     ev('__hd.T.boutMs = 8000; __hd.T.turnBanner = 0')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)            # leave the Testing Grounds
-    if ev('__hd.screens.current') != 'menu': fails.append(f"Esc in the Testing Grounds should return to the menu, got {ev('__hd.screens.current')}")
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)            # leave the Testing Grounds, through the pause menu
+    ev("[...document.querySelectorAll('.ovl .choice')].find(b => /Leave/.test(b.textContent)).click()"); pg.wait_for_timeout(600)
+    if ev('__hd.screens.current') != 'menu': fails.append(f"Leave the Testing Grounds should return to the menu, got {ev('__hd.screens.current')}")
     click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
     def play(lose=False):
         click('[data-a=new]'); pg.wait_for_timeout(300)
@@ -167,6 +205,14 @@ with sync_playwright() as p:
                 return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
             if cur == 'map':
                 if len([x for x in seen if x == 'map']) == 2: shot('map')
+                if len([x for x in seen if x == 'map']) == 1 and not lose:      # the top bar's viewers
+                    ev("document.querySelector('.scr [data-bar=deck]').click()"); pg.wait_for_timeout(200)
+                    if ev('__hd.screens.overlay') != 'deck': return 'the deck button should open the deck viewer'
+                    pg.keyboard.press('Escape'); pg.keyboard.press('KeyM'); pg.wait_for_timeout(200)
+                    if ev('__hd.screens.overlay') != 'mapView': return 'M should open the map viewer'
+                    pg.keyboard.press('Escape'); ev("document.querySelector('.scr [data-bar=level]').click()"); pg.wait_for_timeout(200)
+                    if ev('__hd.screens.overlay') != 'attune': return 'the level badge should show the attributes'
+                    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
                 pg.keyboard.press('Enter')
             elif cur == 'reward':
                 if 'reward' not in seen[:-1] and not lose: shot('reward')
@@ -176,6 +222,14 @@ with sync_playwright() as p:
                 click('[data-a=leave]')
             elif cur == 'event':
                 if 'event' not in seen[:-1]: shot('event')
+                if not lose and ev("!!document.querySelector('.scr [data-a=aside]')") and 'attune' not in seen:
+                    seen.append('attune'); click('[data-a=aside]'); pg.wait_for_timeout(250)
+                    if ev('__hd.screens.overlay') != 'attune': return 'Attune should open at the campfire'
+                    hp0, pts = ev('__hd.runner.run.maxHp'), ev('__hd.runner.run.points')
+                    ev("document.querySelector('.ovl [data-a=plus][data-id=vig]').click()"); pg.wait_for_timeout(100); shot('attune')
+                    ev("document.querySelector('.ovl [data-a=ok]').click()"); pg.wait_for_timeout(250)
+                    if ev('__hd.runner.run.maxHp') != hp0 + 10 or ev('__hd.runner.run.points') != pts - 1: return f"a point of Vigor should give +10 max HP: {hp0} -> {ev('__hd.runner.run.maxHp')}"
+                    continue
                 click('.choice:not(.off)')
             elif cur == 'eventResult': click('[data-a=go]')
             elif cur == 'cardPick': click('.pick:not(.off)')
@@ -183,8 +237,14 @@ with sync_playwright() as p:
             pg.wait_for_timeout(250)
         return f'the run never ended: {seen}'
     for lose in (False, True):
+        if lose: ev("localStorage.removeItem('ashenHD.bloodstain.v1')")
         problem = play(lose)
         if problem: fails.append(('lose run: ' if lose else 'win run: ') + problem)
+        if not lose and ev('__hd.runner.ascState().max') != 1: fails.append(f"a win at Ascension 0 should unlock tier 1: {ev('__hd.runner.ascState()')}")
+    stain = ev("JSON.parse(localStorage.getItem('ashenHD.bloodstain.v1') || 'null')")
+    if not stain or stain.get('gold', 0) <= 0: fails.append(f'dying with gold should leave a bloodstain: {stain}')
+    if 'bloodstain' not in ev("document.querySelector('.scr .menu').textContent"): fails.append('the menu should mention the bloodstain')
+    if 'Ascension' not in ev("document.querySelector('.scr .menu').textContent"): fails.append('the menu should offer Ascension once it is unlocked')
     if ev('__hd.screens.current') != 'menu': fails.append('after the summary the menu should show')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
