@@ -2,7 +2,7 @@ window.Engine=(()=>{
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),ctx=cv.getContext('2d'),fig=$('#fig');
 const COLS=6,ROWS=3;
-const DEF={enemyDmg:1,hazards:true,holeMs:5000,crackMs:9000,fireTick:6,seek:true,punish:true,style:'bn',moveOut:50,moveIn:84,moveEnd:84,movev:2,moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'knight',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:35,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
+const DEF={enemyDmg:1,hazards:true,holeMs:5000,crackMs:9000,fireTick:6,seek:true,punish:true,style:'bn',moveOut:50,moveIn:84,moveEnd:84,movev:2,moveMs:80,ease:'outCubic',chain:70,buffer:120,das:170,arr:90,recovery:180,drawMs:500,regen:1.5,autoAdv:true,preview:true,hitstop:70,shake:1,squash:true,ghosts:true,dust:true,bonk:true,sound:true,enemyMove:true,enemyAtk:true,deadzone:.45,stance:'2',char:'rin',tapMs:200,focusMs:900,boutMs:8000,slowMult:1.8,flaskHeal:60,drinkMs:900,flasks:3,hitCancel:true,dodgeIf:220,dodgeCd:500,trans:'wipe',transMs:420,turnBanner:true,turnMs:1300,bstunMelee:120,bstunRanged:450,blockCut:.7,blockPost:2.2,postRegen:45,gbreakMs:900,parryWin:150,parryWhiff:250,posture:true,postGain:34,breakMs:2000,atkGap:1900,rumble:true,rumbleStep:false,goldStart:60,goldFight:35,restPct:30,digRelic:35,priceCommon:45,priceUncommon:70,priceRare:110,priceRelic:130,priceRemove:60,poker:true,pokerBonus:1,energyOn:false,hitOnStrike:true,flaskCarry:true,pointsPerLevel:1};
 const PRESETS={
  'Default':{},
  'Snappy':{moveMs:55,ease:'outExpo',chain:60,buffer:150,das:140,arr:70,recovery:120,hitstop:60},
@@ -18,7 +18,7 @@ const save=()=>{try{localStorage.setItem('gridFeelLab.v1',JSON.stringify(S))}cat
 
 const CTRL=[
  {h:'Knight'},
- {k:'char',t:'sel',l:'Character (Testing Grounds)',o:[['knight','Edric, the Oathsworn (Vanguard)'],['pyre','Maren, the Cinder Adept (Pyre)'],['warden','Tobin, the Gatewarden (Warden)']],hint:'Which character sprite to use in Testing Grounds. Runs use the chosen starter\'s character. Stance below only applies to Edric.'},
+ {k:'char',t:'sel',l:'Character (Testing Grounds)',o:[['rin','Rin, the Timebound (Vanguard)'],['pyre','Maren, the Cinder Adept (Pyre)'],['warden','Tobin, the Gatewarden (Warden)'],['knight','Edric, the knight (all ten stances)']],hint:'Which character sprite to use in Testing Grounds. Runs use the chosen starter\'s character. Stance below only applies to Edric.'},
  {k:'stance',t:'sel',l:'Ready stance',o:[["0", "Vanguard"], ["1", "Ox Guard"], ["2", "Plow"], ["3", "Roof"], ["4", "Fool's Guard"], ["5", "Tail Guard"], ["6", "Shield Wall"], ["7", "Duelist"], ["8", "Berserker"], ["9", "Hanging Guard"]],hint:'The pose he holds between actions. Steps, landings and recoveries all return to it.'},
  {h:'Movement'},
  {k:'style',t:'sel',l:'Move style',o:[['bn','Battle Network 6'],['tween','Slide (tween)'],['snap','Snap (blink)']],hint:'Battle Network 6: a short wind-up, then you step, then a short lock. Holding repeats each cycle; taps during a step are dropped.'},
@@ -928,6 +928,7 @@ function setCharSprite(key){
  if(!e){e=charSheets[key]={meta:Object.assign({},cs,{_fi:Object.fromEntries(cs.frames.map((n,i)=>[n,i]))}),img:null};const im=new Image();im.onload=()=>{e.img=im;e.white=tinted(im,'#fff8e8');e.ghost=tinted(im,'#4f7c82');if(CHAR.key===key){const st=CHAR.stance;setCharSprite(key);if(st!=null)CHAR.stance=st}};im.src=cs.sheet}
  Object.assign(CHAR,{key,meta:e.meta,img:e.img,white:e.white,ghost:e.ghost,stance:cs.stance});
 }
+const hasF=n=>{const fi=CHAR.meta===ASSET.knight?FI.knight:CHAR.meta._fi;return !!fi&&fi[n]!=null};   // a sheet can add frames others don't have (Rin's land2)
 const kImg=()=>CHAR.img||IMG.knight,kWhite=()=>CHAR.img?CHAR.white:IMG.knightW,kGhost=()=>CHAR.img?CHAR.ghost:IMG.ghost,kStance=()=>CHAR.stance!=null?CHAR.stance:S.stance;
 function frameDraw(sheet,meta,name,fx,fy,sx=1,sy=1){const fi=meta===ASSET.knight?FI.knight:meta._fi;let i=fi[name];if(i==null){const o=oldName(name);if(o!=null)i=fi[o]}if(i==null)i=0;const w=meta.w,h=meta.h,dw=Math.round(w*sx),dh=Math.round(h*sy);const cc=meta.cols||1e9;X.drawImage(sheet,(i%cc)*w,Math.floor(i/cc)*h,w,h,Math.round(fx-meta.ax*sx),Math.round(fy-meta.foot*sy),dw,dh)}
 const eh=k=>Math.round((E.def.foot||100)*k);
@@ -1099,7 +1100,7 @@ function render(){
   else if(FL.drinkT>=0){const q=FL.drinkT/S.drinkMs;f=q<.18||q>.86?'drink1':'drink2'}
   else if(focusP>=0)f=(gt/220|0)%2?'focus2':'focus';
   else if(dodgeT>0)f=sp+'dash';
-  else if(P.mv)f=!P.mv.done?sp+'dash':P.mv.t<(S.moveOut+S.moveIn)*slowF()?sp+'land':f;
+  else if(P.mv)f=!P.mv.done?sp+'dash':P.mv.t<(S.moveOut+S.moveIn)*slowF()?sp+'land':hasF(sp+'land2')?sp+'land2':f;   // three-beat step where the sheet has it
   else if(P.moving)f=sp+'dash';else if(S.style!=='bn'&&gt-landT<70)f=sp+'land';
   if(dodgeT>0){px-=Math.round(Math.sin(Math.PI*(1-dodgeT/S.dodgeIf))*7);if((gt/40|0)%2)X.globalAlpha=.55}
   if(P.dead){f='hurt';X.globalAlpha=Math.max(.15,1-deathT/1600)}

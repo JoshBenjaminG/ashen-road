@@ -36,7 +36,7 @@ ashen-road/   (repo root)
 ```
 Every content file starts with `window.CONTENT=window.CONTENT||{};` and only assigns its own keys. Plain browser JS: no modules, no build step, no external libraries, no network.
 
-The sprite pipeline that made the knight and the revenant is `tools/sprites/`. Key files in it: `px3d.py` (3D SDF raymarch → pixel art renderer), `knight3d.py`, `rev3d.py`, `rposes.py`, `ranim.py` (how the revenant was built and animated), `anim.py`, `scene.py` (the current backdrop, tiles and flames), `icons.py` and `px.py` (22×22 card icons), `pal.py`.
+The sprite pipeline that made the knight and the revenant is `tools/sprites/`. Key files in it: `px3d.py` (3D SDF raymarch → pixel art renderer), `knight3d.py`, `rev3d.py`, `rposes.py`, `ranim.py` (how the revenant was built and animated), `rin3d.py`, `rinanim.py` (Rin, the Vanguard: her own model and poses, not a knight variant), `anim.py`, `scene.py` (the current backdrop, tiles and flames), `icons.py` and `px.py` (22×22 card icons), `pal.py`.
 
 ## Shared visual language
 - Low-res pixel art. The game renders at **480×270** and scales up with nearest-neighbour. Hard pixels only: no anti-aliasing, no soft blur. Use ordered (Bayer 4×4) dithering for gradients, as `scene.py` does.
@@ -76,7 +76,7 @@ Extra effects (all optional, all resolve when the card is played):
 Balance anchors: player max HP 200; the boss has 600 HP; a normal enemy has 260–340 HP; energy regenerates 1 per 1.5 s, max 5. Cleave (1 energy, 80, ahead1) is the baseline: 80 dmg per energy at the shortest range.
 
 ### Characters (`CONTENT.characters`, keyed by starter id)
-`{id, n, title, sprite, maxHp, flasks, perk:{n, text, mods}}`. One character per starter deck. `sprite` is `'knight'` (the original sheet in `assets.js`) or a key in `CONTENT.charSprites`, which `tools/sprites/render_chars.py` generates along with `assets/char_<id>.png`. A character sheet holds the shared action frames plus one fixed stance's frames. `perk.mods` uses the relic mod keys, plus `blockPostMult` (scales the posture a guarded hit costs). The Oath screen shows the characters only; the deck contents and the starting relic are found during play.
+`{id, n, title, sprite, maxHp, flasks, perk:{n, text, mods}}`. One character per starter deck. `sprite` is `'knight'` (the original sheet in `assets.js`) or a key in `CONTENT.charSprites`, which `tools/sprites/render_chars.py` generates along with `assets/char_<id>.png`. A character sheet holds the shared action frames plus one fixed stance's frames. A sheet may add frames the others lack: the engine checks with `hasF(name)` (Rin's `s2_land2` makes her step three beats: dash, land, land2). `KSEQ` timings are shared by every character. `perk.mods` uses the relic mod keys, plus `blockPostMult` (scales the posture a guarded hit costs). The Oath screen shows the characters only; the deck contents and the starting relic are found during play.
 
 ### Fusions (`CONTENT.fusions`)
 `[[partA, partB, resultId], ...]`, unordered. In the draft the player marks one card and then a partner (C / LB+RB on each). A valid pair becomes one card, `resultId`, upgraded if either part was. Result cards have `rarity:'fusion'`; rewards, events and transforms never offer them. When a fused card is played, its two parts go back to the discard, so the deck is unchanged after the fight.
