@@ -8,7 +8,8 @@ import { T } from '../tuning.js';
 export function createMenuIntro({ night, fire, sfx }) {
   let el = null, t = 0, on = false, lit = 0, done = new Set();
   const marks = () => {
-    const n = Math.max(1, T.introSconces | 0), light = Array.from({ length: n }, (_, i) => T.introDark + i * T.introGap);
+    // the first sconce, a long wait, then the rest come quicker
+    const n = Math.max(1, T.introSconces | 0), light = Array.from({ length: n }, (_, i) => T.introDark + (i ? T.introGap1 + (i - 1) * T.introGap : 0));
     const title = light[n - 1] + T.introTitle, lock = title + T.introBlur;
     return { light, title, lock };
   };

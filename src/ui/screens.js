@@ -98,8 +98,8 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
 
   const S = {
     menu(p, L) {
-      L.mount(`<div class="menu"><div class="title"><h1>The Ashen Road</h1><p>a road of ash, a stray, a long night</p></div>
-        <nav>${p.saved ? `<button data-f data-a="continue">Continue <small>floor ${p.saved.floor + 1} · ${p.saved.hp} / ${p.saved.maxHp} HP${p.saved.asc ? ` · A${p.saved.asc}` : ''}</small></button>` : ''}
+      L.mount(`<div class="menu"><div class="title"><h1>The Ashen Road</h1></div>
+        <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
         <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
         ${p.ascMax ? `<button data-f data-a="asc" data-step="1">Ascension <b>${p.asc ? p.asc : 'off'}</b> <small>${p.asc ? esc(Array.from({ length: p.asc }, (_, i) => ASC_TEXT[i + 1]).join(' ')) : `up to ${p.ascMax} unlocked · ←→ to choose`}</small></button>` : ''}
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>

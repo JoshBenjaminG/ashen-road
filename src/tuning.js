@@ -105,7 +105,8 @@ export const GROUPS = [
   { h: 'Main menu', rows: [
     { k: 'introOn', d: 1, t: 'tog', hint: 'Play the opening once per page load. Any key, click or button skips it.' },
     { k: 'introDark', d: 1900, min: 0, max: 6000, step: 100, u: 'ms', hint: 'Darkness and the moon, before the first sconce lights.' },
-    { k: 'introGap', d: 1150, min: 200, max: 3000, step: 50, u: 'ms', hint: 'Between one sconce lighting and the next.' },
+    { k: 'introGap1', d: 2100, min: 200, max: 5000, step: 50, u: 'ms', hint: 'Between the first sconce and the second: the long wait.' },
+    { k: 'introGap', d: 850, min: 200, max: 3000, step: 50, u: 'ms', hint: 'Between each later sconce and the next.' },
     { k: 'introSconces', d: 3, min: 1, max: 8, step: 1, u: '', hint: 'How many sconces light, nearest first.' },
     { k: 'introTitle', d: 1000, min: 0, max: 4000, step: 50, u: 'ms', hint: 'After the last sconce, until the blurred title starts to show.' },
     { k: 'introBlur', d: 2600, min: 300, max: 6000, step: 100, u: 'ms', hint: 'The title fading in, white and out of focus, before it snaps sharp and catches fire.' },
