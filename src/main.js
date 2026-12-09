@@ -3,7 +3,7 @@
    (the Testing Grounds: any opponent, endless restarts). Any overlay (the pause menu, the deck and map viewers, card
    info, Settings) pauses a fight while it's open. The run (run/run.js) owns the run's state; fights (combat/fight.js)
    own a fight's. Logic runs on a fixed 60 Hz step; drawing runs every frame. */
-import { T, buildRack, setT } from './tuning.js';
+import { T, buildRack, setT, RACK_ACTIONS } from './tuning.js';
 import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { buildAshRoad } from './stage/ashroad.js';
@@ -177,7 +177,15 @@ function press(a) {                                   // a fight action (from th
   fight.press(a);
 }
 hud.setPress(press);
-window.addEventListener('pointerdown', e => { if (intro.active) { e.preventDefault(); e.stopPropagation(); intro.skip(); } }, true);
+/* the rack's Replay the opening: the menu's opening again, with its music, to try the timings */
+RACK_ACTIONS.replayIntro = () => {
+  if (mode !== 'screen' || screens.current !== 'menu') return;
+  while (screens.overlay) screens.pop();
+  const el = stageEl.querySelector('.scr:not(.ovl) .menu'); if (!el) return;
+  music.cut(); fire.level(0); intro.start(el);
+};
+// a click on the game skips the opening (clicks on the tuning rack don't: you may be timing it)
+window.addEventListener('pointerdown', e => { if (intro.active && stageEl.contains(e.target)) { e.preventDefault(); e.stopPropagation(); intro.skip(); } }, true);
 function system(a) {                                  // keys that work everywhere
   if (a === 'rack') { rackEl.hidden = !rackEl.hidden; return true; }
   if (a === 'push') { rig.push(kitSprite.root.position.clone().setY(.45)); return true; }
@@ -237,8 +245,12 @@ function frame(now) {
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
   const opening = intro.active; intro.update(dt); fire.update(dt);
-  // the menu's song, on the night road only: silent through the opening, then in at full on the title's snap
-  if (onNight && !intro.active) music.play('menu', { now: opening }); else music.stop();
+  // the menu's song, on the night road only. In the opening it starts musicLead ms before the title's snap, at full
+  // volume (from musicFrom s into the song), so a crescendo can land on the snap. Skip the opening and it starts where
+  // it would be at the snap. Coming back to the menu later, it fades in.
+  if (!onNight) music.stop();
+  else if (intro.active) { const at = intro.lockAt - T.musicLead; if (intro.time >= at) music.play('menu', { now: true, from: T.musicFrom + Math.max(0, -at) / 1000 }); }
+  else music.play('menu', opening ? { now: true, from: T.musicFrom + T.musicLead / 1000 } : { from: T.musicFrom });
   music.update(dt);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);

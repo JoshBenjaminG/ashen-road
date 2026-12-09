@@ -8,21 +8,25 @@ export const TRACKS = { menu: 'assets/music/test-song.mp3' };   // the menu's so
 
 export function createMusic() {
   const els = {};
-  let cur = null, want = null, level = 0, blocked = false, snap = false;
+  let cur = null, want = null, level = 0, blocked = false, snap = false, from = 0;
   const el = name => {
     if (!els[name]) { const a = new Audio(TRACKS[name]); a.loop = true; a.preload = 'auto'; a.volume = 0; els[name] = a; }
     return els[name];
   };
   const gain = () => (T.sound ? Math.min(1, T.music * T.volume * 2) : 0);
   const tryPlay = a => { const p = a.play(); if (p && p.catch) p.catch(() => { blocked = true; }); };
-  function start(name) { const a = el(name); a.currentTime = 0; if (gain() > 0) tryPlay(a); }   // silent: don't even decode it
+  function start(name) {                             // silent: don't even decode it
+    const a = el(name), d = a.duration; a.currentTime = d > 0 ? from % d : from; if (gain() > 0) tryPlay(a);
+  }
   const retry = () => { if (blocked && cur && els[cur]) { blocked = false; const p = els[cur].play(); if (p && p.catch) p.catch(() => { blocked = true; }); } };
   ['pointerdown', 'keydown'].forEach(k => window.addEventListener(k, retry, true));
   window.addEventListener('gamepadconnected', retry);
 
   return {
-    /* o.now: start at full volume, no fade in (the menu's song lands on the title's snap) */
-    play(name, o = {}) { if (TRACKS[name]) { if (want !== name) snap = !!o.now; want = name; } },
+    /* o.now: start at full volume, no fade in. o.from: seconds into the track to start at */
+    play(name, o = {}) { if (TRACKS[name]) { if (want !== name) { snap = !!o.now; from = o.from || 0; } want = name; } },
+    /* silence at once, no fade (replaying the menu's opening) */
+    cut() { if (cur && els[cur]) els[cur].pause(); cur = want = null; level = 0; },
     stop() { want = null; },
     get want() { return want; },
     get current() { return cur; },
