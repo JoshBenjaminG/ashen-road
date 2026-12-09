@@ -28,6 +28,7 @@ python3 -m http.server 8000
 | Flask (tap) / Focus (hold) | F | A |
 | Combine / fight (in the draft; fixed, not rebindable) | C / Enter | LB+RB together / Menu |
 | Pause | Esc | Menu |
+| Full screen (also a button by Tuning, and in Settings) | Alt+Enter | |
 | Deck, map, card info | Tab, M, I (or right-click a card) | X and View in menus, Y |
 | **Testing:** win the fight / restart the Testing Grounds | N / R | |
 

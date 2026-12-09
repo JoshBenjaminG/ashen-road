@@ -28,7 +28,8 @@ export function createTitleFire() {
   const pick = () => tops[(Math.random() * tops.length) | 0];
   function tongue(big) {
     const [x, y] = pick();
-    P.push({ k: 't', x, y, h: (2 + Math.random() * (big ? 9 : 3 + 3 * Math.min(lvl * T.titleFire, 1.5))) | 0, w: Math.random() < .35 ? 2 : 1, t: 0, life: 3 + (Math.random() * (big ? 7 : 4) | 0) });
+    const tall = .5 + .5 * T.titleFire;                // titleFire grows the flames as well as thickening them
+    P.push({ k: 't', x, y, h: Math.max(1, Math.round((2 + Math.random() * (big ? 10 : 6)) * tall)), w: (r => (r < .3 ? 3 : r < .75 ? 2 : 1))(Math.random()), t: 0, life: 3 + (Math.random() * (big ? 7 : 5) | 0) });
   }
   function ember(big) {
     const [x, y] = pick();
@@ -37,8 +38,8 @@ export function createTitleFire() {
   function stepOnce() {
     const r = lvl * T.titleFire * (1 + heat * 2.2);
     if (tops.length && r > 0) {
-      for (let i = 0; i < 7 * r; i++) tongue(false);
-      if (Math.random() < .5 * r) ember(false);
+      for (let i = 0; i < 11 * r; i++) tongue(false);
+      if (Math.random() < .6 * r) ember(false);
     }
     heat = Math.max(0, heat - .045);
     g.clearRect(0, 0, W, H);
@@ -48,7 +49,10 @@ export function createTitleFire() {
       const a = q.t / q.life;
       if (q.k === 't') {                               // a flame column: rises, thins, goes out; its tip sways
         const h = Math.max(1, Math.round(q.h * (a < .5 ? 1 : 2 * (1 - a)))), lift = Math.round(a * 2), sway = (q.t + q.x) % 3 === 0 ? (q.x & 1 ? 1 : -1) : 0;
-        for (let j = 0; j < h; j++) { g.fillStyle = FL[Math.min(4, Math.floor(j / h * 3 + a * 2))]; g.fillRect(q.x + (j >= h - 2 ? sway : 0), q.y - 1 - lift - j, j < h / 2 ? q.w : 1, 1); }
+        for (let j = 0; j < h; j++) {                  // wide at the base, tapering to a point
+          const w = Math.max(1, Math.round(q.w * (1 - j / h) + .4));
+          g.fillStyle = FL[Math.min(4, Math.floor(j / h * 3 + a * 2))]; g.fillRect(q.x - (w >> 1) + (j >= h - 2 ? sway : 0), q.y - 1 - lift - j, w, 1);
+        }
       } else {                                         // an ember: drifts up, sways, cools
         q.x += q.vx + Math.sin((q.t + q.y) * .5) * .25; q.y += q.vy;
         g.fillStyle = FL[Math.min(4, 1 + Math.floor(a * 4))]; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1);

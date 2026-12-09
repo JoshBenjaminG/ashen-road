@@ -20,7 +20,8 @@ function pool(n, additive) {
 
 /* opts.ambient: embers that rise from the ash anywhere, not only from braziers (default on). opts.area: where ash falls
    and ambient embers start, { x: width, z0, z1 }. braziers is read live, so a list that grows lights embers as it grows. */
-export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0: -12, z1: 5 }, emberMult = 1, emberSpread = .3 } = {}) {
+/* opts.ashCount: how many flakes are falling, read every frame (default: the Air rack's ash) */
+export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0: -12, z1: 5 }, emberMult = 1, emberSpread = .3, ashCount = () => T.ash } = {}) {
   const E = pool(500, true), A = pool(800, false), D = pool(160, false), S = pool(300, true);
   scene.add(E.pts, A.pts, D.pts, S.pts);
   const lin = c => new THREE.Color(c);               // colours in linear space (the scene is linear)
@@ -82,7 +83,7 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
 
   function update(dt, time) {
     step(E, Math.min(E.n, T.embers * emberMult | 0), dt, time, 'ember');
-    step(A, Math.min(A.n, T.ash | 0), dt, time, 'ash');
+    step(A, Math.min(A.n, ashCount() | 0), dt, time, 'ash');
     step(D, D.n, dt, time, 'dust');
     step(S, S.n, dt, time, 'spark');
   }
