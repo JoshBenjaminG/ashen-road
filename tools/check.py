@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
@@ -41,10 +41,12 @@ with sync_playwright() as p:
     pg.locator('main').screenshot(path=f'{QA}/menu.png')
     ev = lambda js: pg.evaluate(js)
     # the pixel wipe: New Run darkens the screen first, and the Oath comes up behind it
+    if ev('__hd.music.current') != 'menu': fails.append(f"the menu should play its song: {ev('__hd.music.current')}")
     ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=new]').click()"); pg.wait_for_timeout(120)
     if not ev('__hd.wipe.active') or ev('__hd.screens.current') != 'menu': fails.append('New Run should start the wipe with the menu still up')
     pg.wait_for_timeout(900)
     if ev('__hd.screens.current') != 'oath': fails.append(f"after the wipe the Oath should show, got {ev('__hd.screens.current')}")
+    if ev('__hd.music.want') is not None: fails.append(f"the menu's song should fade out once you leave the menu: {ev('__hd.music.want')}")
     ev('__hd.T.wipeMs = 40'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if ev('__hd.screens.current') != 'menu': fails.append('Esc on the Oath should go back to the menu')
     # Settings: rebind Dodge to H, which the Testing Grounds then obey
@@ -75,7 +77,13 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(400)
     if pos() != [2, 1]: fails.append(f'bump at the edge of her side -> {pos()}')
     pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(20); pg.keyboard.up('ArrowLeft')
-    pg.wait_for_timeout(40); pg.keyboard.press('ArrowUp'); pg.wait_for_timeout(500)
+    # tap Up mid-step, from inside the page: a key sent from here can arrive late enough to miss the step altogether
+    # (all in one go inside the page: the moment she's mid-step, tap Up)
+    late = ev("""new Promise(res => { const t0 = performance.now(); (function poll() {
+        if (__hd.fight.mover.busy()) { for (const k of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(k, { code: 'ArrowUp' })); res(false); }
+        else if (performance.now() - t0 > 3000) res(true); else setTimeout(poll, 1); })(); })""")
+    if late: fails.append('the step never started, so the test could not tap during it')
+    pg.wait_for_timeout(500)
     if pos() != [1, 1]: fails.append(f'a tap during a step was buffered: {pos()}, want [1,1]')
     pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(330); pg.keyboard.up('ArrowLeft'); pg.wait_for_timeout(400)
     if pos() != [0, 1]: fails.append(f'held left -> {pos()}, want [0,1]')

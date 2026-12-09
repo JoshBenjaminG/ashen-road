@@ -48,7 +48,7 @@ src/stage/          the ash road: geometry, pixel textures, props
 src/tuning.js       every tunable number, and the rack
 src/input.js        keyboard, mouse and pad, the bindings
 content/            the game's data: cards, icons, relics, enemies, events and sites, Kit, the enemies' looks
-assets/             Kit's sprite sheet (generated)
+assets/             Kit's sprite sheet (generated), and music/ (the menu's song: a test track for now)
 tools/              the checks and tests, and the sprite cutter
 SPEC.md             the design: every system, its rules and numbers
 CONTRACT.md         every data format, module API and saved key

@@ -23,6 +23,7 @@ import { createRunner } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
 import { SFX } from './audio.js';
+import { createMusic } from './music.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { EVENTS, SITES } from '../content/events.js';
@@ -48,6 +49,7 @@ const wipe = createWipe(stageEl);
 // the main menu's scene: the night road, its burning title and its opening (once per page load)
 const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX });
 let introSeen = false;
+const music = createMusic();
 const MENU_SCENE = new Set(['menu', 'history']);
 function menuShown() {                              // after the menu is (re)drawn: the fire follows it, the opening may start
   const layer = stageEl.querySelector('.scr:not(.ovl)'), el = layer && layer.querySelector('.menu'); if (!el) return;
@@ -70,7 +72,7 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music };
 
 function setMode(m) {
   mode = m;
@@ -142,7 +144,7 @@ function openMap() {
   screens.push('mapView', { view: v, floor: v.floor });
 }
 function openSettings() {
-  const opt = { sound: T.sound, volume: T.volume, rumble: T.rumble };
+  const opt = { sound: T.sound, volume: T.volume, music: T.music, rumble: T.rumble };
   screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, setOpt(k, v) { setT(k, v); opt[k] = v; if (k !== 'rumble') SFX.ui?.(); } });
 }
 function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
@@ -235,6 +237,8 @@ function frame(now) {
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
   intro.update(dt); fire.update(dt);
+  if (onNight) music.play('menu'); else music.stop();   // the menu's song, on the night road only
+  music.update(dt);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);
     pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange });

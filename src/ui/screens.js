@@ -237,7 +237,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       };
       draw();
     },
-    /* Settings: sound and rumble, and Controls: two keyboard / mouse and two pad bindings for every fight action */
+    /* Settings: sound, music and rumble, and Controls: two keyboard / mouse and two pad bindings for every fight action */
     settings(p, L) {
       const C = p.controls, B = C.binds;
       const draw = (focusSel, msg) => {
@@ -246,6 +246,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
         L.mount(`<div class="panel wide settings"><h2>Settings</h2>
           <div class="opts"><button data-f data-a="opt" data-k="sound">Sound <b>${p.opt.sound ? 'on' : 'off'}</b></button>
             <button data-f data-a="vol" data-step="1">Volume <b>${Math.round(p.opt.volume * 100)}%</b> <small>←→</small></button>
+            <button data-f data-a="mus" data-step="1">Music <b>${Math.round(p.opt.music * 100)}%</b> <small>←→</small></button>
             <button data-f data-a="opt" data-k="rumble">Controller rumble <b>${p.opt.rumble ? 'on' : 'off'}</b></button></div>
           <h3>Controls <small>${msg ? `<span class="warn">${esc(msg)}</span>` : 'Choose a slot, then press the key, mouse button or pad button. Backspace clears a slot, Esc cancels. Menus always use the standard buttons.'}</small></h3>
           <div class="binds"><div class="bh"><span></span><span>Keyboard and mouse</span><span>Controller</span></div>
@@ -254,6 +255,8 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
         L.on('[data-a=opt]', el => { p.setOpt(el.dataset.k, p.opt[el.dataset.k] ? 0 : 1); draw(`[data-k=${el.dataset.k}]`); });
         const vol = d => { p.setOpt('volume', Math.max(0, Math.min(1, Math.round((p.opt.volume + d * .1) * 10) / 10))); draw('[data-a=vol]'); };
         L.on('[data-a=vol]', () => vol(p.opt.volume >= 1 ? -10 : 1)); L.el.querySelector('[data-a=vol]').addEventListener('step', e => vol(e.detail));
+        const mus = d => { p.setOpt('music', Math.max(0, Math.min(1, Math.round((p.opt.music + d * .1) * 10) / 10))); draw('[data-a=mus]'); };
+        L.on('[data-a=mus]', () => mus(p.opt.music >= 1 ? -10 : 1)); L.el.querySelector('[data-a=mus]').addEventListener('step', e => mus(e.detail));
         L.on('[data-a=reset]', () => { C.reset(); draw('[data-a=reset]', 'Controls reset to the defaults.'); });
         L.on('[data-a=back]', () => { C.cancelCapture(); p.onBack(); });
         L.on('[data-a=bind]', el => {
