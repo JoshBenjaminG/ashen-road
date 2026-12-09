@@ -15,7 +15,9 @@ rules = subprocess.run(['node', os.path.join(ROOT, 'tools/hd2d/test_rules.mjs')]
 print('rules:', rules.stdout.strip().splitlines()[-1] if rules.stdout.strip() else rules.stderr.strip()[-300:])
 fair = subprocess.run(['node', os.path.join(ROOT, 'tools/hd2d/fairness.mjs')], capture_output=True, text=True)
 print('fairness:', fair.stdout.strip().splitlines()[-1] if fair.stdout.strip() else fair.stderr.strip()[-300:])
-fails = ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed'])
+runt = subprocess.run(['node', os.path.join(ROOT, 'tools/hd2d/test_run.mjs')], capture_output=True, text=True)
+print('run rules:', runt.stdout.strip().splitlines()[-1] if runt.stdout.strip() else runt.stderr.strip()[-300:])
+fails = ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed']) + ([] if runt.returncode == 0 else ['run rule tests failed'])
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -29,10 +31,14 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0}))")
     pg.goto(f'http://127.0.0.1:{PORT}/hd2d/index.html')
-    pg.wait_for_function('window.__hd && window.__hd.fight', timeout=20000)
-    pg.wait_for_timeout(1500)
+    pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
+    pg.wait_for_timeout(1200)
+    if pg.evaluate('__hd.screens.current') != 'menu': fails.append('the game should open on the main menu')
+    pg.locator('main').screenshot(path=f'{QA}/hd2d_menu.png')
+    # the fight checks run in the Testing Grounds, against the Hollow Conscript
+    pg.evaluate("__hd.lab(); __hd.setFoe('conscript')"); pg.wait_for_timeout(600)
     shot = lambda n: pg.locator('main').screenshot(path=f'{QA}/hd2d_{n}.png')
     ev = lambda js: pg.evaluate(js)
     if not ev('__hd.fight.draft.open'): fails.append('the fight should open on the draft')
@@ -130,6 +136,58 @@ with sync_playwright() as p:
         if not seen: fails.append(f'{fid} never telegraphed an attack')
         if ev('__hd.fight.E.def.id') != fid: fails.append(f'the picker did not switch to {fid}')
     ev('__hd.T.enemyAtk = 0; __hd.T.enemyMove = 0'); ev("__hd.setFoe('conscript')")
+
+    # ---- whole runs through the real screens -----------------------------------------------------------------------------
+    ev('__hd.T.boutMs = 8000; __hd.T.turnBanner = 0')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(500)            # leave the Testing Grounds
+    if ev('__hd.screens.current') != 'menu': fails.append(f"Esc in the Testing Grounds should return to the menu, got {ev('__hd.screens.current')}")
+    click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
+    def play(lose=False):
+        click('[data-a=new]'); pg.wait_for_timeout(300)
+        if ev('__hd.screens.current') != 'oath': return f"New Run should open the Oath, got {ev('__hd.screens.current')}"
+        if not lose: shot('oath')
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # Swear the oath (focused)
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # take the first gift
+        if ev('__hd.screens.current') != 'map': return f"after the Oath the map should show, got {ev('__hd.screens.current')}"
+        if ev('__hd.runner.run.deck.length') != 11: return f"the Brawler deck plus a gift should be 11 cards, got {ev('__hd.runner.run.deck.length')}"
+        if not lose: ev('__hd.runner.shortRoad()')
+        seen = []
+        for _ in range(60):
+            cur = ev('__hd.screens.current')
+            if cur is None:                                        # a fight
+                pg.wait_for_timeout(200); seen.append('fight')
+                pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
+                if lose: ev('__hd.fight.devEnd(false)')
+                else: pg.keyboard.press('KeyN')
+                pg.wait_for_function('__hd.screens.current !== null', timeout=8000); continue
+            seen.append(cur)
+            if cur == 'summary':
+                won = ev("document.querySelector('.scr .summary').classList.contains('victory')")
+                shot('summary_' + ('lose' if lose else 'win')); click('[data-a=done]'); pg.wait_for_timeout(300)
+                return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
+            if cur == 'map':
+                if len([x for x in seen if x == 'map']) == 2: shot('map')
+                pg.keyboard.press('Enter')
+            elif cur == 'reward':
+                if 'reward' not in seen[:-1] and not lose: shot('reward')
+                click('[data-a=skip]')
+            elif cur == 'shop':
+                if 'shop' not in seen[:-1]: shot('shop')
+                click('[data-a=leave]')
+            elif cur == 'event':
+                if 'event' not in seen[:-1]: shot('event')
+                click('.choice:not(.off)')
+            elif cur == 'eventResult': click('[data-a=go]')
+            elif cur == 'cardPick': click('.pick:not(.off)')
+            else: return f'stuck on {cur}'
+            pg.wait_for_timeout(250)
+        return f'the run never ended: {seen}'
+    for lose in (False, True):
+        problem = play(lose)
+        if problem: fails.append(('lose run: ' if lose else 'win run: ') + problem)
+    if ev('__hd.screens.current') != 'menu': fails.append('after the summary the menu should show')
+    hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
+    if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
     pg.set_viewport_size({'width': 720, 'height': 1000}); pg.wait_for_timeout(900)
     pg.screenshot(path=f'{QA}/hd2d_narrow.png', full_page=True)
     b.close()

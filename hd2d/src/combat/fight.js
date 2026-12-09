@@ -16,7 +16,8 @@ export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 2
 const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flasks, rand = Math.random }) {
+/* flaskCap: charges the flask holds; flaskNow: charges left (null = full). enemyHpMult / enemyDmgMult: elites and ascension */
+export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random }) {
   const ev = [];                                     // events for the renderer, drained each frame
   const emit = (k, o = {}) => ev.push({ ...o, k });
   const mod = k => mods[k] || 0;
@@ -37,7 +38,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const P = { hp: hp ?? 200, max: maxHp ?? 200, rec: 0, inv: 0, guard: 0, guardT: 0, block: false, pst: 0, pt: 0, lastPress: -9e9,
     post: 0, pzT: 0, gbrk: 0, bstun: 0, dead: false, act: null, deflT: -9e9, home: null, sx: 1, sy: 1, ghostT: 0 };
   // ---- enemy --------------------------------------------------------------------------------------------------
-  const E = { def: enemyDef, c: 4, r: 1, x: 4, y: 1, fx: 4, fy: 1, mt: 1, hp: enemyDef.hp, max: enemyDef.hp, post: 0, postT: 0,
+  const ehp = Math.round(enemyDef.hp * enemyHpMult);
+  const E = { def: enemyDef, c: 4, r: 1, x: 4, y: 1, fx: 4, fy: 1, mt: 1, hp: ehp, max: ehp, dmgMult: enemyDmgMult, post: 0, postT: 0,
     broken: 0, brokenMax: 1, dead: false, charge: 0, cT0: 0, atk: null, swing: 0, swT0: 0, home: null, p2: false,
     moveCd: 1200, atkCd: enemyDef.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0 };
   const occupied = (c, r) => !E.dead && E.c === c && E.r === r;
@@ -52,7 +54,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   let energy = Math.min(5, 3 + mod('energyStart'));
   const buf = [];                                    // cards pressed while busy, played if free within T.buffer
 
-  const FL = { n: T.flasks + mod('flasks') + (flasks != null ? flasks - 3 : 0), drinkT: -1, healed: false };
+  const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
+  if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
   let aDown = -1, focusP = -1, boutT = 0, bouts = 0, boutBonus = 0, boutHand = null, nrWarned = false;
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
   const warns = [], later = [];
@@ -431,6 +434,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get boutHand() { return boutHand; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
+    /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
+    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },
     picked, room, classify, isHole, panAt,
     press, release, update, events: ev,
     /* testing: end the fight at once */

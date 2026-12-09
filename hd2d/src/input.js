@@ -8,7 +8,7 @@ const KEYS = {
   ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   Space: 'use', KeyJ: 'use', Digit1: 's0', Digit2: 's1', Digit3: 's2', Digit4: 's3', Digit5: 's4', KeyQ: 'prev', KeyE: 'next',
   KeyK: 'guard', ShiftLeft: 'guard', ShiftRight: 'guard', KeyL: 'dodge', KeyF: 'flask', KeyC: 'combine', Enter: 'go',
-  KeyR: 'restart', KeyN: 'win', KeyP: 'push', Backquote: 'rack',
+  KeyR: 'restart', KeyN: 'win', KeyP: 'push', Backquote: 'rack', Escape: 'back',
 };
 // standard-mapping pad buttons: A0 B1 X2 Y3 LB4 RB5 LT6 RT7 View8 Menu9, d-pad 12-15
 const PAD = { 0: 'flask', 1: 'dodge', 2: 'use', 3: 'combine', 4: 'prev', 5: 'next', 6: 'guard', 7: 'use', 9: 'go', 8: 'restart' };

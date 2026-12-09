@@ -263,7 +263,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     for (let i = ghosts.length - 1; i >= 0; i--) { const g = ghosts[i]; g.a -= dt / 150; g.m.material.opacity = Math.max(0, g.a);
       if (g.a <= 0) { scene.remove(g.m); g.m.material.map.dispose(); g.m.material.dispose(); ghosts.splice(i, 1); } }
   }
-  function reset() { for (const e of fx) { scene.remove(e.obj); } fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0; }
+  function reset() {
+    for (const e of fx) scene.remove(e.obj); fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0;
+    for (const cl of cells) { cl.frame.visible = cl.fill.visible = cl.crack.visible = false; cl.slab.visible = true; for (const m of cl.fire) m.visible = false; cl.slab.material[2].emissive?.setHex(0); }
+    fireLight.intensity = auraLight.intensity = flash.intensity = flashI = 0;
+  }
   /* a new enemy for a new fight: its sprite and its look (variants.js) */
   function setFoe(sprite, look) { foeSprite = sprite; foeLook = look || {}; auraT = 0; }
   return { update, reset, onEvent, setFoe };

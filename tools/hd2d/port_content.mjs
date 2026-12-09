@@ -1,11 +1,11 @@
 // Ports the 2D build's content into the HD-2D build as ES modules: cards, fusions, the bonus pool, relics, their
 // icons, and every enemy's stats and attacks (the Revenant's from engine.js). Only data moves: names, numbers, text.
 // Sprite and animation fields are left behind; enemies take Kit's look from content/variants.js.
-// usage: node tools/hd2d/port_content.mjs    (writes hd2d/content/cards.js and hd2d/content/enemies.js)
+// usage: node tools/hd2d/port_content.mjs    (writes hd2d/content/cards.js, enemies.js and events.js)
 import fs from 'node:fs'; import path from 'node:path'; import vm from 'node:vm'; import url from 'node:url';
 const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', '..');
 const ctx = { window: {} }; ctx.window = ctx; vm.createContext(ctx);
-for (const f of ['js/content/cards.js', 'js/content/enemies.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
+for (const f of ['js/content/cards.js', 'js/content/enemies.js', 'js/content/events.js', 'js/content/sites.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx);
 const C = ctx.CONTENT;
 
 const CARD_KEYS = ['n', 'cost', 'dmg', 'hits', 'shape', 'tiles', 'anim', 'fx', 'c', 'area', 'text', 'heal', 'guard', 'guardMs', 'posture',
@@ -38,5 +38,6 @@ fs.writeFileSync(path.join(ROOT, 'hd2d/content/cards.js'), head +
   `export const RELICS = ${J(relics)};\nexport const CARD_ICONS = ${J(C.cardIcons)};\nexport const RELIC_ICONS = ${J(C.relicIcons)};\n`);
 fs.writeFileSync(path.join(ROOT, 'hd2d/content/enemies.js'), head +
   `export const ENEMIES = ${J(enemies)};\nexport const ENCOUNTERS = ${J(C.encounters)};\n`);
-console.log('ported', Object.keys(cards).length, 'cards,', C.fusions.length, 'fusions,', Object.keys(relics).length, 'relics,',
+fs.writeFileSync(path.join(ROOT, 'hd2d/content/events.js'), head + `export const EVENTS = ${J(C.events)};\nexport const SITES = ${J(C.sites)};\n`);
+console.log('ported', Object.keys(C.events).length, 'events,', Object.keys(cards).length, 'cards,', C.fusions.length, 'fusions,', Object.keys(relics).length, 'relics,',
   Object.keys(enemies).length, 'enemies');
