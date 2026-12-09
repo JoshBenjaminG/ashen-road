@@ -83,7 +83,24 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .tag{position:absolute;left:3px;top:2px;font:700 11px/1 "Pixelify Sans",monospace;color:#e8e2d6;background:#0b090e;border:1px solid #3a3030;padding:1px 3px;border-radius:2px}
 .tag.red{color:#ff6a5a}.tag.wild{color:#c8f2e6}
 /* ---- hand row (under the stage) ---- */
-#hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:640px;width:100%;margin:0 auto}
+#hand{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:end;gap:12px;width:100%}
+#hand[hidden]{display:none}
+#hand .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:384px;width:100%;margin:0 auto}
+/* the deck (left) and the discard pile (right): a small card stack with its count on top */
+.pile{position:relative;width:74px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.pcount{font:700 15px/1 "Pixelify Sans",monospace;color:var(--gold);min-width:2ch;text-align:center}
+.pstack{position:relative;width:74px;height:68px}
+.deck .pstack{background:repeating-linear-gradient(45deg,#2a1f18 0 4px,#1c1512 4px 8px);border:1px solid #6b5536;border-radius:3px;box-shadow:2px 2px 0 #120e10,4px 4px 0 #0b090e,4px 4px 0 1px #4a3d33}
+.deck .pstack::after{content:"";position:absolute;inset:22% 26%;border:1px solid #8a6a3a;transform:rotate(45deg);opacity:.7}
+.deck.thin .pstack{box-shadow:2px 2px 0 #0b090e}
+.pile.empty .pstack{background:none;border:1px dashed #3a3030;box-shadow:none}.pile.empty .pstack::after{display:none}
+.discard .pstack{border-radius:3px}.discard .pstack .card{height:100%;padding:6px 2px 4px;gap:1px}
+.discard .pstack .card .ic img{width:14px;height:14px}.discard .pstack .card .nm{font-size:8px}.discard .pstack .card .big{font-size:11px}
+.discard:not(.empty) .pstack{box-shadow:2px 2px 0 #0b090e}
+/* a card in flight between the deck, the hand and the discard pile */
+.flycard{position:fixed;z-index:50;pointer-events:none;transform-origin:0 0}.flycard .card{height:100%}
+.flycard.burnt .card{border-color:#ff8a2a;box-shadow:0 0 14px #ff8a2a88}
+#hand .slot.incoming .card{visibility:hidden}
 #hand .slot{position:relative;height:112px;padding:0;background:none;border:0;cursor:pointer}
 #hand .slot .k{position:absolute;right:5px;top:3px;z-index:1;font:500 10px "Pixelify Sans",monospace;color:#7a7068}
 #hand .slot.sel .card{outline:2px solid var(--mint);outline-offset:2px;transform:translateY(-4px)}
@@ -224,8 +241,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .ci-txt{margin:0;color:#ddd5c6}.ci-facts{margin:0;color:var(--muted);font-size:13px}.ci-up{margin:0;color:var(--gold);font-size:13px}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#rack{grid-column:1;grid-row:auto;width:100%;max-height:none}}
 .slot[hidden]{display:none}
-@keyframes drawin{from{transform:translateY(14%);opacity:.2}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:no-preference){.slot.drawn .card{animation:drawin .18s ease-out}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>

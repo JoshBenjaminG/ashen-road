@@ -164,6 +164,7 @@ export function createFight({ cards, deck, enemyDef, mods = {}, hp, maxHp, flask
       if (nc !== P.c && !isHole(nc, P.r) && !occupied(nc, P.r)) { stepOff(P.c, P.r); emit('cardStep', { from: [P.c, P.r], to: [nc, P.r] }); mover.place(nc, P.r); }
     }
     hand[i] = null; (c.exhaust ? exhausted : discard).push(...(cp.parts || [cp]));
+    emit('discard', { cp, slot: i, exhaust: !!c.exhaust });   // for the HUD's flight to the discard pile
     hand[i] = drawCard();                           // the slot refills at once from the top of the deck
     if (hand[i]) emit('drawn', { slot: i });
     else for (let k = 1; k < HN; k++) { const j = (i + k) % HN; if (hand[j]) { sel = j; break; } }

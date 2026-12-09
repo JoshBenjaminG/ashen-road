@@ -1,6 +1,9 @@
 /* The fight's HUD, drawn as DOM over the stage: Kit's HP, flasks and Focus meter (top left), the enemy's name and HP
    (bottom), posture bars over each fighter, damage numbers, banners, the TURN banner, the hand row under the stage,
    the selected card over Kit's head. The Focus meter fills toward Focus, then counts down the opponent's freeze.
+   The hand row has the deck (bottom left) and the discard pile (bottom right), each with its count on top. A played
+   card drops out of its slot and flows down and right into the discard pile, shrinking; a drawn card flows up and
+   right from the deck and drops into its slot from above, growing to full size.
    It reads the fight and sends input back through press(). */
 import * as THREE from 'three';
 import { W, H } from '../render/pipeline.js';
@@ -36,8 +39,12 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   const ehp = $('.ehp i'), ehpT = $('.ehp span'), ename = $('.hud-foe .who'), p2m = $('.p2mark');
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner');
   const turn = $('.turn'), focLabel = $('.focus span');
-  handEl.innerHTML = Array.from({ length: 5 }, (_, i) => `<button type="button" class="slot" data-i="${i}" aria-label="Card slot ${i + 1}"></button>`).join('');
-  const slots = [...handEl.children];
+  handEl.innerHTML = `<div class="pile deck" aria-label="Deck"><b class="pcount">0</b><div class="pstack"></div></div>
+    <div class="slots">${Array.from({ length: 5 }, (_, i) => `<button type="button" class="slot" data-i="${i}" aria-label="Card slot ${i + 1}"></button>`).join('')}</div>
+    <div class="pile discard" aria-label="Discard pile"><b class="pcount">0</b><div class="pstack"></div></div>`;
+  const slotsEl = handEl.querySelector('.slots'), slots = [...slotsEl.children];
+  const deckEl = handEl.querySelector('.deck'), discEl = handEl.querySelector('.discard');
+  const deckN = deckEl.querySelector('.pcount'), discN = discEl.querySelector('.pcount'), discTop = discEl.querySelector('.pstack');
   let press = () => {};
   slots.forEach((b, i) => { b.addEventListener('click', () => press('s' + i)); b.addEventListener('contextmenu', e => { e.preventDefault(); press('__info' + i); }); });
 
@@ -61,10 +68,63 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function drawHand(f) {
     const key = f.hand.map(c => c ? c.uid + (c.up ? '+' : '') : '-').join(',') + '|' + f.sel;
     if (key === lastHand) return; lastHand = key;
-    const n = f.hand.length; handEl.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; handEl.style.maxWidth = n * 128 + 'px';
+    const n = f.hand.length; slotsEl.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; slotsEl.style.maxWidth = n * 128 + 'px';
     slots.forEach((b, i) => { b.hidden = i >= f.hand.length; if (b.hidden) return; const cp = f.hand[i]; b.innerHTML = `<span class="k">${i + 1}</span>` + cardHTML(cp, f.def(cp), icons); b.classList.toggle('sel', i === f.sel && !!cp); });
     const cp = f.hand[f.sel]; overCard.innerHTML = cp && icons[cp.id] ? `<img src="${icons[cp.id]}" alt="">` : '';
   }
+  // ---- the deck, the discard pile, and cards flying between them and the hand --------------------------------------
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let toDiscard = 0, lastPile = '', lastCp = null;
+  const incoming = new Map();                           // slot -> flight token: the slot's card stays hidden until it lands
+  function drawPiles(f) {
+    const p = f.pile, d = Math.max(0, p.discard - toDiscard), key = p.draw + '|' + d;
+    if (key === lastPile) return; lastPile = key;
+    deckN.textContent = p.draw; discN.textContent = d;
+    deckEl.classList.toggle('empty', !p.draw); deckEl.classList.toggle('thin', p.draw > 0 && p.draw < 3);
+    discEl.classList.toggle('empty', !d); if (!d) discTop.innerHTML = '';
+  }
+  const box = e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  /* a copy of a card flying from a to b (screen boxes) through a waypoint m (where its top-left passes, and its scale) */
+  function fly(html, a, m, b, ms, delay, done) {
+    if (calm() || !a.w) { setTimeout(done, delay); return; }
+    const c = el('div', 'flycard', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
+    document.body.append(c);
+    const at = (x, y, s) => `translate(${x - a.x}px, ${y - a.y}px) scale(${s.toFixed(3)})`;
+    const anim = c.animate([
+      { transform: at(a.x, a.y, a.s), opacity: a.o ?? 1 },
+      { transform: at(m.x, m.y, m.s), offset: m.at, opacity: 1 },
+      { transform: at(b.x, b.y, b.s), opacity: 1 },
+    ], { duration: ms, delay, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'both' });
+    anim.onfinish = () => { c.remove(); done && done(); };
+  }
+  function toPile(f, e) {                               // played: out of the bottom of the slot, down and right, shrinking
+    const s = slots[e.slot]; if (!s || s.hidden) return;
+    const a = box(s), html = cardHTML(e.cp, f.def(e.cp), icons);
+    if (e.exhaust) {                                    // exhausted: it burns away where it was
+      if (calm()) return; const c = el('div', 'flycard burnt', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
+      document.body.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-18px) scale(.8)', opacity: 0 }], { duration: 380, easing: 'ease-out' }).onfinish = () => c.remove();
+      return;
+    }
+    const p = box(discEl.querySelector('.pstack')), ps = p.h / a.h;
+    toDiscard++;
+    fly(html, { ...a, s: 1 },
+      { x: a.x + (p.x - a.x) * .35, y: Math.max(a.y, p.y) + a.h * .55, s: (1 + ps) / 2, at: .38 },
+      { x: p.x + (p.w - a.w * ps) / 2, y: p.y, s: ps }, 420, 0,
+      () => { toDiscard = Math.max(0, toDiscard - 1); lastPile = ''; lastCp = e.cp; discTop.innerHTML = cardHTML(e.cp, f.def(e.cp), icons); });
+  }
+  let drawQ = 0;                                        // staggers several draws in one frame (the opening hand)
+  function fromDeck(f, e) {                             // drawn: up and right from the deck, into the slot from above, growing
+    const s = slots[e.slot], cp = f.hand[e.slot]; if (!s || s.hidden || !cp) return;
+    const a = box(s), d = box(deckEl.querySelector('.pstack')), ds = d.h / a.h, tok = {};
+    if (!a.w) return;
+    incoming.set(e.slot, tok); s.classList.add('incoming');
+    const delay = 140 + drawQ++ * 110; setTimeout(() => { drawQ = Math.max(0, drawQ - 1); }, delay);
+    fly(cardHTML(cp, f.def(cp), icons), { x: d.x + (d.w - a.w * ds) / 2, y: d.y, s: ds, w: a.w, h: a.h },
+      { x: a.x - (a.x - d.x) * .25, y: a.y - a.h * .75, s: (1 + ds) / 2 + .1, at: .6 },
+      { ...a, s: 1 }, 460, delay,
+      () => { if (incoming.get(e.slot) === tok) { incoming.delete(e.slot); s.classList.remove('incoming'); } });
+  }
+
   function update(f, dt, time) {
     // numbers and banners from the fight's events are handled in onEvent; here the steady parts
     const P = f.P, E = f.E;
@@ -83,7 +143,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     postK.hidden = !(P.post > 0 || P.gbrk > 0); place(postK, kp[0], kp[1]); postK.firstChild.style.width = (P.gbrk > 0 ? 100 : P.post) + '%'; postK.classList.toggle('broken', P.gbrk > 0);
     postF.hidden = !(E.post > 0 || E.broken > 0) || E.dead; place(postF, fp[0], fp[1]); postF.firstChild.style.width = (E.broken > 0 ? E.broken / E.brokenMax * 100 : E.post) + '%'; postF.classList.toggle('broken', E.broken > 0);
     const oc = toStage(tileX(P.c), 1.32, tileZ(P.r)); place(overCard, oc[0], oc[1]); overCard.hidden = P.dead;
-    drawHand(f);
+    drawHand(f); drawPiles(f);
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
     const showTurn = f.intro > 0;
     turn.classList.toggle('on', showTurn);
@@ -104,7 +164,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
       case 'num': num(kx, 1.1, kz, e.text, e.cls); break;
       case 'focusLost': num(kx, 1.1, kz, 'FOCUS LOST', 'calm'); break;
       case 'freeze': num(ex, .45 + .8 * foeScale, ez, 'FROZEN', 'frozen'); break;
-      case 'drawn': { const b = slots[e.slot]; if (b) { b.classList.remove('drawn'); void b.offsetWidth; b.classList.add('drawn'); } break; }
+      case 'discard': toPile(f, e); break;
+      case 'drawn': fromDeck(f, e); break;
       case 'banner': say(e.text, e.big); break;
       case 'nope': { const b = slots[e.slot]; if (b) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); } break; }
     }
