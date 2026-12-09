@@ -15,6 +15,8 @@ export const HANDS = {
 };
 
 let nextUid = 1;
+/* after loading a saved deck, new copies must not reuse its ids */
+export const reserveUids = cs => { for (const c of cs) if (c && c.uid >= nextUid) nextUid = c.uid + 1; };
 export function copy(id, cards, { up = false, rand = Math.random } = {}) {
   const wild = !!(cards[id] && cards[id].wild);
   return { uid: nextUid++, id, up, wild, rank: wild ? 0 : 2 + (rand() * 13 | 0), suit: wild ? '' : SUITS[rand() * 4 | 0] };

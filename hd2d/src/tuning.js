@@ -60,6 +60,15 @@ export const GROUPS = [
     { k: 'holeMs', d: 5000, min: 500, max: 20000, step: 250, u: 'ms' }, { k: 'crackMs', d: 9000, min: 500, max: 20000, step: 250, u: 'ms' },
     { k: 'fireTick', d: 6, min: 0, max: 30, step: 1, u: 'HP' },
   ]},
+  { h: 'Road: gold, pedlar, campfire', rows: [
+    { k: 'goldStart', d: 60, min: 0, max: 500, step: 5, u: 'g' }, { k: 'goldFight', d: 35, min: 0, max: 200, step: 5, u: 'g', hint: 'Per won fight, ± 5. Elites pay 1.6×.' },
+    { k: 'priceCommon', d: 45, min: 0, max: 300, step: 5, u: 'g' }, { k: 'priceUncommon', d: 70, min: 0, max: 300, step: 5, u: 'g' },
+    { k: 'priceRare', d: 110, min: 0, max: 400, step: 5, u: 'g' }, { k: 'priceRelic', d: 130, min: 0, max: 400, step: 5, u: 'g' },
+    { k: 'priceRemove', d: 60, min: 0, max: 300, step: 5, u: 'g' },
+    { k: 'restPct', d: 30, min: 0, max: 100, step: 5, u: '%', hint: 'Resting heals this share of max HP and refills the flasks.' },
+    { k: 'digRelic', d: 35, min: 0, max: 100, step: 5, u: '%', hint: 'Chance that digging finds a relic; otherwise a pick of three cards.' },
+    { k: 'pointsPerLevel', d: 1, min: 0, max: 5, step: 1, u: '', hint: 'Attribute points per floor finished.' },
+  ]},
   { h: 'Camera', rows: [
     { k: 'camPitch', d: 24, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
     { k: 'camDist', d: 8.4, min: 5, max: 16, step: .1, u: '', hint: 'Distance from the board.' },
