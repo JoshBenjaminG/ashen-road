@@ -36,7 +36,7 @@ ashen-road/   (repo root)
 ```
 Every content file starts with `window.CONTENT=window.CONTENT||{};` and only assigns its own keys. Plain browser JS: no modules, no build step, no external libraries, no network.
 
-The sprite pipeline that made the knight and the revenant is `tools/sprites/`. Key files in it: `px3d.py` (3D SDF raymarch → pixel art renderer), `knight3d.py`, `rev3d.py`, `rposes.py`, `ranim.py` (how the revenant was built and animated), `rin3d.py`, `rinanim.py` (Rin, the Vanguard: her own model and poses, not a knight variant), `anim.py`, `scene.py` (the current backdrop, tiles and flames), `icons.py` and `px.py` (22×22 card icons), `pal.py`.
+The sprite pipeline that made the knight and the revenant is `tools/sprites/`. Key files in it: `px3d.py` (3D SDF raymarch → pixel art renderer), `knight3d.py`, `rev3d.py`, `rposes.py`, `ranim.py` (how the revenant was built and animated), `rin3d.py`, `rinanim.py` (Rin, the Vanguard: her own jointed rig, with feet and hands placed by IK and pelvis, spine and head turned on their own, so poses can shift weight naturally; poses are set joint by joint, not by limb swing angles), `anim.py`, `scene.py` (the current backdrop, tiles and flames), `icons.py` and `px.py` (22×22 card icons), `pal.py`.
 
 ## Shared visual language
 - Low-res pixel art. The game renders at **480×270** and scales up with nearest-neighbour. Hard pixels only: no anti-aliasing, no soft blur. Use ordered (Bayer 4×4) dithering for gradients, as `scene.py` does.

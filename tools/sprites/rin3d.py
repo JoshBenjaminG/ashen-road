@@ -1,17 +1,27 @@
-"""Rin, the student who fights inside the game: her own rig (not the knight's).
+"""Rin, the student who fights inside the game: her own jointed rig, built for natural anime poses.
 
-A slim, lighter build: dark bob with bangs and side locks, over-ear headphones on a band, a charcoal school blazer over a
-white shirt and red tie, a name badge, slim dark trousers and loafers. She fights with a hilt that throws a blade of pale
-blue light, and her casts and her focus are time magic: a dial of light at her palm.
+The knight's rig only swings limbs in one plane, which is why poses built on it read as a stiff crouch. This one is a
+small skeleton with full 3D joints, posed the way an animator thinks:
+  * feet are planted where you put them (two-bone IK), so the pelvis height alone decides how much the knees bend;
+  * the pelvis turns (yaw), tips (pitch) and tilts (roll), and the chest twists, bends and side-bends against it, so
+    weight shifts and contrapposto (hips one way, shoulders the other) come for free;
+  * hands go to targets (two-bone IK with an elbow pole), the head turns, nods and tilts on its own.
 
-Same conventions as knight3d.py (world units are final pixels, +x forward, +y up, +z toward the camera, her right side),
-and the same pose keys where they mean the same thing (L() planted feet, lean/spine/head, shR/elR/shL/elL arms, sword
-angle, smear/streak/tipGlow, flask), plus her own:
-  hairSw   hair swing (+ forward, - back): bob, side locks and bangs follow it
-  eye      eye openness 0..1 (0 closed)
-  palm     time-dial glow at the left palm (radius; 0 = none)
-  dial     a ring of light in front of the left palm (radius; 0 = none)
-  blade    blade length (0 = hilt only, the light blade off)
+World units are final pixels (times SCALE). +x forward (screen right), +y up, +z toward the camera, which is her right
+side. Angles are degrees.
+
+Pose keys (all optional; REST is a relaxed stand):
+  root     px (root shift forward), pelY (pelvis height), pelZ (weight shift toward her right, +), pelYaw (turn toward
+           the camera, +), pelPitch (lean forward, +), pelRoll (+ drops her right hip)
+  spine    twist (chest turns further toward the camera, +), bend (forward, +), side (+ drops her right shoulder)
+  head     hYaw (toward the camera, +), hPitch (chin down, +), hRoll (+ tips toward her right shoulder)
+  feet     fR, fL = (x, z) ground positions of the ankles; liftR/liftL (raise the foot); toeR/toeL (toe-out yaw);
+           heelR/heelL (heel up, pivoting on the ball of the foot); kneeR/kneeL (knee pole, extra yaw)
+  arms     hR, hL = (x, y, z) hand targets relative to the pelvis point; eR, eL = elbow pole directions;
+           shrugR/shrugL
+  blade    sw (pitch: 0 forward, +up, -down), swY (yaw toward the camera), blade (length, 0 = hilt only)
+  extras   breath, hairSw (+ hair swings forward), hemSw (blazer hem swings back, +), eye (0..1), palm, dial, flask,
+           smear=(a0, a1) / streak / tipGlow for slash and thrust effects
 Frames are 96x88 with the feet anchor at (40, 82), like the other character sheets."""
 import math, numpy as np
 from px3d import Model, mat, render, finish, to_img, unit
@@ -36,161 +46,173 @@ mat('r_draught',['#3a1a6a','#5a3aa8','#8a68e0','#c4b0ff','#f0e8ff'], emit=.75, g
 mat('r_glass', ['#2a3038','#56626e','#9aa8b4','#d8e2ea'], spec=1, amb=.3)
 mat('r_void',  ['#07060b','#0f0e16'], emit=0)
 
+
 W, H = 96, 88
 ANCHOR = (40, 82)
-CAMYAW = 22                  # a little more of her face than the knight's 14
-SCALE = 1.36                 # drawn a touch larger than the knight's 1.25, so her face reads
-TH, SH = 10.4, 10.0          # thigh, shin: a little shorter than the knight's, she's slighter
+CAMYAW = 22
+SCALE = 1.36
+TH, SH = 11.8, 11.3          # thigh, shin: long anime legs (hip to ankle is about half her height)
+UA, FA = 6.3, 5.7            # upper arm, forearm (shoulder to hand centre)
+ANK = 1.25                   # ankle height above the floor
 
-def rz(v, deg):
-    a = math.radians(deg); c, s = math.cos(a), math.sin(a); x, y = v[0], v[1]
-    return np.array([x*c - y*s, x*s + y*c, v[2] if len(v) > 2 else 0.])
+# ---- rotations: + yaw turns forward (+x) toward the camera (+z); + pitch tips up (+y) forward; + roll tips up toward +z
+def Ry(v, a):
+    a = math.radians(a); c, s = math.cos(a), math.sin(a); return np.array([v[0]*c - v[2]*s, v[1], v[0]*s + v[2]*c])
+def Rp(v, a):
+    a = math.radians(a); c, s = math.cos(a), math.sin(a); return np.array([v[0]*c + v[1]*s, -v[0]*s + v[1]*c, v[2]])
+def Rr(v, a):
+    a = math.radians(a); c, s = math.cos(a), math.sin(a); return np.array([v[0], v[1]*c - v[2]*s, v[1]*s + v[2]*c])
+def frame3(yaw, pitch, roll):
+    """forward, up, right unit vectors of a segment turned by yaw/pitch/roll"""
+    f = lambda v: Ry(Rp(Rr(np.array(v, float), roll), pitch), yaw)
+    return f((1, 0, 0)), f((0, 1, 0)), f((0, 0, 1))
 
-REST = dict(x=0., y=0., lean=3, spine=0, head=0, breath=0.,
-            shR=20, elR=40, spR=6, shL=20, elL=40, spL=6,
-            hipR=16, kneeR=16, hipL=-12, kneeL=8, toeR=0, toeL=0,
-            sword=-30, swz=0, air=0., hairSw=0., eye=1., palm=0., dial=0., blade=15.)
+def ik2(a, t, l1, l2, pole):
+    """two-bone IK: root a, target t, bone lengths, pole direction -> (joint, end)"""
+    dv = t - a; d = np.linalg.norm(dv); u = dv/d; Ln = min(d, l1 + l2 - .02); Ln = max(Ln, abs(l1 - l2) + .05)
+    w = np.asarray(pole, float) - np.dot(pole, u)*u
+    w = w/np.linalg.norm(w) if np.linalg.norm(w) > 1e-6 else unit(np.cross(u, (0, 0, 1)))
+    along = (l1*l1 - l2*l2 + Ln*Ln)/(2*Ln); ht = math.sqrt(max(0., l1*l1 - along*along))
+    return a + u*along + w*ht, a + u*Ln
+
+REST = dict(px=0., pelY=25.0, pelZ=0., pelYaw=20., pelPitch=2., pelRoll=0., twist=6., bend=2., side=0.,
+            hYaw=6., hPitch=4., hRoll=0., fR=(-1.5, 2.4), fL=(2.5, -2.2), liftR=0., liftL=0., toeR=10., toeL=-8.,
+            heelR=0., heelL=0., kneeR=0., kneeL=0., hR=(1.5, -6.5, 4.6), hL=(.5, -7.0, -4.2),
+            eR=(-1, -.2, .6), eL=(-1, -.2, -.6), shrugR=0., shrugL=0., sw=-40., swY=0., blade=14., breath=0.,
+            hairSw=0., hemSw=0., eye=1., palm=0., dial=0.)
 
 def build(**kw):
     P = dict(REST); P.update(kw); m = Model()
-    up = rz((0, 1, 0), -P['lean']); fw = rz((1, 0, 0), -P['lean']); Z = np.array([0, 0, 1.])
-    # ---- legs (planted-feet IK when 'ph' is given, like the knight)
-    legs = {}
-    for side, hip, knee in ((1, P['hipR'], P['kneeR']), (-1, P['hipL'], P['kneeL'])):
-        h = np.array([0, -1.0, P.get('hipW', 2.0)*side])
-        if 'ph' in P:
-            fx = P['fR'] if side > 0 else P['fL']; tgt = np.array([fx, -P['ph'] + 2.0, h[2] + P.get('ankleOut', 0)*side])
-            dv = tgt - h; Ln = min(np.linalg.norm(dv), TH + SH - .05); u = dv/np.linalg.norm(dv)
-            pa = math.radians(P.get('poleR', 15) if side > 0 else P.get('poleL', 55))
-            pole = np.array([math.cos(pa), 0, math.sin(pa)*side]); w = pole - np.dot(pole, u)*u; w = w/np.linalg.norm(w)
-            along = (TH*TH - SH*SH + Ln*Ln)/(2*Ln); ht = math.sqrt(max(0, TH*TH - along*along))
-            k = h + u*along + w*ht; a = h + u*Ln
-        else:
-            td = rz((0, -1, 0), hip); k = h + td*TH; sd = rz(td, -knee); a = k + sd*SH
-        legs[side] = (h, k, a)
-    ground = min(legs[1][2][1], legs[-1][2][1])
-    pel = np.array([P['x'], -ground + 2.0 + P['air'], 0.])
-    for s in legs: legs[s] = tuple(v + pel for v in legs[s])
-    chest = pel + rz((0, 9.4, 0), -P['lean']) + np.array([0, P['breath'], 0])
-    tl = P['lean'] + P['spine']; cup = rz((0, 1, 0), -tl); cfw = rz((1, 0, 0), -tl)
-    hl = tl + P['head']; hfw = rz((1, 0, 0), -hl); hup = rz((0, 1, 0), -hl)
-    head = chest + cup*7.4 + cfw*1.0
-    HR = 4.1                                                                  # head radius: anime proportions read better this small
-    for side in (1, -1):                                                      # trousers and loafers
-        h, k, a = legs[side]; toe = P['toeR'] if side > 0 else P['toeL']
-        m.capsule(h, k, 1.85, 1.45, 'r_pants', group='leg%d' % side, k=1.0)
-        m.capsule(k, a + np.array([0, .4, 0]), 1.4, 1.15, 'r_pants', group='leg%d' % side, k=.7)
-        fd = rz((1, 0, 0), toe); ya = math.radians(-side*P.get('footYawR' if side > 0 else 'footYawL', 0))
-        fd = unit(np.array([fd[0]*math.cos(ya), fd[1], -fd[0]*math.sin(ya)])); fs = unit(np.cross(fd, [0, 1, 0]))
-        m.box(a + fd*1.2 + np.array([0, -.95, 0]), (2.2, .8, 1.0), 'r_shoe', axes=[fd, (0, 1, 0), fs], rnd=.45)
-    # ---- hips and blazer: the jacket's hem sits over the top of the hips and flares a little
-    m.box(pel + np.array([0, .6, 0]), (2.9, 1.9, 3.0), 'r_pants', axes=[fw, up, Z], rnd=.9)
-    m.ellipsoid(pel + up*2.6 - fw*.2, (3.4, 2.4, 3.6), 'r_blazer', axes=[fw, up, Z], group='coat', k=.8)
-    m.ellipsoid(pel + up*5.4, (3.0, 3.1, 3.4), 'r_blazer', axes=[fw, up, Z], group='coat', k=.8)
-    m.ellipsoid(chest + cfw*.2, (3.6, 4.7, 4.1), 'r_blazer', axes=[cfw, cup, Z], group='coat', k=.8)
-    # shirt V, collar, tie, lapels, badge
-    m.box(chest + cfw*3.55 + cup*2.2, (.35, 1.9, 1.15), 'r_shirt', axes=[cfw, cup, Z], rnd=.2)
+    pel = np.array([P['px'], P['pelY'], P['pelZ']])
+    pf, pu, pr = frame3(P['pelYaw'], P['pelPitch'], P['pelRoll'])
+    cf, cu, cr = frame3(P['pelYaw'] + P['twist'], P['pelPitch'] + P['bend'], P['pelRoll'] + P['side'])
+    wf, wu, wr = frame3(P['pelYaw'] + P['twist']*.5, P['pelPitch'] + P['bend']*.5, P['pelRoll'] + P['side']*.5)
+    hf, hu, hr = frame3(P['pelYaw'] + P['twist'] + P['hYaw'], P['pelPitch'] + P['bend'] + P['hPitch'],
+                        P['pelRoll'] + P['side'] + P['hRoll'])
+    waist = pel + pu*3.0
+    chest = waist + wu*3.9 + np.array([0, P['breath']*.5, 0])
+    # ---- legs: planted ankles, knees from IK toward where the toes point
+    for side, key in ((1, 'R'), (-1, 'L')):
+        hip = pel + pr*1.85*side - pu*1.1
+        gx, gz = P['f' + key]; heel = P['heel' + key]
+        fd0 = Ry((1, 0, 0), P['toe' + key])
+        ank = np.array([gx, ANK + P['lift' + key] + math.sin(math.radians(heel))*2.2, gz])
+        pole = Ry((1, .15, 0), P['toe' + key] + P['knee' + key])
+        knee, a = ik2(hip, ank, TH, SH, pole)
+        m.capsule(hip, knee, 1.72, 1.3, 'r_pants', group='leg%d' % side, k=.9)
+        m.capsule(knee, a + np.array([0, .3, 0]), 1.25, 1.08, 'r_pants', group='leg%d' % side, k=.6)
+        m.capsule(a + np.array([0, .9, 0]), a + np.array([0, .2, 0]), 1.12, 1.12, 'r_pants', group='leg%d' % side, k=.4)   # hem
+        fd = unit(Rp(fd0, 0) * math.cos(math.radians(heel)) + np.array([0, -math.sin(math.radians(heel)), 0]))
+        fs = unit(np.cross(fd, (0, 1, 0))); fu = unit(np.cross(fs, fd))
+        m.box(a + fd*1.05 - fu*.75, (1.95, .62, .92), 'r_shoe', axes=[fd, fu, fs], rnd=.42)
+    # ---- hips, waist, chest
+    m.ellipsoid(pel + pu*.2, (2.3, 2.1, 3.0), 'r_pants', axes=[pf, pu, pr], k=.8, group='hips')
+    hem = pel + pu*1.5 - pf*(.35 + P['hemSw']*.5)
+    m.ellipsoid(hem, (2.75, 2.0, 3.35), 'r_blazer', axes=[Rp(pf, -P['hemSw']*6), Rp(pu, -P['hemSw']*6), pr], group='coat', k=.7)
+    m.ellipsoid(waist + wu*.4, (1.95, 2.3, 2.3), 'r_blazer', axes=[wf, wu, wr], group='coat', k=.9)
+    m.ellipsoid(chest + cu*.3, (2.4, 2.9, 3.2), 'r_blazer', axes=[cf, cu, cr], group='coat', k=.9)
+    # shirt V, collar, tie, lapels, badge (on the chest front)
+    fr = chest + cf*2.25
+    m.box(fr + cu*1.5, (.3, 1.6, .95), 'r_shirt', axes=[cf, cu, cr], rnd=.2)
     for zz in (1, -1):
-        m.box(chest + cfw*3.2 + cup*3.9 + Z*zz*1.05, (.35, .6, .8), 'r_shirt', axes=[rz(cfw, 0), rz(cup, 18*zz), Z], rnd=.15)
-        m.box(chest + cfw*3.75 + cup*1.4 + Z*zz*1.5, (.3, 2.4, .45), 'r_blazer', axes=[cfw, rz(cup, -10*zz), Z], rnd=.15)
-    m.sphere(chest + cfw*3.9 + cup*3.25, .55, 'r_tie')
-    m.box(chest + cfw*3.95 + cup*1.0, (.3, 2.1, .5), 'r_tie', axes=[cfw, cup, Z], rnd=.2)
-    m.box(chest + cfw*3.35 + cup*.6 + Z*2.6, (.25, .45, .85), 'r_badge', axes=[cfw, cup, Z], rnd=.1)
+        m.box(fr + cu*3.0 + cr*zz*.85 - cf*.3, (.3, .5, .65), 'r_shirt', axes=[cf, Rr(cu, 18*zz), cr], rnd=.12)
+        m.box(fr + cu*.9 + cr*zz*1.25 + cf*.12, (.26, 2.1, .4), 'r_blazer', axes=[cf, Rr(cu, -12*zz), cr], rnd=.12)
+    m.sphere(fr + cu*2.55 + cf*.2, .46, 'r_tie')
+    m.box(fr + cu*.4 + cf*.25, (.26, 1.9, .42), 'r_tie', axes=[cf, cu, cr], rnd=.18)
+    m.box(fr + cu*.1 + cr*2.0 - cf*.25, (.22, .4, .7), 'r_badge', axes=[cf, cu, cr], rnd=.1)
     # ---- neck and head
-    m.capsule(chest + cup*3.6, head - hup*2.9, 1.05, 1.0, 'r_skin')
-    m.sphere(head + hfw*.3 - hup*.2, HR, 'r_skin')                            # face and skull
-    m.ellipsoid(head + hfw*2.5 - hup*2.0, (1.9, 1.7, 2.6), 'r_skin', axes=[hfw, hup, Z], k=.6)   # jaw / chin
+    neck = chest + cu*3.1
+    head = neck + hu*4.1 + hf*.5
+    HR = 3.85
+    m.capsule(neck - cu*.5, head - hu*2.6, .9, .85, 'r_skin')
+    m.sphere(head, HR, 'r_skin')
+    m.ellipsoid(head + hf*2.2 - hu*1.85, (1.75, 1.55, 2.35), 'r_skin', axes=[hf, hu, hr], k=.6)   # jaw and chin
     eo = max(0., min(1., P['eye']))
-    for zz, sc in ((1.45, 1.0), (-1.3, .8)):                                  # big anime eyes (the far one smaller)
-        e0 = head + hfw*(HR - .25) + hup*.1 + Z*zz
+    for zz, sc in ((1.35, 1.0), (-1.2, .82)):                                 # big eyes, the far one foreshortened
+        e0 = head + hf*(HR - .3) + hu*.05 + hr*zz
         if eo > .15:
-            m.box(e0, (.3, .8*eo*sc + .12, .6*sc), 'r_eye', axes=[hfw, hup, Z], rnd=.05)
-            m.box(e0 + hup*(.85*eo*sc + .12), (.3, .18, .72*sc), 'r_hair', axes=[hfw, hup, Z], rnd=.02)   # lash line
+            m.box(e0, (.3, .78*eo*sc + .12, .58*sc), 'r_eye', axes=[hf, hu, hr], rnd=.05)
+            m.box(e0 + hu*(.82*eo*sc + .12), (.3, .17, .7*sc), 'r_hair', axes=[hf, hu, hr], rnd=.02)
         else:
-            m.box(e0, (.3, .14, .62*sc), 'r_hair', axes=[hfw, hup, Z], rnd=.02)
-    m.box(head + hfw*(HR + .05) - hup*1.9 + Z*.4, (.2, .12, .45), 'r_tie', axes=[hfw, hup, Z], rnd=.02)   # mouth
-    # hair: a full bob over the skull with the face cut out, bangs, two side locks to the jaw
-    sw = P['hairSw']; back = -hfw*(1.0 + max(0, -sw)*.5) + hfw*max(0, sw)*.4
+            m.box(e0, (.3, .13, .6*sc), 'r_hair', axes=[hf, hu, hr], rnd=.02)
+    m.box(head + hf*(HR - .05) - hu*1.85 + hr*.35, (.2, .11, .42), 'r_tie', axes=[hf, hu, hr], rnd=.02)
+    # hair: a rounded bob. A crown over the skull with the face cut out low (so the bangs fall to the brows), full sides
+    # that drop to the jaw, a fuller back; it all lags the head (hairSw)
+    sw = P['hairSw']; lag = -hf*sw*.45 - hu*abs(sw)*.12
     hi = len(m.prims)
-    m.sphere(head + hup*.9 - hfw*.9, HR + .7, 'r_hair', group='hair', k=.7)
-    m.cut(hi, head + hfw*(HR + 1.6) - hup*1.3, HR + .2)
-    m.ellipsoid(head - hfw*2.0 - hup*1.6 + back*.6, (3.0, 3.4, HR + .4), 'r_hair', axes=[hfw, hup, Z], group='hair', k=.9)
-    m.box(head + hfw*(HR - .9) + hup*(HR - 1.4) + hfw*max(0, sw)*.25, (.9, .8, HR - .6), 'r_hair', axes=[rz(hfw, -22), rz(hup, -22), Z], rnd=.6, group='hair', k=.5)
-    for zz in (1, -1):                                                        # side locks framing the face, to the jaw
-        top = head + hfw*1.4 + hup*1.2 + Z*zz*(HR - .7)
-        bot = head + hfw*(1.9 + .9*sw) - hup*(HR - .3 - .3*abs(sw)) + Z*zz*(HR - 1.0)
-        m.capsule(top, bot, 1.0, .65, 'r_hair', group='hair', k=.6)
-    # headphones: a band over the crown and a cup on each ear
-    pts = [head + hup*(2.2 + 3.4*math.sin(a)) + Z*((HR + .8)*math.cos(a)) - hfw*1.3 for a in np.linspace(0, math.pi, 7)]
-    for a_, b_ in zip(pts, pts[1:]): m.capsule(a_, b_, .55, .55, 'r_band')
+    m.sphere(head + hu*.55 - hf*.45, HR + .6, 'r_hair', group='hair', k=.7)
+    m.cut(hi, head + hf*(HR + 1.25) - hu*1.75, HR + .25)
+    m.ellipsoid(head - hf*1.7 - hu*1.0 + lag, (2.7, 3.6, HR + .3), 'r_hair', axes=[hf, hu, hr], group='hair', k=.9)
+    for zz in (1, -1):                                                         # the sides of the bob, to the jaw
+        m.ellipsoid(head + hr*zz*(HR - .2) - hu*1.55 + hf*.25 + lag*1.3, (2.25, 2.85, 1.2), 'r_hair',
+                    axes=[Rr(hf, 0), Rr(hu, -8*zz), hr], group='hair', k=.8)
+    m.ellipsoid(head + hf*(HR - 1.0) + hu*(HR - 1.45) + hf*max(0, sw)*.2, (.9, 1.3, HR - .3), 'r_hair',
+                axes=[Rp(hf, 30), Rp(hu, 30), hr], group='hair', k=.9)         # bangs, swept down over the brow
+    # headphones
+    pts = [head + hu*(2.1 + 3.25*math.sin(a)) + hr*((HR + .75)*math.cos(a)) - hf*1.25 for a in np.linspace(0, math.pi, 7)]
+    for a_, b_ in zip(pts, pts[1:]): m.capsule(a_, b_, .52, .52, 'r_band')
     for zz in (1, -1):
-        cc = head - hfw*1.3 + hup*.1 + Z*zz*(HR + .45)
-        m.cyl(cc, Z, 1.85, .7, 'r_phone', rnd=.35)
-        m.cyl(cc + Z*zz*.75, Z, 1.1, .2, 'r_band', rnd=.15)
-    # ---- arms: blazer sleeves, white cuffs, hands
+        cc = head - hf*1.25 + hu*.1 + hr*zz*(HR + .42)
+        m.cyl(cc, hr, 1.75, .66, 'r_phone', rnd=.33)
+        m.cyl(cc + hr*zz*.72, hr, 1.05, .2, 'r_band', rnd=.15)
+    # ---- arms: hands to their targets, elbows toward their poles
     hands = {}; elbows = {}
-    for side, sh, el, sp in ((1, P['shR'], P['elR'], P['spR']), (-1, P['shL'], P['elL'], P['spL'])):
-        s0 = chest + cup*2.4 - cfw*.4 + Z*4.3*side
-        ua = rz((0, -1, 0), sh - tl); ua = unit(ua + Z*math.sin(math.radians(sp))*side)
-        e = s0 + ua*7.4
-        fa = rz(ua, el); fa = unit(fa + Z*.05*side); hn = e + fa*6.4
-        m.capsule(s0, e, 1.6, 1.4, 'r_blazer', group='arm%d' % side, k=.6)
-        m.capsule(e, hn - fa*.9, 1.4, 1.25, 'r_blazer', group='arm%d' % side, k=.5)
-        m.capsule(hn - fa*1.3, hn - fa*.7, 1.05, 1.05, 'r_shirt')
-        m.sphere(hn, 1.0, 'r_skin')
-        m.ellipsoid(s0 + cup*.6, (2.2, 1.8, 2.0), 'r_blazer', axes=[cfw, cup, Z], group='coat', k=.8)
+    for side, key in ((1, 'R'), (-1, 'L')):
+        s0 = chest + cu*(2.1 + P['shrug' + key]*.5) + cr*3.25*side - cf*.25
+        t = pel + np.array(P['h' + key], float) + np.array([0, P['breath']*.4, 0])
+        e, hn = ik2(s0, t, UA, FA, P['e' + key])
+        fa = unit(hn - e)
+        m.ellipsoid(s0 + cu*.35, (1.9, 1.55, 1.7), 'r_blazer', axes=[cf, cu, cr], group='coat', k=.8)
+        m.capsule(s0, e, 1.38, 1.18, 'r_blazer', group='arm%d' % side, k=.6)
+        m.capsule(e, hn - fa*.85, 1.18, 1.05, 'r_blazer', group='arm%d' % side, k=.5)
+        m.capsule(hn - fa*1.2, hn - fa*.65, .9, .9, 'r_shirt')
+        m.sphere(hn, .92, 'r_skin')
         hands[side] = hn; elbows[side] = e
     # ---- the light blade in her right hand
-    hR = hands[1]; sd = unit(rz((1, 0, 0), P['sword']) + Z*P['swz']); bs = unit(np.cross(Z, sd))
-    m.capsule(hR - sd*2.0, hR + sd*1.4, .7, .7, 'r_hilt')
-    m.cyl(hR + sd*1.7, sd, 1.0, .25, 'r_hilt', rnd=.1)
-    m.sphere(hR - sd*2.3, .6, 'r_holo')
+    hR = hands[1]; sd = unit(Ry(Rp((1, 0, 0), -P['sw']), P['swY'])); bs = unit(np.cross((0, 0, 1), sd)) if abs(sd[2]) < .95 else unit(np.cross((0, 1, 0), sd))
+    m.capsule(hR - sd*1.8, hR + sd*1.3, .62, .62, 'r_hilt')
+    m.cyl(hR + sd*1.55, sd, .9, .22, 'r_hilt', rnd=.1)
+    m.sphere(hR - sd*2.05, .55, 'r_holo')
     if P['blade'] > .5:
-        m.blade(hR + sd*2.0, sd, bs, P['blade'], .75, .25, .3, 'r_holo')
+        m.blade(hR + sd*1.8, sd, bs, P['blade'], .7, .22, .28, 'r_holo')
     if P.get('smear'):
-        # a crescent of light along the arc the blade just swept: only the outer part of the blade's sweep, thin, brighter
-        # toward the blade (t -> 1)
         a0, a1 = P['smear']; n = max(3, int(abs(a1 - a0)/4))
         for j in range(n + 1):
             t = j/n; ang = a0 + (a1 - a0)*t
-            gd = unit(rz((1, 0, 0), ang) + Z*P['swz']); gs = unit(np.cross(Z, gd))
+            gd = unit(Ry(Rp((1, 0, 0), -ang), P['swY'])); gs = unit(np.cross((0, 0, 1), gd))
             ln = P['blade']*(.18 + .32*t)
-            m.blade(hR + gd*(2.0 + P['blade'] - ln) - Z*(.8 + .1*j), gd, gs, ln, .32 + .3*t, .2 + .25*t, .2, 'r_smear' if t > .5 else 'r_smear2')
+            m.blade(hR + gd*(1.8 + P['blade'] - ln) - np.array([0, 0, .8 + .1*j]), gd, gs, ln, .3 + .3*t, .2 + .24*t, .2,
+                    'r_smear' if t > .5 else 'r_smear2')
     if P.get('streak'):
         L_ = P['streak']
-        for off, ln in ((0, 1.0), (1.8, .7), (-1.8, .6)):
-            o = bs*off - Z*.8
-            m.capsule(hR - sd*(2.5 + L_*ln) + o, hR - sd*2.5 + o, .3, .45, 'r_smear')
-        m.capsule(hR + sd*(P['blade'] + 2) + Z*.4, hR + sd*(P['blade'] + 2 + L_*.35) + Z*.4, .5, .2, 'r_smear')
+        for off, ln in ((0, 1.0), (1.7, .7), (-1.7, .6)):
+            o = bs*off - np.array([0, 0, .8])
+            m.capsule(hR - sd*(2.3 + L_*ln) + o, hR - sd*2.3 + o, .28, .42, 'r_smear')
+        m.capsule(hR + sd*(P['blade'] + 1.8) + np.array([0, 0, .4]), hR + sd*(P['blade'] + 1.8 + L_*.35) + np.array([0, 0, .4]), .48, .2, 'r_smear')
     if P.get('tipGlow'):
-        m.sphere(hR + sd*(P['blade'] + 2.2), P['tipGlow'], 'r_chrono')
-    # ---- left hand: time dial at the palm, or the flask
+        m.sphere(hR + sd*(P['blade'] + 2.0), P['tipGlow'], 'r_chrono')
+    # ---- left hand: the time dial, or the flask
     hL = hands[-1]; ax_ = unit(hL - elbows[-1])
     if P['palm'] > 0:
-        m.sphere(hL + ax_*1.4, P['palm'], 'r_chrono')
-    if P['dial'] > 0:                                                         # a ring of light facing forward, ticks on it
-        c = hL + ax_*2.6 + np.array([1.2, 0, 0]); r = P['dial']
-        side_ = unit(np.array([-.55, 0, 1.]))               # turned toward the camera so the dial reads as a ring, not a line
+        m.sphere(hL + ax_*.5 + np.array([0, .9 + P['palm']*.6, 0]), P['palm'], 'r_chrono')   # a mote of light over the palm
+    if P['dial'] > 0:
+        c = hL + ax_*2.4 + np.array([1.1, 0, 0]); r = P['dial']; side_ = unit(np.array([-.55, 0, 1.]))
         for i in range(18):
             a0 = i/18*2*math.pi; a1 = (i + .62)/18*2*math.pi
             p0 = c + np.array([0, math.sin(a0)*r, 0]) + side_*math.cos(a0)*r; p1 = c + np.array([0, math.sin(a1)*r, 0]) + side_*math.cos(a1)*r
-            m.capsule(p0, p1, .32, .32, 'r_chrono')
-        m.capsule(c, c + np.array([0, r*.7, 0]), .28, .28, 'r_chrono'); m.capsule(c, c + side_*r*.45, .28, .28, 'r_chrono')
-        m.sphere(c, .55, 'r_chrono')
+            m.capsule(p0, p1, .3, .3, 'r_chrono')
+        m.capsule(c, c + np.array([0, r*.7, 0]), .26, .26, 'r_chrono'); m.capsule(c, c + side_*r*.45, .26, .26, 'r_chrono')
+        m.sphere(c, .5, 'r_chrono')
     if P.get('flask'):
-        m.sphere(hL + ax_*2.0, 1.55, 'r_draught')
-        m.capsule(hL + ax_*3.2, hL + ax_*4.6, .55, .5, 'r_glass')
+        m.sphere(hL + ax_*1.9, 1.45, 'r_draught')
+        m.capsule(hL + ax_*3.0, hL + ax_*4.3, .52, .48, 'r_glass')
     return m
 
 def frame(**kw):
     R = render(build(**kw), W, H, ANCHOR, yaw=kw.get('camYaw', CAMYAW), scale=SCALE)
-    return to_img(*finish(R))
+    return to_img(*finish(R, inner=1.7))        # a lower depth step than the knight's, so the sleeves part from the jacket
 
 if __name__ == '__main__':
-    from PIL import Image
-    ims = [frame(**dict(ph=18.6, fR=9, fL=-8, hipW=2.4, ankleOut=1.4, footYawR=8, footYawL=50, poleR=20, poleL=70,
-                        lean=8, shR=30, elR=60, sword=-20, shL=40, elL=50))]
-    S = Image.new('RGBA', (W*len(ims), H), (52, 48, 62, 255))
-    for i, im in enumerate(ims): S.alpha_composite(im, (i*W, 0))
-    S.resize((S.width*6, S.height*6), Image.NEAREST).save('/tmp/rin.png')
+    from anim import strip
+    strip([frame()], '/tmp/rin.png', scale=6)
     print('ok')
