@@ -1,10 +1,11 @@
 window.CONTENT=window.CONTENT||{};
 /* One character per starter deck (keyed by starter id). Hand-written content.
    stance: the ready stance index (stances.py); all three use Plow ('2').
-   sprite: 'knight' is the original Vanguard sheet; others come from CONTENT.charSprites (tools/sprites/render_chars.py).
+   sprite: 'knight' is the original knight sheet (still used by the Testing Grounds stance picker); others come from
+   CONTENT.charSprites (tools/sprites/render_chars.py). Rin has her own rig (tools/sprites/rin3d.py, rinanim.py).
    perk.mods uses the relic mod keys (see CONTRACT.md), plus blockPostMult (scales the posture a guarded hit costs). */
 CONTENT.characters={
- vanguard:{id:'edric', n:'Edric', title:'the Oathsworn', sprite:'knight', stance:'2', maxHp:220, flasks:3,
+ vanguard:{id:'rin', n:'Rin', title:'the Timebound', sprite:'rin', stance:'2', maxHp:220, flasks:3,
   attrs:{vig:12,res:12,mig:12,kin:8,gra:10,dev:10},
   perk:{n:'Iron Will', text:'Guarded hits fill your posture 25% slower.', mods:{blockPostMult:.75}}},
  pyre:    {id:'maren', n:'Maren', title:'the Cinder Adept', sprite:'pyre', stance:'2', maxHp:170, flasks:3,
