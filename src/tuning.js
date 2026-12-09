@@ -109,7 +109,6 @@ export const GROUPS = [
     { k: 'introSconces', d: 3, min: 1, max: 8, step: 1, u: '', hint: 'How many sconces light, nearest first.' },
     { k: 'introTitle', d: 1000, min: 0, max: 4000, step: 50, u: 'ms', hint: 'After the last sconce, until the blurred title starts to show.' },
     { k: 'introBlur', d: 2600, min: 300, max: 6000, step: 100, u: 'ms', hint: 'The title fading in, white and out of focus, before it snaps sharp and catches fire.' },
-    { k: 'introItems', d: 550, min: 0, max: 3000, step: 50, u: 'ms', hint: 'After the snap, until the menu items rise in.' },
     { k: 'titleFire', d: 1, min: 0, max: 3, step: .1, u: '', hint: 'How hard the title burns once lit. 0 puts it out.' },
     { k: 'menuMoon', d: 1.8, min: 0, max: 4, step: .05, u: '', hint: 'Moonlight on the night road.' },
     { k: 'menuSconce', d: 9, min: 0, max: 30, step: .5, u: '', hint: 'A lit sconce\'s light.' },

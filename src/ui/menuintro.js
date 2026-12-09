@@ -1,16 +1,16 @@
 /* The main menu's opening, once per page load. The night road is dark but for the moon. Then the sconces light
-   one by one, nearest first. Then the title shows, white and out of focus, too soft to read. Then it snaps sharp,
-   catches fire, and the menu items rise in. Any key, click or pad button skips to the end.
+   one by one, nearest first. Then the title shows, white and out of focus, too soft to read. Then it snaps sharp
+   and catches fire, and the menu items snap in with it. Any key, click or pad button skips to the end.
    The timings are in the tuning rack (Main menu). The phases are classes on the menu element: is-intro while it
-   plays, then ph-title, ph-lock (sharp and burning) and ph-ready (the items are in). */
+   plays, then ph-title, and at the snap ph-lock (sharp and burning) and ph-ready (the items are in). */
 import { T } from '../tuning.js';
 
 export function createMenuIntro({ night, fire, sfx }) {
   let el = null, t = 0, on = false, lit = 0, done = new Set();
   const marks = () => {
     const n = Math.max(1, T.introSconces | 0), light = Array.from({ length: n }, (_, i) => T.introDark + i * T.introGap);
-    const title = light[n - 1] + T.introTitle, lock = title + T.introBlur, ready = lock + T.introItems;
-    return { light, title, lock, ready };
+    const title = light[n - 1] + T.introTitle, lock = title + T.introBlur;
+    return { light, title, lock };
   };
   function at(name, fn) { if (!done.has(name)) { done.add(name); fn(); } }
   function finish() { on = false; if (el) { el.classList.remove('is-intro'); el.classList.add('ph-ready', 'ph-lock', 'ph-title'); } }
@@ -31,8 +31,7 @@ export function createMenuIntro({ night, fire, sfx }) {
       const m = marks();
       while (lit < m.light.length && t >= m.light[lit]) { night.light(lit); sfx.ignite?.(); lit++; }
       if (t >= m.title) at('title', () => el.classList.add('ph-title'));
-      if (t >= m.lock) at('lock', () => { el.classList.add('ph-lock'); fire.ignite(46); sfx.titleLock?.(); });
-      if (t >= m.ready) at('ready', () => { el.classList.add('ph-ready'); finish(); });
+      if (t >= m.lock) at('lock', () => { el.classList.add('ph-lock', 'ph-ready'); fire.ignite(46); sfx.titleLock?.(); finish(); });   // the items snap in with the title
     },
     /* jump to the end: everything lit, the title burning, the items in */
     skip() {

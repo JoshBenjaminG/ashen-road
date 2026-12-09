@@ -154,6 +154,7 @@ with sync_playwright() as p:
     pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
     if not ev('__hd.fight.E.broken > 0'): fails.append(f"Shield Bash at 90 posture should break the enemy (posture {ev('__hd.fight.E.post')})")
     shot('broken')
+    setup("f.E.broken = Math.max(f.E.broken, 3000);")      # hold the break open: slow headless frames can outlast it before the Cleave lands
     give(0, 'cleave'); hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
     dealt = hp0 - ev('__hd.fight.E.hp')
     if dealt < 150: fails.append(f'a Cleave on a broken enemy should deal double (about 186), dealt {dealt}')
@@ -272,6 +273,7 @@ with sync_playwright() as p:
     if 'ph-lock' in cls() or iev('__hd.fire.lvl') != 0: fails.append('the title should show blurred before it catches fire')
     ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-lock')", timeout=30000, polling=100)
     if iev('__hd.fire.lvl') != 1: fails.append('the title should catch fire when it snaps sharp')
+    if 'ph-ready' not in cls() or iev("getComputedStyle(document.querySelector('.scr .menu nav')).opacity") != '1': fails.append(f'the menu items should snap in with the title: {cls()}')
     ip.wait_for_function('!__hd.intro.active', timeout=30000, polling=100)
     if 'ph-ready' not in cls() or iev("getComputedStyle(document.querySelector('.scr .menu nav')).opacity") != '1': fails.append(f'the menu items should show after the opening: {cls()}')
     ip.locator('main').screenshot(path=f'{QA}/menu_opening.png')

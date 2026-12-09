@@ -139,7 +139,7 @@ drowned_chapel: {
 - `createMenuIntro({ night, fire, sfx })` (`src/ui/menuintro.js`) returns:
   - `start(menuEl)`, `update(dt)` and `skip()`
   - `active` and `time` (the time is −1 when it isn't running)
-- The opening's phases are classes on the menu element: `is-intro` while it plays, then `ph-title`, `ph-lock` and `ph-ready`.
+- The opening's phases are classes on the menu element: `is-intro` while it plays, then `ph-title`, then `ph-lock` and `ph-ready` together at the snap.
 - `createTitleFire()` (`src/ui/titlefire.js`) returns:
   - `attach(layer, h1)` and `detach()`
   - `level(0..1)`, `ignite(n)` and `update(dt)`
