@@ -38,6 +38,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     <div class="turn"><b></b><span></span></div>
     <div class="draft" hidden>
       <div class="dcards"></div>
+      <div class="dfoot"><button type="button" class="dgo">Fight</button></div>
     </div>`;
   const $ = s => root.querySelector(s);
   const hp = $('.hp i'), hpT = $('.hp span'), fl = $('.flasks'), foc = $('.focus i'), focBox = $('.focus');
@@ -48,6 +49,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   const slots = [...handEl.children];
   let press = () => {};
   slots.forEach((b, i) => { b.addEventListener('click', () => press('s' + i)); b.addEventListener('contextmenu', e => { e.preventDefault(); press('__info' + i); }); });
+  $('.dgo').addEventListener('click', () => press('go'));   // the mouse's way out of the draft (keys: Enter, pad: Menu)
   dcards.addEventListener('contextmenu', e => { const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); press('__dinfo' + c.dataset.i); });
   dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
 
