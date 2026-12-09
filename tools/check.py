@@ -65,11 +65,10 @@ with sync_playwright() as p:
     # the fight checks run in the Testing Grounds, against the Hollow Conscript
     pg.evaluate("__hd.lab(); __hd.setFoe('conscript')"); pg.wait_for_timeout(600)
     shot = lambda n: pg.locator('main').screenshot(path=f'{QA}/{n}.png')
-    if not ev('__hd.fight.draft.open'): fails.append('the fight should open on the draft')
-    shot('draft')
-    pg.keyboard.press('Space'); pg.wait_for_timeout(100); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
-    if ev('__hd.fight.draft.open'): fails.append('the draft did not close')
-    if ev('__hd.fight.hand.filter(Boolean).length') != 1: fails.append('picking one card should put it in the hand')
+    if ev('__hd.fight.hand.length') != 3 or ev('__hd.fight.hand.filter(Boolean).length') != 3: fails.append(f"the fight should open with 3 cards in hand: {ev('__hd.fight.hand.map(c => c && c.id)')}")
+    if ev("[...document.querySelectorAll('#hand .slot')].filter(s => !s.hidden).length") != 3: fails.append('the hand row should show 3 slots')
+    shot('hand')
+    pg.wait_for_timeout(1500)                                            # the FIGHT banner
     pos = lambda: ev('[__hd.fight.mover.c, __hd.fight.mover.r]')
     if pos() != [1, 1]: fails.append(f'start tile {pos()}')
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(400)
@@ -91,22 +90,23 @@ with sync_playwright() as p:
     if pos() != [0, 2]: fails.append(f'held down -> {pos()}, want [0,2] (stops at the edge)')
     # a card hit: Kit in front of the enemy with a Cleave in slot 1
     ev("""(() => { const f = __hd.fight; f.mover.place(2, 1); Object.assign(f.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 });
-      f.hand[0] = { uid: 9001, id: 'cleave', up: false, rank: 7, suit: 's', wild: false }; })()""")
+      f.hand[0] = { uid: 9001, id: 'cleave', up: false }; })()""")
     hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(500)
     hp1 = ev('__hd.fight.E.hp')
     if not hp1 < hp0: fails.append(f'a Cleave in front of the enemy should hit: {hp0} -> {hp1}')
+    if not ev('__hd.fight.hand[0] && __hd.fight.hand[0].uid !== 9001') or ev('__hd.fight.pile.discard') < 1: fails.append('a played card should go to the discard and its slot refill from the deck')
     shot('fight')
     # a telegraph: let the enemy attack once and catch the warning on the panels
     ev("(() => { const f = __hd.fight; __hd.T.enemyAtk = 1; f.E.atkCd = 0; })()")
     try: pg.wait_for_function('__hd.fight.warns.length > 0', timeout=6000)
     except Exception:
-        fails.append('no telegraph: ' + json.dumps(ev("(() => { const f = __hd.fight; return { atk: __hd.T.enemyAtk, atkCd: f.E.atkCd, gt: f.gt, over: f.over, draft: f.draft.open, intro: f.intro, stop: f.stop, swing: f.E.swing, charge: f.E.charge, hp: f.E.hp }; })()")))
+        fails.append('no telegraph: ' + json.dumps(ev("(() => { const f = __hd.fight; return { atk: __hd.T.enemyAtk, atkCd: f.E.atkCd, gt: f.gt, over: f.over, intro: f.intro, stop: f.stop, swing: f.E.swing, charge: f.E.charge, hp: f.E.hp }; })()")))
     pg.wait_for_timeout(250); shot('telegraph')
     pg.wait_for_timeout(900); ev('__hd.T.enemyAtk = 0')
     # every other system once, through the page
     ev('__hd.T.enemyAtk = 0; __hd.T.boutMs = 1000')
     setup = lambda js: ev("(() => { const f = __hd.fight; " + js + " })()")
-    give = lambda slot, cid: setup(f"f.hand[{slot}] = {{ uid: {9100 + slot}, id: '{cid}', up: false, rank: 5, suit: 'h', wild: false }};")
+    give = lambda slot, cid: setup(f"f.hand[{slot}] = {{ uid: {9100 + slot}, id: '{cid}', up: false }};")
     # dodge: invulnerable for a moment (bound to H in Settings above; L no longer dodges)
     pg.keyboard.press('KeyL'); pg.wait_for_timeout(60)
     if ev('__hd.fight.dodging'): fails.append('L should no longer dodge once Dodge is rebound to H')
@@ -147,16 +147,12 @@ with sync_playwright() as p:
     at = ev('__hd.fight.mover.c'); pg.keyboard.up('KeyK'); pg.wait_for_timeout(500)
     if at != 3: fails.append(f'blink strike should put Kit in front of the enemy (column 3), she was at {at}')
     if ev('__hd.fight.mover.c') != 0: fails.append('after a blink strike Kit should blink home')
-    # Focus: hold the flask button once the bout is old enough, and the draft opens
+    # Focus: hold the flask button once the bout is old enough, and the opponent freezes
     pg.wait_for_timeout(1100); pg.keyboard.down('KeyF'); pg.wait_for_timeout(1400); pg.keyboard.up('KeyF'); pg.wait_for_timeout(100)
-    if not ev('__hd.fight.draft.open'): fails.append('holding F after the bout timer should open the draft')
-    # fusion: two Cleaves combine into Twin Cleave
-    setup("f.draft.hand[0] = { uid: 9201, id: 'cleave', up: false, rank: 4, suit: 's' }; f.draft.hand[1] = { uid: 9202, id: 'cleave', up: true, rank: 9, suit: 'd' }; f.draft.sel = []; f.draft.cur = 0;")
-    pg.keyboard.press('KeyC'); pg.keyboard.press('ArrowRight'); pg.keyboard.press('KeyC'); pg.wait_for_timeout(100)
-    fused = ev('__hd.fight.draft.hand[0] && __hd.fight.draft.hand[0].id + (__hd.fight.draft.hand[0].up ? "+" : "")')
-    if fused != 'twin_cleave+': fails.append(f'Cleave + Cleave+ should fuse into Twin Cleave+: got {fused}')
-    shot('fused')
-    pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    if not ev('__hd.fight.frozen > 0'): fails.append('holding F after the bout timer should freeze the opponent')
+    ev('__hd.T.enemyAtk = 1; __hd.fight.E.atkCd = 0'); pg.wait_for_timeout(400)
+    if ev('__hd.fight.warns.length'): fails.append('a frozen opponent should not attack')
+    shot('frozen'); ev('__hd.T.enemyAtk = 0'); pg.wait_for_timeout(int(ev('__hd.fight.frozen')) + 200)
     # posture break: a Shield Bash (+30 posture) on an enemy at 90 posture breaks it; broken foes take double
     setup("f.mover.place(2, 1); Object.assign(f.E, { c: 3, x: 3, r: 1, y: 1, post: 90, hp: f.E.max });"); give(0, 'shield_bash'); pg.wait_for_timeout(100)
     pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
@@ -170,7 +166,7 @@ with sync_playwright() as p:
     ev('__hd.fight.devEnd(true)'); pg.wait_for_timeout(400)
     if not (ev('__hd.fight.over') or {}).get('won'): fails.append('N / devEnd should win the fight')
     old = ev('__hd.fight.E.def.name'); pg.wait_for_timeout(3000)
-    if ev('__hd.fight.over') or not ev('__hd.fight.draft.open'): fails.append('after a win the sandbox should restart on a new draft')
+    if ev('__hd.fight.over') or ev('__hd.fight.hand.filter(Boolean).length') != 3: fails.append('after a win the sandbox should restart with a fresh hand')
     # every enemy: a few seconds of its attacks with Kit standing still, no errors, and it should telegraph
     ev('__hd.T.boutMs = 8000')
     for fid in ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant']:
