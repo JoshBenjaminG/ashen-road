@@ -1,4 +1,4 @@
-/* Run flow: menu → oath → map → fight → reward → event → pedlar → campfire → boss → summary, plus history. Owner: lead. */
+/* Run flow: menu → oath → map → fight → reward → event → pedlar → campfire → boss → summary, plus history. */
 (()=>{
 const C=window.CONTENT=window.CONTENT||{};
 const HKEY='gridSlice.history.v1';

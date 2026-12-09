@@ -1,4 +1,4 @@
-/* ui.css: out-of-combat screens (owner: UI agent). Everything is namespaced under .screen or .ui-*.
+/* ui.css: out-of-combat screens. Everything is namespaced under .screen or .ui-*.
    VOICE: grim, quiet, souls-like parchment-and-iron. Hard 1-2px borders, thin gold rules, no soft shadows.
    Sizes are container-relative: .screen is a size container, so cqw/cqh refer to the 16:9 stage. */
 

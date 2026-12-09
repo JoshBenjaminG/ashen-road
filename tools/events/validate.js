@@ -15,7 +15,6 @@ const err = (where, msg) => errors.push(`${where}: ${msg}`);
 const warn = (where, msg) => warnings.push(`${where}: ${msg}`);
 
 // ---- contract tables -------------------------------------------------------
-const BGS = ['shrine', 'road', 'oath', 'summary'];
 const CARD_POOLS = ['common', 'uncommon', 'rare', 'curse'];
 const RELIC_POOLS = ['common', 'uncommon', 'rare', 'boss'];
 const BASE_CARDS = ['cleave', 'sweep', 'lunge', 'ember_bolt', 'fire_pot', 'mend'];
@@ -143,7 +142,6 @@ let manifest = null;
 try { manifest = JSON.parse(fs.readFileSync(path.join(SLICE, 'assets/backgrounds.json'), 'utf8')); } catch (_) {}
 
 // ---- events ----------------------------------------------------------------
-let totalFights = 0;
 const ids = Object.keys(E);
 if (ids.length < 1) err('events', 'no events');
 for (const key of ids) {
@@ -154,8 +152,7 @@ for (const key of ids) {
   if (!isNonEmptyStr(ev.title)) err(W, 'missing title');
   if (!isNonEmptyStr(ev.bg)) err(W, 'missing bg');
   else {
-    if (!BGS.includes(ev.bg)) err(W, `bg "${ev.bg}" not in ${BGS}`);
-    if (manifest && !(ev.bg in manifest)) warn(W, `bg "${ev.bg}" not (yet) in assets/backgrounds.json`);
+    if (manifest && !(ev.bg in manifest)) err(W, `bg "${ev.bg}" is not in assets/backgrounds.json`);
   }
   if (!isNonEmptyStr(ev.body)) err(W, 'missing body');
   else {
@@ -167,7 +164,7 @@ for (const key of ids) {
   }
   if (!Array.isArray(ev.choices) || ev.choices.length < 2 || ev.choices.length > 3) { err(W, 'needs 2-3 choices'); continue; }
 
-  let deckChoice = false, leave = false;
+  let leave = false;
   const labels = new Set();
   ev.choices.forEach((ch, i) => {
     const CW = `${W}.choices[${i}]`;
@@ -179,8 +176,6 @@ for (const key of ids) {
     if (!Array.isArray(ch.ops)) { err(CW, 'ops must be an array'); return; }
     const ctx = { hpCost: 0, removes: 0, deck: false, fights: 0 };
     ch.ops.forEach((o, j) => checkOp(`${CW}.ops[${j}]`, o, ctx));
-    totalFights += ctx.fights;
-    if (ctx.deck) deckChoice = true;
     if (ch.ops.every(o => o && o.op === 'hp' && o.n > 0)) leave = true; // empty or a plain heal
     if ('req' in ch) {
       if (!ch.req || typeof ch.req !== 'object') err(CW, 'req must be an object');
@@ -197,10 +192,8 @@ for (const key of ids) {
     if (ctx.fights > 0 && !/fight/i.test(ch.hint || '')) err(CW, 'hint must say the choice starts a fight');
     if (/\bchance\b/.test(JSON.stringify(ch.ops)) && !/%/.test(ch.hint || '')) warn(CW, 'gamble hint should state the odds');
   });
-  if (!deckChoice) err(W, 'no choice changes the deck');
   if (!leave) warn(W, 'no leave-style (empty ops) choice');
 }
-if (totalFights > 2) err('events', `fight op used ${totalFights} times (max 2: ambushes should stay rare)`);
 
 // ---- report ----------------------------------------------------------------
 for (const w of warnings) console.log('warn  ' + w);

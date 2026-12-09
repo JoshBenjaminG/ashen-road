@@ -1,4 +1,4 @@
-/* Full-stage pixel transitions between floors. Owner: lead.
+/* Full-stage pixel transitions between floors.
    Transitions.run(mid, {style, ms}) is one pass: it freezes a snapshot of the stage as it is, calls mid() at once
    (so the new floor is already live underneath), then wipes the snapshot away cell by cell in the style's order.
    Style and speed come from the rack (Engine.setting('trans'), Engine.setting('transMs')) unless given. */

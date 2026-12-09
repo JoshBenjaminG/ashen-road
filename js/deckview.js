@@ -1,6 +1,6 @@
 /* The top bar and the viewers it opens, available anywhere: a slim strip across the top of the stage with
    your relics, a map icon and a card-back deck icon (icons only). Out of combat it's there during a run; in
-   combat only while the fight is paused (pause menu or a Focus draft). Owner: lead.
+   combat only while the fight is paused (pause menu or a Focus draft).
    DeckView.show(view) opens 'deck' (default) or 'map'; DeckView.open says whether a viewer is up.
    Keys: V / pad View opens the deck, again switches to the map, again closes. M opens the map.
    run.js / engine.js call DeckView.set({deck, relics, floors}); pass force:true to show the bar on a screen

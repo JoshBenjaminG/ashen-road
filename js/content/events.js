@@ -1,4 +1,4 @@
-// Events for the "?" floor (CONTENT.events). Owner: events agent.
+// Events for the "?" floor (CONTENT.events).
 // Format and ops: see CONTRACT.md > Events. Validate with: node tools/events/validate.js
 window.CONTENT=window.CONTENT||{};
 CONTENT.events={

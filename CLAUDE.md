@@ -56,7 +56,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 - `js/assets.js` is one huge base64 line, so avoid touching it.
 
 ## Code conventions
-- Plain browser JS: no modules, no build step, no external libraries, no network calls. Fonts from Google Fonts are the one exception and need fallbacks.
+- Plain browser JS with no build step. Outside libraries are fine: keep a pinned copy in `js/lib/` and load it with a script tag (not from a CDN), so the game still runs offline. No network calls; fonts from Google Fonts are the one exception and need fallbacks.
 - `engine.js` is one big file, so keep edits there focused. Tell your collaborator when you're working in it, to avoid parallel edits.
 - Screens never change run state. They call callbacks, and `run.js` owns the state.
 - Content files only assign their own `CONTENT.*` keys.

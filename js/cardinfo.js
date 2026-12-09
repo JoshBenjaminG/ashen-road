@@ -1,4 +1,4 @@
-/* Card info popup: a small looping demo of what a card does. Owner: lead.
+/* Card info popup: a small looping demo of what a card does.
    CardInfo.show(entry) opens it (or swaps the card), CardInfo.hide() closes it, CardInfo.open says whether it is up.
    CardInfo.mini(entry, anchorEl, {above}) shows just the demo, small, under (or above) anchorEl; it takes no input and CardInfo.open stays
    false. CardInfo.mini(null) hides it. The card reward screen uses it for the focused card.
