@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Ashen Road HD-2D</title>
+<meta name="claude:search" content="A playable test scene for The Ashen Road rebuilt in an HD-2D style: a 3D ash road at dusk with braziers, dead trees and drifting embers, and a pixel-art fighter moving on a 3 by 6 Battle Network style grid. Move with the arrow keys or a controller; a tuning panel adjusts the camera, light and post effects. Similar to Octopath Traveler's diorama look.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE grim, quiet; IDEA a lit diorama seen through a dark frame; PICTURE the stage itself;
+   COLOUR ink and ash with ember and tarnished gold; TYPE Pixelify Sans headings, Inter body; LAYOUT stage first, rack beside */
+:root{color-scheme:dark;--ink:#0b090e;--panel:#16131a;--line:#2c2630;--text:#ece6d8;--muted:#a39a8c;--gold:#e0bf62;--ember:#ff8a2a;--mint:#c8f2e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(12px,2.5vw,28px) max(3vw,12px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start}
+header{grid-column:1/-1;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{margin:0;font:700 clamp(22px,3vw,32px)/1.05 "Pixelify Sans",ui-monospace,monospace;color:var(--gold);letter-spacing:.01em}
+.sub{margin:0;color:var(--muted)}
+.tools{margin-left:auto}
+button{font:500 14px/1 Inter,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;min-height:40px;cursor:pointer}
+button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.stage{position:relative;aspect-ratio:16/9;width:100%;background:#050407;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+#stage{display:block;width:100%;height:100%;image-rendering:pixelated}
+#loading[hidden]{display:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;font:500 18px "Pixelify Sans",monospace;color:var(--muted)}
+.legend{grid-column:1;margin:0;color:var(--muted);font-size:14px}
+kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
+#rack{width:300px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px 12px 12px;grid-row:2/4;grid-column:2}
+#rack[hidden]{display:none}
+#rack details{border-bottom:1px solid var(--line);padding:6px 0}
+#rack summary{font:500 15px "Pixelify Sans",monospace;color:var(--gold);cursor:pointer;padding:4px 0}
+.rk{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:5px 0;font-size:13px;color:var(--muted)}
+.rk output{color:var(--text);font-variant-numeric:tabular-nums}
+.rk input{grid-column:1/-1;width:100%;accent-color:var(--ember)}
+#rack button{margin-top:10px;width:100%}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#rack{grid-column:1;grid-row:auto;width:100%;max-height:none}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+</head>
+<body>
+<main class="wrap">
+  <header>
+    <h1>The Ashen Road</h1>
+    <p class="sub">HD-2D, stage 1: the ash road</p>
+    <div class="tools"><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+  </header>
+  <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
+  <p class="legend"><kbd>←↑↓→</kbd> or <kbd>WASD</kbd> or the d-pad: move &nbsp;·&nbsp; <kbd>P</kbd> or <kbd>Y</kbd>: camera push &nbsp;·&nbsp; <kbd>`</kbd>: tuning</p>
+  <aside id="rack" hidden aria-label="Tuning"></aside>
+</main>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
