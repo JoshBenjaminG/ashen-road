@@ -5,10 +5,11 @@
    - menu: the fixed buttons every screen uses, which can't be rebound: arrows / WASD / d-pad / stick to move, Enter or
      Space or A to choose, Esc or Backspace or B to go back, Tab or X the deck, M or View the map, I or Y card info.
    - sys: what a fight listens to besides its bindings: Esc or the pad's Menu button pauses, Tab the deck, M the map,
-     I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). Only the keyboard's system keys
-     count here, so pad buttons can be bound to fight actions freely (Menu is also the draft's Fight; the draft wins).
+     I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). From a pad only Menu (pause)
+     and Y (card info, unless Y is bound) count here, so pad buttons can be bound to fight actions freely.
    - draft: the Focus draft's buttons, fixed like a menu's (Settings never changes them): ←→ / A D / Q E / LB RB / d-pad /
-     stick move, Space / J / F / pad A, X or RT pick, C / pad Y combine, Enter / pad Menu fight, 1–5 pick a slot.
+     stick move, Space / J / F / pad A, X or RT pick, C / LB+RB together combine, Enter / pad Menu fight, 1–5 pick a slot,
+     I / pad Y card info. While the draft is open, main.js uses these instead of the bindings.
    capture(kind, cb) hands the next key / mouse button ('keys') or pad button ('pad') to cb instead (Esc cancels). */
 import { T } from './tuning.js';
 
@@ -31,7 +32,7 @@ export const DEFAULT_BINDS = {
 /* the Focus draft is a menu: its buttons are fixed and never follow the fight bindings */
 const DRAFT_KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyQ: 'prev', KeyE: 'next', Space: 'pick', KeyJ: 'pick', KeyF: 'pick',
   KeyC: 'combine', Enter: 'go', NumpadEnter: 'go', Digit1: 's0', Digit2: 's1', Digit3: 's2', Digit4: 's3', Digit5: 's4' };
-const DRAFT_PAD = { 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 0: 'pick', 2: 'pick', 7: 'pick', 3: 'combine', 9: 'go' };
+const DRAFT_PAD = { 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 0: 'pick', 2: 'pick', 7: 'pick', 9: 'go' };   // LB+RB together: combine; Y: card info
 /* keys the system owns: they can't be bound to a fight action */
 export const RESERVED = new Set(['Escape', 'Backquote', 'Tab', 'KeyM', 'KeyI', 'KeyR', 'KeyN', 'KeyP', 'Backspace']);
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -127,7 +128,11 @@ export function createInput(target = window) {
         if (capture && capture.kind === 'pad') { const c = capture; capture = null; c.cb(i); continue; }
         if (capture) continue;
         if (MENU_PAD[i]) menu.push(MENU_PAD[i]); if (MENU_PAD[i] === 'pause') sys.push('pause');
+        if (MENU_PAD[i] === 'info' && !padMap.has(i)) sys.push('info');   // Y: card info in fights too, unless it's bound
+        else if (MENU_PAD[i] === 'info') draft.push('info');                // ...and always in the draft
         const a = padMap.get(i); if (a) pressed.push(a); if (DRAFT_PAD[i]) draft.push(DRAFT_PAD[i]);
+        // LB+RB together combines in the draft (they move the cursor one way and back, so the chord lands where it started)
+        if ((i === 4 && s[5]) || (i === 5 && s[4])) draft.push('combine');
       } else if (!is && was) { const a = padMap.get(i); if (a) released.push(a); }
     }
     for (const d of DIR) {                             // the left stick always moves, in fights and menus

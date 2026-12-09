@@ -10,8 +10,25 @@ import { DW, DH } from './carddemo.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
-const NODE_ICON = { oath: '✦', fight: '⚔', elite: '☠', event: '?', shop: '⚖', camp: '♨', boss: '♛' };
-const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Something on the road', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
+// the map's pixel icons (13×13; '#' is the icon's colour, 'o' the dark detail), drawn as crisp SVG
+const PIX = {
+  oath: [".....###.....", ".....#o#.....", ".....###.....", "......#......", "......#......", ".####ooo####.", "..##.#o#.##..", ".....#o#.....", ".....#o#.....", ".....#o#.....", ".....#o#.....", "......#......", "...#######..."],
+  fight: ["#...........#", ".#.........#.", "..#.......#..", "...#.....#...", "....#...#....", ".....#.#.....", "..#...#...#..", "...#.#.#.#...", "....#...#....", "...#.#.#.#...", "..#...#...#..", "##.........##", "##.........##"],
+  elite: ["#...........#", "##.........##", ".##.#####.##.", "..##ooooo##..", "...#o###o#...", "..#o#.#.#o#..", "..#o#####o#..", "..#oo#.#oo#..", "...#ooooo#...", "....#o#o#....", "....#####....", ".............", "............."],
+  event: ["....#####....", "...##...##...", "...##...##...", "........##...", ".......##....", "......##.....", "......##.....", "......##.....", ".............", "......##.....", "......##.....", ".............", "............."],
+  shop: ["......#......", "....#####....", ".....###.....", "....#ooo#....", "...#ooooo#...", "..#ooooooo#..", ".#oooo#oooo#.", ".#ooo###ooo#.", ".#oooo#oooo#.", ".#ooooooooo#.", "..#ooooooo#..", "...#######...", "............."],
+  camp: ["......#......", ".....##......", ".....##.#....", "....###o#....", "....#oo##....", "...##ooo##...", "...#ooooo#...", "...#oo#oo#...", "....#####....", ".##.......##.", "...##...##...", ".....###.....", "...##...##..."],
+  boss: ["#...........#", "##.........##", ".##.......##.", "..##.....##..", "..#########..", ".###########.", ".##..###..##.", ".##..###..##.", ".###########.", "..####.####..", "...#######...", "...#.#.#.#...", "............."],
+  check: ["......", ".....#", "....##", "#..##.", "####..", ".##..."],
+  stain: ["..##..#", ".####..", "######.", ".######", "#.####.", "..##...", ".#..#.."],
+};
+function pix(name, cls = '') {
+  const rows = PIX[name], w = rows[0].length, h = rows.length; let r = '';
+  rows.forEach((row, y) => { for (let x = 0; x < w;) { const ch = row[x]; if (ch === '.') { x++; continue; } let x2 = x; while (x2 < w && row[x2] === ch) x2++;
+    r += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1"${ch === 'o' ? ' class="p2"' : ''}/>`; x = x2; } });
+  return `<svg class="pix ${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
+}
+const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
 export function createScreens({ stageEl, content, kitPortrait, demo }) {
@@ -85,21 +102,25 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
   function openInfo(cp) { if (cp && def(cp)) push('cardInfo', { cp }); }
 
   // ---- the road, drawn for the map screen and the map viewer ---------------------------------------------------------
+  /* the branching road, as in the original: rows left to right (the Oath at the left, the boss at the right), lanes
+     top to bottom; diamond nodes with pixel icons, dotted paths, and a name only on the choices, here and the boss */
   function road(rows, pick) {
-    const n = rows.length, pos = node => [(node.row + .5) / n * 100, (node.lane + .5) / 4 * 100];
-    const byId = Object.fromEntries(rows.flat().map(x => [x.id, x]));
-    const lines = rows.flat().flatMap(a => a.next.map(id => { const b = byId[id]; if (!b) return ''; const [x1, y1] = pos(a), [x2, y2] = pos(b);
-      const lit = (a.state === 'done' || a.state === 'here') && (b.state === 'done' || b.state === 'here' || b.state === 'current');
-      return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${lit ? 'lit' : ''}"/>`; })).join('');
-    const nodes = rows.flat().map(x => { const [l, t] = pos(x), live = pick && x.state === 'current';
-      return `<button class="node ${x.type} ${x.state}${x.stain ? ' stain' : ''}" style="left:${l}%;top:${t}%" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} title="${esc(NODE_NAME[x.type])}${x.stain ? ` · your bloodstain: ${x.stain} gold` : ''}"><span>${NODE_ICON[x.type]}</span>${x.stain ? '<i class="blood" aria-hidden="true"></i>' : ''}</button>`; }).join('');
-    return `<div class="road"><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${nodes}</div>
-      <p class="legend2">⚔ fight · ☠ elite · ? event · ⚖ pedlar · ♨ campfire · ♛ the Revenant${rows.flat().some(x => x.stain) ? ' · <span class="bl">●</span> your bloodstain' : ''}</p>`;
+    const n = rows.length, all = rows.flat(), by = Object.fromEntries(all.map(x => [x.id, x]));
+    const X = r => 4 + r / Math.max(1, n - 1) * 92, Y = l => 13 + l / 3 * 74, on = s => s === 'done' || s === 'here';
+    const lines = all.flatMap(a => a.next.map(id => { const b = by[id]; if (!b) return '';
+      const cls = on(a.state) && on(b.state) ? 'path' : a.state === 'here' && b.state === 'current' ? 'open' : a.state === 'passed' || b.state === 'passed' ? 'gone' : '';
+      return `<line class="${cls}" x1="${X(a.row)}" y1="${Y(a.lane)}" x2="${X(b.row)}" y2="${Y(b.lane)}" vector-effect="non-scaling-stroke"/>`; })).join('');
+    const nodes = all.map(x => {
+      const live = pick && x.state === 'current', name = NODE_NAME[x.type], label = x.state === 'current' || x.state === 'here' || x.type === 'boss';
+      return `<button type="button" class="node t-${x.type} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} aria-label="${esc(name)}${x.stain ? `, your bloodstain: ${x.stain} gold` : ''}">
+        <span class="dia" aria-hidden="true"></span>${pix(x.type, 'nico')}${x.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
+        ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}${label ? `<span class="nl">${esc(name)}</span>` : ''}</button>`; }).join('');
+    return `<div class="road"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
   }
 
   const S = {
     menu(p, L) {
-      L.mount(`<div class="menu"><div class="title"><h1>The Ashen Road</h1></div>
+      L.mount(`<div class="menu"><div class="title"><h1>Untitled Project</h1></div>
         <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
         <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
         ${p.ascMax ? `<button data-f data-a="asc" data-step="1">Ascension <b>${p.asc ? p.asc : 'off'}</b> <small>${p.asc ? esc(Array.from({ length: p.asc }, (_, i) => ASC_TEXT[i + 1]).join(' ')) : `up to ${p.ascMax} unlocked · ←→ to choose`}</small></button>` : ''}
@@ -118,19 +139,17 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       L.on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); L.on('[data-a=back]', () => p.onBack());
     },
     oath(p, L) {
-      const k = p.kit, A = { vig: 'Vigor', res: 'Resolve', mig: 'Might', kin: 'Kindling', gra: 'Grace', dev: 'Devotion' };
+      const k = p.kit;
       const step1 = () => {
         L.mount(`<div class="panel oath"><div class="who"><img class="portrait" src="${kitPortrait}" alt="Kit"></div>
-          <div class="about"><p class="kicker">${esc(p.starter.n)}${p.asc ? ` · Ascension ${p.asc}` : ''}</p><h2>${esc(k.n)} <small>${esc(k.title)}</small></h2>
+          <div class="about">${p.asc ? `<p class="kicker">Ascension ${p.asc}</p>` : ''}<h2>${esc(k.n)}</h2>
           <p class="stats">HP <b>${k.maxHp}</b> · Flasks <b>${k.flasks}</b></p>
           <div class="perk"><b>${esc(k.perk.n)}</b><span>${esc(k.perk.text)}</span></div>
-          <div class="attrs">${Object.entries(k.attrs).map(([a, v]) => `<span>${A[a]} <b class="${v > 10 ? 'hi' : v < 10 ? 'lo' : ''}">${v}</b></span>`).join('')}</div>
-          <p class="blurb">${esc(p.starter.blurb)}</p>
           <div class="foot"><button data-f data-a="back">Back</button><button data-f data-a="swear" class="go">Swear the oath</button></div></div></div>`, { focusSel: '[data-a=swear]', onBack: p.onBack });
         L.on('[data-a=swear]', step2); L.on('[data-a=back]', () => p.onBack());
       };
       const step2 = () => {
-        L.mount(() => `<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck. <span class="hint">I or right-click: card info</span></p>
+        L.mount(() => `<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck.</p>
           <div class="cards">${p.bonus.map((cp, i) => `<button class="pick" data-f data-i="${i}">${L.card(cp, { full: true })}</button>`).join('')}</div>
           <div class="foot"><button data-f data-a="skip">Take nothing</button></div></div>`, { onBack: step1 });
         L.on('.pick', el => p.onConfirm(p.bonus[+el.dataset.i])); L.on('[data-a=skip]', () => p.onConfirm(null));
@@ -138,13 +157,12 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       step1();
     },
     map(p, L) {
-      L.mount(`${bar(p.view)}<div class="panel map"><div class="mh"><h2>The road</h2><p class="sub">${p.notice ? esc(p.notice) : 'Choose where to go next.'}</p></div>
-        ${road(p.view.map, true)}
+      L.mount(`${bar(p.view)}<div class="mapfull">${road(p.view.map, true)}${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}
         ${p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : ''}</div>`);
       L.on('.node[data-id]', el => p.onEnter(el.dataset.id));
     },
     reward(p, L) {
-      L.mount(() => `${bar(p.view)}<div class="panel"><h2>${esc(p.title || 'Spoils')}</h2><p class="sub">${esc(p.prompt || 'Take one, or leave it all.')} <span class="hint">I or right-click: card info</span></p>
+      L.mount(() => `${bar(p.view)}<div class="panel"><h2>${esc(p.title || 'Spoils')}</h2><p class="sub">${esc(p.prompt || 'Take one, or leave it all.')}</p>
         <div class="cards">${p.cards.map((cp, i) => `<button class="pick" data-f data-i="${i}">${L.card(cp, { full: true })}</button>`).join('')}
         ${p.relic ? `<button class="pick relic-pick" data-f data-a="relic">${relicHTML(p.relic, '<em>Relic</em>')}</button>` : ''}</div>
         <div class="foot"><button data-f data-a="skip">Take nothing</button></div></div>`);
@@ -210,8 +228,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       L.on('.pick', el => openInfo(p.deck[+el.dataset.i])); L.on('[data-a=back]', () => p.onBack());
     },
     mapView(p, L) {
-      L.mount(`<div class="panel map"><div class="mh"><h2>The road</h2><p class="sub">Floor ${p.floor + 1} of ${p.view.map.length}.</p></div>${road(p.view.map, false)}
-        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+      L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('[data-a=back]', () => p.onBack());
     },
     relics(p, L) {

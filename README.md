@@ -26,9 +26,9 @@ python3 -m http.server 8000
 | Guard (hold) / deflect (press just before a hit) | K / Left Shift | LT |
 | Dodge | L | B |
 | Flask (tap) / Focus (hold) | F | A |
-| Combine / fight (in the draft; fixed, not rebindable) | C / Enter | Y / Menu |
+| Combine / fight (in the draft; fixed, not rebindable) | C / Enter | LB+RB together / Menu |
 | Pause | Esc | Menu |
-| Deck, map, card info | Tab, M, I (or right-click a card) | X, View, Y in menus |
+| Deck, map, card info | Tab, M, I (or right-click a card) | X and View in menus, Y |
 | **Testing:** win the fight / restart the Testing Grounds | N / R | |
 
 These are the defaults. **Settings → Controls** rebinds every fight control (the Focus draft, like every menu, keeps its fixed buttons), up to two keyboard or mouse bindings and two pad bindings each, saved in the browser. Menus always use the standard buttons. The legend under the game shows the current bindings.
