@@ -146,6 +146,15 @@ drowned_chapel: {
 - `pipe.render(scene, camera, focusDist, { dof, dofRange })`: the options override the Post rack for that scene.
 - `createAir(scene, braziers, { ambient, area, emberMult, emberSpread })` (`src/render/particles.js`) reads `braziers` live, so embers start as sconces light.
 
+### Music (`src/music.js`)
+- `TRACKS` maps a track's name to its file in `assets/music/`.
+- `createMusic()` returns:
+  - `play(name)` and `stop()`, with fades of `T.musicFade` ms; a change of track fades the old one out first
+  - `update(dt)`
+  - `want`, `current`, `blocked` (the browser hasn't allowed sound yet) and `state`
+- Volume is `T.music` × the master `T.volume` (where .5 is normal). Nothing plays with Sound off.
+- The menu plays `menu` while the night road is showing.
+
 ### Testing hooks (`window.__hd`)
 - The live objects: `T`, `screens`, `runner`, `fight`, `night`, `intro`, `fire`, `input`, `wipe`, ...
 - `__hd.timeScale` slows the game (1 is normal). At 0 the game holds still, and `__hd.advance(ms)` moves it on by exactly that much.

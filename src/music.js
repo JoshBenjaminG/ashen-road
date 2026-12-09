@@ -1,0 +1,45 @@
+/* Music: looping tracks that fade in and out. play(name) asks for a track and stop() for silence; update(dt) runs the
+   fades, so a change of track fades the old one out first. Volume is T.music times the master Volume (T.volume, where
+   .5 is normal), and nothing plays with Sound off. Browsers block audio until the first key or click on the page; if a
+   track is blocked, it starts on that first press. */
+import { T } from './tuning.js';
+
+export const TRACKS = { menu: 'assets/music/test-song.mp3' };   // the menu's song is a test track for now
+
+export function createMusic() {
+  const els = {};
+  let cur = null, want = null, level = 0, blocked = false;
+  const el = name => {
+    if (!els[name]) { const a = new Audio(TRACKS[name]); a.loop = true; a.preload = 'auto'; a.volume = 0; els[name] = a; }
+    return els[name];
+  };
+  const gain = () => (T.sound ? Math.min(1, T.music * T.volume * 2) : 0);
+  const tryPlay = a => { const p = a.play(); if (p && p.catch) p.catch(() => { blocked = true; }); };
+  function start(name) { const a = el(name); a.currentTime = 0; if (gain() > 0) tryPlay(a); }   // silent: don't even decode it
+  const retry = () => { if (blocked && cur && els[cur]) { blocked = false; const p = els[cur].play(); if (p && p.catch) p.catch(() => { blocked = true; }); } };
+  ['pointerdown', 'keydown'].forEach(k => window.addEventListener(k, retry, true));
+  window.addEventListener('gamepadconnected', retry);
+
+  return {
+    play(name) { if (TRACKS[name]) want = name; },
+    stop() { want = null; },
+    get want() { return want; },
+    get current() { return cur; },
+    get blocked() { return blocked; },
+    /* what's playing: for tests and the curious */
+    get state() { const a = cur && els[cur]; return a ? { name: cur, at: +a.currentTime.toFixed(2), volume: +a.volume.toFixed(2), paused: a.paused } : null; },
+    update(dt) {
+      const step = dt / Math.max(1, T.musicFade);
+      if (cur !== want) {                              // fade the old track out, then start the new one
+        level = Math.max(0, level - step);
+        if (level <= 0 || !cur) { if (cur && els[cur]) els[cur].pause(); cur = want; level = 0; if (cur) start(cur); }
+      } else if (cur && !blocked && !els[cur].paused) level = Math.min(1, level + step);   // fade in from when it really starts
+      const a = cur && els[cur], g = gain();
+      if (a) {
+        if (g === 0 && !a.paused) a.pause();                       // Sound off or Music at 0: stop decoding
+        else if (g > 0 && a.paused && !blocked) tryPlay(a);
+        a.volume = Math.max(0, Math.min(1, g * level));
+      }
+    },
+  };
+}
