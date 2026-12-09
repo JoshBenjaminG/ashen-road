@@ -130,6 +130,27 @@ drowned_chapel: {
 - `controls`: `binds`, `set(action, kind, slot, value)`, `clear(...)`, `reset()`, `capture(kind, cb)`, `cancelCapture()`, `onChange(fn)` and `name(...)`. `kind` is `'keys'` (keyboard codes, `Mouse0`–`Mouse4`, `WheelUp`, `WheelDown`) or `'pad'` (standard-mapping button numbers).
 - Up to 2 bindings per action per kind. `RESERVED` keys can't be bound.
 
+### The menu's scene and opening
+- `buildNightRoad()` (`src/stage/nightroad.js`) returns:
+  - its own `scene` and `camera`
+  - `sconces` and `lit` (how many are burning)
+  - `light(i, quiet)`, `lightAll()` and `reset()`
+  - `update(dt, time)` and `focusDist()`
+- `createMenuIntro({ night, fire, sfx })` (`src/ui/menuintro.js`) returns:
+  - `start(menuEl)`, `update(dt)` and `skip()`
+  - `active` and `time` (the time is −1 when it isn't running)
+- The opening's phases are classes on the menu element: `is-intro` while it plays, then `ph-title`, `ph-lock` and `ph-ready`.
+- `createTitleFire()` (`src/ui/titlefire.js`) returns:
+  - `attach(layer, h1)` and `detach()`
+  - `level(0..1)`, `ignite(n)` and `update(dt)`
+- `pipe.render(scene, camera, focusDist, { dof, dofRange })`: the options override the Post rack for that scene.
+- `createAir(scene, braziers, { ambient, area, emberMult, emberSpread })` (`src/render/particles.js`) reads `braziers` live, so embers start as sconces light.
+
+### Testing hooks (`window.__hd`)
+- The live objects: `T`, `screens`, `runner`, `fight`, `night`, `intro`, `fire`, `input`, `wipe`, ...
+- `__hd.timeScale` slows the game (1 is normal). At 0 the game holds still, and `__hd.advance(ms)` moves it on by exactly that much.
+- For testing only: the game itself never sets them.
+
 ### Tuning (`src/tuning.js`)
 - `GROUPS`: `[{ h, rows: [{ k, d, min, max, step, u, hint, t? }] }]`, every tunable number with its default `d`. `t: 'tog'` makes a toggle.
 - `T` is the live table, which modules read every frame; `DEF` holds the defaults; `setT(k, v)` sets and saves one value.

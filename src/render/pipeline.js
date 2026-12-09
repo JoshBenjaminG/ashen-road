@@ -88,15 +88,16 @@ export function createPipeline(canvas) {
     view = { x: Math.floor((cw - w) / 2), y: Math.floor((ch - h) / 2), w, h };
   }
 
-  function render(scene, camera, focusDist) {
+  /* o: per-scene overrides of the Post rack (the menu's night road uses its own depth of field and range) */
+  function render(scene, camera, focusDist, o = {}) {
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
     mBright.uniforms.tSrc.value = sceneRT.texture; mBright.uniforms.uThresh.value = T.bloomThresh; pass(mBright, bloomA[1]);
     blur2(bloomA[1].texture, bloomA, hw, hh);
     blur2(bloomA[0].texture, bloomB, qw, qh, 1.5);
     blur2(sceneRT.texture, blur, hw, hh, 1.2);
     const u = mComp.uniforms;
-    u.uNear.value = camera.near; u.uFar.value = camera.far; u.uFocus.value = focusDist; u.uRange.value = T.dofRange;
-    u.uDof.value = T.dof; u.uBloom.value = T.bloom; u.uExposure.value = T.exposure; u.uSat.value = T.saturation;
+    u.uNear.value = camera.near; u.uFar.value = camera.far; u.uFocus.value = focusDist; u.uRange.value = o.dofRange ?? T.dofRange;
+    u.uDof.value = o.dof ?? T.dof; u.uBloom.value = T.bloom; u.uExposure.value = T.exposure; u.uSat.value = T.saturation;
     u.uVig.value = T.vignette; u.uLevels.value = T.levels;
     pass(mComp, outRT);
     renderer.setRenderTarget(null);

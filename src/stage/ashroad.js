@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { COLS, ROWS, tileX, tileZ, side } from '../combat/grid.js';
 import * as P from './pixeltex.js';
+import { makeDeadTree } from './props.js';
 
 const lambert = (map, extra = {}) => new THREE.MeshLambertMaterial({ map, ...extra });
 
@@ -60,22 +61,7 @@ export function buildAshRoad() {
   // ---- props ---------------------------------------------------------------
   const barkM = lambert(P.texture(P.bark(), { repeat: [1, 2] }), { flatShading: true });
   const stoneM = lambert(P.texture(P.stone(), { repeat: [1, 1] }), { flatShading: true });
-  const deadTree = (x, z, h, seed, lean = 0) => {
-    const g = new THREE.Group(), r = P.rng(seed);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.07 * h / 3, .17 * h / 3, h, 6), barkM);
-    trunk.position.y = h / 2; g.add(trunk);
-    const branch = (y, len, ang, rot, rad) => {
-      const b = new THREE.Mesh(new THREE.CylinderGeometry(rad * .4, rad, len, 5), barkM);
-      const piv = new THREE.Group(); piv.position.y = y; piv.rotation.set(0, rot, ang); b.position.y = len / 2; piv.add(b); g.add(piv);
-      return piv;
-    };
-    for (let k = 0; k < 5; k++) {
-      const p = branch(h * (.45 + r() * .45), h * (.25 + r() * .25), (r() < .5 ? 1 : -1) * (.5 + r() * .7), r() * Math.PI * 2, .05 * h / 3);
-      if (r() < .6) { const sub = new THREE.Mesh(new THREE.CylinderGeometry(.01, .025, h * .15, 4), barkM); sub.position.set(0, h * .2, 0); sub.rotation.z = (r() - .5) * 1.6; p.children[0].add(sub); }
-    }
-    g.rotation.z = lean; g.position.set(x, 0, z);
-    g.traverse(o => { if (o.isMesh) o.castShadow = true; }); scene.add(g); return g;
-  };
+  const deadTree = (x, z, h, seed, lean = 0) => { const g = makeDeadTree(barkM, h, seed, lean); g.position.set(x, 0, z); scene.add(g); return g; };
   deadTree(-4.7, -3.3, 3.4, 1, .05); deadTree(5.1, -4.6, 4.2, 2, -.08); deadTree(-7.5, -8.5, 5, 3); deadTree(8.8, -10, 4.6, 4, .1);
   deadTree(-3.6, 3.4, 2.6, 5, -.12);                  // a foreground tree at the left edge, out of focus: depth for the diorama
 
