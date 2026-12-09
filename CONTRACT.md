@@ -128,7 +128,8 @@ drowned_chapel: {
 `createInput()` returns `{ poll, rumble, controls }`.
 - `poll()` returns `{ pressed, released, dirPressed, held, menu, sys }`. `pressed` and `released` are fight actions from the bindings. `menu` is the fixed menu buttons. `sys` is the keyboard's system keys plus the pad's Menu button.
 - `controls`: `binds`, `set(action, kind, slot, value)`, `clear(...)`, `reset()`, `capture(kind, cb)`, `cancelCapture()`, `onChange(fn)` and `name(...)`. `kind` is `'keys'` (keyboard codes, `Mouse0`–`Mouse4`, `WheelUp`, `WheelDown`) or `'pad'` (standard-mapping button numbers).
-- Up to 2 bindings per action per kind. `RESERVED` keys can't be bound.
+- Every action has exactly 2 slots per kind: `binds[action].keys` and `binds[action].pad` are always 2-long arrays, with `null` for an empty slot. Slots never shift, so either slot (or both) can be left unbound. `clear()` sets a slot to `null`; `set()` empties any other slot that held the same value. Older saves with shorter arrays load fine. `RESERVED` keys can't be bound.
+- In Settings, a slot is unbound by right-clicking it, pressing I (or the pad's Y) on it, or Backspace while it waits for input.
 
 ### The menu's scene and opening
 - `buildNightRoad()` (`src/stage/nightroad.js`) returns:

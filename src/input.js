@@ -46,10 +46,13 @@ export function bindName(b, kind) {
   return m[b] || b.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Numpad/, 'Num ');
 }
 
+/* every action has exactly two slots per kind; an empty slot is null, so either slot can be left unbound on its own */
+const two = l => [l && l[0] != null ? l[0] : null, l && l[1] != null ? l[1] : null];
+const defaults = () => Object.fromEntries(Object.entries(DEFAULT_BINDS).map(([a, b]) => [a, { keys: two(b.keys), pad: two(b.pad) }]));
 function loadBinds() {
-  const b = JSON.parse(JSON.stringify(DEFAULT_BINDS));
+  const b = defaults();
   try { const s = JSON.parse(localStorage.getItem(BIND_KEY) || 'null');
-    if (s) for (const a of Object.keys(b)) if (s[a]) { b[a].keys = (s[a].keys || []).slice(0, 2); b[a].pad = (s[a].pad || []).slice(0, 2); } } catch (e) {}
+    if (s) for (const a of Object.keys(b)) if (s[a]) { b[a].keys = two(s[a].keys); b[a].pad = two(s[a].pad); } } catch (e) {}
   return b;
 }
 
@@ -58,7 +61,7 @@ export function createInput(target = window) {
   let binds = loadBinds(), keyMap = new Map(), padMap = new Map(), capture = null, padPrev = {}, lastPad = null, listeners = [];
   function rebuild() {
     keyMap = new Map(); padMap = new Map();
-    for (const [a, b] of Object.entries(binds)) { for (const k of b.keys) keyMap.set(k, a); for (const p of b.pad) padMap.set(p, a); }
+    for (const [a, b] of Object.entries(binds)) { for (const k of b.keys) if (k != null) keyMap.set(k, a); for (const p of b.pad) if (p != null) padMap.set(p, a); }
     listeners.forEach(fn => fn());
   }
   rebuild();
@@ -85,10 +88,13 @@ export function createInput(target = window) {
   // the mouse: buttons and the wheel count as keys while the pointer is on the stage
   const onStage = e => e.target && e.target.closest && e.target.closest('.stage') && !e.target.closest('.scr, .ovl, .draft');
   target.addEventListener('mousedown', e => {
-    if (capture && capture.kind === 'keys' && e.target.closest && e.target.closest('.binds')) { e.preventDefault(); const c = capture; capture = null; return c.cb('Mouse' + e.button); }
+    if (capture && capture.kind === 'keys' && e.target.closest && e.target.closest('.binds')) { e.preventDefault(); if (e.button === 2) eatMenu = true; const c = capture; capture = null; return c.cb('Mouse' + e.button); }
     if (onStage(e) && !e.target.closest('button')) down('Mouse' + e.button);
   });
   target.addEventListener('mouseup', e => up('Mouse' + e.button));
+  // a right-click that was just captured as a binding must not also open a menu or clear the slot it landed on
+  let eatMenu = false;
+  target.addEventListener('contextmenu', e => { if (eatMenu) { eatMenu = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   target.addEventListener('contextmenu', e => { if (onStage(e) && keyMap.has('Mouse2')) e.preventDefault(); });
   target.addEventListener('wheel', e => {
     if (capture && capture.kind === 'keys') { e.preventDefault(); const c = capture; capture = null; return c.cb(e.deltaY > 0 ? 'WheelDown' : 'WheelUp'); }
@@ -121,7 +127,7 @@ export function createInput(target = window) {
       if (stick[d] && !padPrev['s' + d]) { pressed.push(d); menu.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
     }
     padPrev = Object.fromEntries([...Object.keys(s).map(k => ['b' + k, s[k]]), ...DIR.map(d => ['s' + d, stick[d]])]);
-    const padHeld = DIR.filter(d => stick[d] || (binds[d].pad || []).some(i => s[i]));
+    const padHeld = DIR.filter(d => stick[d] || binds[d].pad.some(i => i != null && s[i]));
     const out = { pressed: pressed.splice(0), released: released.splice(0), menu: menu.splice(0), sys: sys.splice(0), held: held.length ? held[held.length - 1] : padHeld[0] || null };
     out.dirPressed = out.pressed.filter(a => DIR.includes(a));
     return out;
@@ -132,19 +138,19 @@ export function createInput(target = window) {
     try { lastPad.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: strong, weakMagnitude: weak }); } catch (e) {}
   }
 
-  /* bindings, for Settings > Controls. set() puts a key in an action's slot and takes it off any other action
-     (returns that action's id, or 'reserved' when the key belongs to the system); clear() empties a slot */
+  /* bindings, for Settings > Controls. set() puts a key in an action's slot and takes it off any other slot it was in
+     (returns that action's id, or 'reserved' when the key belongs to the system); clear() empties a slot. Slots never
+     shift: clearing the first slot leaves the second where it is, and any slot (or every slot) may be left empty. */
   const controls = {
     get binds() { return binds; },
     set(action, kind, slot, value) {
       if (kind === 'keys' && RESERVED.has(value)) return 'reserved';
       let moved = null;
-      for (const [a, b] of Object.entries(binds)) { const i = b[kind].indexOf(value); if (i >= 0 && !(a === action && i === slot)) { b[kind].splice(i, 1); moved = a; } }
-      const list = binds[action][kind]; if (slot >= list.length) list.push(value); else list[slot] = value;
-      binds[action][kind] = list.slice(0, 2); saveBinds(); rebuild(); return moved;
+      for (const [a, b] of Object.entries(binds)) { const i = b[kind].indexOf(value); if (i >= 0 && !(a === action && i === slot)) { b[kind][i] = null; moved = a; } }
+      binds[action][kind][slot] = value; saveBinds(); rebuild(); return moved;
     },
-    clear(action, kind, slot) { binds[action][kind].splice(slot, 1); saveBinds(); rebuild(); },
-    reset() { binds = JSON.parse(JSON.stringify(DEFAULT_BINDS)); saveBinds(); rebuild(); },
+    clear(action, kind, slot) { binds[action][kind][slot] = null; saveBinds(); rebuild(); },
+    reset() { binds = defaults(); saveBinds(); rebuild(); },
     capture(kind, cb) { capture = { kind, cb }; },
     cancelCapture() { capture = null; },
     get capturing() { return !!capture; },
