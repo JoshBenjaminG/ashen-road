@@ -173,7 +173,15 @@ function press(a) {                                   // a fight action (from th
   if (a.startsWith('__cur')) { fight.draft.cur = +a.slice(5); return; }
   if (a.startsWith('__info')) { const cp = fight.hand[+a.slice(6)]; if (cp) screens.openInfo(cp); return; }
   if (a.startsWith('__dinfo')) { const cp = fight.draft.hand[+a.slice(7)]; if (cp) screens.openInfo(cp); return; }
-  if (fight.draft.open && (a === 'up' || a === 'down')) return;
+  if (fight.draft.open) {                             // the draft: down moves onto the Fight button, up back to the cards
+    if (a === 'down') return hud.draftGo(true);
+    if (a === 'up') return hud.draftGo(false);
+    if (hud.draftGoFocused) {
+      if (a === 'pick' || a === 'use' || a === 'flask') { hud.draftGo(false); fight.press('go'); return; }
+      if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { hud.draftGo(false); return; }   // back to the card you were on
+      hud.draftGo(false);
+    }
+  }
   fight.press(a);
 }
 hud.setPress(press);

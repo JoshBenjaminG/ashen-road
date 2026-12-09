@@ -49,7 +49,11 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   const slots = [...handEl.children];
   let press = () => {};
   slots.forEach((b, i) => { b.addEventListener('click', () => press('s' + i)); b.addEventListener('contextmenu', e => { e.preventDefault(); press('__info' + i); }); });
-  $('.dgo').addEventListener('click', () => press('go'));   // the mouse's way out of the draft (keys: Enter, pad: Menu)
+  const dgo = $('.dgo');
+  dgo.addEventListener('click', () => { draftGo(false); press('go'); });
+  // the pad and keys reach Fight by pressing down from the cards (main.js), and pick it with A / Space
+  let goFocus = false;
+  function draftGo(v) { goFocus = !!v; dgo.classList.toggle('cur', goFocus); draftEl.classList.toggle('go-focus', goFocus); }   // the mouse's way out of the draft (keys: Enter, pad: Menu)
   dcards.addEventListener('contextmenu', e => { const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); press('__dinfo' + c.dataset.i); });
   dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
 
@@ -78,7 +82,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   }
   function drawDraft(f) {
     const d = f.draft;
-    draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; return; }
+    draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; if (goFocus) draftGo(false); return; }
     const key = d.hand.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + d.cur + '|' + d.src + '|' + d.msg + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
     dcards.style.gridTemplateColumns = `repeat(${d.hand.length}, minmax(0, 1fr))`;
@@ -128,5 +132,5 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     }
   }
   let foeScale = 1;
-  return { update, onEvent, setPress(fn) { press = fn; }, say, setFoeScale(s) { foeScale = s; } };
+  return { update, onEvent, setPress(fn) { press = fn; }, say, setFoeScale(s) { foeScale = s; }, draftGo, get draftGoFocused() { return goFocus; } };
 }
