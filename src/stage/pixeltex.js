@@ -172,3 +172,60 @@ export function blob() {
   return paint(S, S, (x, y) => { const d = Math.hypot((x - S / 2 + .5) / (S / 2), (y - S / 2 + .5) / (S / 2));
     return [0, 0, 0, d < 1 && (1 - d) * 1.4 > bayer(x, y) ? 150 : 0]; });
 }
+
+/* the menu's night sky: near black overhead, a cold navy band at the horizon, and sparse stars (no moon: it's its own disc) */
+export function nightSky(seed = 31) {
+  const r = rng(seed), w = 1024, h = 256;
+  const pal = ['#020207', '#04050c', '#070912', '#0b0e1b', '#111628', '#182036', '#202a44'].map(hex);
+  const stars = new Map(); for (let k = 0; k < 340; k++) stars.set((r() * w | 0) + (r() * h * .72 | 0) * w, r());
+  return paint(w, h, (x, y) => {
+    const s = stars.get(x + y * w);
+    if (s != null) return s > .85 ? [214, 220, 240] : s > .5 ? [120, 128, 160] : [70, 76, 104];
+    return ramp(pal, Math.pow(y / h, 2.2) * 1.05, x, y);
+  });
+}
+
+/* the moon: a pale disc, its seas and craters, a dithered limb; transparent outside */
+export function moon(seed = 33) {
+  const r = rng(seed), S = 56, R = S / 2 - 1;
+  const pal = ['#5a5d6e', '#7d8092', '#a3a5b2', '#c9c9cc', '#e6e3da', '#f6f2e6'].map(hex);
+  const seas = noise2(S, S, 14, r), fine = noise2(S, S, 4, r);
+  const craters = Array.from({ length: 9 }, () => [r() * S, r() * S, 1.5 + r() * 3.5]);
+  return paint(S, S, (x, y) => {
+    const dx = x - S / 2 + .5, dy = y - S / 2 + .5, d = Math.hypot(dx, dy) / R;
+    if (d > 1) return [0, 0, 0, 0];
+    let t = .92 - Math.pow(d, 3) * .45 - (dx + dy) / (R * 6);            // limb darkening, lit a little from the upper left
+    t -= Math.max(0, seas(x, y) - .52) * 1.6 + (fine(x, y) - .5) * .12;
+    for (const [cx, cy, cr] of craters) { const k = Math.hypot(x - cx, y - cy) / cr; if (k < 1) t -= k > .7 ? -.08 : .12; }
+    return [...ramp(pal, t, x, y), 255];
+  });
+}
+
+/* a soft radial glow (smooth, not pixel art: light may be soft). Used for the moon's halo and the sconces' bloom */
+export function glow(size = 128, color = '#ffffff') {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gr.addColorStop(0, color); gr.addColorStop(.25, color + '66'); gr.addColorStop(1, color + '00');
+  g.fillStyle = gr; g.fillRect(0, 0, size, size);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+/* the night road's cobbles: rounded setts in cool grey, dark joints, a few cracked or sunken; pale enough to catch moonlight */
+export function cobbles(seed = 35) {
+  const r = rng(seed), S = 64, pal = ['#1d1f28', '#2c303c', '#3d424f', '#515767', '#686f80', '#828a9c', '#9ba3b4'].map(hex);
+  const n1 = noise2(S, S, 16, r), n2 = noise2(S, S, 3, r);
+  const cells = []; for (let gy = 0; gy < 8; gy++) for (let gx = 0; gx < 6; gx++)   // staggered rows of setts
+    cells.push([(gx + (gy & 1) * .5 + (r() - .5) * .25) * S / 6, (gy + .5 + (r() - .5) * .2) * S / 8, r()]);
+  return paint(S, S, (x, y) => {
+    let d1 = 1e9, d2 = 1e9, sh = 0;
+    for (const [cx, cy, s] of cells) {
+      const dx = Math.min(Math.abs(x - cx), S - Math.abs(x - cx)), dy = Math.min(Math.abs(y - cy), S - Math.abs(y - cy)), d = Math.hypot(dx * .9, dy * 1.25);
+      if (d < d1) { d2 = d1; d1 = d; sh = s; } else if (d < d2) d2 = d;
+    }
+    const edge = d2 - d1;
+    if (edge < 1.3) return ramp(pal, .05 + n2(x, y) * .1, x, y);                 // the joints, packed with ash
+    let t = .42 + (sh - .5) * .3 + (n1(x, y) - .5) * .25 + (n2(x, y) - .5) * .12 + Math.min(.18, edge * .03);   // rounded tops catch more light
+    if (sh < .08) t -= .22;                                                         // a sunken sett
+    return ramp(pal, t, x, y);
+  });
+}

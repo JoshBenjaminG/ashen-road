@@ -7,6 +7,7 @@ import { T, buildRack, setT } from './tuning.js';
 import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { buildAshRoad } from './stage/ashroad.js';
+import { buildNightRoad } from './stage/nightroad.js';
 import { createAir } from './render/particles.js';
 import { loadSheet, Sprite } from './render/sprite.js';
 import { createFightView } from './render/fightview.js';
@@ -14,6 +15,8 @@ import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
 import { createCardDemo } from './ui/carddemo.js';
 import { createWipe } from './ui/wipe.js';
+import { createTitleFire } from './ui/titlefire.js';
+import { createMenuIntro } from './ui/menuintro.js';
 import { createFight } from './combat/fight.js';
 import { copy } from './combat/poker.js';
 import { createRunner } from './run/run.js';
@@ -42,6 +45,20 @@ const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSp
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
 const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
+// the main menu's scene: the night road, its burning title and its opening (once per page load)
+const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX });
+let introSeen = false;
+const MENU_SCENE = new Set(['menu', 'history']);
+function menuShown() {                              // after the menu is (re)drawn: the fire follows it, the opening may start
+  const layer = stageEl.querySelector('.scr:not(.ovl)'), el = layer && layer.querySelector('.menu'); if (!el) return;
+  el.style.setProperty('--blur', T.introBlur + 'ms');
+  fire.attach(layer, el.querySelector('h1'));
+  if (!introSeen && T.introOn) { introSeen = true; intro.start(el); return; }
+  introSeen = true;
+  if (intro.active) intro.skip();                    // redrawn mid-opening: show it finished
+  if (!night.lit) night.lightAll();
+  fire.level(1);
+}
 
 // Kit's portrait for the Oath: her first idle frame, four times over, hard pixels
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
@@ -53,7 +70,7 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire };
 
 function setMode(m) {
   mode = m;
@@ -79,8 +96,11 @@ let labBack = null;
 const runner = createRunner({
   content,
   ui: {
-    show(name, p) { const leaving = mode !== 'screen' || (screens.current === 'map' && name !== 'map') || (screens.current === 'menu' && name === 'oath');
-      goes(() => { setMode('screen'); screens.show(name, p); }, leaving); },
+    show(name, p) {
+      const cur = screens.current, leaving = mode !== 'screen' || (cur === 'map' && name !== 'map') || (cur === 'menu' && name === 'oath')
+        || (MENU_SCENE.has(name) && cur && !MENU_SCENE.has(cur));               // into the night road from a run's screen
+      goes(() => { setMode('screen'); screens.show(name, p); if (name === 'menu') menuShown(); }, leaving);
+    },
     lab(back) { labBack = back; goes(() => startLab(), true); },
     overlay(name, p) { screens.push(name, p); },
     close() { screens.pop(); },
@@ -155,6 +175,7 @@ function press(a) {                                   // a fight action (from th
   fight.press(a);
 }
 hud.setPress(press);
+window.addEventListener('pointerdown', e => { if (intro.active) { e.preventDefault(); e.stopPropagation(); intro.skip(); } }, true);
 function system(a) {                                  // keys that work everywhere
   if (a === 'rack') { rackEl.hidden = !rackEl.hidden; return true; }
   if (a === 'push') { rig.push(kitSprite.root.position.clone().setY(.45)); return true; }
@@ -180,6 +201,7 @@ function fightSys(a) {                                // the fight is on top
 function tick(dt) {
   const inp = input.poll();
   if (wipe.covering) return;                          // the screen is going dark: nothing lands until the swap
+  if (intro.active) { if (inp.menu.length) intro.skip(); return; }   // any button skips the opening, and goes no further
   if (mode === 'screen' || screens.overlay) {
     for (const a of inp.menu) menuInput(a);
     if (fight && inFight()) for (const a of inp.released) fight.release(a);
@@ -202,10 +224,18 @@ function tick(dt) {
 let last = performance.now(), acc = 0, time = 0;
 const IA = sheet.meta.anims.idle;
 function frame(now) {
-  const dt = Math.min(100, now - last); last = now; acc += dt;
+  // a frame's timestamp can be a little before the clock read at start-up: never a negative step. timeScale: testing only
+  const dt = Math.max(0, Math.min(100, now - last)) * (window.__hd.timeScale ?? 1); last = Math.max(last, now); acc += dt;
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   const live = fight && inFight(), paused = live && !!screens.overlay;
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
+  const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
+  intro.update(dt); fire.update(dt);
+  if (onNight) {                                      // the menu: the night road, with its own camera
+    night.update(dt, time);
+    pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange });
+    wipe.update(dt); requestAnimationFrame(frame); return;
+  }
   const pitch = rig.update(dt, time);
   stage.update(dt, time, rig.camera);
   air.update(dt, time);

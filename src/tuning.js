@@ -102,6 +102,21 @@ export const GROUPS = [
     { k: 'ash', d: 220, min: 0, max: 800, step: 10, u: '' },
     { k: 'wind', d: .35, min: -2, max: 2, step: .05, u: '' },
   ]},
+  { h: 'Main menu', rows: [
+    { k: 'introOn', d: 1, t: 'tog', hint: 'Play the opening once per page load. Any key, click or button skips it.' },
+    { k: 'introDark', d: 1900, min: 0, max: 6000, step: 100, u: 'ms', hint: 'Darkness and the moon, before the first sconce lights.' },
+    { k: 'introGap', d: 1150, min: 200, max: 3000, step: 50, u: 'ms', hint: 'Between one sconce lighting and the next.' },
+    { k: 'introSconces', d: 3, min: 1, max: 8, step: 1, u: '', hint: 'How many sconces light, nearest first.' },
+    { k: 'introTitle', d: 1000, min: 0, max: 4000, step: 50, u: 'ms', hint: 'After the last sconce, until the blurred title starts to show.' },
+    { k: 'introBlur', d: 2600, min: 300, max: 6000, step: 100, u: 'ms', hint: 'The title fading in, white and out of focus, before it snaps sharp and catches fire.' },
+    { k: 'introItems', d: 550, min: 0, max: 3000, step: 50, u: 'ms', hint: 'After the snap, until the menu items rise in.' },
+    { k: 'titleFire', d: 1, min: 0, max: 3, step: .1, u: '', hint: 'How hard the title burns once lit. 0 puts it out.' },
+    { k: 'menuMoon', d: 1.8, min: 0, max: 4, step: .05, u: '', hint: 'Moonlight on the night road.' },
+    { k: 'menuSconce', d: 9, min: 0, max: 30, step: .5, u: '', hint: 'A lit sconce\'s light.' },
+    { k: 'menuFog', d: .026, min: 0, max: .12, step: .002, u: '', hint: 'Night fog down the road.' },
+    { k: 'menuDof', d: .2, min: 0, max: 1.5, step: .05, u: '', hint: 'Depth of field on the night road.' },
+    { k: 'menuDofRange', d: 22, min: 1, max: 60, step: 1, u: 'm', hint: 'How deep the night road stays sharp around the second sconce.' },
+  ]},
 ];
 
 export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.map(r => [r.k, r.d])));

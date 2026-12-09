@@ -18,21 +18,25 @@ function pool(n, additive) {
   return { pts, g, pos, col, size, alpha, n, p: Array.from({ length: n }, () => ({ life: 0 })) };
 }
 
-export function createAir(scene, braziers) {
+/* opts.ambient: embers that rise from the ash anywhere, not only from braziers (default on). opts.area: where ash falls
+   and ambient embers start, { x: width, z0, z1 }. braziers is read live, so a list that grows lights embers as it grows. */
+export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0: -12, z1: 5 }, emberMult = 1, emberSpread = .3 } = {}) {
   const E = pool(500, true), A = pool(800, false), D = pool(160, false), S = pool(300, true);
   scene.add(E.pts, A.pts, D.pts, S.pts);
   const lin = c => new THREE.Color(c);               // colours in linear space (the scene is linear)
   const EMBER = [lin(0xff8a2a), lin(0xec6418), lin(0xffc46a)], ASH = [lin(0x8a8280), lin(0x5e585a), lin(0xb0a8a4)];
 
   const spawnEmber = q => {
-    const fromB = Math.random() < .55 && braziers.length, b = fromB ? braziers[Math.random() * braziers.length | 0].g.position : null;
-    q.x = b ? b.x + (Math.random() - .5) * .3 : (Math.random() - .5) * 26; q.y = b ? 1.25 : Math.random() * .3;
-    q.z = b ? b.z + (Math.random() - .5) * .3 : -8 + Math.random() * 12;
+    const fromB = braziers.length > 0 && (!ambient || Math.random() < .55), br = fromB ? braziers[Math.random() * braziers.length | 0] : null, b = br && br.g.position;
+    if (!fromB && !ambient) { q.x = 0; q.y = -99; q.z = 0; q.vx = q.vy = q.vz = 0; q.life = q.max = 200 + Math.random() * 300; q.c = EMBER[0]; q.s = 1; q.ph = 0; return; }
+    const by = br && br.emberY != null ? br.emberY : 1.25;
+    q.x = b ? b.x + (Math.random() - .5) * emberSpread : (Math.random() - .5) * area.x * .87; q.y = b ? by : Math.random() * .3;
+    q.z = b ? b.z + (Math.random() - .5) * emberSpread : area.z0 + 4 + Math.random() * (area.z1 - area.z0 - 5);
     q.vx = (Math.random() - .5) * .2; q.vy = .35 + Math.random() * .6; q.vz = (Math.random() - .5) * .2;
     q.life = q.max = 1800 + Math.random() * 2600; q.c = EMBER[Math.random() * 3 | 0]; q.s = Math.random() < .2 ? 2 : 1; q.ph = Math.random() * 6;
   };
   const spawnAsh = (q, anywhere) => {
-    q.x = (Math.random() - .5) * 30; q.y = anywhere ? Math.random() * 7 : 7; q.z = -12 + Math.random() * 17;
+    q.x = (Math.random() - .5) * area.x; q.y = anywhere ? Math.random() * 7 : 7; q.z = area.z0 + Math.random() * (area.z1 - area.z0);
     q.vx = 0; q.vy = -(.12 + Math.random() * .2); q.vz = 0; q.life = q.max = 99999; q.c = ASH[Math.random() * 3 | 0];
     q.s = Math.random() < .15 ? 2 : 1; q.ph = Math.random() * 6;
   };
@@ -77,7 +81,7 @@ export function createAir(scene, braziers) {
   }
 
   function update(dt, time) {
-    step(E, Math.min(E.n, T.embers | 0), dt, time, 'ember');
+    step(E, Math.min(E.n, T.embers * emberMult | 0), dt, time, 'ember');
     step(A, Math.min(A.n, T.ash | 0), dt, time, 'ash');
     step(D, D.n, dt, time, 'dust');
     step(S, S.n, dt, time, 'spark');

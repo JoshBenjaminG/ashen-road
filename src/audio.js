@@ -57,4 +57,6 @@ export const SFX = {
   boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },
   open2: () => tone(1320, .05, 'square', .05, 1.2),
   phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
+  ignite: () => { noise(.45, .1, 420); noise(.18, .05, 1800, .02); tone(68, .5, 'sine', .07, .7); },          // a sconce catching
+  titleLock: () => { tone(1760, .09, 'triangle', .05, .8); noise(.06, .08, 3600); tone(52, .9, 'sine', .09, .6); noise(1.1, .09, 520, .05); },   // the title snaps and catches
 };
