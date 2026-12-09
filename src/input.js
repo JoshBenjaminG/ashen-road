@@ -118,7 +118,7 @@ export function createInput(target = window) {
         if (MENU_PAD[i] === 'info' && !padMap.has(i)) sys.push('info');   // Y: card info in fights too, unless it's bound
         const a = padMap.get(i); if (a) pressed.push(a);
         // LB+RB together combines (in the draft they move the cursor one way and back, so the chord lands where it started)
-        const lb = binds.prev.pad[0], rb = binds.next.pad[0];
+        const lb = binds.prev.pad.find(x => x != null), rb = binds.next.pad.find(x => x != null);   // their first bound pad button
         if ((i === lb && s[rb]) || (i === rb && s[lb])) pressed.push('combine');
       } else if (!is && was) { const a = padMap.get(i); if (a) released.push(a); }
     }
