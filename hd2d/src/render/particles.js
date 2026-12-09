@@ -19,8 +19,8 @@ function pool(n, additive) {
 }
 
 export function createAir(scene, braziers) {
-  const E = pool(500, true), A = pool(800, false), D = pool(120, false);
-  scene.add(E.pts, A.pts, D.pts);
+  const E = pool(500, true), A = pool(800, false), D = pool(160, false), S = pool(300, true);
+  scene.add(E.pts, A.pts, D.pts, S.pts);
   const lin = c => new THREE.Color(c);               // colours in linear space (the scene is linear)
   const EMBER = [lin(0xff8a2a), lin(0xec6418), lin(0xffc46a)], ASH = [lin(0x8a8280), lin(0x5e585a), lin(0xb0a8a4)];
 
@@ -46,12 +46,22 @@ export function createAir(scene, braziers) {
         life: 260 + Math.random() * 200, max: 460, c: ASH[Math.random() * 3 | 0], s: 1, ph: 0 }); }
   }
 
+  /* a burst of glowing sparks: hits, deflects, heals. opts: { up, spread, life, grav, size } */
+  function spark(x, y, z, color, n = 10, o = {}) {
+    const c = lin(color); let k = 0;
+    for (const q of S.p) { if (q.life > 0) continue; if (k++ >= n) break;
+      const a = Math.random() * Math.PI * 2, v = (o.spread ?? 1.6) * (.4 + Math.random() * .8);
+      Object.assign(q, { x, y, z, vx: Math.cos(a) * v, vy: (o.up ?? 0) + Math.sin(a) * v * .8, vz: (Math.random() - .5) * v * .3,
+        life: (o.life ?? 300) * (.6 + Math.random() * .5), max: o.life ?? 300, c, s: o.size ?? (Math.random() < .3 ? 2 : 1), ph: o.grav ?? 3 }); }
+  }
+
   function step(P, live, dt, time, kind) {
     const s = dt / 1000;
     for (let i = 0; i < P.n; i++) {
       const q = P.p[i];
       if (i >= live) { P.alpha[i] = 0; continue; }
       if (q.life <= 0) { if (kind === 'ember') spawnEmber(q); else if (kind === 'ash') spawnAsh(q, false); else { P.alpha[i] = 0; continue; } }
+      if (kind === 'spark') { q.vy -= q.ph * s; q.vx *= 1 - 2.5 * s; }
       q.life -= dt;
       if (kind === 'ember') { q.vx += (T.wind * .25 + Math.sin(time * .002 + q.ph) * .3) * s; q.vy *= 1 - .15 * s; }
       if (kind === 'ash') { q.vx = T.wind * .4 + Math.sin(time * .001 + q.ph) * .15; if (q.y < 0) spawnAsh(q, false); }
@@ -59,7 +69,7 @@ export function createAir(scene, braziers) {
       q.x += q.vx * s; q.y += q.vy * s; q.z += q.vz * s;
       P.pos[i * 3] = q.x; P.pos[i * 3 + 1] = q.y; P.pos[i * 3 + 2] = q.z;
       const t = q.life / q.max;
-      const a = kind === 'ember' ? Math.min(1, t * 3) * (.6 + .4 * Math.sin(time * .02 + q.ph)) * 2.2 : kind === 'ash' ? .55 : t * .7;
+      const a = kind === 'ember' ? Math.min(1, t * 3) * (.6 + .4 * Math.sin(time * .02 + q.ph)) * 2.2 : kind === 'ash' ? .55 : kind === 'spark' ? Math.min(1, t * 2) * 2.5 : t * .7;
       P.alpha[i] = Math.max(0, a); P.size[i] = q.s;
       P.col[i * 3] = q.c.r; P.col[i * 3 + 1] = q.c.g; P.col[i * 3 + 2] = q.c.b;
     }
@@ -70,6 +80,7 @@ export function createAir(scene, braziers) {
     step(E, Math.min(E.n, T.embers | 0), dt, time, 'ember');
     step(A, Math.min(A.n, T.ash | 0), dt, time, 'ash');
     step(D, D.n, dt, time, 'dust');
+    step(S, S.n, dt, time, 'spark');
   }
-  return { update, puff };
+  return { update, puff, spark };
 }

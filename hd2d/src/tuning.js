@@ -9,6 +9,57 @@ export const GROUPS = [
     { k: 'moveEnd', d: 84, min: 0, max: 250, step: 2, u: 'ms', hint: 'Locked in place after landing.' },
     { k: 'deadzone', d: .45, min: .1, max: .9, step: .05, u: '', hint: 'Left stick deadzone.' },
   ]},
+  { h: 'Cards', rows: [
+    { k: 'recovery', d: 180, min: 0, max: 600, step: 10, u: 'ms', hint: 'After playing a card, how long before you can act again.' },
+    { k: 'buffer', d: 120, min: 0, max: 400, step: 10, u: 'ms', hint: 'A card pressed while busy still plays if you are free within this long.' },
+    { k: 'hitOnStrike', d: 1, t: 'tog', hint: 'Cards hit when the strike frame lands (slash 55, thrust 60, cast 95 ms), not on the press.' },
+    { k: 'energyOn', d: 0, t: 'tog', hint: 'Cards cost energy. Off for now.' },
+    { k: 'regen', d: 1.5, min: .3, max: 5, step: .1, u: 's', hint: 'Seconds per energy, when energy is on.' },
+  ]},
+  { h: 'Impact', rows: [
+    { k: 'hitstop', d: 70, min: 0, max: 200, step: 5, u: 'ms' },
+    { k: 'squash', d: 1, t: 'tog' }, { k: 'ghosts', d: 1, t: 'tog', hint: 'Afterimages on steps, dodges and blinks.' },
+    { k: 'rumble', d: 1, t: 'tog' }, { k: 'sound', d: 1, t: 'tog' }, { k: 'volume', d: .5, min: 0, max: 1, step: .05, u: '' },
+  ]},
+  { h: 'Guard and deflect', rows: [
+    { k: 'blockCut', d: .7, min: 0, max: 1, step: .05, u: '', hint: 'Share of damage a held guard stops.' },
+    { k: 'blockPost', d: 2.2, min: 0, max: 5, step: .1, u: '×', hint: 'Posture a guarded hit costs you, per point of damage.' },
+    { k: 'postRegen', d: 45, min: 5, max: 150, step: 5, u: '/s', hint: 'Your posture drains once you have not guarded a hit for 0.6 s.' },
+    { k: 'gbreakMs', d: 900, min: 200, max: 2500, step: 50, u: 'ms', hint: 'How long you stagger when your posture breaks.' },
+    { k: 'parryWin', d: 150, min: 40, max: 400, step: 10, u: 'ms', hint: 'Deflect window after pressing guard.' },
+    { k: 'parryWhiff', d: 250, min: 0, max: 800, step: 10, u: 'ms', hint: 'Pressing again this soon opens no window: no mashing.' },
+    { k: 'postGain', d: 34, min: 0, max: 100, step: 1, u: '', hint: 'Enemy posture per deflect.' },
+    { k: 'breakMs', d: 2000, min: 500, max: 5000, step: 100, u: 'ms', hint: 'How long a broken enemy stays broken.' },
+    { k: 'bstunMelee', d: 120, min: 0, max: 800, step: 10, u: 'ms' },
+    { k: 'bstunRanged', d: 450, min: 0, max: 1200, step: 10, u: 'ms' },
+  ]},
+  { h: 'Flask and focus', rows: [
+    { k: 'tapMs', d: 200, min: 100, max: 400, step: 10, u: 'ms', hint: 'Let go before this to drink; keep holding to focus.' },
+    { k: 'focusMs', d: 900, min: 300, max: 2500, step: 50, u: 'ms' },
+    { k: 'boutMs', d: 8000, min: 1000, max: 20000, step: 500, u: 'ms', hint: 'Focus unlocks this long into each bout.' },
+    { k: 'slowMult', d: 1.8, min: 1, max: 4, step: .1, u: '×', hint: 'Steps take this much longer while drinking or focusing.' },
+    { k: 'flaskHeal', d: 60, min: 10, max: 200, step: 5, u: 'HP' },
+    { k: 'drinkMs', d: 900, min: 300, max: 2000, step: 50, u: 'ms' },
+    { k: 'flasks', d: 3, min: 0, max: 9, step: 1, u: '' },
+    { k: 'hitCancel', d: 1, t: 'tog', hint: 'Taking damage cancels a Focus charge.' },
+    { k: 'turnBanner', d: 1, t: 'tog' }, { k: 'turnMs', d: 1300, min: 400, max: 3000, step: 50, u: 'ms' },
+  ]},
+  { h: 'Dodge', rows: [
+    { k: 'dodgeIf', d: 220, min: 50, max: 600, step: 10, u: 'ms', hint: 'Invulnerable for this long.' },
+    { k: 'dodgeCd', d: 500, min: 0, max: 2000, step: 50, u: 'ms' },
+  ]},
+  { h: 'Poker hands', rows: [
+    { k: 'poker', d: 1, t: 'tog', hint: 'Draft picks must make a poker hand.' },
+    { k: 'pokerBonus', d: 1, min: 0, max: 3, step: .1, u: '×' },
+  ]},
+  { h: 'Opponent', rows: [
+    { k: 'enemyDmg', d: 1, min: 0, max: 3, step: .05, u: '×' },
+    { k: 'atkGap', d: 1900, min: 500, max: 5000, step: 50, u: 'ms', hint: 'Scales the time between attacks (1900 = as authored).' },
+    { k: 'enemyMove', d: 1, t: 'tog' }, { k: 'enemyAtk', d: 1, t: 'tog' }, { k: 'seek', d: 1, t: 'tog' }, { k: 'punish', d: 1, t: 'tog' },
+    { k: 'hazards', d: 1, t: 'tog' },
+    { k: 'holeMs', d: 5000, min: 500, max: 20000, step: 250, u: 'ms' }, { k: 'crackMs', d: 9000, min: 500, max: 20000, step: 250, u: 'ms' },
+    { k: 'fireTick', d: 6, min: 0, max: 30, step: 1, u: 'HP' },
+  ]},
   { h: 'Camera', rows: [
     { k: 'camPitch', d: 24, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
     { k: 'camDist', d: 8.4, min: 5, max: 16, step: .1, u: '', hint: 'Distance from the board.' },
@@ -58,6 +109,12 @@ export function buildRack(el) {
     for (const r of g.rows) {
       const row = document.createElement('label'); row.className = 'rk';
       const name = document.createElement('span'); name.textContent = r.k; if (r.hint) row.title = r.hint;
+      if (r.t === 'tog') {
+        row.classList.add('tog');
+        const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!T[r.k];
+        inp.addEventListener('change', () => { T[r.k] = inp.checked ? 1 : 0; save(); });
+        row.append(name, inp); det.append(row); continue;
+      }
       const val = document.createElement('output'); val.textContent = fmt(r, T[r.k]);
       const inp = document.createElement('input'); Object.assign(inp, { type: 'range', min: r.min, max: r.max, step: r.step, value: T[r.k] });
       inp.addEventListener('input', () => { T[r.k] = +inp.value; val.textContent = fmt(r, T[r.k]); save(); });

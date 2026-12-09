@@ -1,0 +1,60 @@
+/* Sound effects, synthesised: short tones and filtered noise. The audio context starts on the first key or click. */
+import { T } from './tuning.js';
+
+let ac = null, master = null;
+function ctx() {
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.connect(ac.destination); } catch (e) { return null; } }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => ctx(), { once: true }));
+
+function tone(f, dur, type = 'square', vol = .05, bend = 1, delay = 0) {
+  const a = ctx(); if (!a || !T.sound) return;
+  const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f * bend), t + dur);
+  g.gain.setValueAtTime(vol * T.volume * 2, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .02);
+}
+function noise(dur, vol = .08, freq = 1200, delay = 0) {
+  const a = ctx(); if (!a || !T.sound) return;
+  const t = a.currentTime + delay, n = Math.max(1, a.sampleRate * dur | 0), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = freq; g.gain.value = vol * T.volume * 2;
+  s.connect(f); f.connect(g); g.connect(master); s.start(t);
+}
+
+export const SFX = {
+  step: () => tone(520, .03, 'square', .02, .8),
+  bump: () => tone(110, .07, 'square', .04, .7),
+  use: () => noise(.06, .05, 2400),
+  hit: () => { noise(.09, .12, 900); tone(160, .09, 'square', .05, .5); },
+  crit: () => { noise(.12, .14, 700); tone(220, .14, 'sawtooth', .06, .45); },
+  whiff: () => noise(.05, .03, 3200),
+  warn: () => tone(900, .05, 'square', .025),
+  land: () => noise(.1, .06, 500),
+  deflect: () => { tone(1480, .12, 'triangle', .07, 1.1); tone(2210, .1, 'square', .03, 1.05); noise(.05, .06, 4000); },
+  guard: () => { tone(180, .07, 'square', .06, .7); noise(.05, .05, 1500); },
+  hurt: () => { tone(240, .22, 'sawtooth', .07, .45); noise(.12, .1, 900); },
+  burn: () => tone(200, .06, 'sawtooth', .04, .6),
+  break: () => { tone(330, .25, 'sawtooth', .06, .35); tone(210, .4, 'square', .05, .5); noise(.3, .15, 700); },
+  pbreak: () => { tone(260, .3, 'sawtooth', .06, .3); noise(.25, .12, 500); },
+  ko: () => { tone(140, .5, 'sawtooth', .07, .3); noise(.5, .15, 400); },
+  dodge: () => noise(.09, .05, 2000),
+  raise: () => tone(700, .03, 'square', .02, 1.2),
+  fail: () => tone(95, .12, 'sawtooth', .05, .9),
+  select: () => tone(1100, .025, 'square', .02),
+  drink: () => { tone(300, .12, 'sine', .05, 1.4); tone(400, .12, 'sine', .045, 1.3, .1); },
+  heal: () => { tone(660, .08, 'triangle', .06, 1.3); tone(990, .1, 'triangle', .05, 1.2, .07); },
+  focus: () => tone(440, .4, 'triangle', .04, 2),
+  fizzle: () => tone(500, .15, 'triangle', .04, .5),
+  open: () => { tone(330, .15, 'triangle', .05, 1.5); tone(495, .2, 'triangle', .04, 1.4, .08); },
+  go: () => { tone(392, .1, 'square', .04); tone(587, .16, 'square', .04, 1, .09); },
+  fuse: () => { tone(880, .1, 'triangle', .06, 1.5); noise(.08, .06, 3000); },
+  blink: () => tone(1200, .08, 'sine', .04, .4),
+  lob: () => tone(300, .3, 'triangle', .03, 2.2),
+  boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },
+  open2: () => tone(1320, .05, 'square', .05, 1.2),
+  phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
+};

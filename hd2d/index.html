@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Ashen Road HD-2D</title>
-<meta name="claude:search" content="A playable test scene for The Ashen Road rebuilt in an HD-2D style: a 3D ash road at dusk with braziers, dead trees and drifting embers, and a pixel-art fighter moving on a 3 by 6 Battle Network style grid. Move with the arrow keys or a controller; a tuning panel adjusts the camera, light and post effects. Similar to Octopath Traveler's diorama look.">
+<meta name="claude:search" content="A playable fight from The Ashen Road rebuilt in an HD-2D style: a pixel-art fighter on a 3 by 6 Battle Network style grid in a 3D ash road at dusk, playing cards, guarding, deflecting, dodging and drinking flasks against a telegraphing enemy, with a poker-hand card draft. Keyboard or controller; a tuning panel adjusts every number. Similar to Octopath Traveler's diorama look and Mega Man Battle Network's grid combat.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -25,7 +25,8 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 #stage{display:block;width:100%;height:100%;image-rendering:pixelated}
 #loading[hidden]{display:none}
 #loading{position:absolute;inset:0;display:grid;place-items:center;font:500 18px "Pixelify Sans",monospace;color:var(--muted)}
-.legend{grid-column:1;margin:0;color:var(--muted);font-size:14px}
+.legend{grid-column:1;margin:0;color:var(--muted);font-size:13px;line-height:1.9}
+#hand{grid-column:1}
 kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
 #rack{width:300px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px 12px 12px;grid-row:2/4;grid-column:2}
 #rack[hidden]{display:none}
@@ -35,6 +36,67 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .rk output{color:var(--text);font-variant-numeric:tabular-nums}
 .rk input{grid-column:1/-1;width:100%;accent-color:var(--ember)}
 #rack button{margin-top:10px;width:100%}
+/* ---- fight HUD (over the stage) ---- */
+.hud{position:absolute;inset:0;pointer-events:none;font-family:"Pixelify Sans",ui-monospace,monospace;container-type:size}
+.hud-kit{position:absolute;left:2.2%;top:3.5%;width:30%}
+.who{font:700 clamp(11px,2.2cqh,17px)/1 "Pixelify Sans",monospace;color:var(--text);text-shadow:0 1px 0 #000,0 0 6px #000;margin-bottom:3px}
+.bar{position:relative;height:clamp(8px,2.2cqh,14px);background:#120e14;border:1px solid #4a3d33;box-shadow:0 0 0 1px #000}
+.bar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#d24a3a,#86262a);transition:width .12s linear}
+.bar span{position:absolute;right:4px;top:50%;transform:translateY(-50%);font-size:clamp(9px,1.7cqh,12px);color:var(--text);text-shadow:0 1px 0 #000}
+.row{display:flex;gap:8px;align-items:center;margin-top:4px}
+.flasks{display:flex;gap:3px}.flasks i{width:clamp(7px,1.6cqh,11px);height:clamp(10px,2.4cqh,15px);background:linear-gradient(#ffd27a 0 35%,#e6bb55 35% 70%,#9a6a20 70%);border:1px solid #000;border-radius:2px 2px 3px 3px}
+.flasks span{font-size:11px;color:var(--muted)}.flasks.drinking i:last-child{animation:sip .3s infinite alternate}@keyframes sip{to{opacity:.4}}
+.focus{position:relative;flex:1;height:clamp(10px,2.2cqh,14px);background:#0f1513;border:1px solid #2e4a44;overflow:hidden}
+.focus i{position:absolute;inset:0 auto 0 0;background:#2e5e55}
+.focus span{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(8px,1.5cqh,11px);color:#8fb8ad;letter-spacing:.08em}
+.focus.ready{border-color:#c8f2e6}.focus.ready i{background:#5fa898}.focus.ready span{color:#eafff8}
+.focus.charging i{background:#c8f2e6}.focus.charging span{color:#0b1a16}
+.hud-foe{position:absolute;left:28%;right:28%;bottom:4%;text-align:center}
+.hud-foe .bar i{background:linear-gradient(#c2582a,#86262a)}.p2mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0bf62}
+.post{position:absolute;left:0;top:0;width:clamp(30px,8cqh,54px);height:5px;margin:-2px 0 0 calc(clamp(30px,8cqh,54px)/-2);background:#231d26;border:1px solid #0b090e}
+.post i{display:block;height:100%;background:#d9a843}.post.broken i{background:#e0402c;animation:blink .18s steps(2) infinite}@keyframes blink{50%{background:#e6bb55}}
+.over-card{position:absolute;left:0;top:0;margin:-14px 0 0 -9px}.over-card img{width:clamp(14px,3.4cqh,22px);image-rendering:pixelated;filter:drop-shadow(0 0 2px #000)}
+.nums{position:absolute;inset:0;overflow:hidden}
+.num{position:absolute;transform:translate(-50%,-50%);font:700 clamp(11px,2.8cqh,20px)/1 "Pixelify Sans",monospace;color:#f3ecdc;text-shadow:0 1px 0 #000,0 0 4px #000;animation:rise .75s ease-out forwards}
+.num.crit{color:#e0bf62;font-size:clamp(14px,3.6cqh,26px)}.num.hurt{color:#ff7a6a}.num.chip{color:#d8c3b8;font-size:clamp(9px,2.2cqh,15px)}.num.burn{color:#ffa63a}
+.num.guard{color:#9fc6d6}.num.deflect{color:#cfeeff}.num.heal{color:#b9e07a}.num.calm{color:#c8f2e6}.num.flask{color:#e6bb55}
+@keyframes rise{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-26px}}
+.banner{position:absolute;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(13px,3.6cqh,26px)/1.1 "Pixelify Sans",monospace;color:var(--text);text-shadow:0 2px 0 #000,0 0 10px #000;opacity:0;transition:opacity .2s;white-space:nowrap}
+.banner.on{opacity:1}.banner.big{color:var(--ember);font-size:clamp(16px,4.6cqh,34px)}
+.turn{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(transparent 38%,rgba(8,6,10,.55) 45% 55%,transparent 62%);opacity:0;transition:opacity .15s}
+.turn.on{opacity:1}.turn b{font:700 clamp(22px,8cqh,58px)/1 "Pixelify Sans",monospace;color:var(--gold);letter-spacing:.04em;text-shadow:0 3px 0 #000}
+.turn span{margin-top:6px;font-size:clamp(11px,2.6cqh,18px);color:var(--mint)}
+/* ---- cards ---- */
+.card{--c:#e0bf62;position:relative;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;gap:1px;height:100%;padding:12px 4px 5px;background:linear-gradient(#211b24,#151116);border:1px solid #4a3d33;border-top:3px solid var(--c);border-radius:3px;color:var(--text);font-family:"Pixelify Sans",monospace;text-align:center}
+.card.empty{border:1px dashed #3a3030;background:none}.card.gone{border:1px dashed #2c2630;background:none;opacity:.5}
+.card .ic img{width:22px;height:22px;image-rendering:pixelated;display:block}
+.card .nm{font-size:12px;line-height:1.1}.card .big{font-size:17px;color:var(--c);line-height:1}.card .ar{font:400 10px/1.2 Inter,sans-serif;color:var(--muted)}
+.card .tx{font:400 10px/1.25 Inter,sans-serif;color:#cfc6b8;margin-top:3px}
+.card.up{box-shadow:inset 0 0 0 1px #e0bf6255}.card.fused{border-color:#ff8a2a;box-shadow:0 0 8px #ff8a2a55}
+.card.r-curse{--c:#8a6fb8;filter:saturate(.6)}
+.tag{position:absolute;left:3px;top:2px;font:700 11px/1 "Pixelify Sans",monospace;color:#e8e2d6;background:#0b090e;border:1px solid #3a3030;padding:1px 3px;border-radius:2px}
+.tag.red{color:#ff6a5a}.tag.wild{color:#c8f2e6}
+/* ---- hand row (under the stage) ---- */
+#hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:640px;width:100%;margin:0 auto}
+#hand .slot{position:relative;height:112px;padding:0;background:none;border:0;cursor:pointer}
+#hand .slot .k{position:absolute;right:5px;top:3px;z-index:1;font:500 10px "Pixelify Sans",monospace;color:#7a7068}
+#hand .slot.sel .card{outline:2px solid var(--mint);outline-offset:2px;transform:translateY(-4px)}
+#hand .slot.nope .card{animation:nope .2s}@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+/* ---- the draft ---- */
+.draft{position:absolute;inset:6% 5%;pointer-events:auto;display:flex;flex-direction:column;gap:2%;padding:2.2% 2.6%;background:rgba(14,11,16,.94);border:1px solid #4a3d33;border-radius:4px;box-shadow:0 10px 40px #000}
+.draft[hidden]{display:none}
+.dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.dh h2{margin:0;font:700 clamp(15px,4.4cqh,28px)/1 "Pixelify Sans",monospace;color:var(--gold)}
+.dinfo{margin:0;font:400 clamp(10px,2.3cqh,14px)/1.3 Inter,sans-serif;color:var(--muted)}.dinfo b{color:var(--mint);font-weight:500}.dinfo .warn{color:#ff9a7a}
+.dcards{flex:1;display:grid;gap:1.4%;min-height:0;align-items:center;justify-items:center}
+.dc{cursor:pointer;min-height:0;height:100%;max-width:100%;aspect-ratio:5/7;transition:transform .1s}.dc .card{height:100%;padding-top:16px;grid-template-rows:auto auto auto auto 1fr}
+.dc .card .ic img{width:44px;height:44px}.dc .card .nm{font-size:clamp(11px,2.4cqh,15px);margin-top:4px}.dc .card .big{font-size:clamp(15px,3.6cqh,24px);margin:2px 0}.dc .card .tx{align-self:start}
+.dc.cur .card{outline:2px solid var(--mint);outline-offset:2px}.dc.picked .card{transform:translateY(-6%);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 6px 14px #000}
+.dc.src .card{box-shadow:0 0 0 2px var(--ember)}
+.dfoot{display:flex;align-items:center;gap:10px}
+.dhand{display:flex;gap:4px;margin-right:auto}.dhand i{width:22px;height:30px;border:1px dashed #3a3030;border-radius:2px;position:relative}.dhand i.full{border:1px solid #4a3d33;background:#1d1820}.dhand .tag{position:static;display:block;font-size:9px;padding:1px;margin:2px}
+.dfoot button{min-height:38px}.dgo{background:#3a2a14;border-color:var(--gold);color:var(--gold)}
+.dkeys{margin:0;font:400 11px/1.3 Inter,sans-serif;color:#7a7068}
 @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}#rack{grid-column:1;grid-row:auto;width:100%;max-height:none}}
 </style>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
@@ -43,11 +105,15 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 <main class="wrap">
   <header>
     <h1>The Ashen Road</h1>
-    <p class="sub">HD-2D, stage 1: the ash road</p>
+    <p class="sub">HD-2D, stage 2: the fight</p>
     <div class="tools"><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
-  <p class="legend"><kbd>←↑↓→</kbd> or <kbd>WASD</kbd> or the d-pad: move &nbsp;·&nbsp; <kbd>P</kbd> or <kbd>Y</kbd>: camera push &nbsp;·&nbsp; <kbd>`</kbd>: tuning</p>
+  <div id="hand" aria-label="Your hand"></div>
+  <p class="legend"><kbd>WASD</kbd>/<kbd>←↑↓→</kbd> move · <kbd>Space</kbd> play card · <kbd>1</kbd>–<kbd>5</kbd> play a slot · <kbd>Q</kbd>/<kbd>E</kbd> or wheel: select ·
+    <kbd>K</kbd>/<kbd>Shift</kbd> guard (press just before a hit to deflect) · <kbd>L</kbd> dodge · <kbd>F</kbd> tap: flask, hold: Focus ·
+    guard + a kick card in the enemy's row: blink strike · <kbd>R</kbd> restart · <kbd>N</kbd> win (testing) · <kbd>`</kbd> tuning<br>
+    Pad: d-pad/stick move · X or RT play · LB/RB select · LT guard · B dodge · A flask/Focus · Y combine (draft) · Menu fight (draft) · View restart</p>
   <aside id="rack" hidden aria-label="Tuning"></aside>
 </main>
 <script type="module" src="src/main.js"></script>

@@ -1,85 +1,81 @@
-/* Stage 1: the ash road with Kit on it. Kit moves on her 3x3 with Battle Network timing; a Hollow Conscript (Kit,
-   recoloured) wanders the enemy's side. Logic runs on a fixed 60 Hz step; drawing runs every frame. */
-import * as THREE from 'three';
+/* Stage 2: a fight on the ash road. Kit (the Brawler, with a few extra cards) against a Hollow Conscript.
+   The rules (combat/fight.js) run on a fixed 60 Hz step; the 3D view (render/fightview.js) and the HUD (ui/hud.js)
+   read the fight and react to its events. R restarts; N wins the fight at once (testing). */
 import { T, buildRack } from './tuning.js';
 import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { buildAshRoad } from './stage/ashroad.js';
 import { createAir } from './render/particles.js';
 import { loadSheet, Sprite } from './render/sprite.js';
-import { createMover, DIRS } from './combat/movement.js';
-import { tileX, tileZ, PLAYER_COLS, ENEMY_COLS } from './combat/grid.js';
+import { createFightView } from './render/fightview.js';
+import { createHud } from './ui/hud.js';
+import { createFight } from './combat/fight.js';
+import { copy } from './combat/poker.js';
 import { createInput } from './input.js';
+import { SFX } from './audio.js';
+import { CARDS, FUSIONS, CARD_ICONS } from '../content/cards.js';
+import { ENEMIES } from '../content/enemies.js';
 import { VARIANTS } from '../content/variants.js';
+import { KIT, TRIAL_DECK, attrMods } from '../content/kit.js';
 
 const STEP = 1000 / 60;
-const canvas = document.getElementById('stage');
+const canvas = document.getElementById('stage'), stageEl = canvas.parentElement;
 const pipe = createPipeline(canvas);
 new ResizeObserver(() => pipe.resize()).observe(canvas);
-
-const stage = buildAshRoad();
-const rig = createCameraRig();
-const air = createAir(stage.scene, stage.braziers);
-const input = createInput(window);
-const rackEl = document.getElementById('rack');
-buildRack(rackEl);
+const stage = buildAshRoad(), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers), input = createInput(window);
+const rackEl = document.getElementById('rack'); buildRack(rackEl);
 document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; });
 
 const sheet = await loadSheet('assets/kit');
-const A = sheet.meta.anims;
+const kitSprite = new Sprite(sheet), V = VARIANTS.conscript;
+const foeSprite = new Sprite(sheet, { flip: true, swap: V.swap, scale: V.scale });
+stage.scene.add(kitSprite.root, foeSprite.root);
+const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, foeSprite, input, sfx: SFX });
+const hud = createHud({ stageEl, handEl: document.getElementById('hand'), canvas, pipe, rig, icons: CARD_ICONS });
 
-/* a fighter: a mover (the rules) and a sprite (the look) */
-function fighter(c, r, cols, opts) {
-  const sprite = new Sprite(sheet, opts), mover = createMover(c, r, cols);
-  stage.scene.add(sprite.root);
-  return { sprite, mover, idleOff: Math.random() * 1000, lean: 0 };
+const mods = { ...attrMods(KIT.attrs), ...KIT.perk.mods };
+let fight = null, restartT = 0;
+function newFight() {
+  view.reset();
+  fight = createFight({ cards: CARDS, fusions: FUSIONS, deck: TRIAL_DECK.map(id => copy(id, CARDS)), enemyDef: ENEMIES.conscript,
+    mods, hp: KIT.maxHp, maxHp: KIT.maxHp, flasks: KIT.flasks });
+  restartT = 0; window.__hd.fight = fight;
 }
-const kit = fighter(1, 1, PLAYER_COLS, {});
-const foe = fighter(4, 1, ENEMY_COLS, { flip: true, swap: VARIANTS.conscript.swap, scale: VARIANTS.conscript.scale });
-let foeWait = 1800;
+window.__hd = { T, rig, pipe, kitSprite, foeSprite };
 
-function place(f, time) {
-  const m = f.mover, s = f.sprite;
-  let x = tileX(m.c), z = tileZ(m.r), lift = 0, cell;
-  if (m.phase === 'out') {                            // the leap: still on the old panel, rising toward the new one
-    const [dc, dr] = DIRS[m.mv.dir]; x += dc * .14; z += dr * .1; lift = 3; cell = A.step.cells[0];
-  } else if (m.phase === 'in') cell = A.step.cells[1];
-  else if (m.phase === 'end') cell = A.step.cells[2];
-  else { const ic = A.idle.cells; cell = ic[Math.floor((time + f.idleOff) / A.idle.ms) % ic.length]; }
-  if (m.bump > 0) { const k = Math.sin(m.bump / 120 * Math.PI) * .07; x += m.bumpDir[0] * k; z += m.bumpDir[1] * k; }
-  s.setFrame(cell); s.lift = lift;
-  s.root.position.set(x, 0, z);
+function press(a) {
+  if (a === 'restart') return newFight();
+  if (a === 'win') return fight.devEnd(true);
+  if (a === 'push') return rig.push(kitSprite.root.position.clone().setY(.45));
+  if (a === 'rack') { rackEl.hidden = !rackEl.hidden; return; }
+  if (a.startsWith('__cur')) { fight.draft.cur = +a.slice(5); return; }
+  if (fight.draft.open && (a === 'up' || a === 'down')) return;
+  fight.press(a);
 }
+hud.setPress(press);
 
-function tick(dt, time) {
+function tick(dt) {
   const inp = input.poll();
-  if (inp.pressed.includes('push')) rig.push(new THREE.Vector3(kit.sprite.root.position.x, .45, kit.sprite.root.position.z));
-  if (inp.pressed.includes('rack')) rackEl.hidden = !rackEl.hidden;
-  kit.mover.update(dt, inp.dirPressed, inp.held);
-  // the stand-in enemy wanders its side so the stage has life
-  foeWait -= dt;
-  const want = foeWait <= 0 && !foe.mover.busy() ? Object.keys(DIRS)[Math.random() * 4 | 0] : null;
-  if (want) foeWait = 1600 + Math.random() * 1200;
-  foe.mover.update(dt, want ? [want] : [], null);
-  for (const f of [kit, foe]) for (const e of f.mover.events.splice(0)) {
-    if (e.k === 'land') air.puff(tileX(e.c), tileZ(e.r));
-    if (e.k === 'bump' && f === kit) rig.shake(.25);
-  }
+  for (const a of inp.pressed) press(a);
+  for (const a of inp.released) fight.release(a);
+  fight.update(dt, fight.draft.open ? [] : inp.dirPressed, fight.draft.open ? null : inp.held);
+  if (fight.over) { restartT += dt; if (restartT > 2600) newFight(); }
 }
 
 let last = performance.now(), acc = 0, time = 0;
 function frame(now) {
   const dt = Math.min(100, now - last); last = now; acc += dt;
-  while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP, time); }
+  while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
+  for (const e of fight.events.splice(0)) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const pitch = rig.update(dt, time);
   stage.update(dt, time, rig.camera);
   air.update(dt, time);
-  place(kit, time); place(foe, time);
-  kit.sprite.update(rig.camera, pitch); foe.sprite.update(rig.camera, pitch);
+  view.update(fight, dt, time);
+  kitSprite.update(rig.camera, pitch); foeSprite.update(rig.camera, pitch);
+  hud.update(fight, dt, time);
   pipe.render(stage.scene, rig.camera, rig.focusDist());
   requestAnimationFrame(frame);
 }
+newFight();
 document.getElementById('loading').hidden = true;
 requestAnimationFrame(frame);
-
-window.__hd = { T, kit, foe, rig, pipe };            // for the test scripts

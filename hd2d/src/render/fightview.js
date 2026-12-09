@@ -1,0 +1,259 @@
+/* Draws a fight in the 3D scene: Kit's and the enemy's animation, telegraphs on the flagstones, panel hazards, card
+   and impact effects, afterimages. It only reads the fight's state and reacts to its events; it never changes them. */
+import * as THREE from 'three';
+import { T } from '../tuning.js';
+import { tileX, tileZ } from '../combat/grid.js';
+import { SEQ } from '../combat/fight.js';
+import { paint, bayer, texture } from '../stage/pixeltex.js';
+
+const TOP = .125;                                     // the flagstones' top surface
+
+// ---- effect textures (white; tinted by material colour) ---------------------------------------------------------
+const tex = (c, mip = false) => { const t = texture(c, { wrap: false, mip }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+const T_FRAME = tex(paint(52, 52, (x, y) => { const e = Math.min(x, y, 51 - x, 51 - y), corner = (x < 9 || x > 42) && (y < 9 || y > 42);
+  return e < 2 || (corner && e < 4) ? [255, 255, 255, 255] : e < 4 && bayer(x, y) > .5 ? [255, 255, 255, 160] : [0, 0, 0, 0]; }));
+const T_FILL = tex(paint(52, 52, (x, y) => [255, 255, 255, bayer(x, y) > .45 ? 200 : 90]));
+const T_ARC = tex(paint(48, 48, (x, y) => { const d = Math.hypot(x - 14, y - 24) / 26, a = Math.atan2(y - 24, x - 14);
+  if (d > 1 || d < .74 || Math.abs(a) > 1.35) return [0, 0, 0, 0]; const k = (d - .74) / .26 * (1 - Math.abs(a) / 1.35);
+  return k > bayer(x, y) * .7 ? [255, 255, 255, 255] : [0, 0, 0, 0]; }));
+const T_STREAK = tex(paint(48, 8, (x, y) => { const k = x / 47 * (1 - Math.abs(y - 3.5) / 4); return k > bayer(x, y) * .9 ? [255, 255, 255, 255] : [0, 0, 0, 0]; }));
+const T_RING = tex(paint(40, 40, (x, y) => { const d = Math.hypot(x - 19.5, y - 19.5); return d > 15 && d < 19 && bayer(x, y) > .2 ? [255, 255, 255, 255] : [0, 0, 0, 0]; }));
+const T_ORB = tex(paint(10, 10, (x, y) => { const d = Math.hypot(x - 4.5, y - 4.5) / 5; return d < 1 && 1 - d > bayer(x, y) * .6 ? [255, 255, 255, 255] : [0, 0, 0, 0]; }));
+const T_CRACK = (() => { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; const lines = new Set();
+  for (let k = 0; k < 5; k++) { let x = 26, y = 26; for (let i = 0; i < 26; i++) { lines.add(x + y * 52); const a = k * 1.25 + (r() - .5); x = Math.max(1, Math.min(50, Math.round(x + Math.cos(a) * 1.4))); y = Math.max(1, Math.min(50, Math.round(y + Math.sin(a) * 1.4))); } }
+  return tex(paint(52, 52, (x, y) => lines.has(x + y * 52) ? [12, 9, 14, 255] : lines.has(x - 1 + y * 52) ? [120, 110, 120, 200] : [0, 0, 0, 0])); })();
+
+const addMat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
+
+export function createFightView({ scene, stage, air, rig, sheet, kitSprite, foeSprite, input, sfx }) {
+  const A = sheet.meta.anims;
+  const fx = [];                                     // transient effects: { obj, t, dur, step(u, obj) }
+  const flat = (w, h, map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color)); m.rotation.x = -Math.PI / 2; return m; };
+
+  // ---- telegraph and hazard layers on the player's nine panels ---------------------------------------------------
+  const cells = [];
+  for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) {
+    const slab = stage.tiles.find(t => t.userData.c === c && t.userData.r === r);
+    const frame = flat(.92, .92, T_FRAME, 0xff5a3a), fill = flat(.88, .88, T_FILL, 0xff5a3a);
+    const crack = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: T_CRACK, transparent: true, depthWrite: false }));
+    crack.rotation.x = -Math.PI / 2;
+    const fire = [0, 1].map(k => { const ft = stage.flameTex.clone(); ft.repeat.set(.25, 1); ft.needsUpdate = true;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(.42, .62), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      m.userData = { ft, off: k * 2 + c + r }; return m; });
+    const x = tileX(c), z = tileZ(r);
+    frame.position.set(x, TOP + .012, z); fill.position.set(x, TOP + .008, z); crack.position.set(x, TOP + .004, z);
+    fire[0].position.set(x - .16, TOP + .28, z + .08); fire[1].position.set(x + .14, TOP + .24, z - .1);
+    for (const o of [frame, fill, crack, ...fire]) { o.visible = false; scene.add(o); }
+    cells.push({ c, r, slab, frame, fill, crack, fire });
+  }
+  const fireLight = new THREE.PointLight(0xff7a2a, 0, 4, 2); fireLight.position.y = .6; scene.add(fireLight);
+  const flash = new THREE.PointLight(0xffffff, 0, 5, 2); scene.add(flash);
+  let flashI = 0;
+  const lightUp = (x, y, z, color, i) => { flash.position.set(x, y, z); flash.color.set(color); flashI = Math.max(flashI, i); };
+
+  // ---- afterimages -----------------------------------------------------------------------------------------------
+  const ghosts = [];
+  function ghost(sprite, color = 0x4f7c82, alpha = .7) {
+    if (!T.ghosts) return;
+    const t = sprite.tex.clone(); t.needsUpdate = true; t.repeat.copy(sprite.tex.repeat); t.offset.copy(sprite.tex.offset);
+    const m = new THREE.Mesh(sprite.card.geometry, new THREE.MeshBasicMaterial({ map: t, color, transparent: true, opacity: alpha, alphaTest: .3, depthWrite: false, fog: false }));
+    sprite.card.updateMatrixWorld(true); m.matrixAutoUpdate = false; m.matrix.copy(sprite.card.matrixWorld); scene.add(m);
+    ghosts.push({ m, a: alpha });
+  }
+
+  // ---- effects ---------------------------------------------------------------------------------------------------
+  const billboard = (map, color, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color));
+  function effect(obj, dur, step) { scene.add(obj); fx.push({ obj, t: 0, dur, step }); }
+  const tilePos = (c, r, y = .45) => new THREE.Vector3(tileX(c), y, tileZ(r));
+  function slashFx(tiles, color, kind) {
+    for (const [c, r] of tiles) {
+      const m = billboard(kind === 'long' ? T_STREAK : T_ARC, color, kind === 'long' ? 1.1 : .9, kind === 'long' ? .2 : .9);
+      const p = tilePos(c, r, kind === 'long' ? .42 : .48); m.position.copy(p); if (kind === 'long') m.position.x -= .25;
+      effect(m, 190, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.setScalar(.8 + u * .5); o.material.opacity = 1 - u; if (kind !== 'long') o.rotateZ(-u * .6); });
+    }
+  }
+  function beam(r, c0, c1, color) {
+    const x0 = tileX(c0) + .3, x1 = c1 >= 6 ? tileX(5) + 1.5 : tileX(c1), w = x1 - x0;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, .14), addMat(null, color)); m.position.set(x0 + w / 2, .45, tileZ(r)); m.scale.x = w;
+    effect(m, 160, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.y = 1 - u * .8; o.material.opacity = 1 - u * u; });
+    lightUp(x0 + w / 2, .6, tileZ(r), color, 3);
+  }
+  function lob(from, to, color) {
+    const m = billboard(T_ORB, color, .2, .2), a = tilePos(from[0], from[1], .55), b = tilePos(to[0], to[1], .2);
+    effect(m, 380, (u, o) => { o.position.lerpVectors(a, b, u); o.position.y += Math.sin(u * Math.PI) * 1.1; o.quaternion.copy(rig.camera.quaternion);
+      if (Math.random() < .5) air.spark(o.position.x, o.position.y, o.position.z, color, 1, { spread: .2, life: 220, grav: 0 }); });
+  }
+  function burst(tiles, color = 0xff8a2a) {
+    for (const [c, r] of tiles) {
+      const p = tilePos(c, r, .35);
+      for (let k = 0; k < 3; k++) {
+        const ft = stage.flameTex.clone(); ft.repeat.set(.25, 1); ft.needsUpdate = true;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(.5, .8), new THREE.MeshBasicMaterial({ map: ft, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        m.position.set(p.x + (k - 1) * .22, p.y + (k === 1 ? .1 : 0), p.z + (k - 1) * .06);
+        effect(m, 320, (u, o) => { o.quaternion.copy(rig.camera.quaternion); ft.offset.x = (Math.floor(u * 8) % 4) * .25; o.scale.set(1 - u * .3, .6 + Math.sin(u * Math.PI) * .7, 1); o.material.opacity = 1 - u; });
+      }
+      air.spark(p.x, .3, p.z, 0xff8a2a, 8, { up: 1.5, spread: 1, life: 450 });
+      lightUp(p.x, .7, p.z, 0xff7a2a, 6);
+    }
+  }
+  function ring(pos, color, dur = 320, size = .9) {
+    const m = flat(size, size, T_RING, color); m.position.copy(pos);
+    effect(m, dur, (u, o) => { o.scale.setScalar(.6 + u * .8); o.material.opacity = 1 - u; });
+  }
+  function popFlash(pos, color, size = .5, dur = 120) {
+    const m = billboard(T_ORB, color, size, size); m.position.copy(pos);
+    effect(m, dur, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.setScalar(1 + u * 1.5); o.material.opacity = 1 - u; });
+  }
+
+  // ---- reacting to the fight's events ---------------------------------------------------------------------------
+  const kitPos = f => tilePos(f.P.c, f.P.r, .45), foePos = f => new THREE.Vector3(tileX(f.E.x), .5, tileZ(f.E.y));
+  let foeFlash = 0, kitSquash = 0;
+  function onEvent(e, f) {
+    const kp = kitPos(f), ep = foePos(f), col = e.card ? new THREE.Color(e.card.c || '#e0bf62').getHex() : 0xffffff;
+    switch (e.k) {
+      case 'pstep': sfx.step(); break;
+      case 'pland': ghost(kitSprite, 0x4f7c82, .55); air.puff(tileX(e.c), tileZ(e.r), 6); kitSquash = 1; break;
+      case 'pbump': sfx.bump(); rig.shake(.15); input.rumble(0, .35, 60); break;
+      case 'cardStep': ghost(kitSprite); sfx.step(); break;
+      case 'card': sfx.use(); input.rumble(.25, 0, 40); break;
+      case 'slashFx': slashFx(e.tiles, col, e.kind); break;
+      case 'beam': beam(e.r, e.c0, e.c1, col); break;
+      case 'lob': lob(e.from, e.to, col); sfx.lob(); break;
+      case 'burst': burst(e.tiles); sfx.boom(); rig.shake(.15); break;
+      case 'hit': foeFlash = 1; air.spark(ep.x, ep.y, ep.z, e.crit ? 0xe0bf62 : 0xffe6a0, e.crit ? 18 : 10, { spread: 2 });
+        lightUp(ep.x, .7, ep.z, 0xffe0a0, 4); rig.shake(e.crit ? .5 : .32); (e.crit ? sfx.crit : sfx.hit)(); input.rumble(.5, .7, 90 + T.hitstop); break;
+      case 'whiff': sfx.whiff(); break;
+      case 'deflect': { const p = kp.clone(); p.x += .25; popFlash(p, 0xfff0c0, .7, 160); air.spark(p.x, p.y, p.z, 0xfff0b4, 16, { spread: 2.4 });
+        ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xcfeeff, 260, .8); lightUp(p.x, .7, p.z, 0xfff4d6, 7); rig.shake(.3); sfx.deflect(); input.rumble(.3, .9, 120); break; }
+      case 'guard': { const p = kp.clone(); p.x += .2; air.spark(p.x, p.y, p.z, 0xc8d6e0, 8, { spread: 1.2 }); rig.shake(.2); sfx.guard(); input.rumble(.5, .4, 90); break; }
+      case 'hurt': rig.shake(.55); sfx.hurt(); input.rumble(.9, .6, 200); air.spark(kp.x, kp.y, kp.z, 0xff6a5a, 10, { spread: 1.5 }); break;
+      case 'burn': sfx.burn(); break;
+      case 'evade': ghost(kitSprite, 0xc8f2e6, .6); break;
+      case 'dodge': sfx.dodge(); ghost(kitSprite, 0xc8f2e6, .8); break;
+      case 'ward': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x9fc6d6, 400, 1); sfx.raise(); break;
+      case 'heal': air.spark(kp.x, .3, kp.z, 0xb9e07a, 14, { up: 1.2, spread: .5, life: 600, grav: -.5 }); sfx.heal(); break;
+      case 'break': popFlash(ep, 0xe0bf62, 1.2, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9); rig.push(ep); rig.shake(.8); sfx.break(); input.rumble(1, .6, 260); break;
+      case 'pbreak': rig.shake(.6); sfx.pbreak(); input.rumble(1, .8, 240); break;
+      case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.push(ep); rig.shake(1); sfx.ko(); input.rumble(1, 1, 320); break;
+      case 'fallen': rig.shake(.8); break;
+      case 'warn': sfx.warn(); break;
+      case 'land': for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {};
+          if (a.fx === 'flame') burst([[c, r]]); else if (a.fx === 'shock') { ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xd8c8b8, 300, 1); air.puff(p.x, p.z, 8); }
+          else { const m = billboard(T_STREAK, 0xff5a3a, 1, .22); m.position.set(p.x, .4, p.z); effect(m, 160, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(-.7); o.scale.setScalar(1 + u * .4); o.material.opacity = 1 - u; }); } }
+        sfx.land(); break;
+      case 'blink': { const sp = e.who === 'p' ? kitSprite : foeSprite; ghost(sp, e.who === 'p' ? 0x4f7c82 : 0x8a3a3a, .8);
+        popFlash(tilePos(e.to[0], e.to[1], .5), e.who === 'p' ? 0xc8f2e6 : 0xff7a6a, .6, 180); sfx.blink(); if (e.who === 'p') rig.push(tilePos(e.to[0], e.to[1], .5)); break; }
+      case 'enemyStep': break;
+      case 'open': sfx.open2(); break;
+      case 'focusStart': sfx.focus(); break;
+      case 'focusLost': sfx.fizzle(); break;
+      case 'drink': sfx.drink(); break;
+      case 'draftOpen': sfx.open(); break;
+      case 'bout': sfx.go(); break;
+      case 'fuse': sfx.fuse(); break;
+      case 'select': sfx.select(); break;
+      case 'raise': sfx.raise(); break;
+      case 'fail': case 'nope': sfx.fail(); break;
+      case 'phase2': rig.push(ep); rig.shake(.4); sfx.phase(); break;
+    }
+  }
+
+  // ---- animation: which of Kit's cells to show ------------------------------------------------------------------
+  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells };
+  function seqFrame(kind, since) {
+    const s = SEQ[kind], cs = ANIM_CELLS[kind]; let t = 0;
+    for (let i = 0; i < s.length; i++) { t += s[i]; if (since < t) return { cell: cs[i], rec: i >= s.length - 3 }; }
+    return null;
+  }
+  const idleCell = (time, off = 0) => A.idle.cells[Math.floor((time + off) / A.idle.ms) % A.idle.cells.length];
+
+  function kitFrame(f, time) {
+    const P = f.P, m = f.mover, gt = f.gt, since = gt - (P.act ? P.act.t0 : -9e9), dfl = gt - P.deflT;
+    let cell = idleCell(time), lift = 0, dx = 0, dz = 0;
+    if (P.dead) cell = A.kneel.cells[0];
+    else if (P.inv > 680) cell = A.hurt.cells[0];
+    else if (P.inv > 570) cell = A.hurt.cells[1];
+    else if (dfl < 140) cell = A.deflect.cells[0];
+    else if (dfl < 230) cell = A.deflect.cells[1];
+    else if (P.gbrk > 0) cell = A.hurt.cells[(gt / 90 | 0) % 2];
+    else {
+      const q = P.act && seqFrame(P.act.k, since), busy = m.mv || P.block || P.bstun > 0 || f.dodging || f.FL.drinkT >= 0 || f.focus >= 0;
+      if (q && !(q.rec && busy)) cell = q.cell;
+      else if (P.bstun > 0 || P.block) cell = A.guard.cells[0];
+      else if (f.focus >= 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
+      else if (f.dodging) { cell = A.step.cells[0]; dx = -.12; lift = 2; }
+      else if (m.phase === 'out') { const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[m.mv.dir]; dx = d[0] * .14; dz = d[1] * .1; lift = 3; cell = A.step.cells[0]; }
+      else if (m.phase === 'in') cell = A.step.cells[1];
+      else if (m.phase === 'end') cell = A.step.cells[2];
+      else if (f.FL.drinkT >= 0) { cell = A.idle.cells[0]; lift = Math.sin(f.FL.drinkT / 90) > 0 ? 1 : 0; }
+    }
+    return { cell, lift, dx, dz };
+  }
+  /* an enemy attack's look: melee slashes use the spin kick, thrusts the palm strike, ranged attacks the rising strike.
+     wind: the anticipation frame held through the telegraph; from: where the strike starts in the cells */
+  const ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
+  function foeFrame(f, time) {
+    const E = f.E, gt = f.gt; let cell = idleCell(time, 400), shake = 0;
+    if (E.dead) cell = A.kneel.cells[0];
+    else if (E.broken > 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
+    else if (E.swing > 0 && E.atk) { const L = ATTACK_LOOK(E.atk), u = Math.min(.999, (gt - E.swT0) / 390);
+      cell = L.cs[Math.min(L.cs.length - 1, L.from + Math.floor(u * (L.cs.length - L.from)))]; }
+    else if (E.charge > 0 && E.atk) { const L = ATTACK_LOOK(E.atk); cell = L.cs[L.wind];
+      shake = E.charge < 160 ? ((gt / 40 | 0) % 2 ? .02 : -.02) : 0; }        // a tremble just before it lands
+    else if (E.kb > .5) cell = A.hurt.cells[0];
+    else if (E.mt < 1) cell = A.step.cells[E.mt < .5 ? 0 : 1];
+    return { cell, shake };
+  }
+
+  // ---- per frame ---------------------------------------------------------------------------------------------------
+  function update(f, dt, time) {
+    // Kit
+    const kf = kitFrame(f, time);
+    kitSprite.setFrame(kf.cell); kitSprite.lift = kf.lift;
+    kitSprite.root.position.set(tileX(f.P.c) + kf.dx, 0, tileZ(f.P.r) + kf.dz);
+    if (f.mover.bump > 0) { const k = Math.sin(f.mover.bump / 120 * Math.PI) * .07; kitSprite.root.position.x += f.mover.bumpDir[0] * k; kitSprite.root.position.z += f.mover.bumpDir[1] * k; }
+    kitSquash = Math.max(0, kitSquash - dt / 120);
+    const sq = T.squash ? kitSquash : 0; kitSprite.pivot.scale.set(1 + sq * .12, 1 - sq * .1, 1);
+    kitSprite.root.visible = !(f.P.inv > 0 && f.P.inv < 560 && (time / 60 | 0) % 2) && !(f.dodging && (time / 40 | 0) % 2);
+    kitSprite.mat.emissiveIntensity = T.spriteGlow + (f.P.gbrk > 0 ? .4 : 0);
+    // the enemy
+    const ff = foeFrame(f, time);
+    foeSprite.setFrame(ff.cell);
+    foeSprite.root.position.set(tileX(f.E.x) + ff.shake, 0, tileZ(f.E.y));
+    foeFlash = Math.max(0, foeFlash - dt / 110);
+    foeSprite.mat.emissive.setRGB(1, 1 - foeFlash * .1, 1 - foeFlash * .3);
+    foeSprite.mat.emissiveIntensity = T.spriteGlow + foeFlash * 1.6 + (f.E.charge > 0 && f.E.charge < 160 ? .5 : 0);
+    if (f.E.dead) foeSprite.mat.opacity = 1;
+    // telegraphs: each panel shows the strongest warning on it
+    const W = new Map();
+    for (const w of f.warns) for (const [c, r] of w.tiles) { const k = c * 3 + r, u = w.t / w.dur, cur = W.get(k); if (!cur || u > cur.u) W.set(k, { u, w }); }
+    for (const cl of cells) {
+      const hit = W.get(cl.c * 3 + cl.r);
+      cl.frame.visible = cl.fill.visible = !!hit;
+      if (hit) {
+        const danger = !hit.w.parryable && !hit.w.guardable, white = danger && (time / 90 | 0) % 2, col = white ? 0xffffff : danger ? 0xff2a1a : hit.w.parryable ? 0xff5a3a : 0xff9a2a;
+        const late = hit.u > .82;
+        cl.frame.material.color.setHex(col).multiplyScalar(late ? 1.6 : .7 + hit.u * .6);
+        cl.fill.material.color.setHex(col).multiplyScalar(.3 + hit.u * .7);
+        cl.fill.scale.setScalar(Math.max(.05, hit.u));
+      }
+      // hazards
+      const p = f.panAt(cl.c, cl.r), k = p && p.k;
+      cl.crack.visible = k === 'crack';
+      const hole = k === 'hole'; cl.slab.visible = !hole;
+      for (const m of cl.fire) { m.visible = k === 'fire'; if (m.visible) { m.quaternion.copy(rig.camera.quaternion); m.userData.ft.offset.x = (((time / 90) + m.userData.off) | 0) % 4 * .25; } }
+      if (k === 'fire') cl.slab.material[2].emissive?.setHex(0x3a1206); else cl.slab.material[2].emissive?.setHex(0x000000);
+    }
+    const fires = cells.filter(cl => { const p = f.panAt(cl.c, cl.r); return p && p.k === 'fire'; });
+    if (fires.length) { const x = fires.reduce((s, cl) => s + tileX(cl.c), 0) / fires.length, z = fires.reduce((s, cl) => s + tileZ(cl.r), 0) / fires.length;
+      fireLight.position.set(x, .6, z); fireLight.intensity = (2 + fires.length * 1.2) * (1 + Math.sin(time * .03) * .2); } else fireLight.intensity = 0;
+    flashI = Math.max(0, flashI - dt * .035); flash.intensity = flashI;
+    // effects and afterimages
+    for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i]; e.t += dt; const u = Math.min(1, e.t / e.dur); e.step(u, e.obj);
+      if (e.t >= e.dur) { scene.remove(e.obj); e.obj.material.dispose(); fx.splice(i, 1); } }
+    for (let i = ghosts.length - 1; i >= 0; i--) { const g = ghosts[i]; g.a -= dt / 150; g.m.material.opacity = Math.max(0, g.a);
+      if (g.a <= 0) { scene.remove(g.m); g.m.material.map.dispose(); g.m.material.dispose(); ghosts.splice(i, 1); } }
+  }
+  function reset() { for (const e of fx) { scene.remove(e.obj); } fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0; }
+  return { update, reset, onEvent };
+}

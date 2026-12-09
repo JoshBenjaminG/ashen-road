@@ -206,7 +206,7 @@ Names, numbers and text carry over. The data format may change.
 - **Tests:** port `fullrun.py` (a winning and a losing run through the real UI), the content validators and the fairness check. The same "Before you open a PR" checks apply.
 
 ### Stages
-Each stage ends playable, with a new artifact for you to try.
+Each stage ends playable, with a new artifact for you to try. Done so far: stage 1 (PR #68) and stage 2.
 
 1. **The stage and Kit.** The ash road in 3D, lighting and effects, the camera, and Kit moving on the board with Battle Network timing. A sandbox to judge the look.
 2. **Combat core.** Cards and the hand, Focus with poker hands and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.
