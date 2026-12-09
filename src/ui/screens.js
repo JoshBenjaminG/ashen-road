@@ -44,7 +44,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     const L = { el, name: null, props: null, back: null, focusEl: null, cards: [], onClose: null };
     L.card = (cp, o) => { L.cards.push(cp); return cardHTML(cp, def(cp), CARD_ICONS, o).replace('<div class="card', `<div data-ci="${L.cards.length - 1}" class="card`); };
     L.mount = (html, { focusSel, onBack } = {}) => {
-      L.cards = []; el.innerHTML = typeof html === 'function' ? html() : html; el.hidden = false; L.back = onBack || null; L.focusEl = null;
+      L.cards = []; el.innerHTML = typeof html === 'function' ? html() : html; el.hidden = false; L.back = onBack || null; L.focusEl = null; L.onInfo = null;
       el.querySelector('.panel')?.classList.add('enter');
       focus(L, (focusSel && el.querySelector(focusSel)) || focusables(L)[0]);
     };
@@ -95,6 +95,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { move(L, a); return true; }
     if (a === 'confirm') { if (L.focusEl) L.focusEl.click(); return true; }
     if (a === 'back' || a === 'esc') { if (L.back) L.back(); return true; }
+    if (a === 'info' && L.onInfo && L.onInfo()) return true;
     if (a === 'info') { const x = L.focusEl && (L.focusEl.matches('[data-ci]') ? L.focusEl : L.focusEl.querySelector('[data-ci]')); if (x) { openInfo(L.cards[+x.dataset.ci]); return true; } }
     return false;
   }
@@ -265,7 +266,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
             <button data-f data-a="vol" data-step="1">Volume <b>${Math.round(p.opt.volume * 100)}%</b> <small>←→</small></button>
             <button data-f data-a="mus" data-step="1">Music <b>${Math.round(p.opt.music * 100)}%</b> <small>←→</small></button>
             <button data-f data-a="opt" data-k="rumble">Controller rumble <b>${p.opt.rumble ? 'on' : 'off'}</b></button></div>
-          <h3>Controls <small>${msg ? `<span class="warn">${esc(msg)}</span>` : 'Choose a slot, then press the key, mouse button or pad button. Backspace clears a slot, Esc cancels. Menus always use the standard buttons.'}</small></h3>
+          <h3>Controls <small>${msg ? `<span class="warn">${esc(msg)}</span>` : 'Choose a slot, then press the key, mouse button or pad button (Esc cancels). To leave a slot unbound: right-click it, press I or the pad\'s Y on it, or Backspace while it waits. Menus always use the standard buttons.'}</small></h3>
           <div class="binds"><div class="bh"><span></span><span>Keyboard and mouse</span><span>Controller</span></div>
             ${p.actions.map(a => `<div class="br"><span>${esc(a.n)}</span><span>${slot(a, 'keys', 0)}${slot(a, 'keys', 1)}</span><span>${slot(a, 'pad', 0)}${slot(a, 'pad', 1)}</span></div>`).join('')}</div>
           <div class="foot"><button data-f data-a="reset">Reset controls</button><button data-f data-a="back" class="go">Done</button></div></div>`, { focusSel, onBack: p.onBack });
@@ -276,12 +277,18 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
         L.on('[data-a=mus]', () => mus(p.opt.music >= 1 ? -10 : 1)); L.el.querySelector('[data-a=mus]').addEventListener('step', e => mus(e.detail));
         L.on('[data-a=reset]', () => { C.reset(); draw('[data-a=reset]', 'Controls reset to the defaults.'); });
         L.on('[data-a=back]', () => { C.cancelCapture(); p.onBack(); });
+        // leave a slot unbound: right-click it, or I / the pad's Y while it's focused
+        const unbind = el => { const { act, kind } = el.dataset, sl = +el.dataset.slot;
+          if (B[act][kind][sl] == null) return draw(`[data-act=${act}][data-kind=${kind}][data-slot="${sl}"]`, 'That slot is already unbound.');
+          C.clear(act, kind, sl); draw(`[data-act=${act}][data-kind=${kind}][data-slot="${sl}"]`, 'Slot cleared: unbound.'); };
+        L.onInfo = () => { const el = L.focusEl; if (!el || !el.matches('[data-a=bind]') || C.capturing) return false; unbind(el); return true; };
+        L.el.querySelectorAll('[data-a=bind]').forEach(el => el.addEventListener('contextmenu', e => { e.preventDefault(); if (!C.capturing) unbind(el); }));
         L.on('[data-a=bind]', el => {
           const { act, kind } = el.dataset, sl = +el.dataset.slot, sel = `[data-act=${act}][data-kind=${kind}][data-slot="${sl}"]`;
           el.textContent = kind === 'pad' ? 'press a pad button…' : 'press a key…'; el.classList.add('wait');
           const prevBack = L.back; L.back = null;
           const off = e => { if (e.code === 'Backspace' || e.code === 'Delete') { e.preventDefault(); e.stopImmediatePropagation(); C.cancelCapture(); window.removeEventListener('keydown', off, true); L.back = prevBack;
-            if (B[act][kind][sl] != null) C.clear(act, kind, sl); draw(sel, 'Slot cleared.'); } };
+            if (B[act][kind][sl] != null) C.clear(act, kind, sl); draw(sel, 'Slot cleared: unbound.'); } };
           window.addEventListener('keydown', off, true);
           C.capture(kind, v => { window.removeEventListener('keydown', off, true); setTimeout(() => { L.back = prevBack; }, 0);
             if (v == null) return draw(sel);

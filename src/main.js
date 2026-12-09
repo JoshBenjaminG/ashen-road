@@ -220,7 +220,7 @@ function tick(dt) {
   if (!fight) return;
   for (const a of inp.sys) fightSys(a);
   if (screens.overlay) return;
-  for (const a of inp.pressed) press(a);
+  for (const a of (fight.draft.open ? inp.draft : inp.pressed)) { if (a === 'info') fightSys('info'); else press(a); }   // the draft is a menu: fixed buttons, not the bindings
   for (const a of inp.released) fight.release(a);
   fight.update(dt, fight.draft.open ? [] : inp.dirPressed, fight.draft.open ? null : inp.held);
   if (fight.over) {
