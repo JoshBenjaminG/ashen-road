@@ -1,4 +1,5 @@
-/* Stage 2: a fight on the ash road. Kit (the Brawler, with a few extra cards) against a Hollow Conscript.
+/* Stage 3: fights on the ash road. Kit (the Brawler, with a few extra cards) against any enemy: the five normal ones,
+   the Cindermarch Captain (elite) or the Ashen Revenant (boss), picked in the header.
    The rules (combat/fight.js) run on a fixed 60 Hz step; the 3D view (render/fightview.js) and the HUD (ui/hud.js)
    read the fight and react to its events. R restarts; N wins the fight at once (testing). */
 import { T, buildRack } from './tuning.js';
@@ -27,21 +28,36 @@ const rackEl = document.getElementById('rack'); buildRack(rackEl);
 document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; });
 
 const sheet = await loadSheet('assets/kit');
-const kitSprite = new Sprite(sheet), V = VARIANTS.conscript;
-const foeSprite = new Sprite(sheet, { flip: true, swap: V.swap, scale: V.scale });
-stage.scene.add(kitSprite.root, foeSprite.root);
-const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, foeSprite, input, sfx: SFX });
+const kitSprite = new Sprite(sheet);
+stage.scene.add(kitSprite.root);
+const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
 const hud = createHud({ stageEl, handEl: document.getElementById('hand'), canvas, pipe, rig, icons: CARD_ICONS });
 
+// the opponent: picked in the header, remembered in this browser
+const ORDER = ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant'];
+const foeSel = document.getElementById('foeSel');
+foeSel.innerHTML = ORDER.map(id => `<option value="${id}">${ENEMIES[id].tier === 'boss' ? 'Boss: ' : ENEMIES[id].tier === 'elite' ? 'Elite: ' : ''}${ENEMIES[id].name}</option>`).join('');
+let foeId = 'conscript'; try { const k = localStorage.getItem('ashenHD.foe'); if (ENEMIES[k]) foeId = k; } catch (e) {}
+foeSel.value = foeId;
+foeSel.addEventListener('change', () => { foeId = foeSel.value; try { localStorage.setItem('ashenHD.foe', foeId); } catch (e) {} foeSel.blur(); newFight(); });
+const sprites = {};                                    // one recoloured sprite per enemy, made the first time it fights
+function foeSpriteFor(id) {
+  if (!sprites[id]) { const V = VARIANTS[id]; sprites[id] = new Sprite(sheet, { flip: true, swap: V.swap, scale: V.scale }); }
+  return sprites[id];
+}
+
 const mods = { ...attrMods(KIT.attrs), ...KIT.perk.mods };
-let fight = null, restartT = 0;
+let fight = null, restartT = 0, foeSprite = null;
 function newFight() {
   view.reset();
-  fight = createFight({ cards: CARDS, fusions: FUSIONS, deck: TRIAL_DECK.map(id => copy(id, CARDS)), enemyDef: ENEMIES.conscript,
+  if (foeSprite) stage.scene.remove(foeSprite.root);
+  foeSprite = foeSpriteFor(foeId); stage.scene.add(foeSprite.root);
+  view.setFoe(foeSprite, VARIANTS[foeId]); hud.setFoeScale(VARIANTS[foeId].scale || 1); window.__hd.foeSprite = foeSprite;
+  fight = createFight({ cards: CARDS, fusions: FUSIONS, deck: TRIAL_DECK.map(id => copy(id, CARDS)), enemyDef: ENEMIES[foeId],
     mods, hp: KIT.maxHp, maxHp: KIT.maxHp, flasks: KIT.flasks });
   restartT = 0; window.__hd.fight = fight;
 }
-window.__hd = { T, rig, pipe, kitSprite, foeSprite };
+window.__hd = { T, rig, pipe, kitSprite, newFight, setFoe(id) { foeSel.value = id; foeSel.dispatchEvent(new Event('change')); } };
 
 function press(a) {
   if (a === 'restart') return newFight();

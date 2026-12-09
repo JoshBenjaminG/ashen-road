@@ -147,7 +147,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 **Enemies** keep their names, HP, timing and attack lists from today. Their look is Kit's sprite, facing left, made distinct by:
 - **A palette swap:** her art uses 16 colours, so hair, jacket, skirt and skin can each be recoloured cleanly.
-- **Size:** normal enemies 1×, the elite about 1.25×, the boss about 1.6×.
+- **Size:** whole-number scales, so their pixels stay square: normal enemies and the elite 1×, the boss 2×.
 - **Light and effects:** a coloured rim light, plus an ember aura or a smoke trail for the elite and the boss.
 
 | Enemy | HP | Proposed look |
@@ -157,8 +157,8 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 | The Keybearer | 350 | iron-black hair, tarnished-gold trim |
 | Cinder Sapper | 320 | soot-black hair, ember-orange jacket |
 | Ash Lancer | 300 | pale steel-blue hair, grey coat |
-| Cindermarch Captain (elite) | 560 | crimson and gold, 1.25×, ember aura |
-| Ashen Revenant (boss) | 760 | charcoal and white-hot orange, 1.6×, burning trail |
+| Cindermarch Captain (elite) | 560 | crimson and gold, ember aura |
+| Ashen Revenant (boss) | 760 | charcoal and white-hot orange, 2×, ember aura and burning trail |
 
 **Their animations come from Kit's frames:** the wind-up is the matching attack's first frames (melee attacks use the kick, ranged ones the rising strike), the strike plays the rest of that attack, hurt uses her recoil, and a posture break or defeat uses her kneel.
 
@@ -206,7 +206,7 @@ Names, numbers and text carry over. The data format may change.
 - **Tests:** port `fullrun.py` (a winning and a losing run through the real UI), the content validators and the fairness check. The same "Before you open a PR" checks apply.
 
 ### Stages
-Each stage ends playable, with a new artifact for you to try. Done so far: stage 1 (PR #68) and stage 2.
+Each stage ends playable, with a new artifact for you to try. Done so far: stage 1 (PR #68), stage 2 (PR #69) and stage 3.
 
 1. **The stage and Kit.** The ash road in 3D, lighting and effects, the camera, and Kit moving on the board with Battle Network timing. A sandbox to judge the look.
 2. **Combat core.** Cards and the hand, Focus with poker hands and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.
