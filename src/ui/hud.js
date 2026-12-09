@@ -68,7 +68,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function drawHand(f) {
     const key = f.hand.map(c => c ? c.uid + (c.up ? '+' : '') : '-').join(',') + '|' + f.sel;
     if (key === lastHand) return; lastHand = key;
-    const n = f.hand.length; slotsEl.style.gridTemplateColumns = `repeat(${n}, minmax(0, 1fr))`; slotsEl.style.maxWidth = n * 128 + 'px';
+    const n = f.hand.length; slotsEl.style.gridTemplateColumns = `repeat(${n}, var(--cw))`;
     slots.forEach((b, i) => { b.hidden = i >= f.hand.length; if (b.hidden) return; const cp = f.hand[i]; b.innerHTML = `<span class="k">${i + 1}</span>` + cardHTML(cp, f.def(cp), icons); b.classList.toggle('sel', i === f.sel && !!cp); });
     const cp = f.hand[f.sel]; overCard.innerHTML = cp && icons[cp.id] ? `<img src="${icons[cp.id]}" alt="">` : '';
   }
@@ -89,6 +89,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function fly(html, a, m, b, ms, delay, done) {
     if (calm() || !a.w) { setTimeout(done, delay / sp()); return; }
     const c = el('div', 'flycard', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
+    c.style.setProperty('--cw', a.w + 'px');           // its text and icon scale like a hand card's
     document.body.append(c);
     const at = (x, y, s) => `translate(${x - a.x}px, ${y - a.y}px) scale(${s.toFixed(3)})`;
     const anim = c.animate([
@@ -102,7 +103,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     const s = slots[e.slot]; if (!s || s.hidden) return;
     const a = box(s), html = cardHTML(e.cp, f.def(e.cp), icons);
     if (e.exhaust) {                                    // exhausted: it burns away where it was
-      if (calm()) return; const c = el('div', 'flycard burnt', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' });
+      if (calm()) return; const c = el('div', 'flycard burnt', html); Object.assign(c.style, { left: a.x + 'px', top: a.y + 'px', width: a.w + 'px', height: a.h + 'px' }); c.style.setProperty('--cw', a.w + 'px');
       document.body.append(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-18px) scale(.8)', opacity: 0 }], { duration: 380 / sp(), easing: 'ease-out' }).onfinish = () => c.remove();
       return;
     }
