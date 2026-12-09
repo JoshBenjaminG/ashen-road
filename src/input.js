@@ -7,9 +7,6 @@
    - sys: what a fight listens to besides its bindings: Esc or the pad's Menu button pauses, Tab the deck, M the map,
      I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). From a pad only Menu (pause)
      and Y (card info, unless Y is bound) count here, so pad buttons can be bound to fight actions freely.
-   - draft: the Focus draft's buttons, fixed like a menu's (Settings never changes them): arrows / WASD / Q E / LB RB / d-pad /
-     stick move (up and down go between the cards and the Fight button, when there is one), Space / J / F / pad A, X or RT pick, C / LB+RB together combine, Enter / pad Menu fight, 1–5 pick a slot,
-     I / pad Y card info. While the draft is open, main.js uses these instead of the bindings.
    capture(kind, cb) hands the next key / mouse button ('keys') or pad button ('pad') to cb instead (Esc cancels). */
 import { T } from './tuning.js';
 
@@ -29,10 +26,6 @@ export const DEFAULT_BINDS = {
   guard: { keys: ['KeyK', 'ShiftLeft'], pad: [6] }, dodge: { keys: ['KeyL'], pad: [1] },
   flask: { keys: ['KeyF'], pad: [0] },
 };
-/* the Focus draft is a menu: its buttons are fixed and never follow the fight bindings */
-const DRAFT_KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyQ: 'prev', KeyE: 'next', Space: 'pick', KeyJ: 'pick', KeyF: 'pick',
-  KeyC: 'combine', Enter: 'go', NumpadEnter: 'go', Digit1: 's0', Digit2: 's1', Digit3: 's2', Digit4: 's3', Digit5: 's4' };
-const DRAFT_PAD = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 0: 'pick', 2: 'pick', 7: 'pick', 9: 'go' };   // LB+RB together: combine; Y: card info
 /* keys the system owns: they can't be bound to a fight action */
 export const RESERVED = new Set(['Escape', 'Backquote', 'Tab', 'KeyM', 'KeyI', 'KeyR', 'KeyN', 'KeyP', 'Backspace']);
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
@@ -64,7 +57,7 @@ function loadBinds() {
 }
 
 export function createInput(target = window) {
-  const held = [], pressed = [], released = [], menu = [], sys = [], draft = [];
+  const held = [], pressed = [], released = [], menu = [], sys = [];
   let binds = loadBinds(), keyMap = new Map(), padMap = new Map(), capture = null, padPrev = {}, lastPad = null, listeners = [];
   function rebuild() {
     keyMap = new Map(); padMap = new Map();
@@ -85,16 +78,15 @@ export function createInput(target = window) {
     if (capture) { e.preventDefault(); if (e.repeat) return; const c = capture; capture = null;
       if (e.code === 'Escape') return c.cb(null); if (c.kind === 'keys') return c.cb(e.code); capture = c; return; }
     if (typing(e)) return;
-    const m = MENU_KEYS[e.code], a = keyMap.get(e.code), d = DRAFT_KEYS[e.code];
-    if (m || a || d) e.preventDefault();
+    const m = MENU_KEYS[e.code], a = keyMap.get(e.code);
+    if (m || a) e.preventDefault();
     if (e.repeat) return;
-    if (d) draft.push(d);
     if (m) { menu.push(m); if (!DIR.includes(m) && m !== 'confirm' && m !== 'back') sys.push(m); }
     down(e.code);
   });
   target.addEventListener('keyup', e => up(e.code));
   // the mouse: buttons and the wheel count as keys while the pointer is on the stage
-  const onStage = e => e.target && e.target.closest && e.target.closest('.stage') && !e.target.closest('.scr, .ovl, .draft');
+  const onStage = e => e.target && e.target.closest && e.target.closest('.stage') && !e.target.closest('.scr, .ovl');
   target.addEventListener('mousedown', e => {
     if (capture && capture.kind === 'keys' && e.target.closest && e.target.closest('.binds')) { e.preventDefault(); if (e.button === 2) eatMenu = true; const c = capture; capture = null; return c.cb('Mouse' + e.button); }
     if (onStage(e) && !e.target.closest('button')) down('Mouse' + e.button);
@@ -129,18 +121,15 @@ export function createInput(target = window) {
         if (capture) continue;
         if (MENU_PAD[i]) menu.push(MENU_PAD[i]); if (MENU_PAD[i] === 'pause') sys.push('pause');
         if (MENU_PAD[i] === 'info' && !padMap.has(i)) sys.push('info');   // Y: card info in fights too, unless it's bound
-        else if (MENU_PAD[i] === 'info') draft.push('info');                // ...and always in the draft
-        const a = padMap.get(i); if (a) pressed.push(a); if (DRAFT_PAD[i]) draft.push(DRAFT_PAD[i]);
-        // LB+RB together combines in the draft (they move the cursor one way and back, so the chord lands where it started)
-        if ((i === 4 && s[5]) || (i === 5 && s[4])) draft.push('combine');
+        const a = padMap.get(i); if (a) pressed.push(a);
       } else if (!is && was) { const a = padMap.get(i); if (a) released.push(a); }
     }
     for (const d of DIR) {                             // the left stick always moves, in fights and menus
-      if (stick[d] && !padPrev['s' + d]) { pressed.push(d); menu.push(d); draft.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
+      if (stick[d] && !padPrev['s' + d]) { pressed.push(d); menu.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
     }
     padPrev = Object.fromEntries([...Object.keys(s).map(k => ['b' + k, s[k]]), ...DIR.map(d => ['s' + d, stick[d]])]);
     const padHeld = DIR.filter(d => stick[d] || binds[d].pad.some(i => i != null && s[i]));
-    const out = { pressed: pressed.splice(0), released: released.splice(0), menu: menu.splice(0), sys: sys.splice(0), draft: draft.splice(0), held: held.length ? held[held.length - 1] : padHeld[0] || null };
+    const out = { pressed: pressed.splice(0), released: released.splice(0), menu: menu.splice(0), sys: sys.splice(0), held: held.length ? held[held.length - 1] : padHeld[0] || null };
     out.dirPressed = out.pressed.filter(a => DIR.includes(a));
     return out;
   }

@@ -4,7 +4,7 @@
    (the gold you died with, and the row you died on) and the Ascension tiers unlocked. Overlays (Attune, Settings) open
    through ui.overlay(name, props) and close with ui.close(). */
 import { T } from '../tuning.js';
-import { copy, reserveUids } from '../combat/poker.js';
+import { copy, reserveUids } from '../combat/deck.js';
 
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;

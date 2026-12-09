@@ -18,13 +18,13 @@ import { createWipe } from './ui/wipe.js';
 import { createTitleFire } from './ui/titlefire.js';
 import { createMenuIntro } from './ui/menuintro.js';
 import { createFight } from './combat/fight.js';
-import { copy } from './combat/poker.js';
+import { copy } from './combat/deck.js';
 import { createRunner } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
 import { SFX } from './audio.js';
 import { createMusic } from './music.js';
-import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
+import { CARDS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
@@ -87,7 +87,7 @@ function beginFight(enemyId, opts, onEnd) {
   if (foeSprite) stage.scene.remove(foeSprite.root);
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true;
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
-  fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
+  fight = createFight({ cards: CARDS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
 }
 /* the pixel wipe: between floors, into fights and out of them. The swap happens with the screen covered */
@@ -147,7 +147,7 @@ function openSettings() {
   const opt = { sound: T.sound, volume: T.volume, music: T.music, rumble: T.rumble };
   screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, setOpt(k, v) { setT(k, v); opt[k] = v; if (k !== 'rumble') SFX.ui?.(); } });
 }
-function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
+function selectedCard() { if (!fight) return null; return fight.hand[fight.sel]; }
 function openPause() {
   if (!inFight() || screens.overlay) return;
   fight.release('guard'); fight.release('flask');
@@ -168,20 +168,9 @@ screens.setHooks({
 });
 
 // ---- input -------------------------------------------------------------------------------------------------------
-function press(a) {                                   // a fight action (from the bindings, or the hand and draft buttons)
+function press(a) {                                   // a fight action (from the bindings, or the hand's buttons)
   if (!fight || !inFight() || screens.overlay || wipe.covering) return;
-  if (a.startsWith('__cur')) { fight.draft.cur = +a.slice(5); return; }
   if (a.startsWith('__info')) { const cp = fight.hand[+a.slice(6)]; if (cp) screens.openInfo(cp); return; }
-  if (a.startsWith('__dinfo')) { const cp = fight.draft.hand[+a.slice(7)]; if (cp) screens.openInfo(cp); return; }
-  if (fight.draft.open) {                             // the draft: down moves onto the Fight button, up back to the cards
-    if (a === 'down') return hud.draftGo(true);
-    if (a === 'up') return hud.draftGo(false);
-    if (hud.draftGoFocused) {
-      if (a === 'pick' || a === 'use' || a === 'flask') { hud.draftGo(false); fight.press('go'); return; }
-      if (a === 'left' || a === 'right' || a === 'prev' || a === 'next') { hud.draftGo(false); return; }   // back to the card you were on
-      hud.draftGo(false);
-    }
-  }
   fight.press(a);
 }
 hud.setPress(press);
@@ -208,7 +197,7 @@ function menuInput(a) {                               // a screen or an overlay 
 }
 function fightSys(a) {                                // the fight is on top
   if (system(a)) return;
-  if (a === 'esc' || (a === 'pause' && !fight.draft.open)) return openPause();
+  if (a === 'esc' || a === 'pause') return openPause();
   if (a === 'deck') return openDeck();
   if (a === 'map') return openMap();
   if (a === 'info') { const cp = selectedCard(); if (cp) screens.openInfo(cp); return; }
@@ -228,9 +217,9 @@ function tick(dt) {
   if (!fight) return;
   for (const a of inp.sys) fightSys(a);
   if (screens.overlay) return;
-  for (const a of (fight.draft.open ? inp.draft : inp.pressed)) { if (a === 'info') fightSys('info'); else press(a); }   // the draft is a menu: fixed buttons, not the bindings
+  for (const a of inp.pressed) press(a);
   for (const a of inp.released) fight.release(a);
-  fight.update(dt, fight.draft.open ? [] : inp.dirPressed, fight.draft.open ? null : inp.held);
+  fight.update(dt, inp.dirPressed, inp.held);
   if (fight.over) {
     endT += dt;
     if (mode === 'lab' && endT > 2600) startLab();
