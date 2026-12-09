@@ -17,7 +17,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 
 **Before your first edit**
 3. Never edit on `main`. Create a branch from the latest `origin/main` named after the task. For a quick follow-up to work that's already on a branch, reuse that branch.
-4. If the task touches `js/engine.js`, say so to your person. It's one big shared file, so parallel edits there are the likeliest source of conflicts.
+4. If the task touches one of the big shared files (`src/combat/fight.js`, `src/run/run.js`, `src/ui/screens.js`, `src/main.js`), say so to your person. Parallel edits there are the likeliest source of conflicts.
 
 **While working**
 5. Commit in small, meaningful steps with clear messages. Push the branch so the work isn't stranded on one machine.
@@ -26,7 +26,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 **Flag as you go** (in a line or two, when it comes up, not saved for the end):
 - **Merge conflicts**, with `main` or with the other collaborator's open branches or PRs. Before opening or merging a PR, test-merge it with the latest `main` and with the other person's open PRs, and say what conflicts and where.
 - **Clashes Git can't see**: both of you changing the same system (input, combat timing, the same screen) or relying on something the other changed, even when the merge is clean. Say what to check, and check it if you can.
-- **Anything else worth knowing**: a failing or flaky check, a change to a shared file (`engine.js`, `CONTRACT.md`, `CLAUDE.md`), a regenerated asset, a default that changed for everyone, or a bug you noticed in someone else's work.
+- **Anything else worth knowing**: a failing or flaky check, a change to a shared file (`src/combat/fight.js`, `src/main.js`, `CONTRACT.md`, `CLAUDE.md`), a regenerated asset, a default that changed for everyone, or a bug you noticed in someone else's work.
 - When something in the other person's PR needs fixing, describe it in a comment on their PR. Fix it on their branch only if your person asks.
 
 **When the task is done**
@@ -45,29 +45,29 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 - Delete a branch without your person's confirmation.
 
 ## Before you open a PR
-1. Serve the repo (`python3 -m http.server`) and check that the game loads with no console errors.
-2. Run `python3 tools/lead/fullrun.py` (it runs a winning and a losing run in parallel, under a minute). It must finish with `ERRORS []`. While iterating, `--quick` gives a fast check in about 12 s.
-3. If you touched content, run `node tools/cards/validate.js` and `node tools/events/validate.js`.
-4. If you touched `hd2d/`, run `python3 tools/hd2d/check.py`. It must finish with `movement: ok`, `checks: ok` and `ERRORS []`.
-5. If you changed something visual, take a screenshot and actually look at it.
+1. Run `python3 tools/check.py` (about two minutes). It runs the content check and the headless tests, then plays the game in headless Chromium, including a winning and a losing run. It must finish with `movement: ok`, `checks: ok` and `ERRORS []`.
+2. If you touched `content/`, `node tools/validate.mjs` gives the content check on its own, with every problem listed.
+3. If you changed something visual, take a screenshot and actually look at it. `tools/check.py` saves its screenshots in `qa/`.
 
 ## Files that are generated
-- Don't hand-edit `js/content/cards.js`, `js/content/enemies.js`, `js/assets.js`, `assets/enemy_*.png` or `assets/bg_*.png`. Edit their sources (see the README table) and regenerate.
+- Don't hand-edit `assets/kit.png` or `assets/kit.json`. They're cut from `tools/src/kit_sheet.png` by `python3 tools/kit_sprite.py`; edit the sheet or the cutter and regenerate.
 - On a merge conflict in a generated file, resolve the source and regenerate. Never merge the output by hand.
-- `js/assets.js` is one huge base64 line, so avoid touching it.
+- Everything in `content/` is hand-written source. `content/icons.js` is long base64 lines, so avoid touching it beyond adding or replacing an icon.
 
 ## Code conventions
-- Plain browser JS with no build step. Outside libraries are fine: keep a pinned copy in `js/lib/` and load it with a script tag (not from a CDN), so the game still runs offline. No network calls; fonts from Google Fonts are the one exception and need fallbacks.
-- `engine.js` is one big file, so keep edits there focused. Tell your collaborator when you're working in it, to avoid parallel edits.
-- Screens never change run state. They call callbacks, and `run.js` owns the state.
-- Content files only assign their own `CONTENT.*` keys.
-- New tuning numbers go in `DEF` and get a row in the `CTRL` rack in `engine.js`, so they can be tuned live.
+- Plain browser JS (ES modules) with no build step. Outside libraries are fine: keep a pinned copy in `lib/` and load it with the importmap or a script tag (not from a CDN), so the game still runs offline. No network calls; fonts from Google Fonts are the one exception and need fallbacks.
+- The fight (`src/combat/`) knows nothing about drawing: it takes inputs, steps at 60 Hz and emits events, so its rules can be tested headless. Keep it that way.
+- `src/combat/fight.js` is one big file, so keep edits there focused. Tell your collaborator when you're working in it, to avoid parallel edits.
+- Screens never change run state. They call callbacks, and `src/run/run.js` owns the state.
+- Content files only export their own constants. Data formats are in `CONTRACT.md`; update it when you change one.
+- New tuning numbers go in `GROUPS` in `src/tuning.js`, so they get a row in the rack and can be tuned live.
 
 ## Design vocabulary (Sekiro terms)
 - **Guard:** hold guard to reduce damage. Each guarded hit fills your **posture** bar, and when it's full your posture breaks and you stagger.
 - **Deflect:** guard pressed just before impact. You take no damage and the enemy's posture goes up.
 - **Blockstun:** short after a melee hit, long after a ranged one. Each attack's `recovery` decides whether you act first.
-- **Blink strike:** guard + a sword card in the enemy's row.
+- **Blink strike:** guard + a melee card (kick or palm) in the enemy's row.
 
 ## Tone and art
-Grim, quiet dark fantasy: ash, embers, tarnished gold. Pixel art is 480×270, scaled with nearest-neighbour, with ordered dithering and no anti-aliasing.
+- **Style:** HD-2D, like Octopath Traveler. Characters, props and textures are hard-edged pixel art: no smoothing, with ordered dithering. The 3D world's light is soft: bloom, depth of field, fog and smooth lighting are welcome. The game renders at 480×270 and scales up with nearest-neighbour.
+- **Tone:** the game will span many themes, one per level. The ash road, the first level, is grim, quiet dark fantasy: ash, embers, tarnished gold.

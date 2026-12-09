@@ -1,0 +1,122 @@
+// Checks the content files against CONTRACT.md: every card, fusion, relic, enemy, variant and event, and every id
+// they point at. Run it after editing anything in content/. Prints each problem; exits 1 if there are any.
+// usage: node tools/validate.mjs
+const C = await import('../content/cards.js'), E = await import('../content/enemies.js'), V = await import('../content/events.js');
+const K = await import('../content/kit.js'), VAR = await import('../content/variants.js');
+const { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } = C, { ENEMIES, ENCOUNTERS } = E, { EVENTS, SITES } = V;
+const errs = [], warns = [], err = m => errs.push(m), warn = m => warns.push(m);
+const num = v => typeof v === 'number' && isFinite(v);
+
+const SHAPES = ['ahead1', 'ahead2', 'column', 'row', 'lob3', 'lob2', 'self'];
+const ANIMS = ['slash', 'thrust', 'cast'], FX = ['slash', 'wide', 'thrust', 'beam', 'lob', 'burst', 'heal', 'ward'];
+const RAR = ['starter', 'common', 'uncommon', 'rare', 'curse', 'fusion'], RRAR = ['common', 'uncommon', 'rare', 'boss'];
+const MODS = ['dmgMult', 'meleeMult', 'castMult', 'blockPostMult', 'regenMult', 'parryWin', 'postGain', 'breakMs', 'boutMs', 'dealt', 'dodgeCd',
+  'flaskHeal', 'parryHeal', 'parryEnergy', 'energyStart', 'guardStart', 'flasks', 'maxHp', 'winHeal'];
+const PATTERNS = ['target', 'enemyRow', 'playerRow', 'playerCol', 'cross', 'around', 'checker', 'col0', 'col1', 'col2', 'front', 'blink', 'wave'];
+const OPS = ['hp', 'maxHp', 'gold', 'addCard', 'removeCard', 'upgrade', 'transform', 'duplicate', 'relic', 'flasks', 'chance', 'fight', 'elite', 'boss', 'event', 'shop', 'camp'];
+const card = (id, where) => { if (!CARDS[id]) err(`${where}: no card "${id}"`); };
+
+// ---- cards ----
+for (const [id, c] of Object.entries(CARDS)) {
+  const w = `card ${id}`;
+  if (c.id !== id) err(`${w}: id is "${c.id}"`);
+  if (!c.n) err(`${w}: no name (n)`);
+  if (!num(c.dmg) || c.dmg < 0) err(`${w}: dmg should be a number ≥ 0`);
+  if (!ANIMS.includes(c.anim)) err(`${w}: anim "${c.anim}" isn't one of ${ANIMS.join(', ')}`);
+  if (c.fx && !FX.includes(c.fx)) err(`${w}: fx "${c.fx}" isn't one of ${FX.join(', ')}`);
+  if (!SHAPES.includes(c.shape) && !Array.isArray(c.tiles)) err(`${w}: shape "${c.shape}" isn't a known shape and there's no tiles array`);
+  if (c.tiles) for (const t of c.tiles) if (!Array.isArray(t) || t.length !== 2 || !t.every(Number.isInteger)) err(`${w}: tiles entries are [dc, dr]`);
+  if (!RAR.includes(c.rarity)) err(`${w}: rarity "${c.rarity}"`);
+  if (c.guard && (c.guard < 0 || c.guard > 1)) err(`${w}: guard is a share, 0..1`);
+  if (c.guard && !c.guardMs) err(`${w}: guard without guardMs`);
+  if (c.step && ![-1, 1].includes(c.step)) err(`${w}: step is -1 or 1`);
+  if (c.hits != null && (!Number.isInteger(c.hits) || c.hits < 1)) err(`${w}: hits is a whole number ≥ 1`);
+  if (c.dmg > 0 && c.shape === 'self') err(`${w}: deals damage but its shape is self`);
+  if (c.text && c.text.length > 90) warn(`${w}: text is ${c.text.length} characters; under about 60 fits the card`);
+  if (c.up) for (const k of Object.keys(c.up)) if (!(k in c) && !['text', 'hits', 'vsBroken', 'tiles'].includes(k)) warn(`${w}: up.${k} has no base value`);
+  if (!CARD_ICONS[id]) warn(`${w}: no icon in content/icons.js`);
+}
+for (const k of Object.keys(CARD_ICONS)) if (!CARDS[k]) warn(`icons: CARD_ICONS.${k} has no card`);
+
+// ---- fusions, the bonus pool, Kit ----
+FUSIONS.forEach((f, i) => { if (!Array.isArray(f) || f.length !== 3) return err(`fusion ${i}: [partA, partB, result]`); f.forEach(id => card(id, `fusion ${f.join(' + ')}`));
+  if (CARDS[f[2]] && CARDS[f[2]].rarity !== 'fusion') err(`fusion ${f.join(' + ')}: the result should have rarity "fusion"`); });
+const pairs = new Set(); for (const [a, b] of FUSIONS) { const k = [a, b].sort().join('+'); if (pairs.has(k)) err(`fusion ${k}: listed twice`); pairs.add(k); }
+if (!Array.isArray(BONUS_POOL) || BONUS_POOL.length < 3) err('BONUS_POOL needs at least 3 cards'); else BONUS_POOL.forEach(id => card(id, 'BONUS_POOL'));
+K.STARTER.deck.forEach(id => card(id, 'STARTER.deck')); K.TRIAL_DECK.forEach(id => card(id, 'TRIAL_DECK'));
+if (K.STARTER.relic && !RELICS[K.STARTER.relic]) err(`STARTER.relic: no relic "${K.STARTER.relic}"`);
+for (const k of Object.keys(K.KIT.perk.mods || {})) if (!MODS.includes(k)) err(`KIT.perk.mods.${k} isn't a mod the game reads`);
+for (const a of K.ATTRIBUTES) if (!(a.id in K.KIT.attrs)) err(`ATTRIBUTES: ${a.id} isn't one of Kit's attrs`);
+
+// ---- relics ----
+for (const [id, r] of Object.entries(RELICS)) {
+  const w = `relic ${id}`;
+  if (r.id !== id) err(`${w}: id is "${r.id}"`);
+  if (!r.n || !r.text) err(`${w}: needs n and text`);
+  if (!RRAR.includes(r.rarity)) err(`${w}: rarity "${r.rarity}"`);
+  for (const [k, v] of Object.entries(r.mods || {})) { if (!MODS.includes(k)) err(`${w}: mods.${k} isn't a mod the game reads`); if (!num(v)) err(`${w}: mods.${k} should be a number`); }
+  if (!RELIC_ICONS[id]) warn(`${w}: no icon in content/icons.js`);
+}
+
+// ---- enemies and their looks ----
+function attack(a, w) {
+  if (!a.id || !a.name) err(`${w}: needs id and name`);
+  if (!num(a.windup) || a.windup < 150) err(`${w}: windup should be a number of ms (≥ 150)`);
+  if (!num(a.dmg)) err(`${w}: dmg should be a number`);
+  if (!PATTERNS.includes(a.pattern) && !/^random\d$/.test(a.pattern) && !Array.isArray(a.tiles)) err(`${w}: pattern "${a.pattern}" isn't known and there's no tiles array`);
+  if (a.pattern === 'wave' && !num(a.travel)) err(`${w}: a wave needs travel (ms per panel)`);
+  if (a.range && !['melee', 'ranged'].includes(a.range)) err(`${w}: range is melee or ranged`);
+  if (a.leave && !['crack', 'hole', 'fire'].includes(a.leave.k)) err(`${w}: leave.k is crack, hole or fire`);
+  if (a.then) attack(a.then, w + ' > then');
+}
+for (const [id, e] of Object.entries(ENEMIES)) {
+  const w = `enemy ${id}`;
+  if (e.id !== id) err(`${w}: id is "${e.id}"`);
+  if (!num(e.hp) || e.hp <= 0) err(`${w}: hp`);
+  if (!['normal', 'elite', 'boss'].includes(e.tier)) err(`${w}: tier "${e.tier}"`);
+  if (!Array.isArray(e.gap) || e.gap.length !== 2) err(`${w}: gap is [min, max] ms`);
+  if (!e.attacks || !e.attacks.length) err(`${w}: no attacks`);
+  (e.attacks || []).forEach(a => attack(a, `${w} attack ${a.id}`));
+  if (e.phase2) (e.phase2.attacks || []).forEach(a => attack(a, `${w} phase 2 attack ${a.id}`));
+  const v = VAR.VARIANTS[id];
+  if (!v) err(`${w}: no look in content/variants.js`);
+  else { if (!Number.isInteger(v.scale) || v.scale < 1) err(`variant ${id}: scale should be a whole number ≥ 1`);
+    for (const [role, hex] of Object.entries(v.swap || {})) if (!/^#[0-9a-f]{6}$/i.test(hex)) err(`variant ${id}: swap.${role} should be #rrggbb`); }
+}
+for (const [tier, ids] of Object.entries(ENCOUNTERS)) for (const id of ids) if (!ENEMIES[id]) err(`ENCOUNTERS.${tier}: no enemy "${id}"`);
+for (const t of ['normal', 'elite', 'boss']) if (!(ENCOUNTERS[t] || []).length) err(`ENCOUNTERS.${t} is empty`);
+
+// ---- events ----
+function ops(list, w) {
+  for (const o of list || []) {
+    if (!OPS.includes(o.op)) { err(`${w}: unknown op "${o.op}"`); continue; }
+    if (o.op === 'addCard' && o.id) card(o.id, w);
+    if (o.op === 'addCard' && o.pool && !['common', 'uncommon', 'rare', 'curse'].includes(o.pool)) err(`${w}: addCard pool "${o.pool}"`);
+    if (o.op === 'upgrade' && o.all) card(o.all, w);
+    if (o.op === 'relic' && o.id && !RELICS[o.id]) err(`${w}: no relic "${o.id}"`);
+    if (o.op === 'fight' && o.enemy && !ENEMIES[o.enemy]) err(`${w}: no enemy "${o.enemy}"`);
+    if (['hp', 'maxHp', 'gold', 'flasks'].includes(o.op) && !num(o.n)) err(`${w}: ${o.op} needs a number n`);
+    if (o.op === 'chance') { if (!(o.p > 0 && o.p < 1)) err(`${w}: chance p is between 0 and 1`); ops(o.then, w + ' > then'); ops(o.else, w + ' > else'); }
+  }
+}
+for (const [id, ev] of Object.entries(EVENTS)) {
+  const w = `event ${id}`;
+  if (ev.id !== id) err(`${w}: id is "${ev.id}"`);
+  if (!ev.title || !ev.body) err(`${w}: needs title and body`);
+  if (!ev.choices || !ev.choices.length) err(`${w}: no choices`);
+  (ev.choices || []).forEach((ch, i) => {
+    const cw = `${w} choice ${i + 1}`;
+    if (!ch.label) err(`${cw}: no label`);
+    for (const k of Object.keys(ch.req || {})) if (!['minHp', 'minDeck', 'minGold', 'hasCard'].includes(k)) err(`${cw}: req.${k} isn't known`);
+    if (ch.req && ch.req.hasCard) card(ch.req.hasCard, cw);
+    ops(ch.ops, cw);
+  });
+  if (!(ev.choices || []).some(ch => !ch.req)) warn(`${w}: every choice has a req; one should always be open`);
+}
+if (!SITES.shop || !SITES.campfire) err('SITES needs shop and campfire');
+else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k]) err(`SITES.campfire.${k} is missing`);
+
+for (const m of warns) console.log('warn:', m);
+for (const m of errs) console.log('ERROR:', m);
+console.log(errs.length ? `${errs.length} error(s), ${warns.length} warning(s)` : `content ok: ${Object.keys(CARDS).length} cards, ${FUSIONS.length} fusions, ${Object.keys(RELICS).length} relics, ${Object.keys(ENEMIES).length} enemies, ${Object.keys(EVENTS).length} events; ${warns.length} warning(s)`);
+process.exit(errs.length ? 1 : 0);
