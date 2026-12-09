@@ -149,11 +149,11 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .menu nav button{display:flex;align-items:center;gap:12px;padding:6px 8px;font:500 clamp(15px,3.6cqh,22px) "Pixelify Sans",monospace;color:#b5aa9c;background:none;border:0}
 .menu nav button.is-focus{outline:none;color:var(--gold)}
 /* the menu's sconces: dark iron until their item is active, then a pixel flame (the road's flame strip) and a warm glow */
-.msc{position:relative;flex:none;width:clamp(14px,3.2cqh,22px);aspect-ratio:9/16;display:grid;align-items:end}
+.msc{position:relative;flex:none;width:clamp(14px,3.2cqh,22px);aspect-ratio:1;display:grid}   /* just the iron: it centres on the item's text, the flame rises above it */
 .msc .iron{width:100%;color:#3a3034}.msc .iron .p2{fill:#0b090e}
-.msc .fl{position:absolute;left:50%;bottom:52%;width:115%;aspect-ratio:2/3;transform:translateX(-50%) scale(0);transform-origin:50% 100%;
+.msc .fl{position:absolute;left:50%;bottom:92%;width:80%;aspect-ratio:2/3;transform:translateX(-50%) scale(0);transform-origin:50% 100%;
   background:var(--flame) 0 0/400% 100% no-repeat;image-rendering:pixelated;animation:flick .36s steps(4) infinite}
-.msc .glow{position:absolute;left:50%;bottom:40%;width:420%;aspect-ratio:1;transform:translate(-50%,40%);border-radius:50%;
+.msc .glow{position:absolute;left:50%;top:0;width:420%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
   background:radial-gradient(circle,rgba(255,150,60,.38),rgba(255,110,40,.12) 40%,rgba(255,90,30,0) 70%);opacity:0;pointer-events:none}
 @keyframes flick{to{background-position:133.33% 0}}
 .menu nav button.is-focus .msc .fl{transform:translateX(-50%) scale(1);animation:flick .36s steps(4) infinite,catch .28s steps(4)}
