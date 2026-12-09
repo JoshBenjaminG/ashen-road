@@ -41,12 +41,19 @@ PENDING = ['sl_wind', 'sl_hi', 'sl_mid', 'sl_lo', 'sl_follow', 'sl_hold', 'th_wi
 for n in PENDING:
     F.setdefault(n, ('point_r', dict(fx=('dial', 4))) if n in ('cast_up', 'cast_fw') else (IDLE, {}))
 
+# small pixel fixes to a cell, as (x, y, colour) in the cell: the run frame's open mouth closed to the calm one
+# her idle has (skin over the open mouth, the idle's two-pixel mouth line), so her expression holds while she moves
+SKIN, LIP = (242, 210, 196, 255), (165, 110, 113, 255)
+PATCH = {('sword', 6): [(38, 24, SKIN), (39, 24, LIP), (40, 24, LIP), (41, 24, SKIN), (38, 25, SKIN), (39, 25, SKIN),
+                        (40, 25, SKIN)]}
+
 _sheets = {}
 def cell(name):
     sh, i, *flip = C[name]
     if sh not in _sheets: _sheets[sh] = Image.open(os.path.join(SRC, SHEETS[sh])).convert('RGBA')
     im = _sheets[sh]
     im = im.crop(((i % 4)*CELL, (i//4)*CELL, (i % 4)*CELL + CELL, (i//4)*CELL + CELL))
+    for x, y, c in PATCH.get((sh, i), []): im.putpixel((x, y), c)
     return im.transpose(Image.FLIP_LEFT_RIGHT) if flip and flip[0] else im
 
 def feet(im):
