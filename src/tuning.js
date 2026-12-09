@@ -112,6 +112,9 @@ export const GROUPS = [
     { k: 'introSconces', d: 3, min: 1, max: 8, step: 1, u: '', hint: 'How many sconces light, nearest first.' },
     { k: 'introTitle', d: 1000, min: 0, max: 4000, step: 50, u: 'ms', hint: 'After the last sconce, until the blurred title starts to show.' },
     { k: 'introBlur', d: 2600, min: 300, max: 6000, step: 100, u: 'ms', hint: 'The title fading in, white and out of focus, before it snaps sharp and catches fire.' },
+    { k: 'musicLead', d: 0, min: 0, max: 15000, step: 50, u: 'ms', hint: 'How long before the title snaps (and catches fire) the menu\'s song starts. Line a crescendo up with the snap.' },
+    { k: 'musicFrom', d: 0, min: 0, max: 60, step: .1, u: 's', hint: 'Where in the song it starts playing.' },
+    { k: 'replayIntro', t: 'btn', label: 'Replay the opening', hint: 'Play the menu\'s opening again, with its music, to try the timings. On the main menu only.' },
     { k: 'titleFire', d: 1, min: 0, max: 3, step: .1, u: '', hint: 'How hard the title burns once lit. 0 puts it out.' },
     { k: 'menuMoon', d: 1.8, min: 0, max: 4, step: .05, u: '', hint: 'Moonlight on the night road.' },
     { k: 'menuSconce', d: 9, min: 0, max: 30, step: .5, u: '', hint: 'A lit sconce\'s light.' },
@@ -121,7 +124,9 @@ export const GROUPS = [
   ]},
 ];
 
-export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.map(r => [r.k, r.d])));
+export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t !== 'btn').map(r => [r.k, r.d])));
+/* what the rack's buttons do (rows with t: 'btn'); main.js fills it in */
+export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 try { Object.assign(T, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) {} };
@@ -138,6 +143,10 @@ export function buildRack(el) {
     for (const r of g.rows) {
       const row = document.createElement('label'); row.className = 'rk';
       const name = document.createElement('span'); name.textContent = r.k; if (r.hint) row.title = r.hint;
+      if (r.t === 'btn') {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'rkbtn'; b.textContent = r.label || r.k; if (r.hint) b.title = r.hint;
+        b.addEventListener('click', () => RACK_ACTIONS[r.k]?.()); det.append(b); continue;
+      }
       if (r.t === 'tog') {
         row.classList.add('tog');
         const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!T[r.k];

@@ -149,7 +149,7 @@ drowned_chapel: {
 ### Music (`src/music.js`)
 - `TRACKS` maps a track's name to its file in `assets/music/`.
 - `createMusic()` returns:
-  - `play(name)` and `stop()`, with fades of `T.musicFade` ms; a change of track fades the old one out first
+  - `play(name, { now, from })` and `stop()`, with fades of `T.musicFade` ms; a change of track fades the old one out first. `now` starts it at full volume, and `from` sets the seconds into the track. `cut()` silences it at once.
   - `update(dt)`
   - `want`, `current`, `blocked` (the browser hasn't allowed sound yet) and `state`
 - Volume is `T.music` × the master `T.volume` (where .5 is normal). Nothing plays with Sound off.
@@ -161,7 +161,7 @@ drowned_chapel: {
 - For testing only: the game itself never sets them.
 
 ### Tuning (`src/tuning.js`)
-- `GROUPS`: `[{ h, rows: [{ k, d, min, max, step, u, hint, t? }] }]`, every tunable number with its default `d`. `t: 'tog'` makes a toggle.
+- `GROUPS`: `[{ h, rows: [{ k, d, min, max, step, u, hint, t? }] }]`, every tunable number with its default `d`. `t: 'tog'` makes a toggle. `t: 'btn'` makes a button (with a `label`) that runs `RACK_ACTIONS[k]`, which `main.js` fills in.
 - `T` is the live table, which modules read every frame; `DEF` holds the defaults; `setT(k, v)` sets and saves one value.
 - The rack (the backquote key, or the Tuning button) edits them live.
 - New tuning numbers go in `GROUPS`.

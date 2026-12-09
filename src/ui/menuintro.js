@@ -20,10 +20,13 @@ export function createMenuIntro({ night, fire, sfx }) {
     /* begin on a freshly drawn menu element */
     start(menuEl) {
       el = menuEl; t = 0; on = true; lit = 0; done = new Set();
+      el.classList.remove('ph-title', 'ph-lock', 'ph-ready', 'is-skip');
       night.reset(); fire.level(0);
       el.classList.add('is-intro');
     },
     get active() { return on; },
+    /* when the title snaps, ms into the opening */
+    get lockAt() { return marks().lock; },
     get time() { return on ? t : -1; },
     update(dt) {
       if (!on) return;

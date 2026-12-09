@@ -295,6 +295,12 @@ with sync_playwright() as p:
     ip.keyboard.press('Enter'); ip.wait_for_timeout(700)
     ip.keyboard.press('Escape'); ip.wait_for_timeout(700)                 # back to the menu: no opening the second time
     if iev('__hd.screens.current') != 'menu' or iev('__hd.intro.active') or iev('__hd.fire.lvl') != 1: fails.append('back on the menu it should show finished, burning')
+    # the rack's Replay the opening: the opening again, silent until the music's lead time, the song lined up to the snap
+    iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; document.querySelector('.rkbtn').click(); })()"); ip.wait_for_timeout(300)
+    if not iev('__hd.intro.active') or iev('__hd.music.want'): fails.append('Replay the opening should start it again, silent')
+    ip.wait_for_function('__hd.music.want === "menu"', timeout=40000, polling=50)
+    at = iev('__hd.intro.lockAt - __hd.intro.time')
+    if not (1500 <= at <= 2100): fails.append(f'with a 2 s lead the song should start about 2 s before the snap: {at:.0f} ms before')
     ip.close()
     b.close()
 srv.shutdown()
