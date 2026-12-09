@@ -112,7 +112,7 @@ export const GROUPS = [
     { k: 'introSconces', d: 3, min: 1, max: 8, step: 1, u: '', hint: 'How many sconces light, nearest first.' },
     { k: 'introTitle', d: 1000, min: 0, max: 4000, step: 50, u: 'ms', hint: 'After the last sconce, until the blurred title starts to show.' },
     { k: 'introBlur', d: 2600, min: 300, max: 6000, step: 100, u: 'ms', hint: 'The title fading in, white and out of focus, before it snaps sharp and catches fire.' },
-    { k: 'musicLead', d: 1100, min: 0, max: 15000, step: 50, u: 'ms', hint: 'How long before the title snaps (and catches fire) the menu\'s song starts. Line a crescendo up with the snap.' },
+    { k: 'musicLead', d: 1100, min: 0, max: 15000, step: 50, u: 'ms', hint: 'How long before the title snaps (and catches fire) the menu\'s song starts. It fades in over this time and is at full volume on the snap.' },
     { k: 'musicFrom', d: 0, min: 0, max: 60, step: .1, u: 's', hint: 'Where in the song it starts playing.' },
     { k: 'replayIntro', t: 'btn', label: 'Replay the opening', hint: 'Play the menu\'s opening again, with its music, to try the timings. On the main menu only.' },
     { k: 'titleFire', d: 1, min: 0, max: 3, step: .1, u: '', hint: 'How hard the title burns once lit. 0 puts it out.' },

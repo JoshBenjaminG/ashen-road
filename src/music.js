@@ -8,7 +8,7 @@ export const TRACKS = { menu: 'assets/music/test-song.mp3' };   // the menu's so
 
 export function createMusic() {
   const els = {};
-  let cur = null, want = null, level = 0, blocked = false, snap = false, from = 0;
+  let cur = null, want = null, level = 0, blocked = false, snap = false, from = 0, rise = 0, riseMs = 0;
   const el = name => {
     if (!els[name]) { const a = new Audio(TRACKS[name]); a.loop = true; a.preload = 'auto'; a.volume = 0; els[name] = a; }
     return els[name];
@@ -23,22 +23,25 @@ export function createMusic() {
   window.addEventListener('gamepadconnected', retry);
 
   return {
-    /* o.now: start at full volume, no fade in. o.from: seconds into the track to start at */
-    play(name, o = {}) { if (TRACKS[name]) { if (want !== name) { snap = !!o.now; from = o.from || 0; } want = name; } },
+    /* o.now: start at full volume, no fade in. o.from: seconds into the track to start at. o.fadeMs: this start's
+       fade in, in place of T.musicFade (the menu's opening rises over exactly the time left until the title's snap) */
+    play(name, o = {}) { if (TRACKS[name]) { if (want !== name) { snap = !!o.now; from = o.from || 0; rise = o.fadeMs || 0; } want = name; } },
     /* silence at once, no fade (replaying the menu's opening) */
     cut() { if (cur && els[cur]) els[cur].pause(); cur = want = null; level = 0; },
     stop() { want = null; },
     get want() { return want; },
     get current() { return cur; },
     get blocked() { return blocked; },
+    get level() { return level; },
     /* what's playing: for tests and the curious */
     get state() { const a = cur && els[cur]; return a ? { name: cur, at: +a.currentTime.toFixed(2), volume: +a.volume.toFixed(2), paused: a.paused } : null; },
     update(dt) {
       const step = dt / Math.max(1, T.musicFade);
       if (cur !== want) {                              // fade the old track out, then start the new one
         level = Math.max(0, level - step);
-        if (level <= 0 || !cur) { if (cur && els[cur]) els[cur].pause(); cur = want; level = snap ? 1 : 0; snap = false; if (cur) start(cur); }
-      } else if (cur && !blocked && !els[cur].paused) level = Math.min(1, level + step);   // fade in from when it really starts
+        if (level <= 0 || !cur) { if (cur && els[cur]) els[cur].pause(); cur = want; level = snap ? 1 : 0; snap = false; riseMs = rise; rise = 0; if (cur) start(cur); }
+      } else if (cur && !blocked && !els[cur].paused) level = Math.min(1, level + (riseMs ? dt / riseMs : step));   // fade in from when it really starts
+      if (level >= 1) riseMs = 0;
       const a = cur && els[cur], g = gain();
       if (a) {
         if (g === 0 && !a.paused) a.pause();                       // Sound off or Music at 0: stop decoding
