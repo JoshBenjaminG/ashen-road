@@ -113,8 +113,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
     1. Darkness: only the moon and the moonlit road.
     2. The sconces light one at a time, nearest first, each with a flare and sparks (3 of them, 1.15 s apart, starting at 1.9 s).
     3. The title fades in white and out of focus, too soft to read.
-    4. It snaps sharp with a flash and catches fire: pixel flames lick up off the letters and embers drift away (`src/ui/titlefire.js`).
-    5. The items rise in.
+    4. It snaps sharp with a flash and catches fire: pixel flames lick up off the letters and embers drift away (`src/ui/titlefire.js`). The menu items snap into place at the same moment.
   - Any key, click or pad button skips it, and that press does nothing else. Back on the menu later, the scene is already lit and the title already burning.
   - The timings, the light, the fog and how hard the title burns are in the tuning rack, under Main menu.
 - **Oath:** Kit's character card (her perk and stats), then a bonus card picked from 3. With one character the select screen is simple, but it stays a screen so more characters can return later.
