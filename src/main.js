@@ -221,11 +221,15 @@ function tick(dt) {
 }
 
 // ---- the frame ---------------------------------------------------------------------------------------------------
-let last = performance.now(), acc = 0, time = 0;
+let last = performance.now(), acc = 0, time = 0, held = 0;
+window.__hd.advance = ms => { held += ms; };
 const IA = sheet.meta.anims.idle;
 function frame(now) {
   // a frame's timestamp can be a little before the clock read at start-up: never a negative step. timeScale: testing only
-  const dt = Math.max(0, Math.min(100, now - last)) * (window.__hd.timeScale ?? 1); last = Math.max(last, now); acc += dt;
+  // testing: with timeScale 0 the game holds still, and __hd.advance(ms) moves it on by exactly that much
+  let dt = Math.max(0, Math.min(100, now - last)) * (window.__hd.timeScale ?? 1); last = Math.max(last, now);
+  if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
+  acc += dt;
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   const live = fight && inFight(), paused = live && !!screens.overlay;
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }

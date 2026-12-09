@@ -108,7 +108,15 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ## 4. The run, screens and tools: everything carries over
 
-- **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds, Settings, and Ascension once any tier is unlocked. It keeps its animated title card.
+- **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds, Settings, and Ascension once any tier is unlocked. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
+  - **The opening,** once per page load (`src/ui/menuintro.js`):
+    1. Darkness: only the moon and the moonlit road.
+    2. The sconces light one at a time, nearest first, each with a flare and sparks (3 of them, 1.15 s apart, starting at 1.9 s).
+    3. The title fades in white and out of focus, too soft to read.
+    4. It snaps sharp with a flash and catches fire: pixel flames lick up off the letters and embers drift away (`src/ui/titlefire.js`).
+    5. The items rise in.
+  - Any key, click or pad button skips it, and that press does nothing else. Back on the menu later, the scene is already lit and the title already burning.
+  - The timings, the light, the fog and how hard the title burns are in the tuning rack, under Main menu.
 - **Oath:** Kit's character card (her perk and stats), then a bonus card picked from 3. With one character the select screen is simple, but it stays a screen so more characters can return later.
 - **The road:** a branching map of eleven rows. The Oath, then nine rows of 2–4 nodes, then the boss. Row 1 is always fights, and the row before the boss is always campfires. The other rows mix fights, elites, events, the pedlar and campfires by weight. Paths never cross, every node has a way in and out, no pedlar, elite or campfire leads straight into another, and every map has at least one pedlar and one elite.
 - **Elites** have the elite enemy's own numbers. If none is defined, a normal enemy stands in with ×1.5 HP and ×1.25 damage. Elites pay 1.6× gold and always offer an uncommon or rare relic.
