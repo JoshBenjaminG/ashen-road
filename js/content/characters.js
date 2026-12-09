@@ -5,7 +5,7 @@ window.CONTENT=window.CONTENT||{};
    CONTENT.charSprites (tools/sprites/render_chars.py). Rin has her own rig (tools/sprites/rin3d.py, rinanim.py).
    perk.mods uses the relic mod keys (see CONTRACT.md), plus blockPostMult (scales the posture a guarded hit costs). */
 CONTENT.characters={
- vanguard:{id:'rin', n:'Rin', title:'the Timebound', sprite:'rin', stance:'2', maxHp:220, flasks:3,
+ vanguard:{id:'rin', n:'Rin', title:'the Timebound', sprite:'rin', stance:'2', portrait:'assets/portrait_rin.png', maxHp:220, flasks:3,
   attrs:{vig:12,res:12,mig:12,kin:8,gra:10,dev:10},
   perk:{n:'Iron Will', text:'Guarded hits fill your posture 25% slower.', mods:{blockPostMult:.75}}},
  pyre:    {id:'maren', n:'Maren', title:'the Cinder Adept', sprite:'pyre', stance:'2', maxHp:170, flasks:3,
