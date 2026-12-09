@@ -101,10 +101,11 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     const ready = Math.min(1, f.boutT / f.boutMs);
     foc.style.width = (f.focus >= 0 ? f.focus * 100 : ready * 100) + '%';
     focBox.classList.toggle('ready', ready >= 1); focBox.classList.toggle('charging', f.focus >= 0);
-    ename.textContent = E.def.name + (E.p2 ? ' · enraged' : ''); ehp.style.width = (E.hp / E.max * 100) + '%'; ehpT.textContent = Math.ceil(E.hp);
+    ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + E.def.name + (E.p2 ? ' · enraged' : '');
+    root.classList.toggle('boss', E.def.tier === 'boss'); ehp.style.width = (E.hp / E.max * 100) + '%'; ehpT.textContent = Math.ceil(E.hp);
     p2m.style.left = ((E.def.phase2 ? E.def.phase2.at : 0) * 100) + '%'; p2m.hidden = !E.def.phase2 || E.p2;
     // posture bars over the fighters
-    const kp = toStage(tileX(P.c), 1.05, tileZ(P.r)), fp = toStage(tileX(E.x), 1.12, tileZ(E.y));
+    const kp = toStage(tileX(P.c), 1.05, tileZ(P.r)), fp = toStage(tileX(E.x), .3 + .82 * foeScale, tileZ(E.y));
     postK.hidden = !(P.post > 0 || P.gbrk > 0); place(postK, kp[0], kp[1]); postK.firstChild.style.width = (P.gbrk > 0 ? 100 : P.post) + '%'; postK.classList.toggle('broken', P.gbrk > 0);
     postF.hidden = !(E.post > 0 || E.broken > 0) || E.dead; place(postF, fp[0], fp[1]); postF.firstChild.style.width = (E.broken > 0 ? E.broken / E.brokenMax * 100 : E.post) + '%'; postF.classList.toggle('broken', E.broken > 0);
     const oc = toStage(tileX(P.c), 1.32, tileZ(P.r)); place(overCard, oc[0], oc[1]); overCard.hidden = f.draft.open || P.dead;
@@ -119,7 +120,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function onEvent(e, f) {
     const P = f.P, E = f.E, kx = tileX(P.c), kz = tileZ(P.r), ex = tileX(E.x), ez = tileZ(E.y);
     switch (e.k) {
-      case 'hit': num(ex, .95, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
+      case 'hit': num(ex, .25 + .7 * foeScale, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
       case 'hurt': num(kx, .95, kz, e.dmg, 'hurt'); break;
       case 'chip': num(kx - .2, .75, kz, e.dmg, 'chip'); break;
       case 'burn': num(kx + .15, .9, kz, e.dmg, 'burn'); break;
@@ -133,5 +134,6 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
       case 'nope': { const b = slots[e.slot]; if (b) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); } break; }
     }
   }
-  return { update, onEvent, setPress(fn) { press = fn; }, say };
+  let foeScale = 1;
+  return { update, onEvent, setPress(fn) { press = fn; }, say, setFoeScale(s) { foeScale = s; } };
 }

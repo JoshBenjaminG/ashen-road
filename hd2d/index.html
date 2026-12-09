@@ -18,7 +18,10 @@ body{margin:0;background:var(--ink);color:var(--text);font:15px/1.5 Inter,system
 header{grid-column:1/-1;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
 h1{margin:0;font:700 clamp(22px,3vw,32px)/1.05 "Pixelify Sans",ui-monospace,monospace;color:var(--gold);letter-spacing:.01em}
 .sub{margin:0;color:var(--muted)}
-.tools{margin-left:auto}
+.tools{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pick{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px}
+select{font:500 14px Inter,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:40px}
+select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 button{font:500 14px/1 Inter,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;min-height:40px;cursor:pointer}
 button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 .stage{position:relative;aspect-ratio:16/9;width:100%;background:#050407;border:1px solid var(--line);border-radius:3px;overflow:hidden}
@@ -52,7 +55,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .focus.ready{border-color:#c8f2e6}.focus.ready i{background:#5fa898}.focus.ready span{color:#eafff8}
 .focus.charging i{background:#c8f2e6}.focus.charging span{color:#0b1a16}
 .hud-foe{position:absolute;left:28%;right:28%;bottom:4%;text-align:center}
-.hud-foe .bar i{background:linear-gradient(#c2582a,#86262a)}.p2mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0bf62}
+.hud-foe .bar i{background:linear-gradient(#c2582a,#86262a)}
+.hud.boss .hud-foe{left:14%;right:14%}.hud.boss .hud-foe .who{color:var(--ember)}.hud.boss .ehp{height:clamp(10px,2.8cqh,18px);border-color:#8a6a2c}.p2mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0bf62}
 .post{position:absolute;left:0;top:0;width:clamp(30px,8cqh,54px);height:5px;margin:-2px 0 0 calc(clamp(30px,8cqh,54px)/-2);background:#231d26;border:1px solid #0b090e}
 .post i{display:block;height:100%;background:#d9a843}.post.broken i{background:#e0402c;animation:blink .18s steps(2) infinite}@keyframes blink{50%{background:#e6bb55}}
 .over-card{position:absolute;left:0;top:0;margin:-14px 0 0 -9px}.over-card img{width:clamp(14px,3.4cqh,22px);image-rendering:pixelated;filter:drop-shadow(0 0 2px #000)}
@@ -105,8 +109,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 <main class="wrap">
   <header>
     <h1>The Ashen Road</h1>
-    <p class="sub">HD-2D, stage 2: the fight</p>
-    <div class="tools"><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+    <p class="sub">HD-2D, stage 3: every enemy</p>
+    <div class="tools"><label class="pick">Opponent <select id="foeSel" aria-label="Opponent"></select></label><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>

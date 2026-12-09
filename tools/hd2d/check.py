@@ -13,7 +13,9 @@ QA = os.path.join(ROOT, 'qa'); os.makedirs(QA, exist_ok=True)
 
 rules = subprocess.run(['node', os.path.join(ROOT, 'tools/hd2d/test_rules.mjs')], capture_output=True, text=True)
 print('rules:', rules.stdout.strip().splitlines()[-1] if rules.stdout.strip() else rules.stderr.strip()[-300:])
-fails = [] if rules.returncode == 0 else ['rule tests failed']
+fair = subprocess.run(['node', os.path.join(ROOT, 'tools/hd2d/fairness.mjs')], capture_output=True, text=True)
+print('fairness:', fair.stdout.strip().splitlines()[-1] if fair.stdout.strip() else fair.stderr.strip()[-300:])
+fails = ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed'])
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -115,6 +117,19 @@ with sync_playwright() as p:
     if not (ev('__hd.fight.over') or {}).get('won'): fails.append('N / devEnd should win the fight')
     old = ev('__hd.fight.E.def.name'); pg.wait_for_timeout(3000)
     if ev('__hd.fight.over') or not ev('__hd.fight.draft.open'): fails.append('after a win the sandbox should restart on a new draft')
+    # every enemy: a few seconds of its attacks with Kit standing still, no errors, and it should telegraph
+    ev('__hd.T.boutMs = 8000')
+    for fid in ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant']:
+        ev(f"__hd.setFoe('{fid}')"); pg.wait_for_timeout(300)
+        pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+        ev("(() => { const f = __hd.fight; __hd.T.enemyAtk = 1; __hd.T.enemyMove = 1; f.P.hp = f.P.max = 9999; f.E.atkCd = 0; })()")
+        seen = 0
+        for _ in range(12):
+            pg.wait_for_timeout(250); seen = max(seen, ev('__hd.fight.warns.length'))
+        if fid in ('captain', 'revenant'): shot(fid)
+        if not seen: fails.append(f'{fid} never telegraphed an attack')
+        if ev('__hd.fight.E.def.id') != fid: fails.append(f'the picker did not switch to {fid}')
+    ev('__hd.T.enemyAtk = 0; __hd.T.enemyMove = 0'); ev("__hd.setFoe('conscript')")
     pg.set_viewport_size({'width': 720, 'height': 1000}); pg.wait_for_timeout(900)
     pg.screenshot(path=f'{QA}/hd2d_narrow.png', full_page=True)
     b.close()

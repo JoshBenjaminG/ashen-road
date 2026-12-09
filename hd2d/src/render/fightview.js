@@ -25,7 +25,8 @@ const T_CRACK = (() => { let s = 7; const r = () => (s = (s * 16807) % 214748364
 
 const addMat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
 
-export function createFightView({ scene, stage, air, rig, sheet, kitSprite, foeSprite, input, sfx }) {
+export function createFightView({ scene, stage, air, rig, sheet, kitSprite, input, sfx }) {
+  let foeSprite = null, foeLook = {}, auraT = 0, trailT = 0;
   const A = sheet.meta.anims;
   const fx = [];                                     // transient effects: { obj, t, dur, step(u, obj) }
   const flat = (w, h, map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color)); m.rotation.x = -Math.PI / 2; return m; };
@@ -48,6 +49,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, foeS
   }
   const fireLight = new THREE.PointLight(0xff7a2a, 0, 4, 2); fireLight.position.y = .6; scene.add(fireLight);
   const flash = new THREE.PointLight(0xffffff, 0, 5, 2); scene.add(flash);
+  const auraLight = new THREE.PointLight(0xff7a2a, 0, 3.5, 2); scene.add(auraLight);
   let flashI = 0;
   const lightUp = (x, y, z, color, i) => { flash.position.set(x, y, z); flash.color.set(color); flashI = Math.max(flashI, i); };
 
@@ -149,7 +151,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, foeS
       case 'focusLost': sfx.fizzle(); break;
       case 'drink': sfx.drink(); break;
       case 'draftOpen': sfx.open(); break;
-      case 'bout': sfx.go(); break;
+      case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': sfx.fuse(); break;
       case 'select': sfx.select(); break;
       case 'raise': sfx.raise(); break;
@@ -223,7 +225,14 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, foeS
     foeFlash = Math.max(0, foeFlash - dt / 110);
     foeSprite.mat.emissive.setRGB(1, 1 - foeFlash * .1, 1 - foeFlash * .3);
     foeSprite.mat.emissiveIntensity = T.spriteGlow + foeFlash * 1.6 + (f.E.charge > 0 && f.E.charge < 160 ? .5 : 0);
-    if (f.E.dead) foeSprite.mat.opacity = 1;
+    // the elite's and the boss's aura: embers rising off them, a light that follows, and the boss's burning trail
+    const aura = foeLook.aura;
+    if (aura && !f.E.dead) {
+      const ex = tileX(f.E.x), ez = tileZ(f.E.y), sc = foeLook.scale || 1;
+      auraT += dt * aura.rate; while (auraT > 16) { auraT -= 16; air.spark(ex + (Math.random() - .5) * .4 * sc, .2 + Math.random() * .7 * sc, ez, aura.color, 1, { up: .9, spread: .25, life: 700, grav: -.4 }); }
+      auraLight.color.set(aura.color); auraLight.position.set(ex, .7 * sc, ez + .2); auraLight.intensity = aura.light * (1 + Math.sin(time * .02) * .15) * (f.E.broken > 0 ? .4 : 1);
+      if (aura.trail && f.E.mt < 1) { trailT += dt; if (trailT > 40) { trailT = 0; ghost(foeSprite, 0xff5a2a, .6); } }
+    } else auraLight.intensity = 0;
     // telegraphs: each panel shows the strongest warning on it
     const W = new Map();
     for (const w of f.warns) for (const [c, r] of w.tiles) { const k = c * 3 + r, u = w.t / w.dur, cur = W.get(k); if (!cur || u > cur.u) W.set(k, { u, w }); }
@@ -255,5 +264,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, foeS
       if (g.a <= 0) { scene.remove(g.m); g.m.material.map.dispose(); g.m.material.dispose(); ghosts.splice(i, 1); } }
   }
   function reset() { for (const e of fx) { scene.remove(e.obj); } fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0; }
-  return { update, reset, onEvent };
+  /* a new enemy for a new fight: its sprite and its look (variants.js) */
+  function setFoe(sprite, look) { foeSprite = sprite; foeLook = look || {}; auraT = 0; }
+  return { update, reset, onEvent, setFoe };
 }
