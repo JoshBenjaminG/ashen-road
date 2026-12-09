@@ -938,15 +938,22 @@
     function thumbHTML(s, i) {
       const ch = chOf(s);
       return `<button type="button" class="ui-cs-thumb" data-f="s${i}" style="--c:${COLOR(s.c)}" aria-label="${ESC(s.n + (ch ? ', ' + ch.n : ''))}">` +
-        (ch ? `<canvas width="72" height="74" data-port="${ESC(ch.sprite)}" data-still="1"></canvas>` : `<b>${ESC(s.n[0] || '?')}</b>`) + `</button>`;
+        (ch ? (ch.portrait ? `<img class="ui-cs-tface" src="${ESC(ch.portrait)}" alt="" draggable="false">`
+          : `<canvas width="72" height="74" data-port="${ESC(ch.sprite)}" data-still="1"></canvas>`) : `<b>${ESC(s.n[0] || '?')}</b>`) + `</button>`;
+    }
+    // the big figure: the character's drawn portrait where it has one (shown as drawn, at a whole-number scale),
+    // otherwise its sprite sheet's idle
+    function bigHTML(ch) {
+      return ch.portrait ? `<img class="ui-cs-portrait" src="${ESC(ch.portrait)}" alt="" draggable="false">`
+        : `<canvas class="ui-cs-big" width="72" height="74" data-port="${ESC(ch.sprite)}" data-big="1"></canvas>`;
     }
     function showChar(i) {
       const s = starters[i]; if (!s || !R) return;
       st.view = i;
-      const box = R.querySelector('[data-csinfo]'), big = R.querySelector('canvas[data-big]'), cs = R.querySelector('.ui-cs');
+      const box = R.querySelector('[data-csinfo]'), stage = R.querySelector('.ui-cs-stage'), cs = R.querySelector('.ui-cs');
       if (box) box.innerHTML = infoHTML(s);
       const ch = chOf(s);
-      if (big && ch) big.dataset.port = ch.sprite;
+      if (stage && ch) stage.innerHTML = bigHTML(ch);
       if (cs) cs.style.setProperty('--c', COLOR(s.c));
     }
 
@@ -959,7 +966,7 @@
           const v = starters[st.view] || starters[0], vch = chOf(v);
           if (!starters.length) return `<div class="ui-body"><p class="ui-empty">No starter decks are defined.</p></div>` + foot(['back'], btn('back', 'Back'));
           return `<div class="ui-body ui-cs" style="--c:${COLOR(v.c)}">` +
-            `<div class="ui-cs-stage" aria-hidden="true">${vch ? `<canvas class="ui-cs-big" width="72" height="74" data-port="${ESC(vch.sprite)}" data-big="1"></canvas>` : ''}</div>` +
+            `<div class="ui-cs-stage" aria-hidden="true">${vch ? bigHTML(vch) : ''}</div>` +
             `<div class="ui-cs-info ui-panel" data-csinfo>${infoHTML(v)}</div>` +
             `<nav class="ui-cs-row" aria-label="Characters">${starters.map(thumbHTML).join('')}</nav>` +
             `</div>` + foot(['move', 'choose', 'back'], btn('back', 'Back'));
