@@ -20,8 +20,8 @@ W, H, AX, FOOT, COLS = 96, 88, 40, 82, 8
 
 # cells by what they show (sheet, index): the sword sheet is the everyday sheet with her sheathed sword at the hip
 C = dict(stand=('sword', 0), walk_r=('sword', 5), run_r=('sword', 6), headphones=('sword', 8), point_r=('sword', 9),
-         # stand-in fight idle until a ready stance is drawn: the hand-on-hip pose, mirrored so she faces the enemy
-         hip_r=('sword', 2, True))
+         # stand-in fight idle until a ready stance is drawn: the hand-on-hip pose, which is drawn facing right
+         hip_r=('sword', 2))
 IDLE = 'hip_r'
 
 # engine frame -> (cell, options). breath: shift the upper body down a pixel. fx: effect drawn on top.
