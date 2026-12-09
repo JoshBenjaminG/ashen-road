@@ -8,7 +8,7 @@ export const TRACKS = { menu: 'assets/music/test-song.mp3' };   // the menu's so
 
 export function createMusic() {
   const els = {};
-  let cur = null, want = null, level = 0, blocked = false;
+  let cur = null, want = null, level = 0, blocked = false, snap = false;
   const el = name => {
     if (!els[name]) { const a = new Audio(TRACKS[name]); a.loop = true; a.preload = 'auto'; a.volume = 0; els[name] = a; }
     return els[name];
@@ -21,7 +21,8 @@ export function createMusic() {
   window.addEventListener('gamepadconnected', retry);
 
   return {
-    play(name) { if (TRACKS[name]) want = name; },
+    /* o.now: start at full volume, no fade in (the menu's song lands on the title's snap) */
+    play(name, o = {}) { if (TRACKS[name]) { if (want !== name) snap = !!o.now; want = name; } },
     stop() { want = null; },
     get want() { return want; },
     get current() { return cur; },
@@ -32,7 +33,7 @@ export function createMusic() {
       const step = dt / Math.max(1, T.musicFade);
       if (cur !== want) {                              // fade the old track out, then start the new one
         level = Math.max(0, level - step);
-        if (level <= 0 || !cur) { if (cur && els[cur]) els[cur].pause(); cur = want; level = 0; if (cur) start(cur); }
+        if (level <= 0 || !cur) { if (cur && els[cur]) els[cur].pause(); cur = want; level = snap ? 1 : 0; snap = false; if (cur) start(cur); }
       } else if (cur && !blocked && !els[cur].paused) level = Math.min(1, level + step);   // fade in from when it really starts
       const a = cur && els[cur], g = gain();
       if (a) {

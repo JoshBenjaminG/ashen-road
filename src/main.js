@@ -236,8 +236,9 @@ function frame(now) {
   const live = fight && inFight(), paused = live && !!screens.overlay;
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
-  intro.update(dt); fire.update(dt);
-  if (onNight) music.play('menu'); else music.stop();   // the menu's song, on the night road only
+  const opening = intro.active; intro.update(dt); fire.update(dt);
+  // the menu's song, on the night road only: silent through the opening, then in at full on the title's snap
+  if (onNight && !intro.active) music.play('menu', { now: opening }); else music.stop();
   music.update(dt);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);
