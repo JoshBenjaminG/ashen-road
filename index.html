@@ -55,9 +55,9 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .focus span{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(8px,1.5cqh,11px);color:#8fb8ad;letter-spacing:.08em}
 .focus.ready{border-color:#c8f2e6}.focus.ready i{background:#5fa898}.focus.ready span{color:#eafff8}
 .focus.charging i{background:#c8f2e6}.focus.charging span{color:#0b1a16}
-.hud-foe{position:absolute;left:28%;right:28%;bottom:4%;text-align:center}
+.hud-foe{position:absolute;right:2.2%;top:3.5%;width:30%;text-align:right}   /* the enemy's name and HP: top right, across from Kit's */
 .hud-foe .bar i{background:linear-gradient(#c2582a,#86262a)}
-.hud.boss .hud-foe{left:14%;right:14%}.hud.boss .hud-foe .who{color:var(--ember)}.hud.boss .ehp{height:clamp(10px,2.8cqh,18px);border-color:#8a6a2c}.p2mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0bf62}
+.hud.boss .hud-foe{width:36%}.hud.boss .hud-foe .who{color:var(--ember)}.hud.boss .ehp{height:clamp(10px,2.8cqh,18px);border-color:#8a6a2c}.p2mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0bf62}
 .post{position:absolute;left:0;top:0;width:clamp(30px,8cqh,54px);height:5px;margin:-2px 0 0 calc(clamp(30px,8cqh,54px)/-2);background:#231d26;border:1px solid #0b090e}
 .post i{display:block;height:100%;background:#d9a843}.post.broken i{background:#e0402c;animation:blink .18s steps(2) infinite}@keyframes blink{50%{background:#e6bb55}}
 .over-card{position:absolute;left:0;top:0;margin:-14px 0 0 -9px}.over-card img{width:clamp(14px,3.4cqh,22px);image-rendering:pixelated;filter:drop-shadow(0 0 2px #000)}
