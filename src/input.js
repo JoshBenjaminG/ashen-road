@@ -7,8 +7,8 @@
    - sys: what a fight listens to besides its bindings: Esc or the pad's Menu button pauses, Tab the deck, M the map,
      I card info, ` the tuning rack, and the testing keys R (restart), N (win), P (push). From a pad only Menu (pause)
      and Y (card info, unless Y is bound) count here, so pad buttons can be bound to fight actions freely.
-   - draft: the Focus draft's buttons, fixed like a menu's (Settings never changes them): ←→ / A D / Q E / LB RB / d-pad /
-     stick move, Space / J / F / pad A, X or RT pick, C / LB+RB together combine, Enter / pad Menu fight, 1–5 pick a slot,
+   - draft: the Focus draft's buttons, fixed like a menu's (Settings never changes them): arrows / WASD / Q E / LB RB / d-pad /
+     stick move (up and down go between the cards and the Fight button, when there is one), Space / J / F / pad A, X or RT pick, C / LB+RB together combine, Enter / pad Menu fight, 1–5 pick a slot,
      I / pad Y card info. While the draft is open, main.js uses these instead of the bindings.
    capture(kind, cb) hands the next key / mouse button ('keys') or pad button ('pad') to cb instead (Esc cancels). */
 import { T } from './tuning.js';
@@ -30,9 +30,9 @@ export const DEFAULT_BINDS = {
   flask: { keys: ['KeyF'], pad: [0] },
 };
 /* the Focus draft is a menu: its buttons are fixed and never follow the fight bindings */
-const DRAFT_KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', KeyQ: 'prev', KeyE: 'next', Space: 'pick', KeyJ: 'pick', KeyF: 'pick',
+const DRAFT_KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyQ: 'prev', KeyE: 'next', Space: 'pick', KeyJ: 'pick', KeyF: 'pick',
   KeyC: 'combine', Enter: 'go', NumpadEnter: 'go', Digit1: 's0', Digit2: 's1', Digit3: 's2', Digit4: 's3', Digit5: 's4' };
-const DRAFT_PAD = { 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 0: 'pick', 2: 'pick', 7: 'pick', 9: 'go' };   // LB+RB together: combine; Y: card info
+const DRAFT_PAD = { 12: 'up', 13: 'down', 14: 'left', 15: 'right', 4: 'prev', 5: 'next', 0: 'pick', 2: 'pick', 7: 'pick', 9: 'go' };   // LB+RB together: combine; Y: card info
 /* keys the system owns: they can't be bound to a fight action */
 export const RESERVED = new Set(['Escape', 'Backquote', 'Tab', 'KeyM', 'KeyI', 'KeyR', 'KeyN', 'KeyP', 'Backspace']);
 const MENU_KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
