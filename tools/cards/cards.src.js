@@ -69,13 +69,7 @@ CONTENT.cards=cards;
 CONTENT.starters=[
  {id:'vanguard',n:'Vanguard',c:GOLD,relic:'oath_ring',
   blurb:'Close-range steel. Step in, break their stance, cut deep.',
-  deck:['cleave','cleave','cleave','cleave','cleave','shield_bash','shield_bash','sweep','sweep','lunge']},
- {id:'pyre',n:'Pyre',c:EMBER,relic:'ember_locket',
-  blurb:'Fire from the back row. Beams and lobs; frail up close.',
-  deck:['ember_bolt','ember_bolt','ember_bolt','ember_bolt','fire_pot','fire_pot','fire_pot','ember_scatter','ember_scatter','steady_breath']},
- {id:'warden',n:'Warden',c:WARD,relic:'warden_seal',
-  blurb:'Patient. Guard, deflect, and answer every blow.',
-  deck:['cleave','cleave','cleave','riposte','riposte','riposte','brace','brace','sweep','sweep']}
+  deck:['cleave','cleave','cleave','cleave','cleave','shield_bash','shield_bash','sweep','sweep','lunge']}
 ];
 
 // combine two cards in the draft (LB+RB / C on each). Order doesn't matter. Upgraded if either part is.

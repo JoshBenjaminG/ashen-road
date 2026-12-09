@@ -2,13 +2,14 @@
 plus each stance's idle / move / recovery frames. Pyre and Warden hold one stance; the knight (Edric) sheet has all
 ten, for the Testing Grounds stance picker.
 Rin is not rendered here: her sprite is cut from drawn sheets by rin_sheet.py.
-usage: python3 tools/sprites/render_chars.py [pyre warden] [--preview]
+usage: python3 tools/sprites/render_chars.py [--preview]
 writes assets/char_<id>.png and js/content/char_sprites.js (generated)."""
 import os,sys,json,io
 HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.abspath(os.path.join(HERE,'..','..'))
 sys.path.insert(0,HERE);os.chdir(HERE)
 from multiprocessing import Pool
-CHARS={'knight':None,'pyre':2,'warden':2}   # character -> stance index in stances.STANCES (None: all of them). Rin: tools/sprites/rin_sheet.py
+CHARS={'knight':None}   # character -> stance index in stances.STANCES (None: all of them). Rin: tools/sprites/rin_sheet.py.
+# (knight3d.set_variant still has the retired 'pyre' and 'warden' looks.)
 def frames_for(i):
     if i=='rin':
         import rinanim;return dict(rinanim.FRAMES)
@@ -50,6 +51,7 @@ if __name__=='__main__':
     meta={}
     if os.path.exists(meta_path):
         t=open(meta_path).read();j=t[t.index('{',t.index('charSprites')):t.rindex('}')+1];meta=json.loads(j)
+    meta={k:v for k,v in meta.items() if k in CHARS or k=='rin'}      # sheets of characters that were removed go
     for v in want:
         names=order[v];rows=(len(names)+COLS-1)//COLS
         sheet=Image.new('RGBA',(COLS*W,rows*H),(0,0,0,0))

@@ -18,7 +18,7 @@ const save=()=>{try{localStorage.setItem('gridFeelLab.v1',JSON.stringify(S))}cat
 
 const CTRL=[
  {h:'Knight'},
- {k:'char',t:'sel',l:'Character (Testing Grounds)',o:[['rin','Rin, the Timebound (Vanguard)'],['pyre','Maren, the Cinder Adept (Pyre)'],['warden','Tobin, the Gatewarden (Warden)'],['knight','Edric, the knight (all ten stances)']],hint:'Which character sprite to use in Testing Grounds. Runs use the chosen starter\'s character. Stance below only applies to Edric.'},
+ {k:'char',t:'sel',l:'Character (Testing Grounds)',o:[['rin','Rin, the Timebound (Vanguard)'],['knight','Edric, the knight (all ten stances)']],hint:'Which character sprite to use in Testing Grounds. Runs use the chosen starter\'s character. Stance below only applies to Edric.'},
  {k:'stance',t:'sel',l:'Ready stance',o:[["0", "Vanguard"], ["1", "Ox Guard"], ["2", "Plow"], ["3", "Roof"], ["4", "Fool's Guard"], ["5", "Tail Guard"], ["6", "Shield Wall"], ["7", "Duelist"], ["8", "Berserker"], ["9", "Hanging Guard"]],hint:'The pose he holds between actions. Steps, landings and recoveries all return to it.'},
  {h:'Movement'},
  {k:'style',t:'sel',l:'Move style',o:[['bn','Battle Network 6'],['tween','Slide (tween)'],['snap','Snap (blink)']],hint:'Battle Network 6: a short wind-up, then you step, then a short lock. Holding repeats each cycle; taps during a step are dropped.'},

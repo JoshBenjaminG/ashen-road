@@ -56,7 +56,7 @@ const count=r=>ids.filter(i=>C.cards[i].rarity===r).length;
 ok(count('curse')===2,'2 curses');
 const resolve=e=>{const up=e.endsWith('+'),id=up?e.slice(0,-1):e;return C.cards[id]?(up?Object.assign({},C.cards[id],C.cards[id].up):C.cards[id]):null};
 
-ok(Array.isArray(C.starters)&&C.starters.length===3,'3 starters');
+ok(Array.isArray(C.starters)&&C.starters.length>=1,'at least one starter');
 for(const s of C.starters){
   ok(s.id&&s.n&&s.blurb&&/^#[0-9a-f]{6}$/i.test(s.c),`starter ${s.id}: fields`);
   ok(s.blurb.length<=70,`starter ${s.id}: blurb length ${s.blurb.length}`);

@@ -7,7 +7,7 @@ A roguelike deck builder crossed with a souls-like real-time duel on a Mega Man 
 
 ## The slice we're building: one act (see "The road" below)
 1. **Main menu**: New Run · History · Testing Grounds (the old sandbox).
-2. **Floor 1: Oath (setup)**: choose a starter deck (3 options), then choose 1 bonus card from 3.
+2. **Floor 1: Oath (setup)**: choose a starter deck (currently one: Rin, the Vanguard), then choose 1 bonus card from 3.
 3. **Floor 2: Fight**: a normal, *not intimidating* first enemy (random from the normal pool).
 4. **Reward** (after each won normal fight): pick **one** of 3 cards or 1 relic, or skip.
 5. **Floor 3: ? (event)**: a random event with choices that modify the deck or run.
@@ -76,12 +76,12 @@ Extra effects (all optional, all resolve when the card is played):
 Balance anchors: player max HP 200; the boss has 600 HP; a normal enemy has 260–340 HP; energy regenerates 1 per 1.5 s, max 5. Cleave (1 energy, 80, ahead1) is the baseline: 80 dmg per energy at the shortest range.
 
 ### Characters (`CONTENT.characters`, keyed by starter id)
-`{id, n, title, sprite, maxHp, flasks, perk:{n, text, mods}}`. One character per starter deck. `sprite` is `'knight'` (the original sheet in `assets.js`) or a key in `CONTENT.charSprites`, which `tools/sprites/render_chars.py` generates along with `assets/char_<id>.png`. A character sheet holds the shared action frames plus one fixed stance's frames. A sheet may add frames the others lack: the engine checks with `hasF(name)` (Rin's `s2_land2` makes her step three beats: dash, land, land2). `KSEQ` timings are shared by every character. `perk.mods` uses the relic mod keys, plus `blockPostMult` (scales the posture a guarded hit costs). The Oath screen shows the characters only; the deck contents and the starting relic are found during play.
+`{id, n, title, sprite, portrait?, maxHp, flasks, perk:{n, text, mods}}`. One character per starter deck; `portrait` is a drawn image the character select shows in place of the sprite. `sprite` is `'knight'` (the original sheet in `assets.js`) or a key in `CONTENT.charSprites`, which `tools/sprites/render_chars.py` generates along with `assets/char_<id>.png`. A character sheet holds the shared action frames plus one fixed stance's frames. A sheet may add frames the others lack: the engine checks with `hasF(name)` (Rin's `s2_land2` makes her step three beats: dash, land, land2). `KSEQ` timings are shared by every character. `perk.mods` uses the relic mod keys, plus `blockPostMult` (scales the posture a guarded hit costs). The Oath screen shows the characters only; the deck contents and the starting relic are found during play.
 
 ### Fusions (`CONTENT.fusions`)
 `[[partA, partB, resultId], ...]`, unordered. In the draft the player marks one card and then a partner (C / LB+RB on each). A valid pair becomes one card, `resultId`, upgraded if either part was. Result cards have `rarity:'fusion'`; rewards, events and transforms never offer them. When a fused card is played, its two parts go back to the discard, so the deck is unchanged after the fight.
 
-### Starter decks (`CONTENT.starters`, an array of 3)
+### Starter decks (`CONTENT.starters`, an array; currently just the Vanguard)
 ```js
 { id:'vanguard', n:'Vanguard', blurb:'Close-range steel. Hits hard if you stand your ground.', deck:['cleave','cleave',...], relic:'oath_ring'|null, c:'#e0bf62' }
 ```

@@ -63,7 +63,7 @@ qa/                   screenshots from test scripts (git-ignored)
 | `assets/bg_*.png` | `tools/art/` | `cd tools/art && python3 build_all.py` |
 | `js/assets.js` | `tools/sprites/` (3D-to-pixel pipeline) | `tools/sprites/build_assets.py` |
 | `assets/card_back.png`, `assets/map_icon.png`, `assets/flask_icon.png`, `assets/coin_icon.png` | `tools/art/card_back.py`, `map_icon.py`, `flask_icon.py`, `coin_icon.py` | run each script |
-| `assets/char_*.png` (knight, pyre, warden, rin), `js/content/char_sprites.js` | knight variants: `tools/sprites/knight3d.py` (`set_variant`), poses in `kanim2.py` + card animations in `kanim3.py`. | `python3 tools/sprites/render_chars.py --preview` (about 3 min) |
+| `assets/char_knight.png`, `js/content/char_sprites.js` (knight) | knight variants: `tools/sprites/knight3d.py` (`set_variant`), poses in `kanim2.py` + card animations in `kanim3.py`. | `python3 tools/sprites/render_chars.py --preview` (about 3 min) |
 | `assets/char_rin.png` and the `rin` entry of `char_sprites.js` | Josh's drawn sheets in `tools/sprites/src/`, mapped to frames in `tools/sprites/rin_sheet.py` | `python3 tools/sprites/rin_sheet.py` |
 
 `js/content/events.js` and `js/content/sites.js` are hand-written. Check it with `node tools/events/validate.js`.
