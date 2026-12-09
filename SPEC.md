@@ -61,6 +61,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
 - **Poker hands:** every copy of a card carries a suit and a value (2 to ace), and Steady Breath, Second Wind and Ashen Draught are wild. The cards picked together must form an exact hand: high card, pair, three of a kind, two pair, four of a kind, a straight, a flush, a full house, a straight flush or five of a kind. That hand adds damage for the bout: pair 5%, two pair 10%, three of a kind 15%, straight 20%, flush 22%, full house 30%, four of a kind 40%, straight flush 50%, five of a kind 60%.
 - **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 8 recipes (section 6).
+- **What's on screen:** cards show only their name, icon, damage and rank/suit. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
 - Taking a hit while charging cancels Focus.
 
 ### Defence
