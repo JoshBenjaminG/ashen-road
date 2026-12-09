@@ -5,7 +5,7 @@ game's 96x88 frame with her feet on the engine's anchor (x 40, y 82). The only c
 mechanical ones that don't redraw her:
   * breath: the rows above her waist shifted down a pixel (idle and focus loops)
   * effects drawn on top in code (the time dial at a pointing fingertip, a mote of light), never over her body
-Frames whose pose isn't drawn yet fall back to the standing cell; FRAMES says which.
+Frames whose pose isn't drawn yet fall back to the idle cell; PENDING lists them.
 
 usage: python3 tools/sprites/rin_sheet.py [--preview]
 Writes assets/char_rin.png and the 'rin' entry of js/content/char_sprites.js (other characters' entries are kept)."""
@@ -19,31 +19,35 @@ CELL = 64
 W, H, AX, FOOT, COLS = 96, 88, 40, 82, 8
 
 # cells by what they show (sheet, index): the sword sheet is the everyday sheet with her sheathed sword at the hip
-C = dict(stand=('sword', 0), walk_r=('sword', 5), run_r=('sword', 6), headphones=('sword', 8), point_r=('sword', 9))
+C = dict(stand=('sword', 0), walk_r=('sword', 5), run_r=('sword', 6), headphones=('sword', 8), point_r=('sword', 9),
+         # stand-in fight idle until a ready stance is drawn: the hand-on-hip pose, mirrored so she faces the enemy
+         hip_r=('sword', 2, True))
+IDLE = 'hip_r'
 
 # engine frame -> (cell, options). breath: shift the upper body down a pixel. fx: effect drawn on top.
 F = {}
 for k in range(6):
-    F['s2_idle%d' % k] = ('stand', dict(breath=k in (2, 3, 4)))
-F['s2_dash'] = ('run_r', {}); F['s2_land'] = ('walk_r', {}); F['s2_land2'] = ('stand', {})
+    F['s2_idle%d' % k] = (IDLE, dict(breath=k in (2, 3, 4)))
+F['s2_dash'] = ('run_r', {}); F['s2_land'] = ('walk_r', {}); F['s2_land2'] = (IDLE, {})
 F['focus'] = ('headphones', {}); F['focus2'] = ('headphones', dict(breath=True))
 F['cs_gather'] = ('headphones', {}); F['cs_up'] = ('headphones', dict(breath=True)); F['cs_peak'] = ('headphones', {})
 F['cs_fw'] = ('point_r', dict(fx=('dial', 3))); F['cs_fw2'] = ('point_r', dict(fx=('dial', 5)))
-# not drawn yet: these show the standing pose until combat poses exist
+# not drawn yet: these show the idle pose until combat poses exist
 PENDING = ['sl_wind', 'sl_hi', 'sl_mid', 'sl_lo', 'sl_follow', 'sl_hold', 'th_wind', 'th_push', 'th_ext', 'th_hold',
            'th_hold2', 'parry', 'deflect', 'hurt', 'drink1', 'drink2', 's2_parry_in', 's2_whiff', 's2_deflect_rec',
            's2_hurt_rec', 's2_slash_rec', 's2_thrust_rec', 's2_cast_rec'] + \
           [f's2_{a}_rec{i}' for a in ('sl', 'th', 'cs') for i in (1, 2, 3)] + \
           ['swing_hi', 'swing_lo', 'follow', 'thrust', 'thrust2', 'cast_up', 'cast_fw']
 for n in PENDING:
-    F.setdefault(n, ('point_r', dict(fx=('dial', 4))) if n in ('cast_up', 'cast_fw') else ('stand', {}))
+    F.setdefault(n, ('point_r', dict(fx=('dial', 4))) if n in ('cast_up', 'cast_fw') else (IDLE, {}))
 
 _sheets = {}
 def cell(name):
-    sh, i = C[name]
+    sh, i, *flip = C[name]
     if sh not in _sheets: _sheets[sh] = Image.open(os.path.join(SRC, SHEETS[sh])).convert('RGBA')
     im = _sheets[sh]
-    return im.crop(((i % 4)*CELL, (i//4)*CELL, (i % 4)*CELL + CELL, (i//4)*CELL + CELL))
+    im = im.crop(((i % 4)*CELL, (i//4)*CELL, (i % 4)*CELL + CELL, (i//4)*CELL + CELL))
+    return im.transpose(Image.FLIP_LEFT_RIGHT) if flip and flip[0] else im
 
 def feet(im):
     """bottom row of the figure and the centre of her feet (mean x of the lowest 4 rows)"""
@@ -60,12 +64,12 @@ def place(name, opt):
         b = im.getbbox(); cut = b[1] + int((b[3] - b[1])*.62)
         top = im.crop((0, 0, CELL, cut)); out = Image.new('RGBA', im.size, (0, 0, 0, 0))
         out.alpha_composite(im.crop((0, cut, CELL, CELL)), (0, cut)); out.alpha_composite(top, (0, 1)); im = out
-    bot, fx = feet(cell('stand')) if STAND_FEET is None else STAND_FEET
+    bot, fx = feet(cell(IDLE)) if STAND_FEET is None else STAND_FEET
     STAND_FEET = (bot, fx)
     mbot, mfx = feet(im)
     fr = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     # her feet on the anchor. A pose whose feet move (a stride) keeps the standing cell's offset so she doesn't jump
-    dx = round(AX - (fx if name != 'stand' and opt.get('lockx', True) else mfx)); dy = FOOT - mbot
+    dx = round(AX - fx); dy = FOOT - mbot
     fr.alpha_composite(im, (dx, dy))
     if opt.get('fx'):
         kind, r = opt['fx']
