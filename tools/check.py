@@ -1,6 +1,6 @@
 """The check to run before every PR. First the headless tests (content, fight rules, fairness, run rules), then the
 game in headless Chromium: Battle Network movement, the fight's systems, every enemy, a winning and a losing run
-through the real screens, and the overlays. Reports console errors and saves screenshots to qa/ (git-ignored).
+through the real screens, the overlays, and cutscenes (the Director, triggers, a fight held still under one). Reports console errors and saves screenshots to qa/ (git-ignored).
 
 usage: python3 tools/check.py [--port 8790]
 Exit code 1 on any console error or failed check."""
@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
@@ -262,6 +262,80 @@ with sync_playwright() as p:
     if 'Ascension' not in menu_txt: fails.append('the menu should offer Ascension once it is unlocked')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
+    # cutscenes: the Director's preview, a scene on a real trigger, a fight held still under one, and editing as a draft
+    def scenes_check():
+        ev('__hd.T.scenesOn = 1'); pg.wait_for_timeout(100)
+        busy = lambda: ev('__hd.scenes.cues.busy')
+        def through(limit=40):                            # confirm until the scene is over
+            for _ in range(limit):
+                if not busy(): return True
+                pg.keyboard.press('Enter'); pg.wait_for_timeout(120)
+            return not busy()
+        pg.click('#sceneBtn'); pg.wait_for_timeout(300)
+        if ev("document.getElementById('director').hidden"): return 'the Scenes button should open the Director'
+        n = ev("document.querySelectorAll('#director [data-k=pick] option').length")
+        if n < 3: return f'the Director should list the scenes, got {n}'
+        pg.select_option('#director [data-k=pick]', '1'); pg.click('#director [data-act=play]')
+        try: pg.wait_for_function("__hd.scenes.player.active && document.querySelector('.cut .bub') && document.querySelectorAll('.cut .co').length >= 1", timeout=5000)
+        except Exception: return f"Play should start the scene with a cutout and a bubble: {ev('JSON.stringify(__hd.scenes.player.state())')}"
+        pg.wait_for_timeout(1200); shot('scene')
+        if not through(): return 'confirm should play a scene to its end'
+        if ev('__hd.screens.current') != 'menu': return 'a scene over the menu should leave the menu as it was'
+        if ev("localStorage.getItem('ashenHD.scenes.seen.v1')"): return 'a preview should not count as played'
+        pg.click('#sceneBtn'); pg.wait_for_timeout(200)
+        # a real trigger: the example after the Oath, over the map; Esc skips it, and the map doesn't move
+        click('[data-a=new]'); pg.wait_for_timeout(300); pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
+        try: pg.wait_for_function("__hd.scenes.player.active && __hd.screens.current === 'map'", timeout=5000)
+        except Exception: return f"swearing the Oath should play the oath_sworn scene over the map: {ev('JSON.stringify(__hd.scenes.player.state())')}"
+        pg.keyboard.press('Escape'); pg.wait_for_function('!__hd.scenes.cues.busy', timeout=5000); pg.wait_for_timeout(200)
+        if ev('__hd.screens.current') != 'map' or ev('__hd.runner.run.floor') != 0: return 'skipping a scene should leave the map where it was'
+        if not ev("JSON.parse(localStorage.getItem('ashenHD.scenes.seen.v1')).once.example_setting_out"): return 'a once scene should be marked as played'
+        # test scenes: on any fight's start, below 90% HP, on a win
+        ev("""(() => { const c = __hd.scenes.cues, b = c.book, sc = JSON.parse(JSON.stringify(b.scenes));
+          const line = (who, text) => ({ k: 'line', who, text });
+          sc.push({ id: 't_start', title: '', on: 'fight_start', arg: '', when: [], notes: '', beats: [line('kit', 'Start.')] });
+          sc.push({ id: 't_low', title: '', on: 'low_hp', arg: '90', when: [{ k: 'oncePerRun' }], notes: '', beats: [{ k: 'narrate', text: 'Low.' }] });
+          sc.push({ id: 't_won', title: '', on: 'fight_won', arg: 'any', when: [], notes: '', beats: [line('kit', 'Won.'), { k: 'do', cmd: 'flag', args: ['beat_one'] }] });
+          c.setBook(b.cast, sc); })()""")
+        ev('__hd.runner.shortRoad()'); pg.keyboard.press('Enter')
+        try: pg.wait_for_function("__hd.screens.current === null && __hd.scenes.player.active", timeout=6000)
+        except Exception: return f"a fight_start scene should play as the fight begins: {ev('JSON.stringify(__hd.scenes.player.state())')}"
+        if not through(): return 'the fight_start scene should end'
+        if ev('__hd.fight.draft.open'): pg.keyboard.press('Space'); pg.wait_for_timeout(80); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        ev('__hd.fight.P.hp = Math.round(__hd.fight.P.max * .8)')
+        try: pg.wait_for_function("__hd.scenes.player.active && __hd.scenes.player.scene.id === 't_low'", timeout=4000)
+        except Exception: return f"a low_hp scene should play when Kit's HP drops below it: {ev('JSON.stringify(__hd.scenes.player.state())')}"
+        g0 = ev('__hd.fight.gt'); pg.wait_for_timeout(500); g1 = ev('__hd.fight.gt')
+        if g1 != g0: return f'the fight should hold still under a scene: gt {g0} -> {g1}'
+        pg.keyboard.press('Escape'); pg.wait_for_function('!__hd.scenes.cues.busy', timeout=5000); pg.wait_for_timeout(400)
+        if ev('__hd.fight.gt') == g1: return 'the fight should go on after the scene'
+        pg.keyboard.press('KeyN')
+        try: pg.wait_for_function("__hd.scenes.player.active && __hd.scenes.player.scene.id === 't_won'", timeout=6000)
+        except Exception: return f"a fight_won scene should play after the win: {ev('JSON.stringify(__hd.scenes.player.state())')} on {ev('__hd.screens.current')}"
+        if not through(): return 'the fight_won scene should end'
+        try: pg.wait_for_function("__hd.screens.current === 'reward'", timeout=5000)
+        except Exception: return f"after the fight_won scene the spoils should show, got {ev('__hd.screens.current')}"
+        if not ev("JSON.parse(localStorage.getItem('ashenHD.scenes.seen.v1')).flags.beat_one"): return '>> flag should set a flag'
+        ev('__hd.runner.abandon()'); pg.wait_for_timeout(400); click('[data-a=done]'); pg.wait_for_timeout(400)
+        # the Director: an edit is a draft the game uses; the Script tab applies text; Discard goes back to the repo's scenes
+        pg.click('#sceneBtn'); pg.wait_for_timeout(300)
+        pg.select_option('#director [data-k=pick]', '0'); pg.wait_for_timeout(150)
+        pg.locator('#director [data-i="0"] textarea[data-b=text]').fill('Edited in the Director.'); pg.wait_for_timeout(500)
+        if 'Edited in the Director.' not in (ev("(JSON.parse(localStorage.getItem('ashenHD.scenes.draft.v1')) || {}).script || ''")): return 'an edit in the Director should save a draft'
+        if 'Draft' not in ev("document.querySelector('.dr-status').textContent"): return 'the Director should say there is a draft'
+        pg.click('#director [data-tab=script]'); pg.wait_for_timeout(200)
+        txt = ev("document.querySelector('#director [data-k=script]').value")
+        pg.locator('#director [data-k=script]').fill(txt.replace('Edited in the Director.', 'Edited as text.')); pg.click('#director [data-act=apply]'); pg.wait_for_timeout(400)
+        if ev("__hd.scenes.cues.book.scenes[0].beats[0].text") != 'Edited as text.': return 'Apply in the Script tab should change the scene'
+        pg.click('#director [data-tab=save]'); pg.wait_for_timeout(200); shot('director')
+        pg.click('#director [data-act=discard]'); pg.click('#director [data-act=discard]'); pg.wait_for_timeout(300)
+        if ev("localStorage.getItem('ashenHD.scenes.draft.v1')") or ev("__hd.scenes.cues.book.draft"): return 'Discard should drop the draft'
+        pg.click('#sceneBtn'); ev('__hd.scenes.cues.resetSeen(); __hd.T.scenesOn = 0'); pg.wait_for_timeout(200)
+        return None
+    problem = scenes_check()
+    if problem: fails.append('cutscenes: ' + problem)
+    try: pg.wait_for_function("__hd.screens.current === 'menu'", timeout=5000)
+    except Exception: fails.append(f"after the cutscene checks the menu should show, got {ev('__hd.screens.current')}")
     pg.set_viewport_size({'width': 720, 'height': 1000}); pg.wait_for_timeout(900)
     pg.screenshot(path=f'{QA}/narrow.png', full_page=True)
     pg.close()                                         # one page at a time: the opening is timed
