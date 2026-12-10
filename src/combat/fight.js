@@ -318,7 +318,9 @@ export function createFight({ cards, deck, enemyDef, mods = {}, hp, maxHp, flask
     if (P.guardT > 0) { P.guardT -= dt; if (P.guardT <= 0) { P.guardT = 0; P.guard = 0; } }
     // a frozen opponent: its moves, attacks, telegraphs and queued follow-ups all wait (the board's panels don't)
     const fz = frozen > 0; if (fz) { frozen = Math.max(0, frozen - dt); for (const l of later) if (l.enemy) l.at += dt; if (frozen <= 0) emit('thaw'); }
-    for (let i = later.length - 1; i >= 0; i--) if (gt >= later[i].at) { const l = later[i]; later.splice(i, 1); l.fn(); }
+    // due follow-ups: take the list first, because one can clear others (a KO empties the queue, a posture break drops the
+    // enemy's); a follow-up removed that way doesn't run
+    for (const l of later.filter(l => gt >= l.at)) { const k = later.indexOf(l); if (k < 0) continue; later.splice(k, 1); l.fn(); }
     if (P.pst === 1) { P.pt -= dt; if (P.pt <= 0) { P.pst = 0; P.pt = 0; } }
     if (P.bstun > 0) { P.bstun -= dt; if (P.bstun <= 0) { P.bstun = 0; if (E.swing > 0 && !P.dead) emit('open'); } }
     if (P.gbrk > 0) { P.gbrk -= dt; if (P.gbrk <= 0) { P.gbrk = 0; P.post = 0; } }

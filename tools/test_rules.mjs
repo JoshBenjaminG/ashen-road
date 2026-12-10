@@ -55,4 +55,13 @@ const wt = wf.t; tick(1000);
 ok(f.warns[0] === wf && wf.t === wt, `its telegraph waits while frozen (${Math.round(wt)} -> ${Math.round(wf.t)} ms)`);
 tick(T.focusFreeze);
 ok(f.frozen === 0 && (f.warns[0] !== wf || wf.t > wt), 'it thaws and the telegraph carries on');
+// a blink strike that kills: the strike and the blink home are both queued, and the KO clears the queue mid-loop
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0;
+  const k = createFight({ cards: CARDS, deck: Array.from({ length: 10 }, () => C('cleave')), enemyDef: ENEMIES.sapper, rand: () => .5 });
+  const t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); };
+  t(100); k.mover.place(0, 1); Object.assign(k.E, { c: 5, x: 5, r: 1, y: 1, mt: 1, hp: 40 });
+  let err = null; try { k.press('guard'); t(40); k.press('use'); t(600); k.release('guard'); } catch (e) { err = e; }
+  ok(!err && k.E.dead, `a blink strike that kills the enemy doesn't crash${err ? ': ' + err.message : ''}`);
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);
