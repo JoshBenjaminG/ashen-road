@@ -90,12 +90,12 @@ export const GROUPS = [
     { k: 'turnBanner', d: 1, t: 'tog' }, { k: 'turnMs', d: 1300, min: 400, max: 3000, step: 50, u: 'ms' },
   ]},
   { h: 'Dodge', rows: [
+    { k: 'dodgeOn', d: 0, t: 'tog', hint: 'Dodge is switched off for now. On: the dodge button rolls you through attacks again.' },
     { k: 'dodgeIf', d: 220, min: 50, max: 600, step: 10, u: 'ms', hint: 'Invulnerable for this long.' },
     { k: 'dodgeCd', d: 500, min: 0, max: 2000, step: 50, u: 'ms' },
   ]},
-  { h: 'Poker hands', rows: [
-    { k: 'poker', d: 1, t: 'tog', hint: 'Draft picks must make a poker hand.' },
-    { k: 'pokerBonus', d: 1, min: 0, max: 3, step: .1, u: '×' },
+  { h: 'Card codes', rows: [
+    { k: 'codes', d: 1, t: 'tog', hint: 'The cards picked in one draft must all be the same card, or all share a code (* goes with any). Off: any picks.' },
   ]},
   { h: 'Opponent', rows: [
     { k: 'enemyDmg', d: 1, min: 0, max: 3, step: .05, u: '×' },

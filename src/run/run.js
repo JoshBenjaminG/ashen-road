@@ -6,7 +6,7 @@
    through ui.overlay(name, props) and close with ui.close(). Cutscenes: cue(trigger, arg, then) at each trigger point
    (src/scenes/cues.js) plays any scenes waiting there, then carries on; with no scenes, then() runs at once. */
 import { T } from '../tuning.js';
-import { copy, reserveUids } from '../combat/poker.js';
+import { copy, copyEntry, reserveUids, withCode } from '../combat/codes.js';
 
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;
@@ -146,7 +146,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function oath() {
     const bonus = shuffled(BONUS_POOL.filter(id => CARDS[id])).slice(0, 3).map(id => copy(id, CARDS, { rand }));
     ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => (ascState().max ? chooseAsc() : (run = null, menu())), onConfirm: pick => {
-      run.deck = STARTER.deck.map(id => copy(id, CARDS, { rand }));
+      run.deck = STARTER.deck.map(e => copyEntry(e, CARDS, { rand }));
       let txt = `${KIT.n} swore the ${STARTER.n} oath.`;
       if (STARTER.relic) { gainRelic(STARTER.relic); txt += ` Carries ${rname(STARTER.relic)}.`; }
       if (pick) { run.deck.push(pick); txt += ` Took ${cname(pick)}.`; } else txt += ' Took no bonus card.';
@@ -160,7 +160,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   function resume() {
     run = load(RUN_KEY); if (!run) return menu();
-    reserveUids(run.deck);
+    reserveUids(run.deck); run.deck.forEach(cp => withCode(cp, CARDS, rand));   // a save from before codes: its cards get one
     if (run.after === 'reward') return reward(run.afterElite);
     if (!run.choosing && run.node && nodeOf(run.node).row > 0) return enterNode(nodeOf(run.node));   // mid-floor: start the floor over
     map();
@@ -400,7 +400,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     /* dev: the start of act k (0-based) now. With no run going, one starts with the starter deck and no Oath */
     devJump(k) {
       if (!run) {
-        run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: STARTER.deck.map(id => copy(id, CARDS, { rand })), relics: [], gold: T.goldStart,
+        run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: STARTER.deck.map(e => copyEntry(e, CARDS, { rand })), relics: [], gold: T.goldStart,
           level: 1, points: 0, attrs: { ...KIT.attrs }, flasks: KIT.flasks - 3, flaskNow: null, floor: 0, node: null, path: [], map: null,
           choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null, act: 0 };
         if (STARTER.relic) gainRelic(STARTER.relic);

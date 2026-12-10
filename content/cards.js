@@ -6,6 +6,7 @@ export const CARDS = {
   cleave: {
     id: "cleave",
     n: "Cleave",
+    codes: "abcfk",
     cost: 1,
     dmg: 80,
     shape: "ahead1",
@@ -29,6 +30,7 @@ export const CARDS = {
   sweep: {
     id: "sweep",
     n: "Sweeping Arc",
+    codes: "bcekp",
     cost: 2,
     dmg: 80,
     shape: "column",
@@ -52,6 +54,7 @@ export const CARDS = {
   lunge: {
     id: "lunge",
     n: "Lunge",
+    codes: "adfjr",
     cost: 2,
     dmg: 70,
     shape: "ahead2",
@@ -75,6 +78,7 @@ export const CARDS = {
   ember_bolt: {
     id: "ember_bolt",
     n: "Ember Bolt",
+    codes: "cdkno",
     cost: 1,
     dmg: 40,
     shape: "row",
@@ -98,6 +102,7 @@ export const CARDS = {
   fire_pot: {
     id: "fire_pot",
     n: "Fire Pot",
+    codes: "abjm*",
     cost: 1,
     dmg: 60,
     shape: "lob3",
@@ -122,6 +127,7 @@ export const CARDS = {
   mend: {
     id: "mend",
     n: "Mend",
+    codes: "hijm*",
     cost: 1,
     dmg: 0,
     shape: "self",
@@ -146,6 +152,7 @@ export const CARDS = {
   closing_step: {
     id: "closing_step",
     n: "Closing Step",
+    codes: "bfhnq",
     cost: 1,
     dmg: 60,
     shape: "ahead1",
@@ -170,6 +177,7 @@ export const CARDS = {
   cinder_step: {
     id: "cinder_step",
     n: "Cinder Step",
+    codes: "adpq*",
     cost: 1,
     dmg: 45,
     shape: "row",
@@ -194,6 +202,7 @@ export const CARDS = {
   ember_scatter: {
     id: "ember_scatter",
     n: "Ember Scatter",
+    codes: "cdehk",
     cost: 2,
     dmg: 70,
     shape: "tiles",
@@ -218,6 +227,7 @@ export const CARDS = {
   brace: {
     id: "brace",
     n: "Brace",
+    codes: "adej*",
     cost: 1,
     dmg: 0,
     shape: "self",
@@ -242,6 +252,7 @@ export const CARDS = {
   riposte: {
     id: "riposte",
     n: "Riposte",
+    codes: "dkmpr",
     cost: 1,
     dmg: 50,
     shape: "ahead1",
@@ -266,6 +277,7 @@ export const CARDS = {
   shield_bash: {
     id: "shield_bash",
     n: "Shield Bash",
+    codes: "cgjn*",
     cost: 1,
     dmg: 40,
     shape: "ahead1",
@@ -290,6 +302,7 @@ export const CARDS = {
   pommel: {
     id: "pommel",
     n: "Pommel Strike",
+    codes: "acgm*",
     cost: 0,
     dmg: 25,
     shape: "ahead1",
@@ -314,6 +327,7 @@ export const CARDS = {
   steady_breath: {
     id: "steady_breath",
     n: "Steady Breath",
+    codes: "*",
     cost: 0,
     dmg: 0,
     shape: "self",
@@ -339,6 +353,7 @@ export const CARDS = {
   far_reap: {
     id: "far_reap",
     n: "Far Reap",
+    codes: "bcgkp",
     cost: 2,
     dmg: 90,
     shape: "tiles",
@@ -363,6 +378,7 @@ export const CARDS = {
   brimstone: {
     id: "brimstone",
     n: "Brimstone Jar",
+    codes: "acflm",
     cost: 2,
     dmg: 120,
     shape: "lob2",
@@ -387,6 +403,7 @@ export const CARDS = {
   executioner: {
     id: "executioner",
     n: "Headsman's Cut",
+    codes: "bfjnp",
     cost: 2,
     dmg: 70,
     shape: "ahead1",
@@ -412,6 +429,7 @@ export const CARDS = {
   mercy_stroke: {
     id: "mercy_stroke",
     n: "Mercy Stroke",
+    codes: "abghm",
     cost: 1,
     dmg: 30,
     shape: "ahead2",
@@ -437,6 +455,7 @@ export const CARDS = {
   second_wind: {
     id: "second_wind",
     n: "Second Wind",
+    codes: "*",
     cost: 0,
     dmg: 0,
     shape: "self",
@@ -462,6 +481,7 @@ export const CARDS = {
   ashen_draught: {
     id: "ashen_draught",
     n: "Ashen Draught",
+    codes: "*",
     cost: 1,
     dmg: 0,
     shape: "self",
@@ -487,6 +507,7 @@ export const CARDS = {
   vigil: {
     id: "vigil",
     n: "Vigil",
+    codes: "ijpqr",
     cost: 2,
     dmg: 0,
     shape: "self",
@@ -511,6 +532,7 @@ export const CARDS = {
   oathbreaker: {
     id: "oathbreaker",
     n: "Oathbreaker",
+    codes: "abdhp",
     cost: 3,
     dmg: 260,
     shape: "ahead1",
@@ -535,6 +557,7 @@ export const CARDS = {
   funeral_pyre: {
     id: "funeral_pyre",
     n: "Funeral Pyre",
+    codes: "ghmn*",
     cost: 3,
     dmg: 180,
     shape: "row",
@@ -559,6 +582,7 @@ export const CARDS = {
   ashfall: {
     id: "ashfall",
     n: "Ashfall",
+    codes: "eilms",
     cost: 3,
     dmg: 110,
     shape: "tiles",
@@ -584,6 +608,7 @@ export const CARDS = {
   cannon: {
     id: "cannon",
     n: "Cannon",
+    codes: "bdln*",
     cost: 1,
     dmg: 60,
     shape: "row",
@@ -608,6 +633,7 @@ export const CARDS = {
   gatling: {
     id: "gatling",
     n: "Gatling Gun",
+    codes: "bcfjo",
     cost: 2,
     dmg: 16,
     hits: 6,
@@ -633,6 +659,7 @@ export const CARDS = {
   grenade: {
     id: "grenade",
     n: "Grenade",
+    codes: "belp*",
     cost: 1,
     dmg: 90,
     shape: "lob3",
@@ -657,6 +684,7 @@ export const CARDS = {
   sonic_wave: {
     id: "sonic_wave",
     n: "Sonic Wave",
+    codes: "efiqs",
     cost: 1,
     dmg: 70,
     shape: "wave",
@@ -681,6 +709,7 @@ export const CARDS = {
   wood_strike: {
     id: "wood_strike",
     n: "Wood Strike",
+    codes: "acdpq",
     cost: 2,
     dmg: 120,
     shape: "back",
@@ -705,6 +734,7 @@ export const CARDS = {
   dash: {
     id: "dash",
     n: "Dash",
+    codes: "ilmns",
     cost: 1,
     dmg: 90,
     shape: "dash",
@@ -729,6 +759,7 @@ export const CARDS = {
   panel_steal: {
     id: "panel_steal",
     n: "Panel Steal",
+    codes: "bchls",
     cost: 1,
     dmg: 0,
     shape: "self",
@@ -754,6 +785,7 @@ export const CARDS = {
   crack: {
     id: "crack",
     n: "Crack",
+    codes: "jklno",
     cost: 1,
     dmg: 80,
     shape: "crack",
@@ -779,6 +811,7 @@ export const CARDS = {
   ember_blade: {
     id: "ember_blade",
     n: "Ember Blade",
+    codes: "*",
     cost: 2,
     dmg: 150,
     shape: "ahead1",
@@ -803,6 +836,7 @@ export const CARDS = {
   twin_cleave: {
     id: "twin_cleave",
     n: "Twin Cleave",
+    codes: "*",
     cost: 2,
     dmg: 90,
     hits: 2,
@@ -828,6 +862,7 @@ export const CARDS = {
   breaker: {
     id: "breaker",
     n: "Breaker",
+    codes: "*",
     cost: 2,
     dmg: 120,
     shape: "ahead1",
@@ -852,6 +887,7 @@ export const CARDS = {
   wildfire_arc: {
     id: "wildfire_arc",
     n: "Wildfire Arc",
+    codes: "*",
     cost: 3,
     dmg: 150,
     shape: "column",
@@ -875,6 +911,7 @@ export const CARDS = {
   searing_lance: {
     id: "searing_lance",
     n: "Searing Lance",
+    codes: "*",
     cost: 3,
     dmg: 120,
     shape: "row",
@@ -898,6 +935,7 @@ export const CARDS = {
   ember_torrent: {
     id: "ember_torrent",
     n: "Ember Torrent",
+    codes: "*",
     cost: 2,
     dmg: 45,
     hits: 3,
@@ -923,6 +961,7 @@ export const CARDS = {
   firestorm: {
     id: "firestorm",
     n: "Firestorm",
+    codes: "*",
     cost: 2,
     dmg: 110,
     shape: "tiles",
@@ -948,6 +987,7 @@ export const CARDS = {
   hi_cannon: {
     id: "hi_cannon",
     n: "Hi Cannon",
+    codes: "*",
     cost: 2,
     dmg: 140,
     shape: "row",
@@ -972,6 +1012,7 @@ export const CARDS = {
   cluster_bomb: {
     id: "cluster_bomb",
     n: "Cluster Bomb",
+    codes: "*",
     cost: 2,
     dmg: 100,
     shape: "tiles",
@@ -997,6 +1038,7 @@ export const CARDS = {
   fault_line: {
     id: "fault_line",
     n: "Fault Line",
+    codes: "*",
     cost: 2,
     dmg: 110,
     shape: "wave",
@@ -1022,6 +1064,7 @@ export const CARDS = {
   iron_answer: {
     id: "iron_answer",
     n: "Iron Answer",
+    codes: "*",
     cost: 2,
     dmg: 70,
     shape: "ahead1",
@@ -1046,6 +1089,7 @@ export const CARDS = {
   dread: {
     id: "dread",
     n: "Dread",
+    codes: "aglno",
     cost: 0,
     dmg: 0,
     shape: "self",
@@ -1070,6 +1114,7 @@ export const CARDS = {
   rust: {
     id: "rust",
     n: "Rust",
+    codes: "dgmrs",
     cost: 0,
     dmg: 0,
     shape: "self",

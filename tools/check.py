@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, dodgeOn:1}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
@@ -102,7 +102,7 @@ with sync_playwright() as p:
     if pos() != [0, 2]: fails.append(f'held down -> {pos()}, want [0,2] (stops at the edge)')
     # a card hit: Kit in front of the enemy with a Cleave in slot 1
     ev("""(() => { const f = __hd.fight; f.mover.place(2, 1); Object.assign(f.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 });
-      f.hand[0] = { uid: 9001, id: 'cleave', up: false, rank: 7, suit: 's', wild: false }; })()""")
+      f.hand[0] = { uid: 9001, id: 'cleave', up: false, code: 'a' }; })()""")
     hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(500)
     hp1 = ev('__hd.fight.E.hp')
     if not hp1 < hp0: fails.append(f'a Cleave in front of the enemy should hit: {hp0} -> {hp1}')
@@ -117,13 +117,16 @@ with sync_playwright() as p:
     # every other system once, through the page
     ev('__hd.T.enemyAtk = 0; __hd.T.boutMs = 1000')
     setup = lambda js: ev("(() => { const f = __hd.fight; " + js + " })()")
-    give = lambda slot, cid: setup(f"f.hand[{slot}] = {{ uid: {9100 + slot}, id: '{cid}', up: false, rank: 5, suit: 'h', wild: false }};")
+    give = lambda slot, cid: setup(f"f.hand[{slot}] = {{ uid: {9100 + slot}, id: '{cid}', up: false, code: 'a' }};")
     # dodge: invulnerable for a moment (bound to H in Settings above; L no longer dodges)
     pg.keyboard.press('KeyL'); pg.wait_for_timeout(60)
     if ev('__hd.fight.dodging'): fails.append('L should no longer dodge once Dodge is rebound to H')
     pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)
     if not ev('__hd.fight.dodging'): fails.append('H (rebound) should start a dodge')
-    pg.wait_for_timeout(700); ev('__hd.input.controls.reset()')
+    pg.wait_for_timeout(700)
+    ev('__hd.T.dodgeOn = 0'); pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)        # switched off (the default for now): nothing
+    if ev('__hd.fight.dodging'): fails.append('with dodgeOn off, the dodge button should do nothing')
+    ev('__hd.T.dodgeOn = 1'); pg.wait_for_timeout(700); ev('__hd.input.controls.reset()')
     # pause: Esc opens it and the fight stops; Tab still opens the deck viewer over it, and card info from that; Esc resumes
     gt0 = ev('__hd.fight.gt'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'choices': fails.append(f"Esc in a fight should pause, got {ev('__hd.screens.overlay')}")
@@ -164,7 +167,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1100); pg.keyboard.down('KeyF'); pg.wait_for_timeout(1400); pg.keyboard.up('KeyF'); pg.wait_for_timeout(100)
     if not ev('__hd.fight.draft.open'): fails.append('holding F after the bout timer should open the draft')
     # fusion: two Cleaves combine into Twin Cleave
-    setup("f.draft.hand[0] = { uid: 9201, id: 'cleave', up: false, rank: 4, suit: 's' }; f.draft.hand[1] = { uid: 9202, id: 'cleave', up: true, rank: 9, suit: 'd' }; f.draft.sel = []; f.draft.cur = 0;")
+    setup("f.draft.hand[0] = { uid: 9201, id: 'cleave', up: false, code: 'a' }; f.draft.hand[1] = { uid: 9202, id: 'cleave', up: true, code: 'a' }; f.draft.sel = []; f.draft.cur = 0;")
     pg.keyboard.press('KeyC'); pg.keyboard.press('ArrowRight'); pg.keyboard.press('KeyC'); pg.wait_for_timeout(100)
     fused = ev('__hd.fight.draft.hand[0] && __hd.fight.draft.hand[0].id + (__hd.fight.draft.hand[0].up ? "+" : "")')
     if fused != 'twin_cleave+': fails.append(f'Cleave + Cleave+ should fuse into Twin Cleave+: got {fused}')

@@ -74,9 +74,12 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 ### Focus and the draft
 - Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus unlocks 8 s into each bout.
 - Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
-- **Poker hands:** every copy of a card carries a suit and a value (2 to ace), and Steady Breath, Second Wind and Ashen Draught are wild. The cards picked together must form an exact hand: high card, pair, three of a kind, two pair, four of a kind, a straight, a flush, a full house, a straight flush or five of a kind. That hand adds damage for the bout: pair 5%, two pair 10%, three of a kind 15%, straight 20%, flush 22%, full house 30%, four of a kind 40%, straight flush 50%, five of a kind 60%.
+- **Card codes** (after Battle Network's chip codes; they replace the poker hands, which are gone along with their damage bonus):
+  - Every card has five codes from the letters A to S, and some have the wild code `*` among their five. Each copy in a deck carries one of its card's codes, rolled when the copy is made. Cards found in a run come with a random code; the starter deck's codes are fixed.
+  - Steady Breath, Second Wind and Ashen Draught are always `*`. So is a fused card, so fusing never breaks a pick.
+  - **The draft rule:** the cards picked together in one draft must all be the same card (whatever their codes), or all share one code, with `*` going with any. A pick that breaks the rule is refused with the fail sound. Tuning → Card codes switches the rule off (`codes`).
 - **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 11 recipes (section 6).
-- **What's on screen:** cards show only their name, icon, damage and rank/suit. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
+- **What's on screen:** cards show only their name, icon, damage and code (a letter, or `*`). Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
 - Taking a hit while charging cancels Focus.
 
 ### Defence
@@ -85,7 +88,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Posture break:** when the enemy's posture fills, it is broken for 2 s. Card damage doubles against a broken foe, and some cards multiply it again. When your own posture fills, you stagger for 900 ms.
 - **Blockstun:** about 120 ms after a guarded melee hit, about 450 ms after a ranged one. Each attack's recovery decides whether you act first.
 - **Blink strike:** hold guard while standing in the enemy's row and play a slash card. Kit blinks to the tile in front of the enemy, strikes, and blinks back.
-- **Dodge roll:** 220 ms of invulnerability, then a 500 ms cooldown.
+- **Dodge roll:** switched off for now (`dodgeOn`, off by default): the button does nothing, and the controls legend and Settings leave it out. When on: 220 ms of invulnerability, then a 500 ms cooldown.
 
 ### Flasks
 - 3 charges by default, healing 60 HP each and taking 900 ms to drink. While drinking you can't play cards, guard or dodge, and the heal lands just past halfway.
@@ -178,7 +181,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ## 5. Kit and her variants
 
-**Kit, the Stray** (Brawler): 200 HP, 3 flasks. Attributes: Vigor 10, Resolve 9, Might 14, Kindling 8, Grace 13, Devotion 10. Perk, Light Feet: the dodge is ready 150 ms sooner. Starter deck: 3 Cleave, 2 Pommel Strike, 2 Closing Step, Lunge, 2 Sweeping Arc, plus the Ember Locket. Her sprite comes from `tools/sprites/src/kit_sheet.png`, at 1×.
+**Kit, the Stray** (Brawler): 200 HP, 3 flasks. Attributes: Vigor 10, Resolve 9, Might 14, Kindling 8, Grace 13, Devotion 10. Perk, Light Feet: the dodge is ready 150 ms sooner. Starter deck, with fixed codes: Cleave A, Cleave A, Cleave B, Pommel Strike A, Pommel Strike `*`, Closing Step B, Closing Step F, Lunge A, Sweeping Arc B, Sweeping Arc C, plus the Ember Locket. (Light Feet does nothing while dodge is off.) Her sprite comes from `tools/sprites/src/kit_sheet.png`, at 1×.
 
 **Enemies** keep their names, HP, timing and attack lists from today. Their look is Kit's sprite, facing left, made distinct by:
 - **A palette swap:** her art uses 16 colours, so hair, jacket, skirt and skin can each be recoloured cleanly.
@@ -230,7 +233,7 @@ Names, numbers and text carry over. The data format may change.
   src/main.js                  modes, overlays, input routing, the frame loop
   src/render/                  post-FX pipeline, sprite cards, particles, the fight's view
   src/stage/                   the stages (stage.js swaps them around the board), their pixel textures and props
-  src/combat/                  grid, movement, shapes, poker, the fight (cards, Focus/draft, guard/deflect/posture, enemies, hazards)
+  src/combat/                  grid, movement, shapes, card codes, the fight (cards, Focus/draft, guard/deflect/posture, enemies, hazards)
   src/run/                     the run: map, rewards, events, pedlar, campfire, levels, Attune, saves, bloodstain, ascension, history
   src/ui/                      screens and overlays, HUD, card demo, legend, wipe
   src/tuning.js, input.js, camera.js, audio.js
@@ -245,7 +248,7 @@ Names, numbers and text carry over. The data format may change.
 Each stage ends playable, with a new artifact for you to try. All five are done: stage 1 (PR #68), stage 2 (PR #69), stage 3, stage 4 (PRs #71 and #72) and stage 5 (the swap).
 
 1. **The stage and Kit.** The ash road in 3D, lighting and effects, the camera, and Kit moving on the board with Battle Network timing. A sandbox to judge the look.
-2. **Combat core.** Cards and the hand, Focus with poker hands and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.
+2. **Combat core.** Cards and the hand, Focus with card codes and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.
 3. **Every enemy.** All five normal enemies, the Captain and the Revenant, phase 2, and the fairness check.
 4. **The run and screens.** Menu, Oath, map, rewards, events, pedlar, campfire, levels and Attune, saves, bloodstain, ascension, history and summary. The top bar and viewers, card info, transitions, the TURN banner, settings and controls, the Testing Grounds and the tuning rack. `fullrun` passes.
 5. **The swap.** The HD-2D build moves to the repo root, the old files are deleted (they stay on `archive/v1-2d`), and README, CLAUDE.md and CONTRACT.md are rewritten for the new build. The art rules are updated too: hard pixels in sprites and textures, soft light allowed. The ported content files become the source.

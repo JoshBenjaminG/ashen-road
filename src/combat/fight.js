@@ -8,7 +8,7 @@
 import { cardTiles } from './shapes.js';
 import { T } from '../tuning.js';
 import { createMover } from './movement.js';
-import { classify, feasible, HANDS, copy } from './poker.js';
+import { compatible, copy, WILD } from './codes.js';
 
 export const STRIKE = { slash: 55, thrust: 60, cast: 95 };          // when a card's blow lands, ms into its animation
 /* each card animation's frame times (ms), in the order of Kit's kick, palm and rising-strike cells; the last three
@@ -61,7 +61,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
-  let aDown = -1, focusP = -1, boutT = 0, bouts = 0, boutBonus = 0, boutHand = null, nrWarned = false;
+  let aDown = -1, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
   const warns = [], later = [];
   const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, t0: 0 };
@@ -93,7 +93,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function resolve(hit, c) {
     if (!hit) { emit('whiff'); return; }
-    let dmg = c.dmg * multOf('dmgMult') * multOf(c.anim === 'cast' ? 'castMult' : 'meleeMult') * (1 + boutBonus);
+    let dmg = c.dmg * multOf('dmgMult') * multOf(c.anim === 'cast' ? 'castMult' : 'meleeMult');
     if (E.broken > 0) dmg *= c.vsBroken || 1;
     hitEnemy(Math.round(dmg)); if (c.posture && !E.dead) addPosture(c.posture);
   }
@@ -251,6 +251,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     P.lastPress = gt; emit('raise');
   }
   function dodge() {
+    if (!T.dodgeOn) return;                          // dodge is switched off for now (Tuning -> Dodge)
     if (dodgeCd > 0 || P.rec > 0 || P.dead || over || FL.drinkT >= 0) return;
     cancelFocus(); dodgeT = T.dodgeIf; dodgeCd = eff.dodgeCd(); emit('dodge');
   }
@@ -277,7 +278,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const k = draft.sel.indexOf(i);
     if (k >= 0) { draft.sel.splice(k, 1); emit('select'); return; }
     if (draft.sel.length >= room()) { emit('fail'); draft.msg = 'Your hand is full'; return; }
-    if (T.poker && !feasible([...picked(), cp], draft.hand, room())) { emit('fail'); draft.msg = `${def(cp).n} doesn't make a poker hand with your picks`; return; }
+    if (T.codes && !compatible([...picked(), cp])) { emit('fail'); draft.msg = 'Pick the same card, or cards with the same code'; return; }
     draft.sel.push(i); draft.msg = ''; emit('select');
   }
   const fusionOf = (a, b) => { for (const [x, y, r] of fusions) if ((x === a.id && y === b.id) || (x === b.id && y === a.id)) return r; return null; };
@@ -287,20 +288,18 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (draft.src === i) { draft.src = -1; emit('select'); return; }
     const a = draft.hand[draft.src], r = fusionOf(a, cp);
     if (!r) { emit('fail'); draft.msg = `${def(a).n} and ${def(cp).n} don't combine`; return; }
-    const f = { ...copy(r, cards), up: a.up || cp.up, rank: a.rank, suit: a.suit, wild: a.wild, parts: [...(a.parts || [a]), ...(cp.parts || [cp])] };
+    const f = { ...copy(r, cards), up: a.up || cp.up, code: WILD, parts: [...(a.parts || [a]), ...(cp.parts || [cp])] };   // fused cards are wild
     const at = draft.src; draft.hand[at] = f; draft.hand[i] = null;
     draft.sel = draft.sel.filter(k => k !== at && k !== i); draft.cur = at; draft.src = -1; emit('fuse', { at });
   }
   function draftConfirm() {
-    const chosen = picked(), hk = chosen.length ? classify(chosen) : null;
-    if (T.poker && chosen.length && !hk) { emit('fail'); draft.msg = 'Not a poker hand yet: finish it or take a card out'; return; }
-    boutHand = hk; boutBonus = hk ? HANDS[hk].b * T.pokerBonus : 0;
+    const chosen = picked();
     draft.sel.forEach(i => { draft.hand[i] = null; });
     let k = 0; for (let i = 0; i < 5 && k < chosen.length; i++) if (!hand[i]) hand[i] = chosen[k++];
     draft.open = false; boutT = 0; bouts++;
     if (!hand.some(x => x) && !draw.length && !discard.length) emit('banner', { text: 'Deck spent' });
     if (!hand[sel]) { const j = hand.findIndex(x => x); sel = j < 0 ? 0 : j; }
-    if (T.turnBanner) intro = T.turnMs; emit('bout', { n: bouts, hand: hk });
+    if (T.turnBanner) intro = T.turnMs; emit('bout', { n: bouts });
   }
   function draftMove(d) { const n = draft.hand.length; draft.cur = (draft.cur + d + n) % n; draft.msg = ''; }
 
@@ -489,7 +488,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     P, E, PAN, hand, draft, warns, FL, stats, mover, cards, def,
     get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
     get focus() { return focusP; }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
-    get boutHand() { return boutHand; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
+    get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
     get stolen() { return stealT; },               // ms left on a Panel Steal (0: none)
     get lost() { return lostT; },                  // ms left on an enemy's steal of Kit's front column (0: none)
@@ -497,7 +496,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },
-    picked, room, classify, isHole, panAt,
+    picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
     /* testing: end the fight at once */
     devEnd(win) { if (over) return; draft.open = false; if (win) { E.broken = 0; hitEnemy(E.hp); } else { P.inv = 0; P.block = false; P.pst = 0; hurtPlayer(Math.max(1, P.hp)); } },

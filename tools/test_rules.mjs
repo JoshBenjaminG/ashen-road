@@ -1,32 +1,37 @@
-// The fight rules, headless: poker hands, the opening draft, a step, a card hit, a deflect and a held guard.
+// The fight rules, headless: card codes, the opening draft, a step, a card hit, a deflect and a held guard.
 // usage: node tools/test_rules.mjs
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { createFight } = await import('../src/combat/fight.js');
 const { CARDS, FUSIONS } = await import('../content/cards.js');
 const { ENEMIES } = await import('../content/enemies.js');
-const { copy, classify } = await import('../src/combat/poker.js');
+const { copy, copyEntry, compatible } = await import('../src/combat/codes.js');
+const { STARTER } = await import('../content/kit.js');
 const { T } = await import('../src/tuning.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
-const C = (id, rank, suit) => ({ ...copy(id, CARDS), rank, suit });
-// poker
-ok(classify([C('cleave', 7, 's'), C('lunge', 7, 'h')]) === 'pair', 'pair');
-ok(classify([C('cleave', 7, 's'), C('lunge', 8, 'h')]) === null, 'two different cards are not a hand');
-ok(classify([C('cleave', 3, 's'), C('cleave', 4, 'h'), C('cleave', 5, 'd'), C('cleave', 6, 'c'), copy('steady_breath', CARDS)]) === 'straight', 'straight with a wild');
-ok(classify([C('cleave', 14, 's'), C('cleave', 2, 'h'), C('cleave', 3, 'd'), C('cleave', 4, 'c'), C('cleave', 5, 's')]) === 'straight', 'ace-low straight');
-ok(classify([C('cleave', 9, 's'), C('cleave', 9, 'h'), C('cleave', 4, 'd'), C('cleave', 4, 'c'), C('cleave', 4, 's')]) === 'full', 'full house');
+const C = (id, code = 'a') => copy(id, CARDS, { code });
+// card codes: picks go together if they're all the same card, or all share a code (* fills in)
+ok(compatible([C('cleave', 'a'), C('lunge', 'a'), C('sweep', '*')]), 'cards with the same code go together, a wild with them');
+ok(!compatible([C('cleave', 'a'), C('lunge', 'b')]), 'different cards with different codes do not');
+ok(compatible([C('cleave', 'a'), C('cleave', 'b'), C('cleave', 'k')]), 'the same card goes together whatever its codes');
+ok(!compatible([C('cleave', 'a'), C('cleave', 'b'), C('lunge', 'a')]), 'two codes and two cards do not');
+{ const rolled = Array.from({ length: 200 }, () => copy('cleave', CARDS).code);
+  ok(rolled.every(k => CARDS.cleave.codes.includes(k)) && new Set(rolled).size === 5, `a copy rolls one of its card's five codes (${[...new Set(rolled)].sort().join('')})`); }
+ok(copy('steady_breath', CARDS).code === '*', 'wild cards are always *');
+{ const d = STARTER.deck.map(e => copyEntry(e, CARDS)), d2 = STARTER.deck.map(e => copyEntry(e, CARDS));
+  ok(d.map(c => c.code).join() === d2.map(c => c.code).join() && d.map(c => c.id + ':' + c.code).join() === STARTER.deck.join(), `the starter deck's codes are fixed (${d.map(c => c.id + ':' + c.code).join(' ')})`); }
 // a fight
-const deck = Array.from({ length: 10 }, () => C('cleave', 7, 's'));
+const deck = Array.from({ length: 10 }, () => C('cleave'));
 const f = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .5 });
 ok(f.draft.open && f.draft.hand.filter(Boolean).length === 6, 'the fight opens on a draft of 6');
 T.turnBanner = 0; T.enemyAtk = 0; T.enemyMove = 0;
 f.press('pick'); f.press('right'); f.press('pick'); f.press('go');
-ok(!f.draft.open && f.hand.filter(Boolean).length === 2 && f.boutHand === 'pair', 'two sevens make a pair and go to the hand');
+ok(!f.draft.open && f.hand.filter(Boolean).length === 2, 'two of the same card go to the hand together');
 const tick = (ms, dirs = [], held = null) => { for (let t = 0; t < ms; t += 1000 / 60) f.update(1000 / 60, dirs, held); };
 f.E.c = f.E.x = 3; f.E.r = f.E.y = 1;
 tick(200, ['right']); tick(300);
 ok(f.P.c === 2 && f.P.r === 1, 'Kit steps to the front column');
 const hp0 = f.E.hp; f.press('use'); tick(400);
-ok(f.E.hp === hp0 - Math.round(80 * 1.05), `a Cleave with a pair's 5% lands: ${hp0} -> ${f.E.hp}`);
+ok(f.E.hp === hp0 - 80, `a Cleave lands for a flat 80 (no poker bonus): ${hp0} -> ${f.E.hp}`);
 // a deflect: an attack telegraphed on Kit, guard pressed just before it lands
 T.enemyAtk = 1; f.E.atkCd = 0; tick(20);
 ok(f.warns.length === 1, 'the conscript telegraphs an attack');
@@ -41,7 +46,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
 // a blink strike that kills: the strike and the blink home are both queued, and the KO clears the queue mid-loop
 {
   T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0;
-  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C('cleave', 7, 's')), enemyDef: ENEMIES.sapper, rand: () => .5 });
+  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C('cleave')), enemyDef: ENEMIES.sapper, rand: () => .5 });
   if (k.draft && k.draft.open) { k.press('pick'); k.press('go'); }
   const t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); };
   t(100); k.mover.place(0, 1); Object.assign(k.E, { c: 5, x: 5, r: 1, y: 1, mt: 1, hp: 40 });
@@ -52,7 +57,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
 {
   T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.hitOnStrike = 0;
   const setup = (id, kc, kr, ec, er) => {
-    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(id, 7, 's')), enemyDef: ENEMIES.conscript, rand: () => .5 });
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(id)), enemyDef: ENEMIES.conscript, rand: () => .5 });
     k.press('pick'); k.press('go'); k.mover.place(kc, kr); Object.assign(k.E, { c: ec, x: ec, r: er, y: er, mt: 1 });
     k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; k.hits = () => k.events.filter(e => e.k === 'hit').length; return k;
   };
@@ -91,7 +96,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   const has = (a, b, r) => FUSIONS.some(([x, y, z]) => z === r && ((x === a && y === b) || (x === b && y === a)));
   ok(has('cannon', 'cannon', 'hi_cannon') && has('grenade', 'fire_pot', 'cluster_bomb') && has('crack', 'sonic_wave', 'fault_line'), 'Hi Cannon, Cluster Bomb and Fault Line are fusions');
   const setup = (id, kc, kr, ec, er) => {
-    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(id, 7, 's')), enemyDef: ENEMIES.conscript, rand: () => .5 });
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(id)), enemyDef: ENEMIES.conscript, rand: () => .5 });
     k.press('pick'); k.press('go'); k.mover.place(kc, kr); Object.assign(k.E, { c: ec, x: ec, r: er, y: er, mt: 1 });
     k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; k.hits = () => k.events.filter(e => e.k === 'hit').length; return k;
   };
@@ -106,7 +111,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.hitOnStrike = 0; T.seek = 1;
   const only = (id, aid) => ({ ...ENEMIES[id], move: null, attacks: ENEMIES[id].attacks.filter(a => a.id === aid), phase2: null });
   const setup = (def, kc, kr, ec, er, card = 'cleave') => {
-    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(card, 7, 's')), enemyDef: def, rand: () => .5 });
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(card)), enemyDef: def, rand: () => .5 });
     k.press('pick'); k.press('go'); k.mover.place(kc, kr); Object.assign(k.E, { c: ec, x: ec, r: er, y: er, mt: 1, atkCd: 9e9 });
     k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; return k;
   };
@@ -120,8 +125,8 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   ok(!k.lost && k.border === 3 && k.E.c === 3, `when it ends the column comes back and an enemy on it steps off (border ${k.border}, enemy at ${k.E.c})`);
   k = setup(only('keybearer', 'seize_gate'), 1, 1, 4, 1, 'panel_steal');
   T.enemyAtk = 1; k.E.atkCd = 0; k.t(20); T.enemyAtk = 0; k.t(1000); const lost0 = k.lost > 0;
-  k.hand[0] = C('panel_steal', 7, 's'); k.press('s0'); k.t(200); ok(lost0 && !k.lost && !k.stolen && k.border === 3, `Panel Steal first wins back a taken column (border ${k.border})`);
-  k.hand[0] = C('panel_steal', 7, 's'); k.t(300); k.press('s0'); k.t(200); ok(k.stolen > 0 && k.border === 4, 'then a second takes the enemy\'s');
+  k.hand[0] = C('panel_steal'); k.press('s0'); k.t(200); ok(lost0 && !k.lost && !k.stolen && k.border === 3, `Panel Steal first wins back a taken column (border ${k.border})`);
+  k.hand[0] = C('panel_steal'); k.t(300); k.press('s0'); k.t(200); ok(k.stolen > 0 && k.border === 4, 'then a second takes the enemy\'s');
   T.enemyAtk = 1; k.E.atkCd = 0; k.t(20); T.enemyAtk = 0; k.t(1000);
   ok(!k.stolen && !k.lost && k.border === 3, `and Seize the Gate first wins the enemy's column back (border ${k.border})`);
   k = setup(only('sapper', 'tear_hurl'), 0, 2, 4, 1);
@@ -130,5 +135,23 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   const hp0 = k.P.hp; k.t(1200);
   ok(k.P.hp < hp0 && k.events.some(e => e.k === 'shot' && e.foe && e.c1 === 0), `and throws it down her row (HP ${hp0} -> ${k.P.hp})`);
   T.seek = 1;
+}
+// the draft with codes: a mismatched pick is refused; a fused card is wild, so it joins any picks
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0;
+  const deck = [C('lunge', 'b'), C('cleave', 'a'), C('sweep', 'a'), C('cannon', 'b'), C('cannon', 'd'), C('ember_bolt', 'c')];
+  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .99 });
+  const at = id => k.draft.hand.findIndex(c => c && c.id === id && !k.draft.sel.includes(k.draft.hand.indexOf(c)));
+  const pick = i => { k.draft.cur = i; k.press('pick'); };
+  pick(k.draft.hand.findIndex(c => c && c.id === 'cleave')); pick(k.draft.hand.findIndex(c => c && c.id === 'sweep'));
+  const n0 = k.draft.sel.length; pick(k.draft.hand.findIndex(c => c && c.id === 'lunge'));
+  ok(n0 === 2 && k.draft.sel.length === 2 && /same code/.test(k.draft.msg), `Cleave A + Sweeping Arc A go together; a Lunge B is refused (${k.draft.msg})`);
+  const c1 = k.draft.hand.findIndex(c => c && c.id === 'cannon' && c.code === 'b'), c2 = k.draft.hand.findIndex(c => c && c.id === 'cannon' && c.code === 'd');
+  k.draft.cur = c1; k.press('combine'); k.draft.cur = c2; k.press('combine');
+  const fused = k.draft.hand.find(c => c && c.id === 'hi_cannon');
+  ok(fused && fused.code === '*', 'two Cannons fuse into a wild Hi Cannon');
+  pick(k.draft.hand.indexOf(fused)); ok(k.draft.sel.length === 3, 'the wild Hi Cannon joins the A picks');
+  k.press('go'); ok(!k.draft.open && k.hand.filter(Boolean).length === 3, 'and all three go to the hand');
+  ok(T.dodgeOn === 0, 'dodge is off by default'); const cd = k.dodgeCd; k.press('dodge'); ok(!k.dodging && k.dodgeCd === cd, 'and the dodge button does nothing');
 }
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);
