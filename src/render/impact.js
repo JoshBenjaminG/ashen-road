@@ -1,0 +1,98 @@
+/* Impact frames, as in anime: for a few frames at a big moment (a posture break, yours or the enemy's) the world
+   vanishes and the fighters stand as hard silhouettes on a flat ground (black on white, its negative, or black on
+   red), flickering between ink and negative, with impact lines bursting from where it happened; then the world slows
+   down and eases back to full speed.
+   During the frames everything in the scene but the fighters is hidden, the fog is off, the background is flat and
+   the fighters are drawn black (paint(), after the fight view has set their look for the frame); the negative is a
+   CSS invert on the game's canvas. The lines are a 480 x 270 pixel layer over the picture. The slow-down is a scale
+   main.js applies to the world's clock. Tuning -> Impact frames has every number.
+   createImpact({ stageEl, canvas, camera, scene, fighters }) -> { fire(worldPos), update(realDt), paint(), scale, style, active, stop() } */
+import * as THREE from 'three';
+import { T } from '../tuning.js';
+
+const W = 480, H = 270, FLICK = 34;                  // the flicker swaps about every two frames
+const FILTER = { ink: 'grayscale(1) contrast(3)', negative: 'grayscale(1) contrast(3) invert(1)', red: '' };
+const GROUND = { ink: 0xffffff, negative: 0xffffff, red: 0xb3141c };   // the negative is the ink, inverted
+export const IMPACT_STYLES = ['ink', 'negative', 'red'];
+
+export function createImpact({ stageEl, canvas, camera, scene, fighters = () => [] }) {
+  const layer = document.createElement('canvas'); layer.className = 'impact'; layer.width = W; layer.height = H; layer.hidden = true;
+  canvas.after(layer);                              // over the picture, under the HUD
+  const g = layer.getContext('2d'); g.imageSmoothingEnabled = false;
+  let frameT = 0, slowT = 0, flickT = 0, phase = 0, at = { x: W / 2, y: H / 2 }, style = null, saved = null;
+  const bg = new THREE.Color();
+  function world(on) {                                // hide everything but the fighters, or put it all back
+    if (!scene) return;
+    if (on && !saved) {
+      const keep = new Set(fighters().map(f => f.root));
+      saved = { fog: scene.fog, bg: scene.background, vis: scene.children.map(o => [o, o.visible]), shadows: fighters().map(f => [f.shadow, f.shadow.visible]) };
+      scene.fog = null; for (const o of scene.children) o.visible = keep.has(o);
+      for (const f of fighters()) f.shadow.visible = false;
+    }
+    if (!on && saved) {
+      scene.fog = saved.fog; scene.background = saved.bg; for (const [o, v] of saved.vis) o.visible = v; for (const [o, v] of saved.shadows) o.visible = v;
+      for (const f of fighters()) f.mat.color.setHex(0xffffff);
+      saved = null;
+    }
+  }
+
+  function lines(color) {                             // spokes from the point of impact out past the screen's edge
+    g.clearRect(0, 0, W, H); if (!T.impactLines) return;
+    g.fillStyle = color;
+    const n = 34, far = Math.hypot(W, H);
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2 + (Math.random() - .5) * .16, w = (.004 + Math.random() * .016) * Math.PI;
+      const r0 = 26 + Math.random() * 46;
+      g.beginPath(); g.moveTo(Math.round(at.x + Math.cos(a) * r0), Math.round(at.y + Math.sin(a) * r0));
+      g.lineTo(at.x + Math.cos(a - w) * far, at.y + Math.sin(a - w) * far); g.lineTo(at.x + Math.cos(a + w) * far, at.y + Math.sin(a + w) * far);
+      g.closePath(); g.fill();
+    }
+    // hard pixels only: knock out the soft edges the canvas drew
+    const img = g.getImageData(0, 0, W, H), d = img.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+    g.putImageData(img, 0, 0);
+  }
+  function look() {
+    const base = IMPACT_STYLES[Math.max(0, Math.min(2, T.impactStyle | 0))];
+    style = T.impactFlicker && base !== 'red' ? (phase % 2 ? (base === 'ink' ? 'negative' : 'ink') : base) : base;
+    world(true); if (scene) scene.background = bg.setHex(GROUND[style]);
+    canvas.style.filter = FILTER[style];
+    lines(style === 'negative' ? '#ffffff' : '#000000');
+  }
+  function end() { style = null; world(false); canvas.style.filter = ''; layer.hidden = true; g.clearRect(0, 0, W, H); }
+
+  return {
+    /* a big moment at worldPos (a THREE.Vector3): the frames, then the slow-down */
+    fire(worldPos) {
+      if (!T.impactOn) return;
+      if (worldPos && camera) { const v = worldPos.clone(); v.y += .8; v.project(camera); at = { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }
+      else at = { x: W / 2, y: H / 2 };
+      frameT = T.impactMs; flickT = FLICK; phase = 0; slowT = T.impactSlowMs + T.impactRampMs;
+      if (frameT > 0) { layer.hidden = false; look(); }
+    },
+    update(dt) {                                      // real time: the frames and the slow-down don't slow themselves
+      if (frameT > 0) {
+        frameT -= dt; flickT -= dt;
+        if (frameT <= 0) end(); else if (flickT <= 0) { flickT = FLICK; phase++; look(); }
+      }
+      if (slowT > 0) slowT -= dt;
+    },
+    /* how fast the world runs now: 1, or slower just after an impact (held, then easing back) */
+    get scale() {
+      if (slowT <= 0) return 1;
+      const s = Math.max(.02, Math.min(1, T.impactSlow)), ramp = T.impactRampMs;
+      if (slowT > ramp || ramp <= 0) return s;
+      const u = 1 - slowT / ramp; return s + (1 - s) * u * u;   // ease back in
+    },
+    /* during the frames: the fighters as solid black shapes (call after the fight view has drawn them) */
+    paint() {
+      if (!style) return;
+      const keep = new Set(fighters().map(f => f.root));
+      if (scene) for (const o of scene.children) o.visible = keep.has(o);   // the fight view shows its panels each frame: hide them again
+      for (const f of fighters()) { f.mat.color.setHex(0x000000); f.mat.emissiveIntensity = 0; f.shadow.visible = false; }
+    },
+    get style() { return style; },
+    get active() { return frameT > 0 || slowT > 0; },
+    stop() { frameT = 0; slowT = 0; end(); },
+  };
+}
