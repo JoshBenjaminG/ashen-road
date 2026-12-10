@@ -8,6 +8,7 @@
 import { cardHTML } from './hud.js';
 import { DW, DH } from './carddemo.js';
 import { codeLabel } from '../combat/codes.js';
+import { T } from '../tuning.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -118,7 +119,16 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       return `<button type="button" class="node t-${x.type} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} aria-label="${esc(name)}${x.stain ? `, your bloodstain: ${x.stain} gold` : ''}">
         <span class="dia" aria-hidden="true"></span>${pix(x.type, 'nico')}${x.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
         ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}${label ? `<span class="nl">${esc(name)}</span>` : ''}</button>`; }).join('');
-    return `<div class="road"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
+    return `<div class="roadview"><div class="road" style="width:${Math.max(1, T.mapWidth) * 100}%"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div></div>`;
+  }
+  /* the road is mapWidth times as wide as the screen: it opens on where you are, and the wheel pans it (up: on toward
+     the boss, down: back toward the Oath). Moving the focus to a node off screen pans to it */
+  function panRoad(L) {
+    const v = L.el.querySelector('.roadview'); if (!v) return;
+    const at = v.querySelector('.node.s-here') || v.querySelector('.node.s-current');
+    if (at) v.scrollLeft = Math.max(0, at.offsetLeft - v.clientWidth * .3);
+    v.addEventListener('wheel', e => { e.preventDefault(); if (!e.deltaY) return;
+      v.scrollTo({ left: v.scrollLeft + (e.deltaY < 0 ? 1 : -1) * v.clientWidth * T.mapStep, behavior: 'smooth' }); }, { passive: false });
   }
 
   const S = {
@@ -176,7 +186,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     map(p, L) {
       L.mount(`${bar(p.view)}<div class="mapfull">${road(p.view.map, true)}${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}
         ${p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : ''}</div>`);
-      L.on('.node[data-id]', el => p.onEnter(el.dataset.id));
+      L.on('.node[data-id]', el => p.onEnter(el.dataset.id)); panRoad(L);
     },
     reward(p, L) {
       L.mount(() => `${bar(p.view)}<div class="panel"><h2>${esc(p.title || 'Spoils')}</h2><p class="sub">${esc(p.prompt || 'Take one, or leave it all.')}</p>
@@ -265,7 +275,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       draw();
     },
     mapView(p, L) {
-      L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+      L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack }); panRoad(L);
       L.on('[data-a=back]', () => p.onBack());
     },
     relics(p, L) {

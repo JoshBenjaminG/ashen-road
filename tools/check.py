@@ -78,6 +78,8 @@ with sync_playwright() as p:
     shot = lambda n: pg.locator('main').screenshot(path=f'{QA}/{n}.png')
     if not ev('__hd.fight.draft.open'): fails.append('the fight should open on the draft')
     shot('draft')
+    # the Testing Grounds deck has spells, which cast instead of going to the hand: start the cursor on a card that isn't one
+    ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
     pg.keyboard.press('Space'); pg.wait_for_timeout(100); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
     if ev('__hd.fight.draft.open'): fails.append('the draft did not close')
     if ev('__hd.fight.hand.filter(Boolean).length') != 1: fails.append('picking one card should put it in the hand')
