@@ -8,6 +8,7 @@
 import { cardHTML } from './hud.js';
 import { DW, DH } from './carddemo.js';
 import { codeLabel } from '../combat/codes.js';
+import { T } from '../tuning.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -51,7 +52,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       focus(L, (focusSel && el.querySelector(focusSel)) || focusables(L)[0]);
     };
     L.on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', e => { if (!x.disabled && !x.classList.contains('off')) fn(x, e); }));
-    el.addEventListener('pointermove', e => { const x = e.target.closest('[data-f]'); if (x && x !== L.focusEl && !x.disabled) focus(L, x); });
+    el.addEventListener('pointermove', e => { const x = e.target.closest('[data-f]'); if (x && x !== L.focusEl && !x.disabled) focus(L, x, false); });
     el.addEventListener('contextmenu', e => { const x = e.target.closest('[data-ci]') || e.target.closest('[data-f]')?.querySelector('[data-ci]'); if (x) { e.preventDefault(); openInfo(L.cards[+x.dataset.ci]); } });
     el.addEventListener('click', e => { const b = e.target.closest('[data-bar]'); if (b && hooks[b.dataset.bar]) { e.stopPropagation(); hooks[b.dataset.bar](b.dataset.arg); } });
     return L;
@@ -75,10 +76,12 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
 
   // ---- focus ------------------------------------------------------------------------------------------------------------
   const focusables = L => [...L.el.querySelectorAll('[data-f]:not([disabled]):not(.off)')];
-  function focus(L, el) {
+  function focus(L, el, scroll = true) {            // scroll: false for the pointer (what it's over is on screen already; scrolling would fight a pan)
     if (L.focusEl) L.focusEl.classList.remove('is-focus');
     L.focusEl = el || null; if (!el) return;
-    el.classList.add('is-focus'); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    el.classList.add('is-focus');
+    const rv = el.closest?.('.roadview');
+    if (rv && rv._show) { if (scroll) rv._show(el); } else if (scroll) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });   // the map pans smoothly to a node
     if (L.onFocus) L.onFocus(el);
     if (L.name === 'cardPick' && L.props.preview) renderPreview(L);
   }
@@ -118,8 +121,33 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       return `<button type="button" class="node t-${x.type} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} aria-label="${esc(name)}${x.stain ? `, your bloodstain: ${x.stain} gold` : ''}">
         <span class="dia" aria-hidden="true"></span>${pix(x.type, 'nico')}${x.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
         ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}${label ? `<span class="nl">${esc(name)}</span>` : ''}</button>`; }).join('');
-    return `<div class="road"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div>`;
+    return `<div class="roadview"><div class="road" style="width:${Math.max(1, T.mapWidth) * 100}%"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div></div>`;
   }
+  /* the road is mapWidth times as wide as the screen: it opens on where you are, and the wheel pans it (up: on toward
+     the boss, down: back toward the Oath). Moving the focus to a node off screen pans to it */
+  function panRoad(L) {
+    const v = L.el.querySelector('.roadview'); if (!v) return;
+    const at = v.querySelector('.node.s-here') || v.querySelector('.node.s-current');
+    if (at) v.scrollLeft = Math.max(0, at.offsetLeft - v.clientWidth * .3);
+    // the edges fade where there's more road that way
+    const edges = () => { const m = v.scrollWidth - v.clientWidth; v.classList.toggle('pan-l', v.scrollLeft > 2); v.classList.toggle('pan-r', v.scrollLeft < m - 2); };
+    edges(); v.addEventListener('scroll', edges);
+    // the pan eases toward a target: the wheel moves the target mapStep screens a notch, a pad's sticks move it
+    // continuously (_nudge), and focusing a node off screen moves it just far enough to show the node (_show)
+    const max = () => v.scrollWidth - v.clientWidth, clamp = x => Math.max(0, Math.min(max(), x));
+    let pos = v.scrollLeft, target = pos, prev = performance.now();
+    v.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY) target = clamp(target + (e.deltaY < 0 ? 1 : -1) * v.clientWidth * T.mapStep); }, { passive: false });
+    v._nudge = px => { target = clamp(target + px); };
+    v._show = el => { const m = v.clientWidth * .15, x = el.offsetLeft;
+      if (x < target + m) target = clamp(x - m); else if (x > target + v.clientWidth - m) target = clamp(x - v.clientWidth + m); };
+    const step = now => { if (!v.isConnected) return;
+      const dt = Math.min(100, now - prev); prev = now;
+      if (Math.abs(target - pos) > .3) { pos += (target - pos) * (1 - Math.exp(-dt / Math.max(1, T.mapEase))); v.scrollLeft = pos; }
+      else if (pos !== target) { pos = target; v.scrollLeft = pos; }
+      requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+
 
   const S = {
     menu(p, L) {
@@ -176,7 +204,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     map(p, L) {
       L.mount(`${bar(p.view)}<div class="mapfull">${road(p.view.map, true)}${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}
         ${p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : ''}</div>`);
-      L.on('.node[data-id]', el => p.onEnter(el.dataset.id));
+      L.on('.node[data-id]', el => p.onEnter(el.dataset.id)); panRoad(L);
     },
     reward(p, L) {
       L.mount(() => `${bar(p.view)}<div class="panel"><h2>${esc(p.title || 'Spoils')}</h2><p class="sub">${esc(p.prompt || 'Take one, or leave it all.')}</p>
@@ -265,7 +293,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       draw();
     },
     mapView(p, L) {
-      L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+      L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack }); panRoad(L);
       L.on('[data-a=back]', () => p.onBack());
     },
     relics(p, L) {
@@ -382,5 +410,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     get current() { return base.el.hidden ? null : base.name; },
     get overlay() { return layers.length > 1 ? top().name : null; },
     get focused() { return top().focusEl; },
+    /* pan the map on screen (a pad's sticks): x in -1..1, for dt ms */
+    panMap(x, dt) { const v = top().el.querySelector('.roadview'); if (v && v._nudge) v._nudge(x * v.clientWidth * T.mapStick * dt / 1000); },
   };
 }
