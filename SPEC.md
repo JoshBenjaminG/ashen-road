@@ -73,7 +73,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus unlocks 8 s into each bout.
 - Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
 - **Poker hands:** every copy of a card carries a suit and a value (2 to ace), and Steady Breath, Second Wind and Ashen Draught are wild. The cards picked together must form an exact hand: high card, pair, three of a kind, two pair, four of a kind, a straight, a flush, a full house, a straight flush or five of a kind. That hand adds damage for the bout: pair 5%, two pair 10%, three of a kind 15%, straight 20%, flush 22%, full house 30%, four of a kind 40%, straight flush 50%, five of a kind 60%.
-- **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 8 recipes (section 6).
+- **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 11 recipes (section 6).
 - **What's on screen:** cards show only their name, icon, damage and rank/suit. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
 - Taking a hit while charging cancels Focus.
 
@@ -200,14 +200,14 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 Names, numbers and text carry over. The data format may change.
 
-- **Cards (32, plus 8 fusions and 2 curses).**
+- **Cards (32, plus 11 fusions and 2 curses).**
   - **Starter:** Cleave, Sweeping Arc, Lunge, Ember Bolt, Fire Pot.
   - **Common:** Closing Step, Cinder Step, Ember Scatter, Brace, Riposte, Shield Bash, Pommel Strike, Steady Breath.
   - **Uncommon:** Mend, Far Reap, Brimstone Jar, Headsman's Cut, Mercy Stroke, Second Wind, Ashen Draught, Vigil.
   - **Rare:** Oathbreaker, Funeral Pyre, Ashfall.
   - **Shots, waves and panel tricks:** Cannon, Grenade, Sonic Wave and Crack (common); Gatling Gun, Wood Strike, Dash and Panel Steal (uncommon). The Testing Grounds deck has one of each.
   - **Curse:** Dread, Rust.
-- **Fusions:** Cleave + Ember Bolt → Ember Blade, Cleave + Cleave → Twin Cleave, Cleave + Shield Bash → Breaker, Sweeping Arc + Fire Pot → Wildfire Arc, Lunge + Ember Bolt → Searing Lance, Ember Bolt + Ember Bolt → Ember Torrent, Fire Pot + Fire Pot → Firestorm, Brace + Riposte → Iron Answer.
+- **Fusions:** Cleave + Ember Bolt → Ember Blade, Cleave + Cleave → Twin Cleave, Cleave + Shield Bash → Breaker, Sweeping Arc + Fire Pot → Wildfire Arc, Lunge + Ember Bolt → Searing Lance, Ember Bolt + Ember Bolt → Ember Torrent, Fire Pot + Fire Pot → Firestorm, Brace + Riposte → Iron Answer, Cannon + Cannon → Hi Cannon, Grenade + Fire Pot → Cluster Bomb, Crack + Sonic Wave → Fault Line (a ground wave that cracks the enemy's panels it crosses; an enemy stepping off a cracked panel leaves a hole).
 - **Bonus pool (the Oath's offers):** Closing Step, Cinder Step, Ember Scatter, Brace, Riposte, Shield Bash, Pommel Strike, Mercy Stroke, Brimstone Jar, Second Wind.
 - **Relics:** Ember Locket, Oath Ring, Warden's Seal and Cracked Gourd (common); Gravedigger's Coin, Headsman's Hood and Seer's Lens (uncommon); Emberheart and Black Censer (rare); Revenant's Cinder (boss).
 - **Events:** The Ember Keeper, The Drowned Bells, The Oathbreaker, The Sealed Reliquary, The Ash Scribe, The Last Pilgrim, The Gravedigger's Wager, The Blind Armorer.

@@ -85,4 +85,20 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   let onHole = false; for (let i = 0; i < 35; i++) { k.t(100); if (k.isHole(3, 0) && k.E.c === 3 && k.E.r === 0) onHole = true; } T.enemyMove = 0;
   ok(enemyHole && !onHole && k.hits() === 0, "Crack can break the enemy's panel, and the enemy keeps off the hole");
 }
+// the new cards' fusions
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.hitOnStrike = 0;
+  const has = (a, b, r) => FUSIONS.some(([x, y, z]) => z === r && ((x === a && y === b) || (x === b && y === a)));
+  ok(has('cannon', 'cannon', 'hi_cannon') && has('grenade', 'fire_pot', 'cluster_bomb') && has('crack', 'sonic_wave', 'fault_line'), 'Hi Cannon, Cluster Bomb and Fault Line are fusions');
+  const setup = (id, kc, kr, ec, er) => {
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(id, 7, 's')), enemyDef: ENEMIES.conscript, rand: () => .5 });
+    k.press('pick'); k.press('go'); k.mover.place(kc, kr); Object.assign(k.E, { c: ec, x: ec, r: er, y: er, mt: 1 });
+    k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; k.hits = () => k.events.filter(e => e.k === 'hit').length; return k;
+  };
+  let k = setup('cluster_bomb', 1, 1, 4, 0); k.press('use'); k.t(600); ok(k.hits() === 1, 'Cluster Bomb hits anywhere in the column 3 ahead');
+  k = setup('fault_line', 0, 1, 5, 1); k.press('use'); k.t(800);
+  ok(k.hits() === 1 && k.panAt(3, 1)?.k === 'crack' && k.panAt(4, 1)?.k === 'crack' && !k.panAt(2, 1), "Fault Line cracks the enemy's panels it crosses, not Kit's");
+  k.E.c = k.E.x = 4; T.enemyMove = 1; for (let i = 0; i < 60 && k.E.c === 4 && k.E.r === 1; i++) k.t(100); T.enemyMove = 0;
+  ok(k.isHole(4, 1), 'an enemy stepping off a cracked panel leaves a hole');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

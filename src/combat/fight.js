@@ -152,6 +152,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       emit('cardStep', { from: [P.c, P.r], to: [2, r] }); mover.place(2, r);
     }
   }
+  // an enemy stepping off a cracked panel leaves a hole, as Kit does on hers
+  function eStepOff(c, r) { const p = panAt(c, r); if (p && p.k === 'crack') { PAN[c][r] = { k: 'hole', t: T.holeMs, t0: T.holeMs }; emit('panel', { c, r, k: 'hole' }); } }
   // back from a blink strike or a dash (onto her side as it is now)
   function goHome() {
     const h = P.home; if (!h) return; P.home = null; if (P.dead) return;
@@ -205,6 +207,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       for (let k = c0 + 1; k < 6; k++) later.push({ at: gt + (k - c0 - 1) * T.waveMs, fn: () => {
         if (done) return; if (isHole(k, r0)) { done = true; return; }
         emit('wave', { card: c, c: k, r: r0 });
+        if (c.breaks && k >= efront() && !panAt(k, r0)) { PAN[k][r0] = { k: 'crack', t: c.breaks, t0: c.breaks }; emit('panel', { c: k, r: r0, k: 'crack' }); }   // Fault Line
         if (!E.dead && E.c === k && E.r === r0) { done = true; resolve(true, c); } else if (k === 5) emit('whiff'); } });
       return;
     }
@@ -429,7 +432,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
           const evr = mv.every || [800, 1700]; E.moveCd = evr[0] + rand() * (evr[1] - evr[0]);
           const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [E.c + a, E.r + b])
             .filter(([c, r]) => c >= efront() && c <= 5 && r >= 0 && r <= 2 && !isHole(c, r) && !(P.c === c && P.r === r));
-          if (o.length) { const [c, r] = o[rand() * o.length | 0]; E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
+          if (o.length) { const [c, r] = o[rand() * o.length | 0]; eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
         }
       }
       if (T.enemyAtk && E.broken <= 0) {
