@@ -7,6 +7,7 @@
    too: hover focuses, click presses, right-click a card for its info. */
 import { cardHTML } from './hud.js';
 import { DW, DH } from './carddemo.js';
+import { codeLabel } from '../combat/codes.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
@@ -243,6 +244,26 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('.pick', el => openInfo(p.deck[+el.dataset.i])); L.on('[data-a=back]', () => p.onBack());
     },
+    /* the Cardbase (the Cards button by Full screen): every card in the game, by rarity, each opening its card info.
+       The tag shows all of a card's codes. "Upgraded" shows them all upgraded */
+    cardbase(p, L) {
+      const ORDER = ['starter', 'common', 'uncommon', 'rare', 'fusion', 'curse', 'versus'];
+      const NAME = { starter: 'Starter', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', fusion: 'Fusions', curse: 'Curses', versus: 'Versus only' };
+      let up = !!p.up;
+      const all = Object.values(CARDS).sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity) || a.n.localeCompare(b.n));
+      const cps = all.map((c, i) => ({ uid: -1 - i, id: c.id, up: up && !!c.up, code: c.codes || '*' }));
+      const draw = () => {
+        cps.forEach((cp, i) => { cp.up = up && !!all[i].up; });
+        L.mount(() => `<div class="panel wide cardbase"><h2>Cardbase <small>${all.length} cards</small></h2>
+          <div class="cbase">${ORDER.filter(r => all.some(c => c.rarity === r)).map(r => `<h3>${NAME[r]}</h3>
+            <div class="deckgrid">${cps.map((cp, i) => all[i].rarity === r ? `<button class="pick" data-f data-i="${i}">${L.card(cp)}</button>` : '').join('')}</div>`).join('')}</div>
+          <div class="foot"><button data-f data-a="up" aria-pressed="${up}">${up ? 'Show base cards' : 'Show upgraded'}</button><button data-f data-a="back" class="go">Close</button></div></div>`,
+          { onBack: p.onBack, focusSel: '[data-a=up]' });
+        L.on('.pick', el => openInfo(cps[+el.dataset.i])); L.on('[data-a=back]', () => p.onBack());
+        L.on('[data-a=up]', () => { up = !up; draw(); });
+      };
+      draw();
+    },
     mapView(p, L) {
       L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('[data-a=back]', () => p.onBack());
@@ -321,7 +342,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       const c = def(p.cp), up = !p.cp.up && CARDS[p.cp.id].up;
       const facts = [c.dmg ? `${c.dmg}${c.hits > 1 ? ' × ' + c.hits : ''} damage` : '', c.heal ? `heals ${c.heal}` : '', c.guard ? `${Math.round(c.guard * 100)}% guard for ${(c.guardMs / 1000).toFixed(1)} s` : '',
         c.posture ? `+${c.posture} posture` : '', c.step ? (c.step > 0 ? 'steps forward' : 'steps back') : '', c.exhaust ? 'exhausts' : '', c.vsBroken ? `×${c.vsBroken} vs a broken foe` : '',
-        `${c.anim || 'slash'}`, `${c.rarity}`].filter(Boolean);
+        `${c.anim || 'slash'}`, `${c.rarity}`, c.spell ? 'spell: casts in the draft' : '', `codes ${(c.codes || '*').split('').map(codeLabel).join(' ')}`].filter(Boolean);
       const UPN = { dmg: v => `${v} damage`, heal: v => `heals ${v}`, guard: v => `${Math.round(v * 100)}% guard`, guardMs: v => `for ${(v / 1000).toFixed(1)} s`, cost: v => `costs ${v}`,
         posture: v => `+${v} posture`, exhaust: v => (v ? 'exhausts' : 'no longer exhausts'), unplayable: v => (v ? 'unplayable' : 'playable') };
       const upTxt = up ? (up.text || Object.entries(up).map(([k, v]) => (UPN[k] ? UPN[k](v) : '')).filter(Boolean).join(', ')) : '';

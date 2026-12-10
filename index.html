@@ -189,6 +189,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .shop .cards{padding-bottom:12px}
 .deckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:46cqh;overflow:auto;padding:4px}
 .deckgrid .pick{max-width:none;aspect-ratio:4/5}.deckgrid .card .tx{display:none}
+.cbase{max-height:58cqh;overflow:auto;padding-right:4px}.cbase h3{margin:10px 0 4px;font:700 13px/1 "Pixelify Sans",monospace;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}.cbase .deckgrid{max-height:none;overflow:visible}
+.cardbase .tag{font-size:9px;letter-spacing:.04em}
 .preview .pv{display:flex;gap:12px;align-items:center;justify-content:center}.preview .pv>.card{width:130px;height:180px}.preview span{color:var(--gold);font-size:22px}
 /* oath */
 .asc{width:min(100%,520px)}.ascs{display:flex;flex-direction:column;gap:6px}.ascs button{text-align:left}.ascd{min-height:2.6em}
@@ -414,7 +416,7 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 <body>
 <main class="wrap">
   <header>
-    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards</button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>

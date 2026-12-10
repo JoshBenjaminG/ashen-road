@@ -315,6 +315,14 @@ with sync_playwright() as p:
     pg.wait_for_timeout(1500)
     if not ev('__hd.menuFire.level > 1.05'): fails.append(f"on the menu the fires should crackle, at the second sconce's level: {ev('__hd.menuFire.level')}")
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
+    # the Cardbase: the Cards button shows every card in the game, each opens its card info, and Cards again closes it
+    pg.click('#cardsBtn'); pg.wait_for_timeout(300)
+    nb, nc = ev("document.querySelectorAll('.cbase .pick').length"), ev('Object.keys(__hd.content ? __hd.content.CARDS : {}).length') or None
+    if ev('__hd.screens.overlay') != 'cardbase' or (nc and nb != nc) or nb < 40: fails.append(f'the Cards button should open the Cardbase with every card: {ev("__hd.screens.overlay")}, {nb} shown of {nc}')
+    pg.click('.cbase .pick >> nth=0'); pg.wait_for_timeout(300)
+    if ev('__hd.screens.overlay') != 'cardInfo': fails.append('a card in the Cardbase should open its card info')
+    pg.click('#cardsBtn'); pg.wait_for_timeout(300)
+    if ev('__hd.screens.overlay'): fails.append(f'the Cards button again should close the Cardbase and its card info: {ev("__hd.screens.overlay")}')
     # render scale: the world drawn at 2x 480x270 (the default; the timed checks run at 1x, which is quicker in a software
     # renderer); the frame readout shows the scale
     ev('__hd.T.renderScale = 2; __hd.T.showFps = 1'); pg.wait_for_timeout(600)

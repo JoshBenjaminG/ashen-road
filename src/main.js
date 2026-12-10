@@ -402,6 +402,11 @@ function fpsTick(now) {
   fpsEl.hidden = !T.showFps; if (!T.showFps || now - fpsShown < 250) return; fpsShown = now;
   fpsEl.textContent = `${Math.round(1000 / fpsMs)} fps · ${fpsMs.toFixed(1)} ms · ${RES.s}×`;
 }
+// the Cardbase: the Cards button by Full screen opens every card in the game (again to close); it pauses a fight like any overlay
+const cardsBtn = document.getElementById('cardsBtn');
+cardsBtn.addEventListener('click', () => { cardsBtn.blur();
+  if (screens.overlay === 'cardbase' || screens.overlay === 'cardInfo') { while (screens.overlay === 'cardInfo' || screens.overlay === 'cardbase') screens.pop(); return; }
+  screens.push('cardbase', { onBack: () => screens.pop() }); });
 // the Scene Director: the Scenes button by Tuning
 director = createDirector({ el: document.getElementById('director'), btn: document.getElementById('sceneBtn'), cues, player,
   known: { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx: Object.keys(SFX), floors: NROWS, acts: ACTS.length, enemyNames: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, e.name])),
