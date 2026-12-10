@@ -8,6 +8,7 @@ export const TRACKS = { menu: 'assets/music/test-song.mp3' };   // the menu's so
 
 export function createMusic() {
   const els = {};
+  let duck = 1, duckTo = 1;                          // a share of the volume, gliding (Settings open over the menu)
   let cur = null, want = null, level = 0, blocked = false, snap = false, from = 0, rise = 0, riseMs = 0;
   const el = name => {
     if (!els[name]) { const a = new Audio(TRACKS[name]); a.loop = true; a.preload = 'auto'; a.volume = 0; els[name] = a; }
@@ -29,6 +30,8 @@ export function createMusic() {
     /* silence at once, no fade (replaying the menu's opening) */
     cut() { if (cur && els[cur]) els[cur].pause(); cur = want = null; level = 0; },
     stop() { want = null; },
+    /* play at this share of the volume for now, gliding there (1: as normal) */
+    duck(k) { duckTo = Math.max(0, Math.min(1, k)); },
     get want() { return want; },
     get current() { return cur; },
     get blocked() { return blocked; },
@@ -42,7 +45,8 @@ export function createMusic() {
         if (level <= 0 || !cur) { if (cur && els[cur]) els[cur].pause(); cur = want; level = snap ? 1 : 0; snap = false; riseMs = rise; rise = 0; if (cur) start(cur); }
       } else if (cur && !blocked && !els[cur].paused) level = Math.min(1, level + (riseMs ? dt / riseMs : step));   // fade in from when it really starts
       if (level >= 1) riseMs = 0;
-      const a = cur && els[cur], g = gain();
+      duck += (duckTo - duck) * (1 - Math.exp(-dt / 250));
+      const a = cur && els[cur], g = gain() * duck;
       if (a) {
         if (g === 0 && !a.paused) a.pause();                       // Sound off or Music at 0: stop decoding
         else if (g > 0 && a.paused && !blocked) tryPlay(a);
