@@ -44,12 +44,13 @@ lib/                three.js 0.186.1, pinned (MIT)
 src/main.js         modes, overlays, input routing, the frame loop
 src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), poker hands, movement, shapes
 src/run/run.js      the run: map, floors, rewards, event ops, pedlar, campfire, levels, Attune, saves, bloodstain, Ascension, history
+src/scenes/         cutscenes: the script format, the player (cutouts and bubbles), triggers, the Scene Director
 src/ui/             screens and overlays, the HUD, the card demo, the controls legend, the floor wipe
 src/render/         the post-FX pipeline, sprite cards, particles, the fight's view
 src/stage/          the ash road: geometry, pixel textures, props
 src/tuning.js       every tunable number, and the rack
 src/input.js        keyboard, mouse and pad, the bindings
-content/            the game's data: cards, icons, relics, enemies, events and sites, Kit, the enemies' looks
+content/            the game's data: cards, icons, relics, enemies, events and sites, Kit, the enemies' looks, cutscenes
 assets/             Kit's sprite sheet (generated), and music/ (the menu's song: a test track for now)
 tools/              the checks and tests, and the sprite cutter
 SPEC.md             the design: every system, its rules and numbers
@@ -61,6 +62,25 @@ qa/                 screenshots from the checks (git-ignored)
 `content/` is the source: edit it by hand, then run `node tools/validate.mjs`. The formats are in `CONTRACT.md`.
 - Every enemy is Kit in another palette and size (`content/variants.js`), so a new enemy needs a stats entry in `content/enemies.js` and a look in `content/variants.js`.
 - Icons are small PNGs as data URIs in `content/icons.js`.
+
+## Cutscenes
+Scenes in the manner of The World Ends with You: character cutouts slide in from the sides and talk in comic speech bubbles over the dimmed game, with letterbox bars. They live in `content/scenes.js`: the cast, and every scene as one screenplay-like text (the format is in `CONTRACT.md`, "Cutscenes").
+```
+=== first_conscript
+title: The first conscript
+on: fight_start conscript
+when: once
+note: Kit's first real fight. Keep it short.
+
+Conscript (right): ...
+Kit (left, wary): You were somebody, once.
+>> shake 1
+```
+- **The Scene Director** (the Scenes button by Tuning): a dropdown of every scene; what plays it (a trigger and which enemy, floor, event or node) and when (once, once per run, first run, Ascension, flags, a chance); notes on the scene and on each beat; an editor for each beat (who, side, expression, bubble, entrance, the words, or a direction); Play, or play from any beat. The Script tab shows the same scene as text, and the Cast tab who can appear and how they look.
+- **Your edits are a draft in your browser**, and the game plays them at once. To put them in the repo, Save → Download scenes.js, and replace `content/scenes.js` with it (or hand it to Claude to commit).
+- **Triggers:** the main menu, a new run, the Oath sworn, a floor, a kind of node, an event, a fight's start, Kit's HP below a share, a boss's second phase, a fight won, Kit falling, the run won, or nothing (the Director only).
+- **Cutouts:** until a character has art, their cutout is a frame of Kit's sprite in their palette, outlined like a sticker, and each expression is a pose (wary is her guard, hurt her flinch). Give an expression an image path in the Cast tab to use real art.
+- In a fight, the fight holds still while a scene plays. Confirm (Enter, Space, A, or a click) finishes the words and moves on; Esc or B skips the scene. Tuning → Cutscenes turns them off, and sets the typing speed.
 
 One file is generated: `assets/kit.png` and `assets/kit.json`, by `python3 tools/kit_sprite.py` from Josh's sheet in `tools/src/kit_sheet.png`. Don't hand-edit them. The cutter needs `Pillow` and `numpy`.
 

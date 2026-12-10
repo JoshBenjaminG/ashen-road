@@ -98,6 +98,29 @@ drowned_chapel: {
 - `req` keys: `minHp`, `minDeck`, `minGold`, `hasCard` (a card id). A choice whose `req` fails shows disabled, with the reason.
 - `SITES.shop`: `{ title, label, removeName }`. `SITES.campfire`: `{ title, label, body, attune: { label }, rest, smith, dig: { relic, cards }, after, leave }`, the texts for the campfire's three choices and the Attune aside.
 
+### Cutscenes (`CAST`, `SCRIPT`, in `content/scenes.js`)
+`CAST[id]`: `{ n, color, look, side, voice?, poses?, art? }`. `n` is the name on their bubbles; scripts write the id with a capital (`Kit`, `Conscript`), or the name. `look` is `'kit'`, an id in `VARIANTS` (Kit recoloured) or `'shadow'` (a silhouette). `side` is where they stand by default (`left`, `right`, `center`). `voice` is the typing blip's pitch in Hz (0 silent). Everyone has the expressions `neutral wary angry bold hurt down shock rise`, drawn as poses of Kit's sheet (`POSES` in `src/scenes/script.js`); `poses: { expression: anim }` adds or changes one, and `art: { expression: 'assets/cast/....png' }` uses a picture instead. Ids are lowercase; `narrator` is taken.
+
+`SCRIPT`: every scene, as text. Blank lines don't matter.
+```
+=== scene_id                       a scene starts (letters, digits, _)
+title: What happens                the header, before the first beat; all optional
+on: fight_start conscript          the trigger and its argument (none or any: every one)
+when: once, asc 1+, flag met_kit   conditions, all of which must pass
+note: For whoever directs it       any number of notes; never shown in the game
+
+Narrator: A caption, top left.     a caption with no speaker
+Kit (left, wary): A line.          who (side, expression, bubble, entrance): the words; every part in brackets is optional
+  And a second line.               an indented line carries the words on, on a new line
+// a note on the beat below        notes on a beat go just above it
+>> wait 400                        a direction
+```
+- **Triggers** (`TRIGGERS`): `manual` (the Director only), `menu` (the main menu is up, after its opening), `run_start` (New Run, before the Oath), `oath_sworn` (over the map, after the Oath), `floor N` (arriving on floor N, before the node), `node TYPE` (`fight elite event shop camp boss`), `event ID` (over the event), `fight_start ENEMY`, `low_hp PERCENT` (Kit's HP falls below it in a fight; once per fight), `phase2 ENEMY`, `fight_won ENEMY` (before the spoils), `defeat` and `victory` (before the summary). Several scenes on one trigger play in file order.
+- **Conditions** (`CONDITIONS`): `once` (ever, in this browser), `once per run`, `first run` (no finished runs yet), `asc N+`, `flag NAME`, `not flag NAME`, `chance N%`.
+- **Line modifiers:** side `left right center`; bubble `say` (the default) `shout think whisper`; entrance `slide` (the default) `pop fade cut`; any other word is an expression. A side or expression stays until a line changes it. A character comes on stage with their first line.
+- **Directions** (`DIRECTIONS`): `>> wait MS`, `>> enter WHO SIDE [EXPRESSION]`, `>> exit WHO` or `>> exit all`, `>> shake [1-3]`, `>> flash [#colour]`, `>> sfx NAME` (a key of `SFX` in `src/audio.js`), `>> dim 0-1`, `>> bars on|off`, `>> flag NAME`, `>> unflag NAME`.
+- `node tools/validate.mjs` reads the script and checks every speaker, expression, trigger argument, direction and art path.
+
 ## Module APIs
 
 ### The fight (`src/combat/fight.js`)
@@ -111,7 +134,7 @@ drowned_chapel: {
 - Also exported: `SEQ` and `STRIKE` (card animation timings), `LOB_MS`, `MULTI_MS`.
 
 ### The run (`src/run/run.js`)
-`createRunner({ ui, startFight, content, rand })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors).
+`createRunner({ ui, startFight, content, rand, cue })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors).
 - `ui.show(name, props)` shows a base screen; `ui.overlay(name, props)` and `ui.close()` open and close an overlay (Attune); `ui.lab(back)` opens the Testing Grounds; `ui.settings()` opens Settings.
 - `startFight(opts, onEnd)`: `opts` holds `enemyId`, `deck`, `mods`, `hp`, `maxHp`, `flaskCap`, `flaskNow`, `enemyHpMult` and `enemyDmgMult`; call `onEnd(fight.result())` when it's over.
 - `view()`: what the top bar shows (HP, flasks, gold, level, points, relics, deck, attributes, Ascension, the map).
@@ -156,8 +179,15 @@ drowned_chapel: {
 - Volume is `T.music` × the master `T.volume` (where .5 is normal). Nothing plays with Sound off.
 - The menu plays `menu` while the night road is showing.
 
+### Cutscenes (`src/scenes/`)
+- `script.js`, no DOM: `parse(text, cast)` gives `{ scenes, problems }`; a scene is `{ id, title, on, arg, when: [{ k, ... }], notes, beats }` and a beat `{ k: 'line', who, side?, expr?, style?, enter?, text, note? }`, `{ k: 'narrate', text, note? }` or `{ k: 'do', cmd, args, note? }`. `write(scenes, cast)` turns them back into text, `fileText(cast, scenes)` into the whole of `content/scenes.js`, and `check(scenes, cast, known)` lists problems. Also `TRIGGERS`, `CONDITIONS`, `DIRECTIONS`, `POSES`.
+- `player.js`: `createPlayer({ stageEl, sheet, variants, sfx })` returns `play(scene, cast, { from, onEnd, onFlag })`, `input(action)` (`confirm`, or `esc`/`back` to skip), `update(dt)`, `stop()`, `active`, `scene`, `state()`, `portrait(castEntry, expression)`.
+- `cues.js`: `createCues({ player, CAST, SCRIPT, ctx, onStart })` returns `cue(trigger, arg, then)`, which queues the scenes that match and pass, and calls `then()` after the last (or at once, with none); `pump(clear)`, which `main.js` calls each frame to start the next one once no wipe or opening is running; `busy`; `fightStart(enemyId)` and `fightTick(fight)`; `preview(scene, from)` for the Director (not marked as played, sets no flags); `setBook(cast, scenes)`, `discardDraft()`, `resetSeen()`, `book`, `seen`, `fileText()`.
+- `run.js` takes `cue` in `createRunner` (by default it just carries on) and calls it at `run_start`, `oath_sworn`, `floor`, `node`, `event`, `fight_won`, `defeat` and `victory`. `main.js` cues `fight_start`, `low_hp`, `phase2` and `menu`, routes input to the player while a scene plays, and holds the fight still under it.
+- `director.js`: `createDirector({ el, btn, cues, player, known })`, the Scene Director panel.
+
 ### Testing hooks (`window.__hd`)
-- The live objects: `T`, `screens`, `runner`, `fight`, `night`, `intro`, `fire`, `input`, `wipe`, ...
+- The live objects: `T`, `screens`, `runner`, `fight`, `night`, `intro`, `fire`, `input`, `wipe`, `scenes` (`{ player, cues }`), ...
 - `__hd.timeScale` slows the game (1 is normal). At 0 the game holds still, and `__hd.advance(ms)` moves it on by exactly that much.
 - For testing only: the game itself never sets them.
 
@@ -177,6 +207,8 @@ drowned_chapel: {
 | `ashenHD.controls.v1` | the control bindings |
 | `ashenHD.tuning.v1` | tuning rack values |
 | `ashenHD.foe` | the Testing Grounds' opponent |
+| `ashenHD.scenes.draft.v1` | `{ cast, script, at }`: the Scene Director's edits, which the game plays instead of `content/scenes.js` until they're discarded |
+| `ashenHD.scenes.seen.v1` | `{ once: { id: true }, flags: { name: true }, run: { id, played } }`: scenes played (for once and once per run) and the flags scenes set |
 
 ## Look
 - The page renders at 480×270 and is scaled up with nearest-neighbour filtering.

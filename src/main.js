@@ -2,7 +2,8 @@
    Modes: 'screen' (a menu or run screen is up; Kit idles on the board behind it), 'fight' (a run's fight), 'lab'
    (the Testing Grounds: any opponent, endless restarts). Any overlay (the pause menu, the deck and map viewers, card
    info, Settings) pauses a fight while it's open. The run (run/run.js) owns the run's state; fights (combat/fight.js)
-   own a fight's. Logic runs on a fixed 60 Hz step; drawing runs every frame. */
+   own a fight's. Logic runs on a fixed 60 Hz step; drawing runs every frame. Cutscenes (src/scenes/) play over any of
+   these when their trigger fires, and pause a fight while they play; the Scene Director edits them. */
 import { T, buildRack, setT, RACK_ACTIONS } from './tuning.js';
 import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
@@ -20,7 +21,7 @@ import { createTitleFire } from './ui/titlefire.js';
 import { createMenuIntro } from './ui/menuintro.js';
 import { createFight } from './combat/fight.js';
 import { copy } from './combat/poker.js';
-import { createRunner } from './run/run.js';
+import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
 import { SFX } from './audio.js';
@@ -30,6 +31,10 @@ import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
 import { KIT, STARTER, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
+import { CAST, SCRIPT } from '../content/scenes.js';
+import { createPlayer } from './scenes/player.js';
+import { createCues } from './scenes/cues.js';
+import { createDirector } from './scenes/director.js';
 
 const STEP = 1000 / 60;
 const canvas = document.getElementById('stage'), stageEl = canvas.parentElement;
@@ -73,7 +78,7 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 // ---- enemies and their looks ---------------------------------------------------------------------------------------
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
-let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null;
+let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music };
 
 function setMode(m) {
@@ -90,15 +95,24 @@ function beginFight(enemyId, opts, onEnd) {
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true;
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
   fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
-  onFightEnd = onEnd; endT = 0; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
+  onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
 }
 /* the pixel wipe: between floors, into fights and out of them. The swap happens with the screen covered */
 const goes = (fn, on) => (on && T.wipeMs > 0 ? wipe.run(fn, T.wipeMs) : fn());
 
+// ---- cutscenes: the player over the stage, and the cues that start it ------------------------------------------------
+const player = createPlayer({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
+let runner = null;
+const cues = createCues({ player, CAST, SCRIPT,
+  ctx: () => ({ runId: runner && runner.run && runner.run.id, asc: runner && runner.run ? runner.run.asc || 0 : 0, runsFinished: runner ? runner.history().length : 0 }),
+  onStart: () => { if (fight && inFight()) { fight.release('guard'); fight.release('flask'); } } });
+window.__hd.scenes = { player, cues };
+
 // ---- the run -------------------------------------------------------------------------------------------------------
 let labBack = null;
-const runner = createRunner({
+runner = createRunner({
   content,
+  cue: (on, arg, then) => cues.cue(on, arg, then),
   ui: {
     show(name, p) {
       const cur = screens.current, leaving = mode !== 'screen' || (cur === 'map' && name !== 'map') || (cur === 'menu' && name === 'oath')
@@ -113,7 +127,8 @@ const runner = createRunner({
   startFight(o, onEnd) {
     goes(() => { setMode('fight');
       beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow,
-        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out)); }, true);
+        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
+      cues.fightStart(o.enemyId); }, true);
   },
 });
 window.__hd.runner = runner;
@@ -242,6 +257,11 @@ function tick(dt) {
   const inp = input.poll();
   if (wipe.covering) return;                          // the screen is going dark: nothing lands until the swap
   if (intro.active) { if (inp.menu.length) intro.skip(); return; }   // any button skips the opening, and goes no further
+  if (cues.busy || player.takeClosed()) {            // a cutscene: confirm moves it on, Esc skips it; the fight waits
+    for (const a of inp.menu) player.input(a);
+    if (fight && inFight()) for (const a of inp.released) fight.release(a);
+    return;
+  }
   if (mode === 'screen' || screens.overlay) {
     for (const a of inp.menu) menuInput(a);
     if (fight && inFight()) for (const a of inp.released) fight.release(a);
@@ -261,7 +281,7 @@ function tick(dt) {
 }
 
 // ---- the frame ---------------------------------------------------------------------------------------------------
-let last = performance.now(), acc = 0, time = 0, held = 0;
+let last = performance.now(), acc = 0, time = 0, held = 0, menuCued = false;
 window.__hd.advance = ms => { held += ms; };
 const IA = sheet.meta.anims.idle;
 function frame(now) {
@@ -270,9 +290,16 @@ function frame(now) {
   let dt = Math.max(0, Math.min(100, now - last)) * (window.__hd.timeScale ?? 1); last = Math.max(last, now);
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
   acc += dt;
+  cues.pump(!wipe.covering && !intro.active);         // a queued cutscene starts once the screen is clear
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
-  const live = fight && inFight(), paused = live && !!screens.overlay;
-  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight); }
+  player.update(dt);
+  const live = fight && inFight(), paused = live && (!!screens.overlay || player.active);
+  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight);
+    if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe); }
+  if (mode === 'fight') cues.fightTick(fight, fightFoe);
+  // the menu trigger: once the main menu is up and its opening done (again each time you come back to it)
+  if (mode === 'screen' && screens.current === 'menu' && !intro.active && !screens.overlay) { if (!menuCued) { menuCued = true; cues.cue('menu'); } }
+  else if (screens.current !== 'menu') menuCued = false;
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
   const opening = intro.active; intro.update(dt); fire.update(dt);
   if ((muteBtn.textContent === 'Mute') !== !!T.sound) showMute();   // the rack's Sound switch, too
@@ -304,6 +331,10 @@ function frame(now) {
   wipe.update(dt);
   requestAnimationFrame(frame);
 }
+// the Scene Director: the Scenes button by Tuning
+createDirector({ el: document.getElementById('director'), btn: document.getElementById('sceneBtn'), cues, player,
+  known: { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx: Object.keys(SFX), floors: NROWS, enemyNames: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, e.name])),
+    eventNames: Object.fromEntries(Object.entries(EVENTS).map(([k, e]) => [k, e.title])), looks: ['kit', ...Object.keys(VARIANTS), 'shadow'], poses: Object.keys(sheet.meta.anims) } });
 setMode('screen');
 runner.menu();
 document.getElementById('loading').hidden = true;
