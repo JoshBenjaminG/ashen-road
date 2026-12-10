@@ -101,4 +101,34 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   k.E.c = k.E.x = 4; T.enemyMove = 1; for (let i = 0; i < 60 && k.E.c === 4 && k.E.r === 1; i++) k.t(100); T.enemyMove = 0;
   ok(k.isHole(4, 1), 'an enemy stepping off a cracked panel leaves a hole');
 }
+// enemies using panels: the Keybearer's Seize the Gate takes Kit's front column; the Sapper's Tear and Hurl
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.hitOnStrike = 0; T.seek = 1;
+  const only = (id, aid) => ({ ...ENEMIES[id], move: null, attacks: ENEMIES[id].attacks.filter(a => a.id === aid), phase2: null });
+  const setup = (def, kc, kr, ec, er, card = 'cleave') => {
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(card, 7, 's')), enemyDef: def, rand: () => .5 });
+    k.press('pick'); k.press('go'); k.mover.place(kc, kr); Object.assign(k.E, { c: ec, x: ec, r: er, y: er, mt: 1, atkCd: 9e9 });
+    k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; return k;
+  };
+  let k = setup(only('keybearer', 'seize_gate'), 2, 1, 3, 1);
+  T.enemyAtk = 1; k.E.atkCd = 0; k.t(20); T.enemyAtk = 0; const w = k.warns[0];
+  ok(w && w.tiles.every(([c]) => c === 2), 'Seize the Gate telegraphs on Kit\'s front column');
+  k.t(1000);
+  ok(k.lost > 0 && k.border === 2 && k.P.c === 1 && k.P.hp < 200, `it takes the column, pushes Kit back and hits her (border ${k.border}, Kit at ${k.P.c}, HP ${k.P.hp})`);
+  k.update(1000 / 60, ['right']); k.t(400); ok(k.P.c === 1, 'Kit can\'t step onto the taken column');
+  Object.assign(k.E, { c: 2, x: 2 }); k.t(7500);
+  ok(!k.lost && k.border === 3 && k.E.c === 3, `when it ends the column comes back and an enemy on it steps off (border ${k.border}, enemy at ${k.E.c})`);
+  k = setup(only('keybearer', 'seize_gate'), 1, 1, 4, 1, 'panel_steal');
+  T.enemyAtk = 1; k.E.atkCd = 0; k.t(20); T.enemyAtk = 0; k.t(1000); const lost0 = k.lost > 0;
+  k.hand[0] = C('panel_steal', 7, 's'); k.press('s0'); k.t(200); ok(lost0 && !k.lost && !k.stolen && k.border === 3, `Panel Steal first wins back a taken column (border ${k.border})`);
+  k.hand[0] = C('panel_steal', 7, 's'); k.t(300); k.press('s0'); k.t(200); ok(k.stolen > 0 && k.border === 4, 'then a second takes the enemy\'s');
+  T.enemyAtk = 1; k.E.atkCd = 0; k.t(20); T.enemyAtk = 0; k.t(1000);
+  ok(!k.stolen && !k.lost && k.border === 3, `and Seize the Gate first wins the enemy's column back (border ${k.border})`);
+  k = setup(only('sapper', 'tear_hurl'), 0, 2, 4, 1);
+  T.enemyAtk = 1; k.E.atkCd = 0; k.t(400); T.enemyAtk = 0;
+  ok(k.E.r === 2 && k.isHole(3, 2), `Tear and Hurl steps into Kit's row and tears up the panel in front of it (row ${k.E.r})`);
+  const hp0 = k.P.hp; k.t(1200);
+  ok(k.P.hp < hp0 && k.events.some(e => e.k === 'shot' && e.foe && e.c1 === 0), `and throws it down her row (HP ${hp0} -> ${k.P.hp})`);
+  T.seek = 1;
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

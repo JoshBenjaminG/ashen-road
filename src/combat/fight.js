@@ -46,6 +46,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const occupied = (c, r) => !E.dead && E.c === c && E.r === r;
   // the columns Kit may stand on: [0, 3] while Panel Steal holds the enemy's front column; the enemy keeps the rest
   const PCOL = [0, 2]; let stealT = 0;
+  let lostT = 0;                                     // ms left on an enemy's steal of Kit's front column (she's down to [0, 1])
   const front = () => PCOL[1], efront = () => PCOL[1] + 1;
   const mover = createMover(1, 1, PCOL, (c, r) => c <= PCOL[1] && !isHole(c, r) && !occupied(c, r));
   Object.defineProperty(P, 'c', { get: () => mover.c }); Object.defineProperty(P, 'r', { get: () => mover.r });
@@ -138,19 +139,29 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     }
   }
 
-  // Panel Steal: the enemy's front column is Kit's for ms (an enemy standing on it is shoved back); then it goes back,
-  // and Kit with it if she's standing there
-  function steal(ms) {
-    if (!E.dead && E.c === 3) { const nc = [4, 5].find(x => !isHole(x, E.r)); if (nc) { E.fx = E.x; E.fy = E.y; E.c = nc; E.mt = 0; emit('enemyStep'); } }
-    if (E.home && E.home.c === 3) E.home.c = 4;
-    stealT = Math.max(stealT, ms); if (PCOL[1] !== 3) { PCOL[1] = 3; emit('steal', { on: true }); }
-  }
-  function endSteal() {
-    stealT = 0; PCOL[1] = 2; emit('steal', { on: false });
-    if (P.c === 3 && !P.home) {
-      const r = [P.r, 0, 1, 2].find(y => !isHole(2, y) && !occupied(2, y)) ?? P.r;
-      emit('cardStep', { from: [P.c, P.r], to: [2, r] }); mover.place(2, r);
+  // Panel steals move the border between the halves. Kit's Panel Steal takes the enemy's front column for ms; an enemy's
+  // steal (an attack's steal) takes hers. Either one first wins back a column the other side holds. Whoever is left
+  // standing on the wrong side steps back onto their own
+  function setCols() {
+    const was = PCOL[1]; PCOL[1] = 2 + (stealT > 0 ? 1 : 0) - (lostT > 0 ? 1 : 0);
+    if (PCOL[1] === was) return;
+    emit('steal', { on: stealT > 0, border: PCOL[1] + 1 });
+    if (P.c > PCOL[1] && !P.home) {
+      const c = PCOL[1], r = [P.r, 0, 1, 2].find(y => !isHole(c, y) && !occupied(c, y)) ?? P.r;
+      emit('cardStep', { from: [P.c, P.r], to: [c, r] }); mover.place(c, r);
     }
+    if (!E.dead && E.c <= PCOL[1]) { const nc = [1, 2, 3].map(d => PCOL[1] + d).find(x => x <= 5 && !isHole(x, E.r)); if (nc) { E.fx = E.x; E.fy = E.y; E.c = nc; E.mt = 0; emit('enemyStep'); } }
+    if (E.home && E.home.c <= PCOL[1]) E.home.c = PCOL[1] + 1;
+  }
+  function steal(ms) { if (lostT > 0) lostT = 0; else stealT = Math.max(stealT, ms); setCols(); }
+  function endSteal() { stealT = 0; setCols(); }
+  function enemySteal(ms) { if (stealT > 0) stealT = 0; else lostT = Math.max(lostT, ms); setCols(); }
+  // an enemy's Tear and Hurl: it tears up a panel on its side (the one in front of it, or the one it stands on, which
+  // cracks) and throws it down Kit's row when the attack lands
+  function rip(a) {
+    const ahead = E.c - 1 >= efront() && !panAt(E.c - 1, E.r) ? E.c - 1 : null, c = ahead ?? E.c, k = ahead != null ? 'hole' : 'crack';
+    if (panAt(c, E.r) && ahead == null) return null;
+    const ms = a.rip || 5000; PAN[c][E.r] = { k, t: ms, t0: ms }; emit('panel', { c, r: E.r, k }); return c;
   }
   // an enemy stepping off a cracked panel leaves a hole, as Kit does on hers
   function eStepOff(c, r) { const p = panAt(c, r); if (p && p.k === 'crack') { PAN[c][r] = { k: 'hole', t: T.holeMs, t0: T.holeMs }; emit('panel', { c, r, k: 'hole' }); } }
@@ -335,6 +346,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       for (let k = 0; k <= front(); k++) warns.push({ ...base, tiles: [[front() - k, row]], t: 0, dur: dur + k * tr, sub: k > 0, wave: true });
     } else warns.push({ ...base, tiles: patTiles(a), t: 0, dur });
     E.charge = dur; E.cT0 = gt; E.atk = a; emit('warn', { atk: a });
+    if (a.rip && !rep) E.ripC = rip(a);                // Tear and Hurl: the panel comes up as the telegraph starts
   }
   function enemyLand(w) {
     const a = w.atk; E.atk = a; E.swing = Math.max(390, (a && a.recovery) || 0); E.swT0 = gt;
@@ -344,6 +356,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (lc <= 5 && (lc !== E.c || tr !== E.r)) { emit('blink', { who: 'e', from: [E.c, E.r], to: [lc, tr] }); E.home = E.home || { c: E.c, r: E.r }; E.c = lc; E.r = tr; E.x = E.fx = lc; E.y = E.fy = tr; E.mt = 1; }
     }
     emit('land', { tiles: w.tiles, atk: a }); leavePanels(w.tiles, a && a.leave);
+    if (a && a.rip) { const hit = !P.dead && P.r === E.r; emit('shot', { r: E.r, c0: E.ripC ?? E.c, c1: hit ? P.c : -1, kind: 'slab', foe: true }); E.ripC = null; }
+    if (a && a.steal && !E.dead) enemySteal(a.steal);   // Seize the Gate: Kit's front column is the enemy's for a while
     if (a && a.repeat && w.rep < a.repeat.n && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.repeat.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, w.rep + 1); } });
     else if (a && a.then && !w.wave && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } });
   }
@@ -402,6 +416,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
     P.rec = Math.max(0, P.rec - dt); P.inv = Math.max(0, P.inv - dt);
     if (stealT > 0) { stealT -= dt; if (stealT <= 0) endSteal(); }
+    if (lostT > 0) { lostT -= dt; if (lostT <= 0) { lostT = 0; setCols(); } }
     if (E.home && E.home.c < efront()) E.home.c = efront();          // a blink's way home never lands on a stolen column
     if (P.guardT > 0) { P.guardT -= dt; if (P.guardT <= 0) { P.guardT = 0; P.guard = 0; } }
     // due follow-ups: take the list first, because one can clear others (a KO empties the queue, a posture break drops the
@@ -477,6 +492,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get boutHand() { return boutHand; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
     get stolen() { return stealT; },               // ms left on a Panel Steal (0: none)
+    get lost() { return lostT; },                  // ms left on an enemy's steal of Kit's front column (0: none)
+    get border() { return PCOL[1] + 1; },          // the enemy's first column: 3, or 4 / 2 while a column is stolen
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },

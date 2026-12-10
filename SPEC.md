@@ -67,6 +67,8 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Wood Strike** hits the enemy's back column (all three rows) from behind, wherever Kit stands.
   - **Dash** sends Kit down her row to the end (or just short of an enemy at the back), hitting the enemy if it's in that row. She's back where she started `dashMs` (320 ms) later.
   - **Panel Steal** makes the enemy's front column Kit's for 10 s (15 s upgraded). An enemy standing on it is shoved back a column. She can step onto it, and the enemy's attacks reach it. When it ends the column goes back, and Kit steps back with it if she's on it.
+  - **Enemies use panels too.** The Keybearer's **Seize the Gate** is telegraphed on Kit's front column. When it lands, that column is the enemy's for 8 s: Kit is pushed back off it, and the enemy may step onto it. The Sapper's **Tear and Hurl** steps into her row and tears up a panel on its side as the telegraph starts. The panel is the one in front of it, or the one it stands on, which cracks. It throws the panel down her row when the attack lands.
+  - **Steals cancel each other.** A Panel Steal first wins back a column the enemy holds, and Seize the Gate first wins back a column Kit holds. Whoever is left on the wrong side of the border steps back.
   - **Crack** tears up the panel in front of Kit, on either side, leaving a hole for 4 s. It throws the panel down the row, and the panel hits the first enemy in it. With an enemy standing on that panel, the panel cracks instead and the throw hits the enemy at once. Enemies don't step into holes.
 
 ### Focus and the draft

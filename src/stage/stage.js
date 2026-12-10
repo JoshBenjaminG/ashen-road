@@ -52,19 +52,22 @@ export function createStage(first = 'ashroad') {
     braziers.splice(0, braziers.length, ...env.emitters);
     return env;
   }
-  // Panel Steal: the enemy's front column wears Kit's side's slabs (the next column in from it, row for row) and the seam
-  // moves over by one
-  let stolen = false;
+  // Panel steals move the border: border is the enemy's first column (3; 4 while Kit holds a stolen column, 2 while the
+  // enemy holds hers). A column on the other side of it wears that side's slabs (its neighbour's, row for row) and the
+  // seam moves with it
+  let border = 3;
   function paintSteal() {
     if (!env) return;
-    tiles.forEach((t, k) => { if (t.userData.c !== 3) return; const mine = tiles.findIndex(o => o.userData.c === 2 && o.userData.r === t.userData.r);
-      t.material = env.slabMats[stolen ? mine : k]; });
-    seam.position.x = stolen ? (tileX(3) + tileX(4)) / 2 : 0;
+    const at = (c, r) => tiles.findIndex(o => o.userData.c === c && o.userData.r === r);
+    tiles.forEach((t, k) => { const { c, r } = t.userData; if (c !== 2 && c !== 3) return;
+      const kits = c < border; t.material = env.slabMats[kits === (c <= 2) ? k : at(kits ? 2 : 3, r)]; });
+    seam.position.x = (tileX(border - 1) + tileX(border)) / 2;
   }
-  function steal(on) { if (stolen === !!on) return; stolen = !!on; paintSteal(); }
+  function setBorder(n) { n = Math.max(2, Math.min(4, n | 0)); if (n === border) return; border = n; paintSteal(); }
+  function steal(on) { setBorder(on ? 4 : 3); }
   setEnv(first);
   return {
-    scene, tiles, flameTex, braziers, setEnv, steal,
+    scene, tiles, flameTex, braziers, setEnv, steal, setBorder,
     get env() { return envId; }, get weather() { return env.weather; },
     update(dt, time, camera) { env.update(dt, time, camera); },
   };

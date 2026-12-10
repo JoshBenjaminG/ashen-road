@@ -194,6 +194,19 @@ export const ENEMIES = {
     breakMs: 2100,
     attacks: [
       {
+        id: "seize_gate",
+        name: "Seize the Gate",
+        w: 1,
+        pattern: "front",
+        windup: 900,
+        dmg: 14,
+        parryable: true,
+        kind: "physical",
+        range: "ranged",
+        fx: "shock",
+        steal: 8000,
+      },
+      {
         id: "key_slam",
         name: "Key Slam",
         w: 3,
@@ -289,6 +302,20 @@ export const ENEMIES = {
     breakMs: 2200,
     punish: 600,
     attacks: [
+      {
+        id: "tear_hurl",
+        name: "Tear and Hurl",
+        w: 1,
+        pattern: "playerRow",
+        seek: true,
+        windup: 760,
+        dmg: 22,
+        parryable: true,
+        kind: "physical",
+        range: "ranged",
+        fx: "thrust",
+        rip: 5000,
+      },
       {
         id: "hammer_drop",
         name: "Hammer Drop",
