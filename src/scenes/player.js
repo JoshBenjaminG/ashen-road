@@ -68,7 +68,9 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
     if (s.side !== side) { s.el.classList.remove('from-left', 'from-right', 'from-below'); s.el.classList.add('from-' + (side === 'center' ? 'below' : side)); }
     s.side = side;
     const e = expr || s.expr || 'neutral';
-    if (e !== s.expr) { s.el.querySelector('img').src = srcFor(c, e); if (s.expr && !instant) { s.el.classList.remove('hop'); void s.el.offsetWidth; s.el.classList.add('hop'); } s.expr = e; }
+    if (e !== s.expr) {                                // a new face hops; the same picture under another name doesn't
+      const img = s.el.querySelector('img'), src = srcFor(c, e), changed = img.getAttribute('src') !== src; img.src = src;
+      if (changed && s.expr && !instant) { s.el.classList.remove('hop'); void s.el.offsetWidth; s.el.classList.add('hop'); } s.expr = e; }
     place();
   }
   function exit(id) {
