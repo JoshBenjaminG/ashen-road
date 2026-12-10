@@ -145,7 +145,11 @@ window.__hd.runner = runner;
 const ORDER = ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant'];
 const foeSel = document.getElementById('foeSel');
 foeSel.innerHTML = ORDER.map(id => `<option value="${id}">${ENEMIES[id].tier === 'boss' ? 'Boss: ' : ENEMIES[id].tier === 'elite' ? 'Elite: ' : ''}${ENEMIES[id].name}</option>`).join('');
-let labFoe = 'revenant'; try { const k = localStorage.getItem('ashenHD.foe'); if (ENEMIES[k]) labFoe = k; } catch (e) {}
+/* the opponent: a regular enemy to start with (the boss was the default until Dec 2026: a browser that still has it
+   saved from then starts over, once). The picker remembers what you choose */
+let labFoe = 'conscript';
+try { if (!localStorage.getItem('ashenHD.foe.v2')) { localStorage.removeItem('ashenHD.foe'); localStorage.setItem('ashenHD.foe.v2', '1'); }
+  const k = localStorage.getItem('ashenHD.foe'); if (ENEMIES[k]) labFoe = k; } catch (e) {}
 foeSel.value = labFoe;
 foeSel.addEventListener('change', () => { labFoe = foeSel.value; try { localStorage.setItem('ashenHD.foe', labFoe); } catch (e) {} foeSel.blur(); if (mode === 'lab') startLab(); });
 const stageSel = document.getElementById('stageSel');
