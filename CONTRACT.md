@@ -160,7 +160,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `createAir(...).setWeather(w)` changes what falls; `main.js` calls it when the stage changes. A slab's top material keeps its stage's own glow (`emissive`); the fight view adds a burning panel's on top and puts it back.
 
 ### Acts (`ACTS`, in `content/acts.js`)
-`{ id, name, stage, boss, bossHp? }`, in order. `stage` is a key of `STAGES`; `boss` an enemy id; `bossHp` multiplies the boss's HP (for an elite standing in as a boss). Enemies have `1 + act × actHpStep` the HP and `1 + act × actDmgStep` the damage (act counted from 0). The validator checks every stage and boss exists.
+`{ id, name, stage, boss, bossHp? }`, in order. Dev: `runner.devJump(k)` goes to the start of act `k` (from 0), starting a run with the starter deck if none is going; with `T.devMap` on, every node is a choice and `enter` accepts any node. `stage` is a key of `STAGES`; `boss` an enemy id; `bossHp` multiplies the boss's HP (for an elite standing in as a boss). Enemies have `1 + act × actHpStep` the HP and `1 + act × actDmgStep` the damage (act counted from 0). The validator checks every stage and boss exists.
 
 ### The menu's scene and opening
 - `buildNightRoad()` (`src/stage/nightroad.js`) returns:

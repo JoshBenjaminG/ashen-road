@@ -240,6 +240,8 @@ function press(a) {                                   // a fight action (from th
 }
 hud.setPress(press);
 /* the rack's Replay the opening: the menu's opening again, with its music, to try the timings */
+/* dev: jump to the start of an act, from anywhere (Tuning -> Acts) */
+for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop(); runner.devJump(k); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
   while (screens.overlay) screens.pop();

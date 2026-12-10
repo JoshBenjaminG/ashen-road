@@ -63,7 +63,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function mapView() {
     const here = nodeOf(run.node), choices = here ? here.next : [];
     const boss = (ENEMIES[actOf().boss] || {}).name;
-    return run.map.rows.map(row => row.map(n => ({ ...n, name: n.type === 'boss' ? boss : undefined, state: n.id === run.node ? 'here' : run.path.includes(n.id) ? 'done' : run.choosing && choices.includes(n.id) ? 'current' : n.row <= run.floor ? 'passed' : 'locked' })));
+    const free = T.devMap && run.choosing;            // dev: every node is a choice
+    return run.map.rows.map(row => row.map(n => ({ ...n, name: n.type === 'boss' ? boss : undefined, state: free && n.id !== run.node && n.row > 0 ? 'current' : n.id === run.node ? 'here' : run.path.includes(n.id) ? 'done' : run.choosing && choices.includes(n.id) ? 'current' : n.row <= run.floor ? 'passed' : 'locked' })));
   }
 
   // ---- numbers ------------------------------------------------------------------------------------------------------
@@ -161,7 +162,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     map();
   }
   function enter(id) {
-    const here = nodeOf(run.node); if (!here || !here.next.includes(id)) return;
+    const here = nodeOf(run.node); if (!here || (!here.next.includes(id) && !(T.devMap && nodeOf(id) && nodeOf(id).row > 0))) return;
     run.node = id; run.path.push(id); run.floor = nodeOf(id).row; run.choosing = false; save();
     const n = nodeOf(id);
     cue('floor', n.row, () => cue('node', n.type, () => enterNode(n)));
@@ -392,6 +393,18 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState,
     /* testing: jump the road (fight > pedlar > event > campfire > boss) */
     shortRoad() { if (!run) return; run.short = true; shorten(); },
+    /* dev: the start of act k (0-based) now. With no run going, one starts with the starter deck and no Oath */
+    devJump(k) {
+      if (!run) {
+        run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: STARTER.deck.map(id => copy(id, CARDS, { rand })), relics: [], gold: T.goldStart,
+          level: 1, points: 0, attrs: { ...KIT.attrs }, flasks: KIT.flasks - 3, flaskNow: null, floor: 0, node: null, path: [], map: null,
+          choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null, act: 0 };
+        if (STARTER.relic) gainRelic(STARTER.relic);
+      }
+      run.act = Math.max(0, Math.min(ACTS.length - 1, k)); run.map = genMap(); placeStain(); if (run.short) shorten();
+      run.floor = 0; run.node = run.map.rows[0][0].id; run.path = [run.node]; run.floorsCleared = 1; run.after = null; run.stock = null;
+      log('act', actOf().name, '(Jumped here for testing.)'); map();
+    },
     acts: ACTS,
   };
   function shorten() { const R = run.map.rows, boss = R[R.length - 1][0].id, ty = ['fight', 'shop', 'event', 'camp']; let prev = R[0][0];
