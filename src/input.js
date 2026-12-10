@@ -94,7 +94,7 @@ export function createInput(target = window) {
   });
   target.addEventListener('keyup', e => up(e.code));
   // the mouse: buttons and the wheel count as keys while the pointer is on the stage
-  const onStage = e => e.target && e.target.closest && e.target.closest('.stage') && !e.target.closest('.scr, .ovl, .draft');
+  const onStage = e => e.target && e.target.closest && e.target.closest('.stage') && !e.target.closest('.scr, .ovl, .draft, .cut');
   target.addEventListener('mousedown', e => {
     if (capture && capture.kind === 'keys' && e.target.closest && e.target.closest('.binds')) { e.preventDefault(); if (e.button === 2) eatMenu = true; const c = capture; capture = null; return c.cb('Mouse' + e.button); }
     if (onStage(e) && !e.target.closest('button')) down('Mouse' + e.button);

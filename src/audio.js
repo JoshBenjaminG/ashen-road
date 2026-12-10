@@ -58,4 +58,5 @@ export const SFX = {
   open2: () => tone(1320, .05, 'square', .05, 1.2),
   phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
   ignite: () => { noise(.45, .1, 420); noise(.18, .05, 1800, .02); tone(68, .5, 'sine', .07, .7); },          // a sconce catching
+  talk: (f = 560) => tone(f * (.94 + Math.random() * .12), .03, 'square', .012, .92),                          // a cutscene's words typing out
 };

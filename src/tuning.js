@@ -123,6 +123,12 @@ export const GROUPS = [
     { k: 'menuDof', d: .2, min: 0, max: 1.5, step: .05, u: '', hint: 'Depth of field on the night road.' },
     { k: 'menuDofRange', d: 22, min: 1, max: 60, step: 1, u: 'm', hint: 'How deep the night road stays sharp around the second sconce.' },
   ]},
+  { h: 'Cutscenes', rows: [
+    { k: 'scenesOn', d: 1, t: 'tog', hint: 'Scenes play when their trigger fires. Off: only the Director plays them.' },
+    { k: 'sceneCps', d: 48, min: 10, max: 160, step: 2, u: '/s', hint: 'How fast the words type out, in letters a second. Confirm shows them all at once.' },
+    { k: 'sceneBlips', d: 1, t: 'tog', hint: 'A soft blip as the words type out.' },
+    { k: 'sceneDim', d: .45, min: 0, max: 1, step: .05, u: '', hint: 'How dark the game is behind a scene (>> dim changes it within one).' },
+  ]},
 ];
 
 export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t !== 'btn').map(r => [r.k, r.d])));
