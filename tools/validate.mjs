@@ -8,8 +8,8 @@ let scenesN = 0;
 const errs = [], warns = [], err = m => errs.push(m), warn = m => warns.push(m);
 const num = v => typeof v === 'number' && isFinite(v);
 
-const SHAPES = ['ahead1', 'ahead2', 'column', 'row', 'lob3', 'lob2', 'self'];
-const ANIMS = ['slash', 'thrust', 'cast'], FX = ['slash', 'wide', 'thrust', 'beam', 'lob', 'burst', 'heal', 'ward'];
+const SHAPES = ['ahead1', 'ahead2', 'column', 'row', 'lob3', 'lob2', 'self', 'wave', 'dash', 'crack', 'back'];
+const ANIMS = ['slash', 'thrust', 'cast'], FX = ['slash', 'wide', 'thrust', 'beam', 'lob', 'burst', 'heal', 'ward', 'shot', 'spike'];
 const RAR = ['starter', 'common', 'uncommon', 'rare', 'curse', 'fusion'], RRAR = ['common', 'uncommon', 'rare', 'boss'];
 const MODS = ['dmgMult', 'meleeMult', 'castMult', 'blockPostMult', 'regenMult', 'parryWin', 'postGain', 'breakMs', 'boutMs', 'dealt', 'dodgeCd',
   'flaskHeal', 'parryHeal', 'parryEnergy', 'energyStart', 'guardStart', 'flasks', 'maxHp', 'winHeal'];

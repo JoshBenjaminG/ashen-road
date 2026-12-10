@@ -60,6 +60,14 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Upgrades** (`+`): each card has an upgraded version.
 - **Energy:** cards keep their costs (0–5), but energy stays switched off by default. When it's on, energy regenerates 1 per 1.5 s up to 5.
 - **Kit's moves:** slash cards play her spin kick, thrust cards her palm strike, and cast cards her rising strike.
+- **Shots, waves and panel tricks** (after Battle Network's chips):
+  - **Cannon** and **Gatling Gun** shoot down the row and hit the first enemy in it. Gatling Gun fires six shots, 90 ms apart, each hitting wherever the enemy is then.
+  - **Grenade** lands 3 panels ahead after a short delay, like Fire Pot.
+  - **Sonic Wave** runs along the ground from the panel in front of Kit to the end of the row, one panel per `waveMs` (90 ms). It hits the enemy if it's on the panel the wave reaches. A hole stops it.
+  - **Wood Strike** hits the enemy's back column (all three rows) from behind, wherever Kit stands.
+  - **Dash** sends Kit down her row to the end (or just short of an enemy at the back), hitting the enemy if it's in that row. She's back where she started `dashMs` (320 ms) later.
+  - **Panel Steal** makes the enemy's front column Kit's for 10 s (15 s upgraded). An enemy standing on it is shoved back a column. She can step onto it, and the enemy's attacks reach it. When it ends the column goes back, and Kit steps back with it if she's on it.
+  - **Crack** tears up the panel in front of Kit, on either side, leaving a hole for 4 s. It throws the panel down the row, and the panel hits the first enemy in it. With an enemy standing on that panel, the panel cracks instead and the throw hits the enemy at once. Enemies don't step into holes.
 
 ### Focus and the draft
 - Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus unlocks 8 s into each bout.
@@ -192,11 +200,12 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 Names, numbers and text carry over. The data format may change.
 
-- **Cards (24, plus 8 fusions and 2 curses).**
+- **Cards (32, plus 8 fusions and 2 curses).**
   - **Starter:** Cleave, Sweeping Arc, Lunge, Ember Bolt, Fire Pot.
   - **Common:** Closing Step, Cinder Step, Ember Scatter, Brace, Riposte, Shield Bash, Pommel Strike, Steady Breath.
   - **Uncommon:** Mend, Far Reap, Brimstone Jar, Headsman's Cut, Mercy Stroke, Second Wind, Ashen Draught, Vigil.
   - **Rare:** Oathbreaker, Funeral Pyre, Ashfall.
+  - **Shots, waves and panel tricks:** Cannon, Grenade, Sonic Wave and Crack (common); Gatling Gun, Wood Strike, Dash and Panel Steal (uncommon). The Testing Grounds deck has one of each.
   - **Curse:** Dread, Rust.
 - **Fusions:** Cleave + Ember Bolt → Ember Blade, Cleave + Cleave → Twin Cleave, Cleave + Shield Bash → Breaker, Sweeping Arc + Fire Pot → Wildfire Arc, Lunge + Ember Bolt → Searing Lance, Ember Bolt + Ember Bolt → Ember Torrent, Fire Pot + Fire Pot → Firestorm, Brace + Riposte → Iron Answer.
 - **Bonus pool (the Oath's offers):** Closing Step, Cinder Step, Ember Scatter, Brace, Riposte, Shield Bash, Pommel Strike, Mercy Stroke, Brimstone Jar, Second Wind.

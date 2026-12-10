@@ -48,4 +48,41 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   let err = null; try { k.press('guard'); t(40); k.press('use'); t(600); k.release('guard'); } catch (e) { err = e; }
   ok(!err && k.E.dead, `a blink strike that kills the enemy doesn't crash${err ? ': ' + err.message : ''}`);
 }
+// the shots, waves and panel tricks: one fight per check, a deck of that card, Kit and the enemy placed by hand
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.hitOnStrike = 0;
+  const setup = (id, kc, kr, ec, er) => {
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C(id, 7, 's')), enemyDef: ENEMIES.conscript, rand: () => .5 });
+    k.press('pick'); k.press('go'); k.mover.place(kc, kr); Object.assign(k.E, { c: ec, x: ec, r: er, y: er, mt: 1 });
+    k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; k.hits = () => k.events.filter(e => e.k === 'hit').length; return k;
+  };
+  let k = setup('cannon', 1, 1, 4, 1); k.press('use'); k.t(100);
+  ok(k.hits() === 1 && k.events.some(e => e.k === 'shot' && e.c1 === 4), 'Cannon hits the first enemy in the row');
+  k = setup('cannon', 1, 0, 4, 1); k.press('use'); k.t(100); ok(k.hits() === 0, 'Cannon misses an enemy in another row');
+  k = setup('gatling', 0, 2, 5, 2); k.press('use'); k.t(1500); ok(k.hits() === 6, `Gatling Gun lands six shots (${k.hits()})`);
+  k = setup('grenade', 1, 1, 4, 1); k.press('use'); k.t(200); const g0 = k.hits(); k.t(400);
+  ok(g0 === 0 && k.hits() === 1, 'Grenade lands 3 ahead after its delay');
+  k = setup('grenade', 1, 1, 5, 1); k.press('use'); k.t(700); ok(k.hits() === 0, 'Grenade misses an enemy 4 ahead');
+  k = setup('sonic_wave', 0, 1, 5, 1); k.press('use'); k.t(4 * T.waveMs - 40); const w0 = k.hits(); k.t(120);
+  ok(w0 === 0 && k.hits() === 1, 'Sonic Wave reaches the back of the row a panel at a time, then hits');
+  k = setup('sonic_wave', 0, 1, 5, 1); k.PAN[3][1] = { k: 'hole', t: 9999, t0: 9999 }; k.press('use'); k.t(800); ok(k.hits() === 0, 'a hole stops Sonic Wave');
+  k = setup('wood_strike', 1, 2, 5, 0); k.press('use'); k.t(100); ok(k.hits() === 1, "Wood Strike hits the enemy's back column from any row");
+  k = setup('wood_strike', 1, 1, 4, 1); k.press('use'); k.t(100); ok(k.hits() === 0, 'Wood Strike misses an enemy in the middle column');
+  k = setup('dash', 0, 1, 4, 1); k.press('use'); k.t(50);
+  ok(k.hits() === 1 && k.P.c === 5, `Dash hits the enemy in the row and runs to the end (${k.P.c})`);
+  k.t(T.dashMs + 50); ok(k.P.c === 0 && k.P.r === 1, `Dash brings Kit back where she started (${k.P.c},${k.P.r})`);
+  k = setup('dash', 0, 1, 5, 1); k.press('use'); k.t(50); ok(k.P.c === 4, 'Dash stops short of an enemy at the back');
+  k = setup('panel_steal', 2, 1, 3, 1); k.press('use'); k.t(300);
+  ok(k.stolen > 0 && k.E.c === 4, `Panel Steal takes the front column and shoves the enemy off it (enemy at ${k.E.c})`);
+  k.t(400); k.update(1000 / 60, ['right']); k.t(400); ok(k.P.c === 3, `Kit can stand on the stolen column (${k.P.c})`);
+  T.enemyMove = 1; k.t(6000); const ec = k.E.c; T.enemyMove = 0;
+  ok(ec >= 4, `the enemy keeps off the stolen column (${ec})`);
+  k.t(4000); ok(!k.stolen && k.P.c === 2, `when it ends, the column goes back and Kit with it (${k.P.c})`);
+  k = setup('crack', 1, 1, 4, 1); k.press('use'); k.t(100);
+  ok(k.isHole(2, 1) && k.hits() === 1, 'Crack breaks the panel ahead and the throw hits the enemy');
+  k.t(4100); ok(!k.isHole(2, 1), 'the panel comes back');
+  k = setup('crack', 2, 0, 4, 1); k.press('use'); k.t(100); const enemyHole = k.isHole(3, 0); T.enemyMove = 1;
+  let onHole = false; for (let i = 0; i < 35; i++) { k.t(100); if (k.isHole(3, 0) && k.E.c === 3 && k.E.r === 0) onHole = true; } T.enemyMove = 0;
+  ok(enemyHole && !onHole && k.hits() === 0, "Crack can break the enemy's panel, and the enemy keeps off the hole");
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);
