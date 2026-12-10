@@ -168,4 +168,16 @@ for (const choice of [0, 1, 2]) {
   const h = JSON.parse(mem['ashenHD.history.v1'] || '[]');
   ok(h[0] && h[0].result === 'abandoned' && seen.includes('summary') && !r.run, `abandon: should file the run and show the summary (${h[0] && h[0].result})`);
 }
+// Silencer: the uids a fight reports as removed leave the run's deck for good
+{
+  let removeUid = null, fought = false;
+  const mem2 = []; const ui = { show(name, p) { mem2.push(name);
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map' && !fought) { fought = true; const n = r.run.map.rows[1][0]; n.type = 'fight'; removeUid = r.run.deck[0].uid; return p.onEnter(n.id); }
+      if (name === 'reward') return p.onPick(null); },
+    overlay() {}, close() {}, lab() {} };
+  const startFight = (o, onEnd) => onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', removed: [removeUid] });
+  const r = createRunner({ ui, startFight, content: base }); const n0 = (r.newRun(), r.run.deck.length);
+  ok(removeUid != null && !r.run.deck.some(c => c.uid === removeUid), `Silencer: a removed card leaves the run's deck (${n0} cards before, ${r.run.deck.length} after)`);
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RUN CHECKS PASSED'); process.exit(fails ? 1 : 0);

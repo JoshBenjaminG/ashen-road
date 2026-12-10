@@ -62,6 +62,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
+  let nextDraw = 0, silenceNext = false; const removed = [];   // Bull Market's cards for the next draft; Silencer: armed, and the uids it took out of the deck
   let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;   // focusP: the charge, 0..1 (-1: none)
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
   const warns = [], later = [];
@@ -187,11 +188,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const i = slot == null ? sel : slot, cp = hand[i], c = def(cp);
     if (!c) { emit('nope', { slot: i }); return; }
     if (c.unplayable) { emit('nope', { slot: i }); emit('banner', { text: c.n + ' cannot be played' }); return; }
-    if (c.spell) { emit('nope', { slot: i }); return; }                  // spells cast in the draft, never in the fight
+    if (c.spell && !c.silence) { emit('nope', { slot: i }); return; }   // spells cast in the draft, never in the fight (Silencer is the exception)
     if (c.reverse && !E.last) { emit('nope', { slot: i }); return; }    // Reversal Cannon: nothing to fire back yet
     const cost = T.energyOn ? c.cost || 0 : 0;
     if (energy < cost) { emit('nope', { slot: i }); emit('banner', { text: 'Not enough energy' }); return; }
     energy -= cost; cancelFocus(); stats.cards++;
+    const silenced = silenceNext; silenceNext = false;  // a Silencer played before this: this card works, then leaves the deck
     P.rec = T.recovery; P.act = { k: c.anim || 'slash', t0: gt, card: c };
     const blink = P.block && (c.anim === 'slash' || c.anim === 'thrust') && c.dmg > 0 && !E.dead && P.r === E.r && E.c - 1 !== P.c;
     let from = null;                                 // where a dash set out from: its blow is worked out from there
@@ -207,7 +209,9 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       const nc = Math.max(0, Math.min(PCOL[1], P.c + c.step));
       if (nc !== P.c && !isHole(nc, P.r) && !occupied(nc, P.r)) { stepOff(P.c, P.r); emit('cardStep', { from: [P.c, P.r], to: [nc, P.r] }); mover.place(nc, P.r); }
     }
-    hand[i] = null; (c.exhaust ? exhausted : discard).push(...(cp.parts || [cp]));
+    hand[i] = null; (c.exhaust || silenced ? exhausted : discard).push(...(cp.parts || [cp]));
+    if (silenced) { removed.push(...(cp.parts || [cp]).map(x => x.uid)); emit('silenced', { card: c }); }
+    if (c.silence) { silenceNext = true; emit('silence'); }
     for (let k = 1; k < 5; k++) { const j = (i + k) % 5; if (hand[j]) { sel = j; break; } }
     emit('card', { card: c, slot: i, anim: c.anim || 'slash' });
     if (c.energy && T.energyOn) energy = Math.min(5, energy + c.energy);
@@ -289,6 +293,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const n = eff.dealt(); while (draft.hand.length < n) draft.hand.push(null);
     for (let i = 0; i < n; i++) if (!draft.hand[i]) draft.hand[i] = drawCard();
     for (let i = draft.hand.length - 1; i >= n; i--) if (!draft.hand[i]) draft.hand.splice(i, 1);   // a row grown by a spell shrinks back as it empties
+    if (nextDraw) { dealIn(drawN(nextDraw)); nextDraw = 0; }   // Bull Market's card from last draft
     draft.discarding = 0; draft.thenDraw = 0;
     draft.sel = []; draft.src = -1; draft.msg = ''; draft.cur = Math.max(0, draft.hand.findIndex(x => x));
     emit('draftOpen');
@@ -309,6 +314,10 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (c.discard) { const left = draft.hand.filter(Boolean).length; draft.discarding = Math.min(c.discard, left); draft.thenDraw = c.draw || 0; if (!draft.discarding) finishDiscard(); else draft.msg = `Discard ${draft.discarding}`; return; }
     if (c.draw) dealIn(drawN(c.draw));
     if (c.drawSword) dealIn(drawSwords(c.drawSword));
+    if (c.drawNext) nextDraw += c.drawNext;           // Bull Market: more in the next draft
+    if (c.purge) {                                    // Neuter: the draw pile's non-spells go to the discard (for this fight; a reshuffle brings them back)
+      for (let k = draw.length - 1; k >= 0; k--) if (!(def(draw[k]) && def(draw[k]).spell)) discard.push(draw.splice(k, 1)[0]);
+    }
     // c.limit (Ultimate Limiter) only does something in versus, which solo runs don't have
     draft.cur = Math.max(0, draft.hand.findIndex(x => x));
   }
@@ -320,7 +329,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (draft.discarding > 0 && draft.hand.some(x => x)) draft.msg = `Discard ${draft.discarding}`; else finishDiscard();
       return;
     }
-    if (def(cp) && def(cp).spell) { castSpell(i); return; }
+    if (def(cp) && def(cp).spell && !def(cp).silence) { castSpell(i); return; }   // Silencer is picked and played like any card
     const k = draft.sel.indexOf(i);
     if (k >= 0) { draft.sel.splice(k, 1); emit('select'); return; }
     if (draft.sel.length >= room()) { emit('fail'); draft.msg = 'Your hand is full'; return; }
@@ -550,7 +559,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get border() { return PCOL[1] + 1; },          // the enemy's first column: 3, or 4 / 2 while a column is stolen
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
-    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },
+    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed] }; },
+    get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
     /* testing: end the fight at once */

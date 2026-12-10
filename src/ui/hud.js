@@ -121,7 +121,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; if (goFocus) draftGo(false); return; }
     const key = d.hand.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + d.cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
-    dcards.style.gridTemplateColumns = `repeat(${d.hand.length}, minmax(0, 1fr))`;
+    const two = d.hand.length > 8;                   // a draft grown past 8 by spells wraps onto two rows
+    dcards.style.gridTemplateColumns = `repeat(${two ? Math.ceil(d.hand.length / 2) : d.hand.length}, minmax(0, 1fr))`; dcards.classList.toggle('two', two);
     draftEl.classList.toggle('discarding', d.discarding > 0);   // Disgraceful Charity: picks throw cards away until it's done
     dcards.innerHTML = d.hand.map((cp, i) => `<div class="dc${d.sel.includes(i) ? ' picked' : ''}${i === d.cur ? ' cur' : ''}${i === d.src ? ' src' : ''}" data-i="${i}">${cp ? cardHTML(cp, f.def(cp), icons, { full: true }) : '<div class="card gone"></div>'}</div>`).join('');
   }

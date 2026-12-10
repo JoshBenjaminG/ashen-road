@@ -195,6 +195,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': sfx.fuse(); break;
       case 'spell': sfx.spell(); break;
+      case 'silence': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x8a93a8, 420, 1); sfx.raise(); break;   // Silencer armed
+      case 'silenced': ghost(kitSprite, 0x8a93a8, .7); sfx.fizzle(); break;   // the card it took leaves the deck
       case 'discard': sfx.whiff(); break;
       case 'select': sfx.select(); break;
       case 'raise': sfx.raise(); break;

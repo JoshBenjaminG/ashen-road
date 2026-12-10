@@ -191,6 +191,10 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   const theName = n => (/^The /.test(n) ? n : 'the ' + n);
   function afterFight(out, kind, enemyId) {
     run.hp = out.hp; run.flaskNow = out.flasks;
+    if (out.removed && out.removed.length) {           // Silencer: the cards it took out leave the deck for good
+      const gone = run.deck.filter(c => out.removed.includes(c.uid)); run.deck = run.deck.filter(c => !out.removed.includes(c.uid));
+      if (gone.length) log('remove', 'Silenced', `${gone.map(cname).join(', ')} left the deck.`);
+    }
     for (const [k, v] of Object.entries(out.stats || {})) run.stats[k] = (run.stats[k] || 0) + v;
     const st = out.stats || {}, detail = out.skipped ? '(Skipped for testing.)' : `${st.dealt || 0} dealt, ${st.taken || 0} taken, ${st.parries || 0} deflect${st.parries === 1 ? '' : 's'}, ${st.flasks || 0} flask${st.flasks === 1 ? '' : 's'}.`;
     const title = { boss: 'Boss', event: 'Ambush', elite: 'Elite' }[kind] || 'Fight', type = kind === 'event' ? 'fight' : kind;
