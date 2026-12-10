@@ -116,7 +116,8 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
     3. The title fades in white and out of focus, too soft to read.
     4. It snaps sharp with a flash and catches fire: pixel flames lick up off the letters and embers drift away (`src/ui/titlefire.js`). The menu items snap into place at the same moment.
   - **The items** have no highlight box. Each has a small iron sconce beside it, which lights (a pixel flame and a warm glow) while that item is active, whether hovered or chosen with keys or a pad.
-  - Any key, click or pad button skips it, and that press does nothing else. Back on the menu later, the scene is already lit and the title already burning.
+  - Any key, click or pad button skips it, and that press does nothing else.
+  - Going full screen on the main menu plays it again from the start, with the Tuning and Scenes panels closed, so it can be shown to someone in one click (`introFullscreen`). Back on the menu later, the scene is already lit and the title already burning.
   - The timings, the light, the fog and how hard the title burns are in the tuning rack, under Main menu.
   - **Music:** the menu's song (a test track, `assets/music/test-song.mp3`) is silent through the opening until `musicLead` ms before the title's snap, then fades in over that lead (from `musicFrom` s into the song) and reaches full volume on the snap; skipping starts it where it would be at the snap. The rack's Replay the opening button replays it to try timings. It loops on the night road and fades out when you leave for a run or the Testing Grounds. Browsers allow no sound before the first key or click on the page, so on a fresh load it starts on that first press. Settings has its volume (Music, under the master Volume).
 - **Oath:** Kit's character card (her perk and stats), then a bonus card picked from 3. With one character the select screen is simple, but it stays a screen so more characters can return later.

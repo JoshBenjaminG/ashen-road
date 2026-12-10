@@ -106,6 +106,7 @@ export const GROUPS = [
   ]},
   { h: 'Main menu', rows: [
     { k: 'introOn', d: 1, t: 'tog', hint: 'Play the opening once per page load. Any key, click or button skips it.' },
+    { k: 'introFullscreen', d: 1, t: 'tog', hint: 'Going full screen on the main menu plays the opening from the start, with Tuning and Scenes closed: one click to show it to someone.' },
     { k: 'introDark', d: 1900, min: 0, max: 6000, step: 100, u: 'ms', hint: 'Darkness and the moon, before the first sconce lights.' },
     { k: 'introGap1', d: 2100, min: 200, max: 5000, step: 50, u: 'ms', hint: 'Between the first sconce and the second: the long wait.' },
     { k: 'introGap', d: 850, min: 200, max: 3000, step: 50, u: 'ms', hint: 'Between each later sconce and the next.' },
