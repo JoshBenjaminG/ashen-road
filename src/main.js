@@ -310,6 +310,10 @@ function tick(dt) {
     if (fight && inFight()) for (const a of inp.released) fight.release(a);
     return;
   }
+  // the map: the sticks pan it (left or right stick, sideways); the d-pad picks the node
+  const onMap = screens.overlay === 'mapView' || (!screens.overlay && screens.current === 'map');
+  input.opts.stickNav = !onMap;
+  if (onMap) { const [lx, , rx] = inp.axes, x = Math.abs(lx) > T.deadzone ? lx : Math.abs(rx) > T.deadzone ? rx : 0; if (x) screens.panMap(x, dt); }
   if (mode === 'screen' || screens.overlay) {
     for (const a of inp.menu) menuInput(a);
     if (fight && inFight()) for (const a of inp.released) fight.release(a);

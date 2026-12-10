@@ -111,6 +111,7 @@ export function createInput(target = window) {
   }, { passive: false });
   window.addEventListener('blur', () => { held.length = 0; released.push('guard', 'focus'); });
 
+  const opts = { stickNav: true };                   // false: the sticks don't move the menu focus (the map pans with them)
   function readPad() {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
     const p = pads.find(x => x.mapping === 'standard') || pads[0]; if (!p) return { s: {}, stick: {}, pad: null };
@@ -136,12 +137,14 @@ export function createInput(target = window) {
       } else if (!is && was) { const a = padMap.get(i); if (a) released.push(a); }
     }
     for (const d of DIR) {                             // the left stick always moves, in fights and menus
-      if (stick[d] && !padPrev['s' + d]) { pressed.push(d); menu.push(d); draft.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
+      // (on the map the sticks pan it instead of moving the focus: opts.stickNav)
+      if (stick[d] && !padPrev['s' + d]) { pressed.push(d); if (opts.stickNav) menu.push(d); draft.push(d); } else if (!stick[d] && padPrev['s' + d]) released.push(d);
     }
     padPrev = Object.fromEntries([...Object.keys(s).map(k => ['b' + k, s[k]]), ...DIR.map(d => ['s' + d, stick[d]])]);
     const padHeld = DIR.filter(d => stick[d] || binds[d].pad.some(i => i != null && s[i]));
     const out = { pressed: pressed.splice(0), released: released.splice(0), menu: menu.splice(0), sys: sys.splice(0), draft: draft.splice(0), held: held.length ? held[held.length - 1] : padHeld[0] || null };
     out.dirPressed = out.pressed.filter(a => DIR.includes(a));
+    out.axes = pad ? [0, 1, 2, 3].map(k => pad.axes[k] || 0) : [0, 0, 0, 0];   // both sticks, raw
     return out;
   }
   /* a short rumble, on pads that support it */
@@ -169,5 +172,5 @@ export function createInput(target = window) {
     onChange(fn) { listeners.push(fn); },
     name: bindName,
   };
-  return { poll, rumble, controls };
+  return { poll, rumble, controls, opts };
 }

@@ -207,7 +207,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 /* the map, as in the original build: full width, diamond nodes with pixel icons, dotted paths, names on the choices */
 .mapfull{position:relative;align-self:stretch;justify-self:stretch;display:flex;flex-direction:column;width:100%;height:100%;padding-top:4cqh}
 .mapfull .foot{justify-content:center}
-.road{position:relative;flex:1;min-height:0;margin:0 3%;--ns:clamp(20px,min(10cqh,5.6cqw),54px)}
+.roadview{position:relative;flex:1;min-height:0;margin:0 3%;overflow-x:hidden;overflow-y:hidden;scrollbar-width:none;--ns:clamp(20px,min(10cqh,5.6cqw),54px)}.roadview::-webkit-scrollbar{display:none}.roadview.pan-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%);mask-image:linear-gradient(90deg,transparent,#000 4%)}.roadview.pan-r{-webkit-mask-image:linear-gradient(270deg,transparent,#000 4%);mask-image:linear-gradient(270deg,transparent,#000 4%)}.roadview.pan-l.pan-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.road{position:relative;height:100%;min-width:100%}
 .road .edges{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .road .edges line{stroke:#3a3030;stroke-width:2px;stroke-dasharray:3 4}.road .edges line.gone{stroke:#241e24}
 .road .edges line.path{stroke:#a88a4a;stroke-dasharray:none}.road .edges line.open{stroke:var(--gold);stroke-dasharray:4 3;animation:march .6s steps(4) infinite}
