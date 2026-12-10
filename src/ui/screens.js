@@ -112,7 +112,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       const cls = on(a.state) && on(b.state) ? 'path' : a.state === 'here' && b.state === 'current' ? 'open' : a.state === 'passed' || b.state === 'passed' ? 'gone' : '';
       return `<line class="${cls}" x1="${X(a.row)}" y1="${Y(a.lane)}" x2="${X(b.row)}" y2="${Y(b.lane)}" vector-effect="non-scaling-stroke"/>`; })).join('');
     const nodes = all.map(x => {
-      const live = pick && x.state === 'current', name = NODE_NAME[x.type], label = x.state === 'current' || x.state === 'here' || x.type === 'boss';
+      const live = pick && x.state === 'current', name = x.name || NODE_NAME[x.type], label = x.state === 'current' || x.state === 'here' || x.type === 'boss';
       return `<button type="button" class="node t-${x.type} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} aria-label="${esc(name)}${x.stain ? `, your bloodstain: ${x.stain} gold` : ''}">
         <span class="dia" aria-hidden="true"></span>${pix(x.type, 'nico')}${x.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
         ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}${label ? `<span class="nl">${esc(name)}</span>` : ''}</button>`; }).join('');
@@ -123,7 +123,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     menu(p, L) {
       L.mount(`<div class="menu"><div class="title"><h1>Untitled Project</h1></div>
         <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
-        <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
+        <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.floor || p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
         ${p.ascMax ? `<button data-f data-a="asc" data-step="1">Ascension <b>${p.asc ? p.asc : 'off'}</b> <small>${p.asc ? esc(Array.from({ length: p.asc }, (_, i) => ASC_TEXT[i + 1]).join(' ')) : `up to ${p.ascMax} unlocked · ←→ to choose`}</small></button>` : ''}
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
@@ -138,7 +138,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     },
     history(p, L) {
       const row = (r, i) => `<button class="hrow ${esc(r.result)}" data-f data-i="${i}"><span>${new Date(r.endedAt).toLocaleString()}</span><b>${r.result === 'victory' ? 'Victory' : r.result === 'defeat' ? 'Defeat' : 'Abandoned'}${r.asc ? ` <small>A${r.asc}</small>` : ''}</b>
-        <span>${r.floorsCleared} / 11 floors</span><span>${r.killedBy ? 'fell to ' + esc(r.killedBy) : r.result === 'victory' ? 'the Revenant falls' : ''}</span></button>
+        <span>${r.floorsCleared} / ${r.floors || 11} floors</span><span>${r.killedBy ? 'fell to ' + esc(r.killedBy) : r.result === 'victory' ? 'the Revenant falls' : ''}</span></button>
         <div class="hlog" hidden>${(r.log || []).map(l => `<div><b>${esc(l.floor)}</b> ${esc(l.title)}: ${esc(l.text)} <em>${esc(l.hpAfter)} HP</em></div>`).join('')}</div>`;
       L.mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });

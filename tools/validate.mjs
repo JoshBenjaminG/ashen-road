@@ -124,7 +124,7 @@ else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k])
   const sfx = [...audio.slice(audio.indexOf('export const SFX')).matchAll(/^  (\w+):/gm)].map(m => m[1]);
   const { CAST, SCRIPT } = SC, r = S.parse(SCRIPT, CAST);
   for (const p of r.problems) err(`scenes, line ${p.line}: ${p.msg}`);
-  for (const p of S.check(r.scenes, CAST, { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx, floors: NROWS })) err(`scene ${p.scene} (line ${p.line}): ${p.msg}`);
+  for (const p of S.check(r.scenes, CAST, { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx, floors: NROWS, acts: (await import('../content/acts.js')).ACTS.length })) err(`scene ${p.scene} (line ${p.line}): ${p.msg}`);
   for (const [id, c] of Object.entries(CAST)) {
     if (!/^[a-z][a-z0-9_]*$/.test(id) || id === S.NARRATOR) err(`cast ${id}: an id is lowercase letters, digits and _ (and not narrator)`);
     if (!c.n) err(`cast ${id}: no name (n)`);
@@ -134,6 +134,17 @@ else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k])
   }
   if (S.write(r.scenes, CAST) !== SCRIPT) warn('scenes: SCRIPT isn\'t in the tidy form the Director writes (harmless; the Director\'s Download tidies it)');
   scenesN = r.scenes.length;
+}
+
+// ---- acts (content/acts.js): each names a stage and a boss that exist ----
+{
+  const { ACTS } = await import('../content/acts.js'), fs = await import('node:fs');
+  const stageSrc = fs.readFileSync(new URL('../src/stage/stage.js', import.meta.url), 'utf8'), stages = [...stageSrc.slice(stageSrc.indexOf('export const STAGES')).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]);
+  if (!ACTS.length) err('acts: there are none');
+  for (const a of ACTS) {
+    if (!stages.includes(a.stage)) err(`act ${a.id}: no stage "${a.stage}" (${stages.join(', ')})`);
+    if (!ENEMIES[a.boss]) err(`act ${a.id}: no enemy "${a.boss}" for its boss`);
+  }
 }
 
 for (const m of warns) console.log('warn:', m);
