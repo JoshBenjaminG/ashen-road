@@ -102,7 +102,7 @@ const goes = (fn, on) => (on && T.wipeMs > 0 ? wipe.run(fn, T.wipeMs) : fn());
 
 // ---- cutscenes: the player over the stage, and the cues that start it ------------------------------------------------
 const player = createPlayer({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
-let runner = null;
+let runner = null, director = null;
 const cues = createCues({ player, CAST, SCRIPT,
   ctx: () => ({ runId: runner && runner.run && runner.run.id, asc: runner && runner.run ? runner.run.asc || 0 : 0, runsFinished: runner ? runner.history().length : 0 }),
   onStart: () => { if (fight && inFight()) { fight.release('guard'); fight.release('flask'); } } });
@@ -169,8 +169,15 @@ const fullscreen = {
     catch (e) { return false; }
   },
 };
-document.addEventListener('fullscreenchange', () => { fsBtn.textContent = fullscreen.on() ? 'Exit full screen' : 'Full screen'; });
-fsBtn.addEventListener('click', () => fullscreen.toggle().then(ok => { if (!ok) { fsBtn.textContent = 'Full screen: not allowed here'; fsBtn.title = 'Open the game in its own browser tab to use full screen.'; } }));
+document.addEventListener('fullscreenchange', () => {
+  fsBtn.textContent = fullscreen.on() ? 'Exit full screen' : 'Full screen';
+  // showing the game to someone: full screen on the main menu plays the opening from the top, with the panels closed
+  if (fullscreen.on() && T.introFullscreen && mode === 'screen' && screens.current === 'menu') {
+    rackEl.hidden = true; if (director) director.toggle(false); player.stop();
+    RACK_ACTIONS.replayIntro();
+  }
+});
+fsBtn.addEventListener('click', () => { fsBtn.blur(); return fullscreen.toggle().then(ok => { if (!ok) { fsBtn.textContent = 'Full screen: not allowed here'; fsBtn.title = 'Open the game in its own browser tab to use full screen.'; } }); });
 window.addEventListener('keydown', e => {             // Alt+Enter, before the game sees the Enter
   if (e.altKey && (e.code === 'Enter' || e.code === 'NumpadEnter')) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) fullscreen.toggle(); }
 }, true);
@@ -332,7 +339,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 // the Scene Director: the Scenes button by Tuning
-createDirector({ el: document.getElementById('director'), btn: document.getElementById('sceneBtn'), cues, player,
+director = createDirector({ el: document.getElementById('director'), btn: document.getElementById('sceneBtn'), cues, player,
   known: { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx: Object.keys(SFX), floors: NROWS, enemyNames: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, e.name])),
     eventNames: Object.fromEntries(Object.entries(EVENTS).map(([k, e]) => [k, e.title])), looks: ['kit', ...Object.keys(VARIANTS), 'shadow'], poses: Object.keys(sheet.meta.anims) } });
 setMode('screen');
