@@ -3,6 +3,7 @@
    shake(amount) adds trauma that decays; hold(amount) keeps it at least that high. */
 import * as THREE from 'three';
 import { T } from './tuning.js';
+import { fitCamera } from './render/pipeline.js';
 
 export function createCameraRig() {
   const camera = new THREE.PerspectiveCamera(T.camFov, 16 / 9, .1, 120);
@@ -18,7 +19,7 @@ export function createCameraRig() {
     look.copy(base).lerp(pushTo, k * .85);
     const dist = T.camDist * (1 - k * T.pushAmt) * (1 + scr * .35);
     const sw = T.camSway, t = time / 1000;
-    camera.fov = T.camFov; camera.updateProjectionMatrix();
+    fitCamera(camera, T.camFov);                     // framed for the picture's shape (full screen on any screen)
     camera.position.set(look.x + Math.sin(t * .23) * .12 * sw, look.y + Math.sin(pitch) * dist + Math.sin(t * .31) * .05 * sw, look.z + Math.cos(pitch) * dist);
     camera.lookAt(look.x, look.y + T.camLift * (1 - k) + scr * 1.1, look.z);
     if (trauma > 0) {

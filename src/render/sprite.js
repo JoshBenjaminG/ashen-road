@@ -1,10 +1,10 @@
 /* A 2D character in the 3D world: a card that leans back to face the camera, lit by the scene, with a contact shadow.
    Each frame of the atlas has an anchor (her hips and feet); the card stands that anchor on the character's spot.
-   Pixels stay square and whole: the card is sized so one texel is one pixel of the 480x270 buffer at its distance,
-   and nudged each frame so its corner lands on a whole pixel. */
+   Pixels stay square and whole: the card is sized so one texel is one pixel of the 480x270 art grid at its distance
+   (an s x s block at render scale s), and nudged each frame so its corner lands on a whole buffer pixel. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
-import { W, H } from './pipeline.js';
+import { W, H, RES } from './pipeline.js';
 import { texture, blob } from '../stage/pixeltex.js';
 
 export async function loadSheet(base) {
@@ -72,8 +72,8 @@ export class Sprite {
     // whole pixels: project the anchor and round the card's top-left corner to the buffer's pixel grid
     this.card.position.set(0, 0, 0); this.pivot.updateMatrixWorld(true);
     _v.set(0, 0, 0).applyMatrix4(this.pivot.matrixWorld).project(camera);
-    const sx = (_v.x * .5 + .5) * W - ax * this.size, sy = (-_v.y * .5 + .5) * H - f.ay * this.size;
-    cx += (Math.round(sx) - sx) * k / this.size; cy -= (Math.round(sy) - sy) * k / this.size;
+    const S = RES.s, sx = ((_v.x * .5 + .5) * W - ax * this.size) * S, sy = ((-_v.y * .5 + .5) * H - f.ay * this.size) * S;
+    cx += (Math.round(sx) - sx) / S * k / this.size; cy -= (Math.round(sy) - sy) / S * k / this.size;
     this.card.position.set(cx, cy, 0);
   }
 }
