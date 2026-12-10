@@ -25,7 +25,8 @@ python3 -m http.server 8000
 | Select a card | Q / E, mouse wheel | LB / RB |
 | Guard (hold) / deflect (press just before a hit) | K / Left Shift | LT |
 | Dodge (off for now: Tuning → Dodge) | L | B |
-| Flask (tap) / Focus (hold) | F | A |
+| Flask | F | A |
+| Focus (hold: time slows to a stop, then the draft) | G | Y |
 | Combine / fight (in the draft; fixed, not rebindable) | C / Enter | LB+RB together / Menu |
 | Pause | Esc | Menu |
 | Full screen (also a button by Tuning, and in Settings) | Alt+Enter | |

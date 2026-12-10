@@ -19,7 +19,7 @@ export const ACTIONS = [
   { id: 'use', n: 'Play the selected card' }, { id: 'prev', n: 'Select the previous card' }, { id: 'next', n: 'Select the next card' },
   { id: 's0', n: 'Play slot 1' }, { id: 's1', n: 'Play slot 2' }, { id: 's2', n: 'Play slot 3' }, { id: 's3', n: 'Play slot 4' }, { id: 's4', n: 'Play slot 5' },
   { id: 'guard', n: 'Guard (press just before a hit: deflect)' }, { id: 'dodge', n: 'Dodge' },
-  { id: 'flask', n: 'Flask (tap) / Focus (hold)' },
+  { id: 'flask', n: 'Drink a flask' }, { id: 'focus', n: 'Focus (hold: time slows to a stop, then the draft)' },
 ];
 export const DEFAULT_BINDS = {
   up: { keys: ['ArrowUp', 'KeyW'], pad: [12] }, down: { keys: ['ArrowDown', 'KeyS'], pad: [13] },
@@ -27,7 +27,7 @@ export const DEFAULT_BINDS = {
   use: { keys: ['Space', 'KeyJ'], pad: [2, 7] }, prev: { keys: ['KeyQ', 'WheelUp'], pad: [4] }, next: { keys: ['KeyE', 'WheelDown'], pad: [5] },
   s0: { keys: ['Digit1'], pad: [] }, s1: { keys: ['Digit2'], pad: [] }, s2: { keys: ['Digit3'], pad: [] }, s3: { keys: ['Digit4'], pad: [] }, s4: { keys: ['Digit5'], pad: [] },
   guard: { keys: ['KeyK', 'ShiftLeft'], pad: [6] }, dodge: { keys: ['KeyL'], pad: [1] },
-  flask: { keys: ['KeyF'], pad: [0] },
+  flask: { keys: ['KeyF'], pad: [0] }, focus: { keys: ['KeyG'], pad: [3] },
 };
 /* the Focus draft is a menu: its buttons are fixed and never follow the fight bindings */
 const DRAFT_KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', KeyQ: 'prev', KeyE: 'next', Space: 'pick', KeyJ: 'pick', KeyF: 'pick',
@@ -109,7 +109,7 @@ export function createInput(target = window) {
     if (!onStage(e)) return; const k = e.deltaY > 0 ? 'WheelDown' : 'WheelUp';
     if (keyMap.has(k)) { e.preventDefault(); pressed.push(keyMap.get(k)); }
   }, { passive: false });
-  window.addEventListener('blur', () => { held.length = 0; released.push('guard', 'flask'); });
+  window.addEventListener('blur', () => { held.length = 0; released.push('guard', 'focus'); });
 
   function readPad() {
     const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];

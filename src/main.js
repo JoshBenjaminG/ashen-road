@@ -121,7 +121,7 @@ const player = createPlayer({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
 let runner = null, director = null;
 const cues = createCues({ player, CAST, SCRIPT,
   ctx: () => ({ runId: runner && runner.run && runner.run.id, asc: runner && runner.run ? runner.run.asc || 0 : 0, runsFinished: runner ? runner.history().length : 0 }),
-  onStart: () => { if (fight && inFight()) { fight.release('guard'); fight.release('flask'); } } });
+  onStart: () => { if (fight && inFight()) { fight.release('guard'); fight.release('focus'); } } });
 window.__hd.scenes = { player, cues };
 
 // ---- the run -------------------------------------------------------------------------------------------------------
@@ -222,7 +222,7 @@ function openSettings() {
 function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
 function openPause() {
   if (!inFight() || screens.overlay) return;
-  fight.release('guard'); fight.release('flask');
+  fight.release('guard'); fight.release('focus');
   const lab = mode === 'lab', items = [{ label: 'Resume', on: () => screens.pop() }];
   if (!lab) items.push({ label: 'The road', hint: 'M', on: openMap });
   items.push({ label: 'Settings', on: openSettings });
@@ -376,7 +376,8 @@ function frame(now) {
     wipe.update(dt); requestAnimationFrame(frame); return;
   }
   const pitch = rig.update(dt, time);
-  const wdt = dt * ws;                               // the world's step: slowed after an impact frame; the camera and screens keep real time
+  const fs = fight && inFight() ? fight.timeScale : 1;   // Focus charging: the fight's time slows to a stop
+  const wdt = dt * ws * fs;                          // the world's step: slowed after an impact frame or by Focus; the camera and screens keep real time
   stage.update(wdt, time, rig.camera);
   air.update(wdt, time);
   if (live) { if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time);
@@ -388,7 +389,7 @@ function frame(now) {
   }
   kitSprite.update(rig.camera, pitch);
   impact.paint();                                    // in an impact frame: the fighters as silhouettes (after their own updates)
-  pipe.render(stage.scene, rig.camera, rig.focusDist(), stage.post);
+  pipe.render(stage.scene, rig.camera, rig.focusDist(), fs < 1 ? { ...stage.post, satMul: 1 - T.focusGrey * (1 - fs) } : stage.post);   // colour drains as time slows
   fpsTick(now);
   wipe.update(dt);
   requestAnimationFrame(frame);
