@@ -319,5 +319,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   }
   /* a new enemy for a new fight: its sprite and its look (variants.js) */
   function setFoe(sprite, look) { foeSprite = sprite; foeLook = look || {}; auraT = 0; }
-  return { update, reset, onEvent, setFoe };
+  /* stand both fighters on their starting tiles, idle: a new fight's first frame, and while its opening clash plays
+     (the fight, and so update(), waits for the clash) */
+  function place(f) {
+    kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(A.idle.cells[0]); kitSprite.lift = 0;
+    if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(A.idle.cells[0]); }
+  }
+  return { update, reset, onEvent, setFoe, place };
 }

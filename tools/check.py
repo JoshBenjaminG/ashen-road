@@ -66,6 +66,9 @@ with sync_playwright() as p:
     # the opening clash: a fight opens with it, the fight holds still while it plays, then it clears and the fight goes on
     pg.evaluate("__hd.T.clashOn = 1; __hd.T.clashLab = 1; __hd.lab()"); pg.wait_for_timeout(150)
     if not pg.evaluate('__hd.clash.active'): fails.append('a fight in the Testing Grounds should open with the clash')
+    # behind the clash both fighters already stand on their starting tiles (they used to wait in the middle of the board)
+    sx = pg.evaluate("[__hd.kitSprite.root.position.x, __hd.foeSprite.root.position.x]")
+    if not (sx[0] < -1 and sx[1] > 1): fails.append(f'during the clash Kit and the enemy should stand on their starting tiles, not {sx}')
     cg0 = pg.evaluate('__hd.fight.gt'); pg.wait_for_timeout(400)
     if pg.evaluate('__hd.fight.gt') != cg0: fails.append('the fight should hold still while the clash plays')
     try: pg.wait_for_function('!__hd.clash.active', timeout=6000)

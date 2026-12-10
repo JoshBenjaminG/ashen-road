@@ -115,6 +115,7 @@ function beginFight(enemyId, opts, onEnd) {
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
   fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
+  view.place(fight);                                 // both on their starting tiles from the first frame
 }
 /* the pixel wipe: between floors, into fights and out of them. The swap happens with the screen covered */
 const goes = (fn, on) => (on && T.wipeMs > 0 ? wipe.run(fn, T.wipeMs) : fn());
@@ -392,7 +393,8 @@ function frame(now) {
   const wdt = dt * ws * fs;                          // the world's step: slowed after an impact frame or by Focus; the camera and screens keep real time
   stage.update(wdt, time, rig.camera);
   air.update(wdt, time);
-  if (live) { if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time);
+  if (live) { if (clash.active) view.place(fight);    // the opening clash: the fight waits, but the two stand where they start
+    if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }   // the last moments, kept for a fall
     foeSprite.update(rig.camera, pitch);
     const dr = fight.door; doorSprite.root.visible = !!dr && dr.hp > 0;
