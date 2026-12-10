@@ -6,7 +6,7 @@
 <title>Untitled Project</title>
 <meta name="claude:search" content="A playable fight from Untitled Project, rebuilt in an HD-2D style: a pixel-art fighter on a 3 by 6 Battle Network style grid in a 3D ash road at dusk, playing cards, guarding, deflecting, dodging and drinking flasks against a telegraphing enemy, with a poker-hand card draft. Keyboard or controller; a tuning panel adjusts every number. Similar to Octopath Traveler's diorama look and Mega Man Battle Network's grid combat.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
 <style>
 /* VOICE grim, quiet; IDEA a lit diorama seen through a dark frame; PICTURE the stage itself;
    COLOUR ink and ash with ember and tarnished gold; TYPE Pixelify Sans headings, Inter body; LAYOUT stage first, rack beside */
@@ -315,6 +315,11 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .stage.in-scene .hud{opacity:0;transition:opacity .25s}
 body.in-scene #hand{opacity:.35;pointer-events:none}
 /* ---- the fight's opening clash (src/ui/clash.js): the fighters large in a band, a strike, a freeze ---- */
+/* YOU DIED (src/ui/youdied.js): a dark band across the middle, red serif capitals that slowly grow */
+.died{position:absolute;inset:0;z-index:38;container-type:size;pointer-events:none;overflow:hidden}
+.died-dim{position:absolute;inset:0;background:#000;opacity:0}
+.died-band{position:absolute;left:0;right:0;top:50%;height:20cqh;transform:translateY(-50%);opacity:0;background:linear-gradient(180deg,transparent 0,rgba(6,4,4,.7) 24%,rgba(6,4,4,.88) 50%,rgba(6,4,4,.7) 76%,transparent 100%)}
+.died-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;font:500 8.5cqh/1 "Cormorant Garamond",Garamond,Georgia,"Times New Roman",serif;letter-spacing:.08em;color:#a3162a;text-shadow:0 0 1.2cqh rgba(120,0,10,.55),0 .3cqh .6cqh #000}
 .clash{position:absolute;inset:0;z-index:39;container-type:size;overflow:hidden;pointer-events:none;--size:62cqh;--dim:.6;--b0:#2a1a14;--b1:#e0bf62;--b2:#ff8a2a}
 .clash[hidden]{display:none}
 .clash-dim{position:absolute;inset:0;background:#050407;opacity:0;transition:opacity .15s}

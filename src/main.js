@@ -13,6 +13,7 @@ import { flame as flameStrip } from './stage/pixeltex.js';
 import { createAir } from './render/particles.js';
 import { createImpact } from './render/impact.js';
 import { createClash } from './ui/clash.js';
+import { createYouDied } from './ui/youdied.js';
 import { loadSheet, Sprite } from './render/sprite.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
@@ -58,6 +59,7 @@ const sheet = await loadSheet('assets/kit');
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 /* the fight's opening clash: both fighters large in a band, a strike and a freeze, then the fight (Tuning -> Fight intro) */
 const clash = createClash({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
+const died = createYouDied({ stageEl, sfx: SFX });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
 const hudEl = stageEl.querySelector('.hud');
@@ -89,10 +91,10 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died };
 
 function setMode(m) {
-  if (m !== mode) { impact.stop(); clash.skip(); }  // an impact frame or an opening clash belongs to its fight
+  if (m !== mode) { impact.stop(); clash.skip(); died.stop(); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = !inFight; pickEl.hidden = m !== 'lab';
@@ -256,6 +258,7 @@ for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (sc
 /* the rack's Try it: an impact frame now, on the enemy in a fight (or the middle of the screen) */
 /* the rack's Try it for the opening clash: play it again over the fight going on */
 RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || labFoe, { stage: stage.env }); };
+RACK_ACTIONS.testYouDied = () => died.play();
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position); else impact.fire(null); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
@@ -314,8 +317,9 @@ function tick(dt) {
   fight.update(dt, fight.draft.open ? [] : inp.dirPressed, fight.draft.open ? null : inp.held);
   if (fight.over) {
     endT += dt;
-    if (mode === 'lab' && endT > 2600) startLab();
-    if (mode === 'fight' && endT > 1700 && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
+    const fell = !fight.result().won, wait = n => (fell ? Math.max(n, died.hold) : n);   // a fall waits for YOU DIED
+    if (mode === 'lab' && endT > wait(2600)) { died.stop(); startLab(); }
+    if (mode === 'fight' && endT > wait(1700) && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
   }
 }
 
@@ -330,14 +334,16 @@ function frame(now) {
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
   const ws = impact.scale;                           // the world's speed: below 1 just after an impact frame
   acc += dt * ws; impact.update(dt);
-  clash.update(wipe.covering ? 0 : dt);              // it waits for the wipe to clear
+  clash.update(wipe.covering ? 0 : dt); died.update(dt);              // it waits for the wipe to clear
   if (clash.shake) rig.hold(clash.shake);            // and shakes the camera from its contact to its end
   cues.pump(!wipe.covering && !intro.active && !clash.active);         // a queued cutscene starts once the screen is clear
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);   // the run's screens stand on its act's stage
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   player.update(dt);
   const live = fight && inFight(), paused = live && (!!screens.overlay || player.active || clash.active);
-  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight);
+  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight);
+    if (!(T.youDiedOn && e.k === 'banner' && e.text === 'Fallen')) hud.onEvent(e, fight);   // YOU DIED takes the place of the small Fallen
+    if (e.k === 'fallen' && T.youDiedOn) died.play();
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
     if (e.k === 'break' && T.impactBreak && foeSprite) impact.fire(foeSprite.root.position);
     if (e.k === 'pbreak' && T.impactPBreak) impact.fire(kitSprite.root.position); }
