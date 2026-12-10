@@ -305,6 +305,12 @@ with sync_playwright() as p:
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
+    # YOU DIED's Try it on the main menu: the banner comes up, then goes by itself
+    ev("[...document.querySelectorAll('#rack .rkbtn')].find(b => /Show the banner/.test(b.title)).click()"); pg.wait_for_timeout(200)
+    if not ev('__hd.died.active'): fails.append("Tuning's YOU DIED Try it should show the banner")
+    try: pg.wait_for_function('!__hd.died.active', timeout=8000)
+    except Exception: fails.append('YOU DIED tried on the main menu should go by itself, not stay on screen')
+    if not ev("[...document.querySelectorAll('#rack button')].some(b => b.textContent === 'Restart the game')"): fails.append('Tuning should have a Restart the game button')
     # Tuning's Copy and Paste: the changed settings as JSON; Paste puts everything else back to default; a blocked
     # clipboard (as here, headless) opens the box instead, and JSON typed into it is taken
     tio = ev('''(async () => { const m = await import('./src/tuning.js'); const keep = m.tuningText();
