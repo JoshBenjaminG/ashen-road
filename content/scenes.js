@@ -6,7 +6,7 @@
    hurt down shock rise, drawn as poses of Kit's sheet; poses: { expression: pose } adds or changes one (poses: idle step kick
    palm rising guard deflect hurt kneel). art: { expression: 'assets/cast/....png' } replaces the pose once there's real art. */
 export const CAST = {
-  kit: { n: "Kit", color: "#e0bf62", look: "kit", side: "left" },
+  kit: { n: "Kit", color: "#e0bf62", look: "kit", side: "left", poses: { neutral: "idle", wary: "idle", angry: "idle", bold: "idle", hurt: "idle", down: "idle", shock: "idle", rise: "idle" } },
   conscript: { n: "Hollow Conscript", color: "#ff8a2a", look: "conscript", side: "right" },
   gravepicker: { n: "Gravepicker", color: "#b9e07a", look: "gravepicker", side: "right" },
   keybearer: { n: "The Keybearer", color: "#e6bb55", look: "keybearer", side: "right" },
