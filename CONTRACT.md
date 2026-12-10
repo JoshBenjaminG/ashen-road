@@ -156,7 +156,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### Stages (`src/stage/`)
 - `createStage(first)` (`stage.js`) returns `{ scene, tiles, flameTex, braziers, setEnv(id), env, weather, update(dt, time, camera) }`. The scene keeps the board (18 slabs, the seam), the fighters and the effects; `setEnv(id)` swaps the world around them: a key of `STAGES` (`neon`, `japan`, `castle`, `ashroad`). An environment is built the first time it's shown, then kept.
-- An environment's builder takes `{ flameTex }` and returns `{ group, fog, tileMat(seed, side, c, r), sideMat(side), seamMat, emitters, weather, update(dt, time, camera) }` (`envkit.js` has the shared pieces). `emitters` are its fires (from `fire()`), which the air sends embers up from. `weather` is `{ kind }`, a key of `WEATHER` in `src/render/particles.js` (`ash`, `snow`, `petals`, `rain`), optionally with overrides.
+- An environment's builder takes `{ flameTex }` and returns `{ group, fog, tileMat(seed, side, c, r), sideMat(side), seamMat, emitters, weather, update(dt, time, camera) }` (`envkit.js` has the shared pieces). `emitters` are its fires (from `fire()`), which the air sends embers up from. `weather` is `{ kind }`, a key of `WEATHER` in `src/render/particles.js` (`ash`, `snow`, `leaves`, `petals`, `rain`), optionally with overrides. Rain is drawn as streaks, leaves as 8-pixel sprites that tumble through four poses (`sprite: 'leaf'`).
 - `createAir(...).setWeather(w)` changes what falls; `main.js` calls it when the stage changes. A slab's top material keeps its stage's own glow (`emissive`); the fight view adds a burning panel's on top and puts it back.
 
 ### Acts (`ACTS`, in `content/acts.js`)

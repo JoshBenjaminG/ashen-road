@@ -12,10 +12,35 @@ const FRAG = `varying vec3 vC; varying float vA; void main(){ if (vA <= .01) dis
 export const WEATHER = {
   ash: { colors: [0x8a8280, 0x5e585a, 0xb0a8a4], fall: [.12, .32], sway: .15, alpha: .55, big: .15, count: 1, embers: 1, ambient: true },
   snow: { colors: [0xe8ecf4, 0xc8d0e0, 0xffffff], fall: [.35, .7], sway: .3, alpha: .8, big: .3, count: .8, embers: .5, ambient: false },
-  leaves: { colors: [0x9a3418, 0xc8501e, 0xe0782a, 0xd8a038, 0xb86a24], fall: [.4, .85], sway: .9, alpha: 1, big: .75, count: 2.4, embers: .2, ambient: false },
+  leaves: { colors: [0xa8341a, 0xc4521f, 0xd47e2c, 0xb8923a, 0x8a4a22, 0xd8682a], fall: [.35, .7], sway: 1.1, alpha: 1, big: 0, count: 1.8, embers: 0, ambient: false, sprite: 'leaf' },
   petals: { colors: [0xf2b8c6, 0xe68fa8, 0xffd6df, 0xc96a8a], fall: [.22, .45], sway: .7, alpha: .95, big: .55, count: .45, embers: .2, ambient: false },
   rain: { colors: [0x9fb8e0, 0x7f98c8, 0xc8d8f0], fall: [9, 12], sway: 0, alpha: .4, big: 0, count: 1.4, embers: 0, ambient: false, streak: true },
 };
+
+/* a leaf, 8 x 8, in four poses for tumbling: face on, turned, edge on, and its back (darker). Grey shades with alpha;
+   the leaf's own colour multiplies them */
+const LEAF = [
+  ['...#....', '.#.#.#..', '.##m##..', '#######.', '.#####..', '..###...', '...s....', '........'],
+  ['...#....', '..###...', '..#m#...', '.#####..', '..###...', '..###...', '...s....', '........'],
+  ['........', '...#....', '...#....', '...m....', '...#....', '...#....', '...s....', '........'],
+  ['...#....', '..###...', '..#m#...', '.#####..', '..###...', '..###...', '...s....', '........'],
+];
+function leafAtlas() {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 8;
+  const g = c.getContext('2d'), img = g.createImageData(32, 8);
+  LEAF.forEach((rows, f) => rows.forEach((row, y) => [...row].forEach((ch, x) => {
+    if (ch === '.') return; const i = (y * 32 + f * 8 + x) * 4, back = f === 3;
+    const v = ch === 'm' || ch === 's' ? 150 : (x + y) % 3 === 0 ? 205 : 245; img.data[i] = img.data[i + 1] = img.data[i + 2] = back ? v * .7 : v; img.data[i + 3] = 255;
+  })));
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const LEAF_VERT = `attribute vec3 aColor; attribute float aFrame; varying vec3 vC; varying float vF;
+void main(){ vC = aColor; vF = aFrame; gl_PointSize = 8.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const LEAF_FRAG = `uniform sampler2D map; varying vec3 vC; varying float vF;
+void main(){ vec2 uv = vec2((floor(gl_PointCoord.x * 8.0) + .5 + vF * 8.0) / 32.0, 1.0 - (floor(gl_PointCoord.y * 8.0) + .5) / 8.0);
+  vec4 t = texture2D(map, uv); if (t.a < .5) discard; gl_FragColor = vec4(vC * t.rgb, 1.0); }`;
 
 function pool(n, additive) {
   const g = new THREE.BufferGeometry();
@@ -44,11 +69,18 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
   const rainM = new THREE.LineBasicMaterial({ color: 0x9fb8e0, transparent: true, opacity: .4, depthWrite: false });
   const rain = new THREE.LineSegments(rg, rainM); rain.frustumCulled = false; scene.add(rain);
   const drops = Array.from({ length: RN }, () => ({ x: 0, y: -1, z: 0, v: 0 }));
+  // leaves: pixel sprites that tumble through four poses as they fall
+  const LN = Math.min(ashMax, 800), lPos = new Float32Array(LN * 3), lCol = new Float32Array(LN * 3), lFrame = new Float32Array(LN), lg = new THREE.BufferGeometry();
+  lg.setAttribute('position', new THREE.BufferAttribute(lPos, 3)); lg.setAttribute('aColor', new THREE.BufferAttribute(lCol, 3)); lg.setAttribute('aFrame', new THREE.BufferAttribute(lFrame, 1));
+  lg.setDrawRange(0, 0);
+  const leavesM = new THREE.ShaderMaterial({ uniforms: { map: { value: leafAtlas() } }, vertexShader: LEAF_VERT, fragmentShader: LEAF_FRAG, transparent: false, depthWrite: true });
+  const leafPts = new THREE.Points(lg, leavesM); leafPts.frustumCulled = false; scene.add(leafPts);
+  const leaves = Array.from({ length: LN }, () => ({ x: 0, y: -1, z: 0, v: 0, ph: 0, spin: 0, c: null }));
   function setWeather(w = {}) {
     W = { ...(WEATHER[w.kind] || WEATHER.ash), ...w }; ASH = W.colors.map(lin);
     if (w.ambient == null && !w.kind) W.ambient = ambient;
     rainM.color.set(W.colors[0]); rainM.opacity = W.alpha;
-    fresh = true; for (const d of drops) { d.y = -1; d.v = 0; }        // the old weather goes at once; the new one fills the sky
+    fresh = true; for (const d of drops) { d.y = -1; d.v = 0; } for (const l of leaves) { l.y = -1; l.v = 0; }        // the old weather goes at once; the new one fills the sky
   }
   setWeather({ ambient });
 
@@ -110,10 +142,25 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
     step(E, Math.min(E.n, T.embers * emberMult * W.embers | 0), dt, time, 'ember');
     if (fresh) { fresh = false; for (const q of A.p) spawnAsh(q, true); }
     const flakes = Math.min(A.n, ashCount() * W.count | 0);
-    step(A, W.streak ? 0 : flakes, dt, time, 'ash');
+    step(A, W.streak || W.sprite ? 0 : flakes, dt, time, 'ash');
+    leafStep(W.sprite === 'leaf' ? Math.min(LN, flakes) : 0, dt, time);
     rainStep(W.streak ? Math.min(RN, flakes) : 0, dt);
     step(D, D.n, dt, time, 'dust');
     step(S, S.n, dt, time, 'spark');
+  }
+  function leafStep(live, dt, time) {
+    const s = dt / 1000;
+    for (let i = 0; i < live; i++) {
+      const l = leaves[i];
+      if (l.y < 0) { l.x = (Math.random() - .5) * area.x; l.y = top * (l.v ? 1 : Math.random()); l.z = area.z0 + Math.random() * (area.z1 - area.z0);
+        l.v = W.fall[0] + Math.random() * (W.fall[1] - W.fall[0]); l.ph = Math.random() * 6; l.spin = 2 + Math.random() * 4; l.c = ASH[Math.random() * ASH.length | 0]; }
+      const flut = Math.sin(time * .0021 * l.spin + l.ph);   // a leaf drifts side to side and slows as it turns flat
+      l.y -= l.v * (.7 + .5 * Math.abs(flut)) * s; l.x += (T.wind * .5 + flut * W.sway) * s; l.z += Math.cos(time * .0013 + l.ph) * W.sway * .3 * s;
+      lPos[i * 3] = l.x; lPos[i * 3 + 1] = l.y; lPos[i * 3 + 2] = l.z;
+      lCol[i * 3] = l.c.r; lCol[i * 3 + 1] = l.c.g; lCol[i * 3 + 2] = l.c.b;
+      lFrame[i] = Math.floor(time * .001 * l.spin + l.ph) % 4;
+    }
+    lg.setDrawRange(0, live); for (const k of ['position', 'aColor', 'aFrame']) lg.attributes[k].needsUpdate = true;
   }
   function rainStep(live, dt) {
     const s = dt / 1000, len = .35, slant = T.wind * .6;
