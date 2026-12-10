@@ -232,7 +232,13 @@ with sync_playwright() as p:
             if cur is None:                                        # a fight
                 pg.wait_for_timeout(200); seen.append('fight')
                 pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
-                if lose: ev('__hd.fight.devEnd(false)')
+                if lose:
+                    ev('__hd.fight.devEnd(false)')
+                    if 'died' not in seen:                     # the first fall: YOU DIED comes up, in place of the small Fallen
+                        seen.append('died'); pg.wait_for_timeout(1900)
+                        if not ev('__hd.died.active'): return 'when Kit falls, YOU DIED should come up'
+                        if ev("document.querySelector('.hud .banner').classList.contains('on')"): return 'with YOU DIED up, the small Fallen banner should not show'
+                        shot('you_died')
                 else: pg.keyboard.press('KeyN')
                 pg.wait_for_function('__hd.screens.current !== null', timeout=8000); continue
             seen.append(cur)

@@ -49,6 +49,15 @@ export const GROUPS = [
     { k: 'breakFlash', d: .35, min: 0, max: 1, step: .05, u: '×', hint: 'The gold flash and light on the enemy when its posture breaks (1 was the old size; 0 is none).' },
     { k: 'testImpact', t: 'btn', label: 'Try it', hint: 'An impact frame now: on the enemy in a fight, or the middle of the screen.' },
   ]},
+  { h: 'Death', rows: [
+    { k: 'youDiedOn', d: 1, t: 'tog', hint: 'When Kit falls, YOU DIED across the screen, after Elden Ring. The game moves on once it has held.' },
+    { k: 'youDiedDelay', d: 600, min: 0, max: 3000, step: 50, u: 'ms', hint: 'From the fall to the banner starting to fade in.' },
+    { k: 'youDiedFade', d: 1200, min: 0, max: 4000, step: 50, u: 'ms', hint: 'How long the banner takes to fade in.' },
+    { k: 'youDiedHold', d: 1800, min: 0, max: 6000, step: 100, u: 'ms', hint: 'How long it stays up, faded in, before the game moves on.' },
+    { k: 'youDiedGrow', d: .08, min: 0, max: .4, step: .01, u: '×', hint: 'How much the words grow while the banner is up.' },
+    { k: 'youDiedDim', d: .25, min: 0, max: 1, step: .05, u: '', hint: 'How much the whole screen darkens behind the band.' },
+    { k: 'testYouDied', t: 'btn', label: 'Try it', hint: 'Show the banner now, without dying.' },
+  ]},
   { h: 'Guard and deflect', rows: [
     { k: 'blockCut', d: .7, min: 0, max: 1, step: .05, u: '', hint: 'Share of damage a held guard stops.' },
     { k: 'blockPost', d: 2.2, min: 0, max: 5, step: .1, u: '×', hint: 'Posture a guarded hit costs you, per point of damage.' },

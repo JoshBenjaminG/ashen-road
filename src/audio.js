@@ -40,6 +40,7 @@ export const SFX = {
   burn: () => tone(200, .06, 'sawtooth', .04, .6),
   break: () => { tone(330, .25, 'sawtooth', .06, .35); tone(210, .4, 'square', .05, .5); noise(.3, .15, 700); },
   pbreak: () => { tone(260, .3, 'sawtooth', .06, .3); noise(.25, .12, 500); },
+  died: () => { tone(98, 2.2, 'sine', .07, .7); tone(147, 1.8, 'triangle', .03, .7, .05); noise(.6, .05, 300); },
   ko: () => { tone(140, .5, 'sawtooth', .07, .3); noise(.5, .15, 400); },
   dodge: () => noise(.09, .05, 2000),
   raise: () => tone(700, .03, 'square', .02, 1.2),
