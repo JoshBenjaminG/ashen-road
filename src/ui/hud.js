@@ -150,7 +150,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
     const showTurn = f.intro > 0;
     turn.classList.toggle('on', showTurn);
-    if (showTurn) { turn.firstChild.textContent = f.bouts > 1 ? 'Bout ' + f.bouts : 'Fight';
+    if (showTurn) { turn.firstChild.textContent = 'Turn ' + Math.max(1, f.bouts);   // each draft starts the next turn: Turn 1, Turn 2...
       turn.lastChild.textContent = ''; }
   }
 
