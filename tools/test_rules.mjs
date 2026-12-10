@@ -169,4 +169,60 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   k.release('focus'); k.press('go');
   const fl = k.FL.n; t(T.boutMs + 100); k.press('flask'); ok(k.FL.n === fl - 1 && k.FL.drinkT >= 0 && k.focus < 0, 'the flask button drinks at once, and charges no Focus');
 }
+// the spells and the new fighting cards (each card is put into the draft or the hand by hand)
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0;
+  const mk = (deck = Array.from({ length: 16 }, () => C('cleave'))) => {
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .5 });
+    k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; return k;
+  };
+  const live = k => k.draft.hand.filter(Boolean).length;
+  const cast = (k, id) => { k.draft.hand[0] = C(id); k.draft.cur = 0; k.press('pick'); };
+  const inHand = (k, id) => { k.press('go'); k.t(50); k.hand[0] = C(id); k.P.rec = 0; return 's0'; };
+  // Pot of DeerG: picking it casts it; it leaves the draft for the discard and 2 more cards come in, so the row grows past 6
+  let k = mk(); cast(k, 'pot_of_deerg');
+  ok(live(k) === 7 && k.draft.hand.length === 7 && !k.draft.sel.length && k.pile.discard === 1,
+    `Pot of DeerG casts: it goes to the discard and draws 2 (${live(k)} cards, ${k.draft.hand.length} places)`);
+  k.press('pick'); k.press('go'); ok(!k.draft.open && !k.hand.some(c => c && c.id === 'pot_of_deerg'), 'a spell never reaches the hand');
+  // Swordsman: draws sword cards from the deck, skipping the rest
+  k = mk([...Array.from({ length: 6 }, () => C('ember_bolt')), ...Array.from({ length: 10 }, () => C('cleave'))]);
+  for (let i = 0; i < k.draft.hand.length; i++) k.draft.hand[i] = C('ember_bolt');
+  cast(k, 'swordsman');
+  const swords = k.draft.hand.filter(c => c && CARDS[c.id].sword).length;
+  ok(swords === 2 && live(k) === 7, `Swordsman draws 2 sword cards (${swords})`);
+  // Disgraceful Charity: you choose 2 to discard (Fight waits), then 2 are drawn
+  k = mk(); cast(k, 'disgraceful_charity');
+  ok(k.draft.discarding === 2, 'Disgraceful Charity asks for 2 discards');
+  k.draft.cur = 3; k.press('pick'); k.press('go');
+  ok(k.draft.open && k.draft.discarding === 1 && !k.draft.hand[3], 'you choose the discard, and Fight waits until both are gone');
+  k.draft.cur = 4; const left = live(k); k.press('pick');
+  ok(k.draft.discarding === 0 && live(k) === left - 1 + 2 && k.pile.discard === 3, `then 2 cards are drawn (${live(k)} in the draft, ${k.pile.discard} discarded)`);
+  // Ultimate Limiter: versus only, so solo runs never offer it
+  ok(CARDS.ultimate_limiter.rarity === 'versus', 'Ultimate Limiter is versus-only');
+  // Self-Destruct Button: Kit takes 400 first, so at 200 HP she falls and the enemy is untouched
+  k = mk(); let s0 = inHand(k, 'self_destruct'), e0 = k.E.hp; k.press(s0); k.t(50);
+  ok(k.P.dead && k.over && !k.over.won && k.E.hp === e0, 'Self-Destruct Button at 200 HP: Kit falls first and loses');
+  k = mk(); s0 = inHand(k, 'self_destruct'); k.P.hp = k.P.max = 500; k.press(s0); k.t(50);
+  ok(!k.P.dead && k.P.hp === 100 && k.E.dead, `with more than 400 HP she survives and the enemy takes 400 (Kit ${k.P.hp})`);
+  // Reversal Cannon: nothing to fire back until the enemy attacks; then its last attack, mirrored, at its damage
+  k = mk(); s0 = inHand(k, 'reversal_cannon'); k.press(s0); k.t(30);
+  ok(k.hand[0] && k.hand[0].id === 'reversal_cannon', 'Reversal Cannon stays in the hand until the enemy has attacked');
+  Object.assign(k.E, { c: 4, x: 4, r: 1, y: 1, mt: 1 }); k.mover.place(1, 1);
+  T.enemyAtk = 1; k.E.atkCd = 0; k.t(20); T.enemyAtk = 0; k.warns.length = 0; k.E.charge = 0;
+  const last = k.E.last; e0 = k.E.hp;
+  const onIt = last && last.tiles.map(([x, y]) => [5 - x, y]).some(([x, y]) => x === k.E.c && y === k.E.r);
+  k.P.rec = 0; k.press(s0); k.t(30);
+  ok(last && !k.hand[0] && (onIt ? k.E.hp < e0 : k.E.hp === e0), `Reversal Cannon fires back ${last && last.name} (${last && last.dmg}): enemy ${e0} -> ${k.E.hp}${onIt ? '' : ', not standing in it'}`);
+  // and when the enemy stands in its own mirrored attack, it takes the attack's damage
+  k = mk(); s0 = inHand(k, 'reversal_cannon'); k.E.last = { tiles: [[1, 1]], dmg: 33, name: 'test' }; Object.assign(k.E, { c: 4, x: 4, r: 1, y: 1, mt: 1 });
+  e0 = k.E.hp; k.press(s0); k.t(30); ok(k.E.hp === e0 - 33, `mirrored onto the enemy's tile, it deals the attack's damage (${e0} -> ${k.E.hp})`);
+  // no loop: firing it back never becomes the enemy's 'last attack', queues nothing, and the enemy's own follow-ups (repeats,
+  // blinks, rips, steals) don't come with it, so two Reversal Cannons fire the same attack twice and that's all
+  { const before = k.E.last; k.hand[0] = C('reversal_cannon'); k.P.rec = 0; const q = k.warns.length; k.press('s0'); k.t(30);
+    ok(k.E.last === before && k.warns.length === q && !k.E.home, 'Reversal Cannon leaves the last attack as it was and starts nothing else'); }
+  // Goblin Mode: nothing happens
+  k = mk(); s0 = inHand(k, 'goblin_mode');
+  const snap = JSON.stringify([k.P.hp, k.E.hp, k.E.post, k.P.post, k.FL.n]); k.press(s0); k.t(400);
+  ok(JSON.stringify([k.P.hp, k.E.hp, k.E.post, k.P.post, k.FL.n]) === snap && !k.hand[0], 'Goblin Mode: it plays, and nothing happens');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

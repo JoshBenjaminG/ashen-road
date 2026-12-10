@@ -10,7 +10,7 @@ const num = v => typeof v === 'number' && isFinite(v);
 
 const SHAPES = ['ahead1', 'ahead2', 'column', 'row', 'lob3', 'lob2', 'self', 'wave', 'dash', 'crack', 'back'];
 const ANIMS = ['slash', 'thrust', 'cast'], FX = ['slash', 'wide', 'thrust', 'beam', 'lob', 'burst', 'heal', 'ward', 'shot', 'spike'];
-const RAR = ['starter', 'common', 'uncommon', 'rare', 'curse', 'fusion'], RRAR = ['common', 'uncommon', 'rare', 'boss'];
+const RAR = ['starter', 'common', 'uncommon', 'rare', 'curse', 'fusion', 'versus'], RRAR = ['common', 'uncommon', 'rare', 'boss'];
 const MODS = ['dmgMult', 'meleeMult', 'castMult', 'blockPostMult', 'regenMult', 'parryWin', 'postGain', 'breakMs', 'boutMs', 'dealt', 'dodgeCd',
   'flaskHeal', 'parryHeal', 'parryEnergy', 'energyStart', 'guardStart', 'flasks', 'maxHp', 'winHeal'];
 const PATTERNS = ['target', 'enemyRow', 'playerRow', 'playerCol', 'cross', 'around', 'checker', 'col0', 'col1', 'col2', 'front', 'blink', 'wave'];
@@ -34,7 +34,14 @@ for (const [id, c] of Object.entries(CARDS)) {
   if (c.guard && !c.guardMs) err(`${w}: guard without guardMs`);
   if (c.step && ![-1, 1].includes(c.step)) err(`${w}: step is -1 or 1`);
   if (c.hits != null && (!Number.isInteger(c.hits) || c.hits < 1)) err(`${w}: hits is a whole number ≥ 1`);
-  if (c.dmg > 0 && c.shape === 'self') err(`${w}: deals damage but its shape is self`);
+  if (c.dmg > 0 && c.shape === 'self' && !c.selfDmg) err(`${w}: deals damage but its shape is self`);
+  if (c.spell) {                                   // a spell casts in the draft: it needs something to do, and a code that never limits a pick
+    if (!c.wild) err(`${w}: spells are wild (wild: true, codes "*")`);
+    if (!(c.draw > 0 || c.drawSword > 0 || c.discard > 0 || c.limit > 0)) err(`${w}: a spell needs draw, drawSword, discard or limit`);
+    if (c.dmg) err(`${w}: a spell never reaches the fight, so it deals no damage`);
+  }
+  if (c.versus && c.rarity !== 'versus') err(`${w}: versus-only cards have rarity "versus", so solo runs never offer them`);
+  if (c.rarity === 'versus' && !c.versus) err(`${w}: rarity "versus" without versus: true`);
   if (c.text && c.text.length > 90) warn(`${w}: text is ${c.text.length} characters; under about 60 fits the card`);
   if (c.up) for (const k of Object.keys(c.up)) if (!(k in c) && !['text', 'hits', 'vsBroken', 'tiles'].includes(k)) warn(`${w}: up.${k} has no base value`);
   if (!CARD_ICONS[id]) warn(`${w}: no icon in content/icons.js`);

@@ -11,7 +11,8 @@ export const STARTER = { id: 'brawler', n: 'Brawler', relic: 'ember_locket', blu
 
 /* the sandbox's deck: the Brawler plus a few cards that show the other shapes (beam, lob, guard, heal); entries 'card' or 'card:code' */
 export const TRIAL_DECK = [...STARTER.deck, 'ember_bolt', 'ember_bolt', 'fire_pot', 'brace', 'riposte', 'mend', 'steady_breath',
-  'cannon', 'gatling', 'grenade', 'sonic_wave', 'wood_strike', 'dash', 'panel_steal', 'crack'];
+  'cannon', 'gatling', 'grenade', 'sonic_wave', 'wood_strike', 'dash', 'panel_steal', 'crack',
+  'pot_of_deerg', 'swordsman', 'disgraceful_charity', 'self_destruct', 'reversal_cannon', 'goblin_mode'];
 
 export const ATTRIBUTES = [
   { id: 'vig', n: 'Vigor', what: 'Max HP', per: '+10 max HP' },
