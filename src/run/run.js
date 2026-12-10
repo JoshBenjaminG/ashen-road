@@ -106,14 +106,18 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   // ---- the flow -----------------------------------------------------------------------------------------------------
   // ---- Ascension: tiers unlock one at a time, by winning at the highest one unlocked --------------------------------
   const ascState = () => { const a = load(ASC_KEY) || {}; const max = Math.max(0, Math.min(ASC_MAX, a.max | 0)); return { max, pick: Math.max(0, Math.min(max, a.pick | 0)) }; };
-  function setAsc(d) { const a = ascState(); a.pick = (a.pick + d + a.max + 1) % (a.max + 1); store(ASC_KEY, a); menu('asc'); }
+  /* after New Run, once any tier is unlocked: choose one (remembered for next time), then the Oath */
+  function chooseAsc() {
+    const a = ascState();
+    ui.show('ascension', { max: a.max, pick: a.pick, onBack: () => { run = null; menu(); }, onPick: k => { a.pick = Math.max(0, Math.min(a.max, k)); store(ASC_KEY, a); run.asc = a.pick; oath(); } });
+  }
   function unlockAsc() { const a = ascState(); if ((run.asc || 0) < a.max || a.max >= ASC_MAX) return 0; a.max++; a.pick = a.max; store(ASC_KEY, a); return a.max; }
 
   function menu(focus) {
     const saved = load(RUN_KEY), a = ascState(), stain = load(STAIN_KEY);
     ui.show('menu', { saved: saved && { floor: saved.floor, hp: saved.hp, maxHp: saved.maxHp, asc: saved.asc || 0 }, hasHistory: history().length > 0,
-      stain: stain && stain.gold > 0 ? stain : null, ascMax: a.max, asc: a.pick, focus: typeof focus === 'string' ? focus : null,
-      onContinue: resume, onNewRun: newRun, onAsc: setAsc, onSettings: () => ui.settings && ui.settings(),
+      stain: stain && stain.gold > 0 ? stain : null, focus: typeof focus === 'string' ? focus : null,
+      onContinue: resume, onNewRun: newRun, onSettings: () => ui.settings && ui.settings(),
       onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onLab: () => ui.lab(menu) });
   }
   function newRun() {
@@ -124,12 +128,12 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
       choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null };
     const stain = load(STAIN_KEY);                     // last death's gold waits on a node of the row you fell on
     if (stain && stain.gold > 0) { const row = run.map.rows[Math.max(1, Math.min(NROWS - 1, stain.row | 0))]; rnd(row).stain = stain.gold; }
-    cue('run_start', null, oath);
+    cue('run_start', null, () => (ascState().max ? chooseAsc() : oath()));
   }
   function finishSilently(result) { fileRun(result); }
   function oath() {
     const bonus = shuffled(BONUS_POOL.filter(id => CARDS[id])).slice(0, 3).map(id => copy(id, CARDS, { rand }));
-    ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => { run = null; menu(); }, onConfirm: pick => {
+    ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => (ascState().max ? chooseAsc() : (run = null, menu())), onConfirm: pick => {
       run.deck = STARTER.deck.map(id => copy(id, CARDS, { rand }));
       let txt = `${KIT.n} swore the ${STARTER.n} oath.`;
       if (STARTER.relic) { gainRelic(STARTER.relic); txt += ` Carries ${rname(STARTER.relic)}.`; }

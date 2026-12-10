@@ -109,7 +109,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ## 4. The run, screens and tools: everything carries over
 
-- **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds, Settings, and Ascension once any tier is unlocked. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
+- **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds and Settings, with no subtitles under any of them. Once any Ascension tier is unlocked, New Run first asks which to play (Off or a tier; the highlighted one says what it adds, and it remembers the last pick), then the Oath. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
   - **The opening,** once per page load (`src/ui/menuintro.js`):
     1. Darkness: only the moon and the moonlit road.
     2. The sconces light one at a time, nearest first, each with a flare and sparks: the first at 1.9 s, a long wait (2.1 s), then the rest 0.85 s apart (3 in all).
@@ -136,9 +136,9 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Kindling:** +5% cast damage per point.
   - **Grace:** +6 ms deflect window per point.
   - **Devotion:** flasks heal 5 more per point.
-- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after.
+- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after. The menu says nothing about it; you find it on the map.
 - **Save and resume:** the run is saved on the map, when you enter a floor, and before a reward. Continue resumes on the map or at the reward. A run left mid-floor restarts that floor.
-- **Ascension 1–5**, unlocked one tier at a time by winning at your highest tier. The effects stack:
+- **Ascension 1–5**, unlocked one tier at a time by winning at your highest tier, and chosen after New Run. The effects stack:
   1. Enemies deal 15% more damage.
   2. Enemies have 15% more HP.
   3. One fewer flask charge.

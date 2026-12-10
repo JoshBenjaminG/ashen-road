@@ -45,7 +45,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     const L = { el, name: null, props: null, back: null, focusEl: null, cards: [], onClose: null };
     L.card = (cp, o) => { L.cards.push(cp); return cardHTML(cp, def(cp), CARD_ICONS, o).replace('<div class="card', `<div data-ci="${L.cards.length - 1}" class="card`); };
     L.mount = (html, { focusSel, onBack } = {}) => {
-      L.cards = []; el.innerHTML = typeof html === 'function' ? html() : html; el.hidden = false; L.back = onBack || null; L.focusEl = null; L.onInfo = null;
+      L.cards = []; el.innerHTML = typeof html === 'function' ? html() : html; el.hidden = false; L.back = onBack || null; L.focusEl = null; L.onInfo = null; L.onFocus = null;
       el.querySelector('.panel')?.classList.add('enter');
       focus(L, (focusSel && el.querySelector(focusSel)) || focusables(L)[0]);
     };
@@ -78,6 +78,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     if (L.focusEl) L.focusEl.classList.remove('is-focus');
     L.focusEl = el || null; if (!el) return;
     el.classList.add('is-focus'); el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    if (L.onFocus) L.onFocus(el);
     if (L.name === 'cardPick' && L.props.preview) renderPreview(L);
   }
   function move(L, dir) {
@@ -123,13 +124,11 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     menu(p, L) {
       L.mount(`<div class="menu"><div class="title"><h1>Untitled Project</h1></div>
         <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
-        <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
-        ${p.ascMax ? `<button data-f data-a="asc" data-step="1">Ascension <b>${p.asc ? p.asc : 'off'}</b> <small>${p.asc ? esc(Array.from({ length: p.asc }, (_, i) => ASC_TEXT[i + 1]).join(' ')) : `up to ${p.ascMax} unlocked · ←→ to choose`}</small></button>` : ''}
+        <button data-f data-a="new">New Run</button>
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
       L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory());
       L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings());
-      L.on('[data-a=asc]', () => p.onAsc(1)); L.el.querySelector('[data-a=asc]')?.addEventListener('step', e => p.onAsc(e.detail));
       // a small iron sconce beside each item: it lights while the item is active (hovered, or chosen with keys or a pad)
       L.el.querySelectorAll('.menu nav button').forEach(b => {
         const t = document.createElement('span'); t.className = 'mt'; t.append(...b.childNodes);
@@ -143,6 +142,17 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       L.mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); L.on('[data-a=back]', () => p.onBack());
+    },
+    /* after New Run, once a tier is unlocked: which Ascension to play. The highlighted one says what it adds */
+    ascension(p, L) {
+      const rules = k => (k ? Array.from({ length: k }, (_, i) => ASC_TEXT[i + 1]).join(' ') : 'The road as it is.');
+      L.mount(`<div class="panel asc"><h2>Ascension</h2>
+        <div class="ascs">${Array.from({ length: p.max + 1 }, (_, k) => `<button data-f data-k="${k}">${k ? `Ascension ${k}` : 'Off'}</button>`).join('')}</div>
+        <p class="sub ascd">${esc(rules(p.pick))}</p>
+        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { focusSel: `[data-k="${p.pick}"]`, onBack: p.onBack });
+      const d = L.el.querySelector('.ascd');
+      L.onFocus = el => { if (el && el.dataset.k != null) d.textContent = rules(+el.dataset.k); };
+      L.on('[data-k]', el => p.onPick(+el.dataset.k)); L.on('[data-a=back]', () => p.onBack());
     },
     oath(p, L) {
       const k = p.kit;

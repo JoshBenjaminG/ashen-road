@@ -193,6 +193,10 @@ with sync_playwright() as p:
     click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
     def play(lose=False):
         click('[data-a=new]'); pg.wait_for_timeout(300)
+        if lose:                                       # the win unlocked Ascension 1: New Run asks which first
+            if ev('__hd.screens.current') != 'ascension': return f"with a tier unlocked, New Run should ask which Ascension, got {ev('__hd.screens.current')}"
+            shot('ascension'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+            if ev('__hd.runner.run.asc') != 1: return f"Enter on the Ascension screen should take the tier it's on (1), got {ev('__hd.runner.run.asc')}"
         if ev('__hd.screens.current') != 'oath': return f"New Run should open the Oath, got {ev('__hd.screens.current')}"
         if not lose: shot('oath')
         pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # Swear the oath (focused)
@@ -258,8 +262,8 @@ with sync_playwright() as p:
     stain = ev("JSON.parse(localStorage.getItem('ashenHD.bloodstain.v1') || 'null')")
     if not stain or stain.get('gold', 0) <= 0: fails.append(f'dying with gold should leave a bloodstain: {stain}')
     menu_txt = ev("(document.querySelector('.scr .menu') || {}).textContent || ''")
-    if 'bloodstain' not in menu_txt: fails.append('the menu should mention the bloodstain')
-    if 'Ascension' not in menu_txt: fails.append('the menu should offer Ascension once it is unlocked')
+    if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
+    if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
     # cutscenes: the Director's preview, a scene on a real trigger, a fight held still under one, and editing as a draft
@@ -284,7 +288,9 @@ with sync_playwright() as p:
         if ev("localStorage.getItem('ashenHD.scenes.seen.v1')"): return 'a preview should not count as played'
         pg.click('#sceneBtn'); pg.wait_for_timeout(200)
         # a real trigger: the example after the Oath, over the map; Esc skips it, and the map doesn't move
-        click('[data-a=new]'); pg.wait_for_timeout(300); pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
+        click('[data-a=new]'); pg.wait_for_timeout(300)
+        if ev('__hd.screens.current') == 'ascension': pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
         try: pg.wait_for_function("__hd.scenes.player.active && __hd.screens.current === 'map'", timeout=5000)
         except Exception: return f"swearing the Oath should play the oath_sworn scene over the map: {ev('JSON.stringify(__hd.scenes.player.state())')}"
         pg.keyboard.press('Escape'); pg.wait_for_function('!__hd.scenes.cues.busy', timeout=5000); pg.wait_for_timeout(200)

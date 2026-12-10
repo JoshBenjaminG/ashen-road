@@ -141,7 +141,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### Screens (`src/ui/screens.js`)
 `createScreens({ stageEl, content, kitPortrait, demo })` returns:
-- `show(name, props)`: base screens `menu`, `history`, `oath`, `map`, `reward`, `event`, `eventResult`, `cardPick`, `shop`, `summary`.
+- `show(name, props)`: base screens `menu`, `history`, `ascension`, `oath`, `map`, `reward`, `event`, `eventResult`, `cardPick`, `shop`, `summary`.
 - `push(name, props)` and `pop()`: overlays `choices` (the pause menu and confirmations), `deck`, `mapView`, `relics`, `attune`, `settings`, `cardInfo`.
 - `input(action)`: `up`, `down`, `left`, `right`, `confirm`, `back`, `esc`, `info`.
 - `openInfo(cardCopy)` and `setHooks({ deck, map, relics, level })` (the top bar's buttons).
