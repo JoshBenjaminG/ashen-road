@@ -117,7 +117,7 @@ export const GROUPS = [
   ]},
   { h: 'Camera', rows: [
     { k: 'camPitch', d: 24, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
-    { k: 'camDist', d: 8.4, min: 5, max: 16, step: .1, u: '', hint: 'Distance from the board.' },
+    { k: 'camDist', d: 8.4, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },
     { k: 'camFov', d: 30, min: 15, max: 60, step: 1, u: '°' },
     { k: 'camLift', d: .55, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
     { k: 'camSway', d: .5, min: 0, max: 2, step: .1, u: '', hint: 'A slow drift, so the diorama breathes.' },
