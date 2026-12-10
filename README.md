@@ -2,7 +2,7 @@
 
 A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you build poker hands and fusions from your deck; then you move with Battle Network timing, play cards, guard, deflect, dodge and drink flasks.
 
-This repo is a **vertical slice**: one act, the ash road, eleven floors on a branching map (fights, elites, events, the pedlar, campfires), ending at the Ashen Revenant.
+A run is **three acts**, each on its own stage: a rainy **neon city**, **feudal Japan** at dusk, and a **castle** courtyard at night. Each act is eleven floors on a branching map (fights, elites, events, the pedlar, campfires) ending at its boss; then the boss's spoils, a heal, and the next act's road. The acts are in `content/acts.js`; Tuning → Acts sets how many a run has (1 to 3), how much stronger enemies get each act and the heal between acts. The ash road, the first stage built, is kept as an extra: the Testing Grounds can fight on any stage (Stage, by Opponent in the top bar).
 - **Menu:** Continue, New Run, Ascension (once unlocked), History, Testing Grounds, Settings, over the night road. It opens with sconces lighting one by one down the road and the title catching fire; any key skips it. To show it to someone, press Full screen (or Alt+Enter) on the main menu: the opening plays again from the start, with Tuning and Scenes closed (`introFullscreen` in Tuning turns this off).
 - **The Oath:** Kit, her perk and attributes, and a parting gift card.
 - **The road:** fights and their rewards, events, the pedlar, campfires (rest, smith, dig, and Attune to spend level points), the bloodstain from your last death, and the boss.
@@ -47,7 +47,7 @@ src/run/run.js      the run: map, floors, rewards, event ops, pedlar, campfire, 
 src/scenes/         cutscenes: the script format, the player (cutouts and bubbles), triggers, the Scene Director
 src/ui/             screens and overlays, the HUD, the card demo, the controls legend, the floor wipe
 src/render/         the post-FX pipeline, sprite cards, particles, the fight's view
-src/stage/          the ash road: geometry, pixel textures, props
+src/stage/          the stages: stage.js swaps them around the board; neoncity, feudaljapan, castle, ashroad; the menu's night road
 src/tuning.js       every tunable number, and the rack
 src/input.js        keyboard, mouse and pad, the bindings
 content/            the game's data: cards, icons, relics, enemies, events and sites, Kit, the enemies' looks, cutscenes

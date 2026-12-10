@@ -3,7 +3,7 @@
 Every data format and module API the game relies on. If you change one of these, update this file in the same PR. The rules and numbers of play are in `SPEC.md`; the repo layout is in `README.md`.
 
 ## The game in one paragraph
-A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters. Kit, the Stray, walks the ash road: 11 floors of fights, elites, events, a pedlar and campfires, ending at the Ashen Revenant. Each fight opens with a draft (Focus): pick cards, make poker hands and fusions, then fight on a 6×3 board (her 3×3 on the left, the enemy's on the right). She moves with Battle Network timing, plays cards from a hand of up to 5, guards, deflects, dodges and drinks flasks. Every enemy is Kit in another palette.
+A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters. Kit, the Stray, crosses three acts (a neon city, feudal Japan, a castle), each its own stage and an 11-floor road of fights, elites, events, a pedlar and campfires ending at a boss. Each fight opens with a draft (Focus): pick cards, make poker hands and fusions, then fight on a 6×3 board (her 3×3 on the left, the enemy's on the right). She moves with Battle Network timing, plays cards from a hand of up to 5, guards, deflects, dodges and drinks flasks. Every enemy is Kit in another palette.
 
 ## Files and who owns what
 - `content/*.js`: the game's data. Edit these by hand; they're the source. Each file only exports its own constants.
@@ -115,7 +115,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 // a note on the beat below        notes on a beat go just above it
 >> wait 400                        a direction
 ```
-- **Triggers** (`TRIGGERS`): `manual` (the Director only), `menu` (the main menu is up, after its opening), `run_start` (New Run, before the Oath), `oath_sworn` (over the map, after the Oath), `floor N` (arriving on floor N, before the node), `node TYPE` (`fight elite event shop camp boss`), `event ID` (over the event), `fight_start ENEMY`, `low_hp PERCENT` (Kit's HP falls below it in a fight; once per fight), `phase2 ENEMY`, `fight_won ENEMY` (before the spoils), `defeat` and `victory` (before the summary). Several scenes on one trigger play in file order.
+- **Triggers** (`TRIGGERS`): `manual` (the Director only), `menu` (the main menu is up, after its opening), `run_start` (New Run, before the Oath), `oath_sworn` (over the map, after the Oath), `act_start N` (act N's map, for acts 2 and up), `floor N` (arriving on floor N, before the node), `node TYPE` (`fight elite event shop camp boss`), `event ID` (over the event), `fight_start ENEMY`, `low_hp PERCENT` (Kit's HP falls below it in a fight; once per fight), `phase2 ENEMY`, `fight_won ENEMY` (before the spoils), `defeat` and `victory` (before the summary). Several scenes on one trigger play in file order.
 - **Conditions** (`CONDITIONS`): `once` (ever, in this browser), `once per run`, `first run` (no finished runs yet), `asc N+`, `flag NAME`, `not flag NAME`, `chance N%`.
 - **Line modifiers:** side `left right center`; bubble `say` (the default) `shout think whisper`; entrance `slide` (the default) `pop fade cut`; any other word is an expression. A side or expression stays until a line changes it. A character comes on stage with their first line.
 - **Directions** (`DIRECTIONS`): `>> wait MS`, `>> enter WHO SIDE [EXPRESSION]`, `>> exit WHO` or `>> exit all`, `>> shake [1-3]`, `>> flash [#colour]`, `>> sfx NAME` (a key of `SFX` in `src/audio.js`), `>> dim 0-1`, `>> bars on|off`, `>> flag NAME`, `>> unflag NAME`.
@@ -153,6 +153,14 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `controls`: `binds`, `set(action, kind, slot, value)`, `clear(...)`, `reset()`, `capture(kind, cb)`, `cancelCapture()`, `onChange(fn)` and `name(...)`. `kind` is `'keys'` (keyboard codes, `Mouse0`–`Mouse4`, `WheelUp`, `WheelDown`) or `'pad'` (standard-mapping button numbers).
 - Every action has exactly 2 slots per kind: `binds[action].keys` and `binds[action].pad` are always 2-long arrays, with `null` for an empty slot. Slots never shift, so either slot (or both) can be left unbound. `clear()` sets a slot to `null`; `set()` empties any other slot that held the same value. Older saves with shorter arrays load fine. `RESERVED` keys can't be bound.
 - In Settings, a slot is unbound by right-clicking it, pressing I (or the pad's Y) on it, or Backspace while it waits for input.
+
+### Stages (`src/stage/`)
+- `createStage(first)` (`stage.js`) returns `{ scene, tiles, flameTex, braziers, setEnv(id), env, weather, update(dt, time, camera) }`. The scene keeps the board (18 slabs, the seam), the fighters and the effects; `setEnv(id)` swaps the world around them: a key of `STAGES` (`neon`, `japan`, `castle`, `ashroad`). An environment is built the first time it's shown, then kept.
+- An environment's builder takes `{ flameTex }` and returns `{ group, fog, tileMat(seed, side, c, r), sideMat(side), seamMat, emitters, weather, update(dt, time, camera) }` (`envkit.js` has the shared pieces). `emitters` are its fires (from `fire()`), which the air sends embers up from. `weather` is `{ kind }`, a key of `WEATHER` in `src/render/particles.js` (`ash`, `snow`, `petals`, `rain`), optionally with overrides.
+- `createAir(...).setWeather(w)` changes what falls; `main.js` calls it when the stage changes. A slab's top material keeps its stage's own glow (`emissive`); the fight view adds a burning panel's on top and puts it back.
+
+### Acts (`ACTS`, in `content/acts.js`)
+`{ id, name, stage, boss, bossHp? }`, in order. `stage` is a key of `STAGES`; `boss` an enemy id; `bossHp` multiplies the boss's HP (for an elite standing in as a boss). Enemies have `1 + act × actHpStep` the HP and `1 + act × actDmgStep` the damage (act counted from 0). The validator checks every stage and boss exists.
 
 ### The menu's scene and opening
 - `buildNightRoad()` (`src/stage/nightroad.js`) returns:
@@ -201,13 +209,14 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 | Key | What |
 |---|---|
 | `ashenHD.run.v1` | the run in progress, for Continue |
-| `ashenHD.history.v1` | finished runs, newest first |
-| `ashenHD.bloodstain.v1` | `{ row, gold }` from the last death with gold, until it's taken back or replaced |
+| `ashenHD.history.v1` | finished runs, newest first; each has `floorsCleared` and `floors` across all its acts, and `act` (where it ended, from 0) |
+| `ashenHD.bloodstain.v1` | `{ act, row, gold }` from the last death with gold, until it's taken back or replaced; it waits in the same act and row |
 | `ashenHD.asc.v1` | `{ max, pick }`: Ascension tiers unlocked, and the one chosen |
 | `ashenHD.controls.v1` | the control bindings |
 | `ashenHD.tuning.v1` | tuning rack values that differ from the defaults (so a changed default reaches every browser that hasn't moved that slider) |
 | `ashenHD.tuning.v1.reset` | which of `RESET`'s one-time resets (in `src/tuning.js`) this browser has had: each drops its settings' saved values once, so new defaults chosen for everyone take effect |
 | `ashenHD.foe` | the Testing Grounds' opponent |
+| `ashenHD.stage` | the Testing Grounds' stage |
 | `ashenHD.scenes.draft.v1` | `{ cast, script, at }`: the Scene Director's edits, which the game plays instead of `content/scenes.js` until they're discarded |
 | `ashenHD.scenes.seen.v1` | `{ once: { id: true }, flags: { name: true }, run: { id, played } }`: scenes played (for once and once per run) and the flags scenes set |
 

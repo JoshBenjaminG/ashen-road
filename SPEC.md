@@ -28,7 +28,12 @@ The old 2D build is kept on the `archive/v1-2d` branch (commit `b349a43`).
 
 ## 2. The look
 
-- **Stage:** the ash road. A cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
+- **Stages:** a run is three acts, each on its own stage (`content/acts.js`), with the same cards and rules throughout:
+  - **Neon city** (act 1): a wet street at night in the rain, towers of lit windows, neon signs, street lamps; the board is steel deck plating with cyan seams on the player's side and magenta on the enemy's.
+  - **Feudal Japan** (act 2): a shrine at dusk, a vermilion torii, stone lanterns, cherry trees shedding petals, pagodas and a snow-capped volcano; stone pavers in raked gravel.
+  - **Castle** (act 3): a courtyard at night in light snow, a curtain wall with a gatehouse and portcullis, towers, red banners, torches; cut stone in cobbles.
+  - Between acts: the boss's spoils (an elite's), a heal (Tuning → Acts), full flasks, a level, and a new road. Enemies grow stronger each act.
+- **The ash road** (kept as an extra, in the Testing Grounds): a cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
 - **Matching the sprite:** every surface is textured in hard-pixel art with ordered dithering, at a texel size close to Kit's own pixels, so the world and the sprite read as one piece. This is the main lesson from Octopath. The one thing to avoid is realistic 3D with sprites pasted on top.
 - **Rendering:** the scene renders to a low-resolution buffer (about 640×360) and is scaled up with nearest-neighbour, so sprites and textures keep crisp pixels. Lighting, bloom and depth of field run inside that buffer: soft light, hard pixels.
 - **Kit:** her sprite stands on a flat card that always faces the camera. It catches the scene's light, casts a soft shadow on the road, and is drawn at an integer scale so her pixels stay square.
@@ -209,7 +214,7 @@ Names, numbers and text carry over. The data format may change.
   lib/                         three.js, pinned
   src/main.js                  modes, overlays, input routing, the frame loop
   src/render/                  post-FX pipeline, sprite cards, particles, the fight's view
-  src/stage/                   the ash road: geometry, pixel textures, props
+  src/stage/                   the stages (stage.js swaps them around the board), their pixel textures and props
   src/combat/                  grid, movement, shapes, poker, the fight (cards, Focus/draft, guard/deflect/posture, enemies, hazards)
   src/run/                     the run: map, rewards, events, pedlar, campfire, levels, Attune, saves, bloodstain, ascension, history
   src/ui/                      screens and overlays, HUD, card demo, legend, wipe

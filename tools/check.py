@@ -200,8 +200,8 @@ with sync_playwright() as p:
         if ev('__hd.screens.current') != 'map': return f"after the Oath the map should show, got {ev('__hd.screens.current')}"
         if ev('__hd.runner.run.deck.length') != 11: return f"the Brawler deck plus a gift should be 11 cards, got {ev('__hd.runner.run.deck.length')}"
         if not lose: ev('__hd.runner.shortRoad()')
-        seen = []
-        for _ in range(60):
+        seen, stages = [], []
+        for _ in range(140):
             cur = ev('__hd.screens.current')
             if cur is None:                                        # a fight
                 pg.wait_for_timeout(200); seen.append('fight')
@@ -212,9 +212,16 @@ with sync_playwright() as p:
             seen.append(cur)
             if cur == 'summary':
                 won = ev("document.querySelector('.scr .summary').classList.contains('victory')")
+                if not lose:                                   # three acts, each on its own stage, 33 floors in all
+                    if stages != ['neon', 'japan', 'castle']: return f'a win should cross the three acts\' stages in order, saw {stages}'
+                    rec = ev('__hd.runner.history()[0]')
+                    if rec['floors'] != 33 or rec['floorsCleared'] != 33: return f"a three-act win should clear 33 of 33 floors, got {rec['floorsCleared']} of {rec['floors']}"
+                    if not any(l['type'] == 'act' for l in rec['log']): return 'the log should mark each new act'
                 shot('summary_' + ('lose' if lose else 'win')); click('[data-a=done]'); pg.wait_for_timeout(300)
                 return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
             if cur == 'map':
+                env = ev('__hd.stage.env')
+                if not stages or stages[-1] != env: stages.append(env)
                 if len([x for x in seen if x == 'map']) == 2: shot('map')
                 if len([x for x in seen if x == 'map']) == 1 and not lose:      # the top bar's viewers
                     ev("document.querySelector('.scr [data-bar=deck]').click()"); pg.wait_for_timeout(200)
