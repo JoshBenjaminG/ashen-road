@@ -41,7 +41,7 @@ const STEP = 1000 / 60;
 const canvas = document.getElementById('stage'), stageEl = canvas.parentElement;
 const pipe = createPipeline(canvas);
 new ResizeObserver(() => pipe.resize()).observe(canvas);
-const stage = createStage(ACTS[0].stage), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers), input = createInput(window);
+const stage = createStage(ACTS[0].stage), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers, { ashMax: 3000 }), input = createInput(window);
 /* the world around the board: each act's stage (content/acts.js), or the Testing Grounds' pick. Its weather comes with it */
 function useStage(id) { const was = stage.env; stage.setEnv(id); if (stage.env !== was || !useStage.done) { air.setWeather(stage.weather); useStage.done = true; } }
 useStage(ACTS[0].stage);

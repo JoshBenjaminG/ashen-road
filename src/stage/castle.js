@@ -1,7 +1,8 @@
 /* Act 3: the castle. A courtyard at night under a cold moon and light snow: a curtain wall behind the board with a
    gatehouse and its portcullis, round towers with slate roofs, red banners, torches on the wall and on stands by the
-   board, barrels and crates; far off, the keep with a few lit windows. The board is cut stone, blue-grey on the player's
-   side and sandstone on the enemy's, in a cobbled yard. */
+   board, barrels and crates; far off, the keep with a few lit windows. Snow lies on the yard, the walls and the roofs.
+   The board is cut stone, blue-grey on the player's side and sandstone on the enemy's, frosted at its edges, on a
+   trodden path through the snow. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { P, lambert, tex, far, backdrop, box, fire, updateFires, skyPaint, silhouette, noisy } from './envkit.js';
@@ -28,22 +29,29 @@ export function castle({ flameTex }) {
       return t; };
     backdrop(group, far(silhouette({ w, h, color: '#0a0e18', top, lit: (x, y) => ((x * 7 + y * 3) % 23 === 0 && y > h - 60 && P.rng(x + y * 512)() < .7 ? P.hex('#ffb04a') : null) })), 56, 12, 2, 5.4, -26, { alpha: true, fog: true }); }
 
-  // ---- the yard: cobbles, and a worn stone path under the board ---------------------------------------------------------------
-  const cob = P.cobbles ? P.cobbles(124) : noisy({ seed: 124, w: 64, h: 64, pal: ['#1c1e24', '#262830', '#30323a', '#3c3e46'] });
-  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(70, 38), lambert(tex(cob, { repeat: [46, 25] }))));
+  // ---- the yard under snow, cobbles showing through here and there; a trodden path under the board --------------------------
+  const SNOW = ['#6e7890', '#8a94aa', '#a6b0c4', '#c0c8d8', '#d8dfea', '#eef2f8'].map(P.hex), STONE = ['#1c1e24', '#262830', '#30323a'].map(P.hex);
+  const snowyard = P.paint(64, 64, (() => { const r = P.rng(124), n1 = P.noise2(64, 64, 16, r), n2 = P.noise2(64, 64, 4, r), n3 = P.noise2(64, 64, 2, r);
+    return (x, y) => { const d = n1(x, y) * .7 + n2(x, y) * .3;
+      if (d < .3 && ((x % 8) && (y % 6))) return P.ramp(STONE, n3(x, y), x, y);          // cobbles where the snow is thin
+      return P.ramp(SNOW, .35 + .5 * d + .2 * n3(x, y) - (d < .36 ? .25 : 0), x, y); }; })());
+  const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(70, 38), lambert(tex(snowyard, { repeat: [46, 25] }))));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -5); ground.receiveShadow = true;
   const path = P.paint(64, 32, (() => { const r = P.rng(125), n = P.noise2(64, 32, 6, r), pal = ['#262830', '#30323c', '#3c3e48', '#4a4c56'].map(P.hex);
-    return (x, y) => ((x + (y < 16 ? 0 : 16)) % 32 === 0 || y % 16 === 0 ? [16, 16, 20] : P.ramp(pal, .3 + .5 * n(x, y), x, y)); })());
+    const fine = P.noise2(64, 32, 2, r);
+    return (x, y) => { const joint = (x + (y < 16 ? 0 : 16)) % 32 === 0 || y % 16 === 0;   // packed, trodden snow; the flagstones' joints show faintly
+      return P.ramp(SNOW, .12 + .3 * n(x, y) + .15 * fine(x, y) - (joint ? .12 : 0), x, y); }; })());
   const strip = add(new THREE.Mesh(new THREE.PlaneGeometry(40, 4.6), lambert(tex(path, { repeat: [20, 4.6] }))));
   strip.rotation.x = -Math.PI / 2; strip.position.set(0, -.005, .1); strip.receiveShadow = true;
 
   // ---- the board: cut stone with a chamfered edge --------------------------------------------------------------------------------
   const cut = (seed, side) => {
     const r = P.rng(seed), S = 52, pal = (side === 'player' ? ['#262c38', '#323a48', '#404a5a', '#505a6c', '#626c80'] : ['#3a3024', '#4a3e2e', '#5c4e3a', '#6e5e48', '#827058']).map(P.hex);
-    const n1 = P.noise2(S, S, 14, r), n2 = P.noise2(S, S, 4, r);
+    const n1 = P.noise2(S, S, 14, r), n2 = P.noise2(S, S, 4, r), frost = P.noise2(S, S, 3, r);
     return lambert(tex(P.paint(S, S, (x, y) => {
       const e = Math.min(x, y, S - 1 - x, S - 1 - y);
       if (e < 1) return [14, 14, 18];
+      if (e < 4 && frost(x, y) > .62 - e * .04) return P.ramp(SNOW, .5 + frost(x * 2, y) * .4, x, y);   // frost at the edges
       const lit = x < 4 || y < 4 ? .2 : x > S - 5 || y > S - 5 ? -.15 : 0;
       return P.ramp(pal, .35 + .3 * n1(x, y) + .2 * n2(x, y) + (e < 4 ? lit : 0), x, y);
     }), { wrap: false }));
@@ -56,16 +64,18 @@ export function castle({ flameTex }) {
     return (x, y) => { const row = y / 8 | 0, bx = (x + (row % 2) * 8) % 16; return (y % 8 === 0 || bx === 0) ? [14, 14, 20] : P.ramp(p, .3 + .5 * n(x, y) + ((x * 13 + row * 7) % 11) / 40, x, y); }; })());
   const wallTex = tex(bricks(126, ['#1e2230', '#282c3a', '#323646', '#3c4052']), { repeat: [1, 1] });
   const wallM = () => { const t = wallTex.clone(); t.needsUpdate = true; return lambert(t, { flatShading: true }); };
-  const wallPiece = (x, w, h, z = -7.6, d = 1.1) => { const m = wallM(); m.map.repeat.set(w / 1.4, h / 1.4); box(group, m, w, h, d, x, h / 2, z);
-    for (let k = -w / 2 + .3; k < w / 2; k += .8) box(group, m, .44, .45, d + .02, x + k, h + .22, z); };
+  const snowM = lambert(tex(P.paint(16, 16, (x, y) => P.ramp(SNOW, .6 + ((x * 7 + y * 3) % 5) / 12, x, y))), { flatShading: true });
+  const cap = (w, d, x, y, z) => box(group, snowM, w + .06, .09, d + .06, x, y + .045, z);   // a lid of snow
+  const wallPiece = (x, w, h, z = -7.6, d = 1.1) => { const m = wallM(); m.map.repeat.set(w / 1.4, h / 1.4); box(group, m, w, h, d, x, h / 2, z); cap(w, d, x, h, z);
+    for (let k = -w / 2 + .3; k < w / 2; k += .8) { box(group, m, .44, .45, d + .02, x + k, h + .22, z); cap(.44, d + .02, x + k, h + .45, z); } };
   wallPiece(-7.4, 11.6, 3.4); wallPiece(7.4, 11.6, 3.4);
   for (const s of [-1, 1]) wallPiece(s * 1.9, 1.3, 4.6, -7.5, 1.4);                 // the gatehouse's sides
-  { const m = wallM(); m.map.repeat.set(2, 1); box(group, m, 2.5, 1.2, 1.4, 0, 4, -7.5); }   // above the gate
+  { const m = wallM(); m.map.repeat.set(2, 1); box(group, m, 2.5, 1.2, 1.4, 0, 4, -7.5); cap(2.5, 1.4, 0, 4.6, -7.5); }   // above the gate
   const portTex = tex(P.paint(16, 24, (x, y) => (x % 4 === 1 || y % 6 === 2 ? [24, 24, 30, 255] : [0, 0, 0, 0])), { repeat: [2.5, 2.4] });
   const port = add(new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.4), new THREE.MeshLambertMaterial({ map: portTex, transparent: true, alphaTest: .5, side: THREE.DoubleSide })));
   port.position.set(0, 1.7, -7.3);
   const dark = add(new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.4), new THREE.MeshBasicMaterial({ color: 0x05060a }))); dark.position.set(0, 1.7, -7.9);
-  const slate = lambert(null, { color: 0x2a2e3e, flatShading: true });
+  const slate = lambert(tex(P.paint(16, 16, (x, y) => (y % 4 === 0 || P.rng(x * 31 + y)() < .35 ? P.ramp(SNOW, .5 + (x % 3) / 6, x, y) : P.hex('#2a2e3e')))), { flatShading: true });   // slate under snow
   for (const s of [-1, 1]) { const m = wallM(); m.map.repeat.set(3, 4);
     const t = add(new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.45, 6.4, 10), m)); t.position.set(s * 9.2, 3.2, -8.2); t.castShadow = t.receiveShadow = true;
     const roof = add(new THREE.Mesh(new THREE.ConeGeometry(1.75, 2.6, 10), slate)); roof.position.set(s * 9.2, 7.7, -8.2); roof.castShadow = true;
@@ -97,8 +107,12 @@ export function castle({ flameTex }) {
 
   // ---- barrels and crates against the wall; a column in the foreground ----------------------------------------------------------
   const staves = lambert(tex(noisy({ seed: 127, w: 16, h: 16, pal: ['#2a1e16', '#3a2a1e', '#4a3626'], cell: 4, lines: (x, y) => (x % 4 === 0 ? -.25 : 0) + (y === 3 || y === 12 ? -.4 : 0) })), { flatShading: true });
-  for (const [x, z, s] of [[-5.6, -6.4, 1], [-4.9, -6.6, .9], [6.2, -6.3, 1]]) { const b = add(new THREE.Mesh(new THREE.CylinderGeometry(.32 * s, .28 * s, .8 * s, 8), staves)); b.position.set(x, .4 * s, z); b.castShadow = b.receiveShadow = true; }
-  for (const [x, z, s, ry] of [[5.1, -6.4, .7, .2], [5.3, -6.5, .5, -.3]]) box(group, staves, s, s, s, x, s / 2 + (s < .6 ? .7 : 0), z, ry);
+  for (const [x, z, s] of [[-5.6, -6.4, 1], [-4.9, -6.6, .9], [6.2, -6.3, 1]]) { const b = add(new THREE.Mesh(new THREE.CylinderGeometry(.32 * s, .28 * s, .8 * s, 8), staves)); b.position.set(x, .4 * s, z); b.castShadow = b.receiveShadow = true;
+    const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(.33 * s, .33 * s, .07, 8), snowM)); lid.position.set(x, .8 * s + .035, z); }
+  for (const [x, z, s, ry] of [[5.1, -6.4, .7, .2], [5.3, -6.5, .5, -.3]]) { const y0 = s / 2 + (s < .6 ? .7 : 0); box(group, staves, s, s, s, x, y0, z, ry); box(group, snowM, s + .04, .07, s + .04, x, y0 + s / 2 + .035, z, ry); }
+  // drifts banked against the foot of the wall
+  for (let k = 0; k < 14; k++) { const x = -11 + k * 1.7 + rand() * .6; if (Math.abs(x) < 1.3) continue;
+    const m = add(new THREE.Mesh(new THREE.SphereGeometry(1, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), snowM)); m.scale.set(.9 + rand() * .7, .18 + rand() * .2, .5); m.position.set(x, 0, -6.95); m.receiveShadow = true; }
   { const m = wallM(); m.map.repeat.set(1, 3); box(group, m, .55, 3.4, .55, -3.6, 1.7, 3.6); }
 
   function update(dt, time, camera) {

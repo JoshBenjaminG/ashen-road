@@ -11,7 +11,7 @@ const FRAG = `varying vec3 vC; varying float vA; void main(){ if (vA <= .01) dis
    embers; ambient: embers rise from anywhere on the ground, not only from the stage's fires */
 export const WEATHER = {
   ash: { colors: [0x8a8280, 0x5e585a, 0xb0a8a4], fall: [.12, .32], sway: .15, alpha: .55, big: .15, count: 1, embers: 1, ambient: true },
-  snow: { colors: [0xe8ecf4, 0xc8d0e0, 0xffffff], fall: [.35, .7], sway: .3, alpha: .8, big: .3, count: .8, embers: .5, ambient: false },
+  snow: { colors: [0xe8ecf4, 0xd8e0ec, 0xffffff], fall: [.35, .7], sway: .3, alpha: .95, big: .7, count: 9, embers: .5, ambient: false },
   leaves: { colors: [0xa8341a, 0xc4521f, 0xd47e2c, 0xb8923a, 0x8a4a22, 0xd8682a], fall: [.35, .7], sway: 1.1, alpha: 1, big: 0, count: 1.8, embers: 0, ambient: false, sprite: 'leaf' },
   petals: { colors: [0xf2b8c6, 0xe68fa8, 0xffd6df, 0xc96a8a], fall: [.22, .45], sway: .7, alpha: .95, big: .55, count: .45, embers: .2, ambient: false },
   rain: { colors: [0x9fb8e0, 0x7f98c8, 0xc8d8f0], fall: [9, 12], sway: 0, alpha: .4, big: 0, count: 1.4, embers: 0, ambient: false, streak: true },
