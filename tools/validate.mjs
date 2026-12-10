@@ -4,6 +4,7 @@
 const C = await import('../content/cards.js'), E = await import('../content/enemies.js'), V = await import('../content/events.js');
 const K = await import('../content/kit.js'), VAR = await import('../content/variants.js');
 const { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } = C, { ENEMIES, ENCOUNTERS } = E, { EVENTS, SITES } = V;
+let scenesN = 0;
 const errs = [], warns = [], err = m => errs.push(m), warn = m => warns.push(m);
 const num = v => typeof v === 'number' && isFinite(v);
 
@@ -116,7 +117,26 @@ for (const [id, ev] of Object.entries(EVENTS)) {
 if (!SITES.shop || !SITES.campfire) err('SITES needs shop and campfire');
 else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k]) err(`SITES.campfire.${k} is missing`);
 
+// ---- cutscenes (content/scenes.js): the script reads cleanly, and every speaker, trigger and direction is known ----
+{
+  const SC = await import('../content/scenes.js'), S = await import('../src/scenes/script.js'), { NROWS } = await import('../src/run/run.js');
+  const fs = await import('node:fs'), audio = fs.readFileSync(new URL('../src/audio.js', import.meta.url), 'utf8');
+  const sfx = [...audio.slice(audio.indexOf('export const SFX')).matchAll(/^  (\w+):/gm)].map(m => m[1]);
+  const { CAST, SCRIPT } = SC, r = S.parse(SCRIPT, CAST);
+  for (const p of r.problems) err(`scenes, line ${p.line}: ${p.msg}`);
+  for (const p of S.check(r.scenes, CAST, { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx, floors: NROWS })) err(`scene ${p.scene} (line ${p.line}): ${p.msg}`);
+  for (const [id, c] of Object.entries(CAST)) {
+    if (!/^[a-z][a-z0-9_]*$/.test(id) || id === S.NARRATOR) err(`cast ${id}: an id is lowercase letters, digits and _ (and not narrator)`);
+    if (!c.n) err(`cast ${id}: no name (n)`);
+    if (c.look && c.look !== 'kit' && c.look !== 'shadow' && !VAR.VARIANTS[c.look]) err(`cast ${id}: look "${c.look}" is kit, shadow or an id in content/variants.js`);
+    if (c.side && !S.SIDES.includes(c.side)) err(`cast ${id}: side is ${S.SIDES.join(', ')}`);
+    for (const [e, path] of Object.entries(c.art || {})) if (!fs.existsSync(new URL('../' + path, import.meta.url))) err(`cast ${id}: art for ${e} isn't there (${path})`);
+  }
+  if (S.write(r.scenes, CAST) !== SCRIPT) warn('scenes: SCRIPT isn\'t in the tidy form the Director writes (harmless; the Director\'s Download tidies it)');
+  scenesN = r.scenes.length;
+}
+
 for (const m of warns) console.log('warn:', m);
 for (const m of errs) console.log('ERROR:', m);
-console.log(errs.length ? `${errs.length} error(s), ${warns.length} warning(s)` : `content ok: ${Object.keys(CARDS).length} cards, ${FUSIONS.length} fusions, ${Object.keys(RELICS).length} relics, ${Object.keys(ENEMIES).length} enemies, ${Object.keys(EVENTS).length} events; ${warns.length} warning(s)`);
+console.log(errs.length ? `${errs.length} error(s), ${warns.length} warning(s)` : `content ok: ${Object.keys(CARDS).length} cards, ${FUSIONS.length} fusions, ${Object.keys(RELICS).length} relics, ${Object.keys(ENEMIES).length} enemies, ${Object.keys(EVENTS).length} events, ${scenesN} scenes; ${warns.length} warning(s)`);
 process.exit(errs.length ? 1 : 0);
