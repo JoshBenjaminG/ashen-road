@@ -161,6 +161,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
   - It plays them backwards once YOU DIED has held, posing the sprites after the fight view has.
   - The fight's end waits `hold + len`.
   - It only draws: a filter on the canvas (`#vhs-split`, an SVG filter it adds) and an overlay.
+  - Its sound is a recorded clip. `src/audio.js` has `CLIPS` (name to file in `assets/sfx/`), loaded once the audio context starts. `playClip(name, ms, vol)` plays one sped up or slowed (pitch with it) to last about `ms`, and returns `{ stop() }`, or `null` when it isn't loaded or sound is off.
 
 ### The opening clash (`src/ui/clash.js`)
 `createClash({ stageEl, sheet, variants, sfx })` returns `{ play(enemyId, { stage, onEnd }), update(realDt), skip(), active, state() }`. `main.js` plays it when a run's fight or the Testing Grounds' starts (`T.clashOn`, `T.clashLab`), advances it once the wipe has cleared, holds the fight and its view while it's `active` (as for a cutscene), skips it on confirm or Esc, and starts queued cutscenes only after it. The fighters are frames of Kit's sheet drawn into a 120×62 box on their anchors, outlined, the enemy recoloured and flipped. `window.__hd.clash` is the live object.
