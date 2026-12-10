@@ -45,11 +45,26 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   const hp = $('.hp i'), hpT = $('.hp span'), fl = $('.flasks'), foc = $('.focus i'), focBox = $('.focus');
   const ehp = $('.ehp i'), ehpT = $('.ehp span'), ename = $('.hud-foe .who'), p2m = $('.p2mark');
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
-  /* the cards over Kit's head, after Battle Network's chips: each a square tile (a bevelled frame round its pixel icon),
-     TILE art pixels across, drawn at the art grid's scale so its pixels stay whole. The hand stacks from the selected card
-     (on top) through the ones after it, each a little up and to the right behind the last; the top one's name sits at
-     the bottom left of the screen */
-  const TILE = 26, tiles = {};
+  /* the cards over Kit's head, after Battle Network's chips: each a square tile about the size of her head (a bevelled
+     frame round its pixel icon, TILE art pixels across), drawn at the art grid's scale so its pixels stay whole. The icon
+     (22 x 22) is redrawn at the face's size, each pixel taking the commonest colour in its patch, so it stays hard-edged.
+     The hand stacks from the selected card (on top) through the ones after it, each a little up and to the right behind
+     the last; the top one's name sits at the bottom left of the screen */
+  const TILE = 18, FACE = TILE - 4, tiles = {};
+  function shrink(img) {                                    // the icon at FACE x FACE, by majority colour per patch
+    const s = document.createElement('canvas'); s.width = img.width; s.height = img.height; const sg = s.getContext('2d'); sg.drawImage(img, 0, 0);
+    const src = sg.getImageData(0, 0, s.width, s.height).data, out = document.createElement('canvas'); out.width = out.height = FACE;
+    const og = out.getContext('2d'), o = og.createImageData(FACE, FACE), k = s.width / FACE;
+    for (let y = 0; y < FACE; y++) for (let x = 0; x < FACE; x++) {
+      const tally = new Map(); let clear = 0;
+      for (let v = Math.floor(y * k); v < Math.ceil((y + 1) * k); v++) for (let u = Math.floor(x * k); u < Math.ceil((x + 1) * k); u++) {
+        const i = (v * s.width + u) * 4; if (src[i + 3] < 128) { clear++; continue; } const c = (src[i] << 16) | (src[i + 1] << 8) | src[i + 2]; tally.set(c, (tally.get(c) || 0) + 1); }
+      let best = -1, n = 0; for (const [c, m] of tally) if (m > n) { n = m; best = c; }
+      const j = (y * FACE + x) * 4; if (best < 0 || clear > n * 1.6) continue;
+      o.data[j] = best >> 16; o.data[j + 1] = (best >> 8) & 255; o.data[j + 2] = best & 255; o.data[j + 3] = 255;
+    }
+    og.putImageData(o, 0, 0); return out;
+  }
   function tileSrc(id) {
     if (tiles[id] !== undefined) return tiles[id];
     tiles[id] = null; const img = new Image();
@@ -59,7 +74,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
       g.fillStyle = '#e4e8f0'; g.fillRect(1, 1, TILE - 2, 1); g.fillRect(1, 1, 1, TILE - 2);
       g.fillStyle = '#5a5e6c'; g.fillRect(1, TILE - 2, TILE - 2, 1); g.fillRect(TILE - 2, 1, 1, TILE - 2);
       g.fillStyle = '#1c2028'; g.fillRect(2, 2, TILE - 4, TILE - 4);                           // the face
-      g.drawImage(img, 2, 2, TILE - 4, TILE - 4);
+      g.drawImage(shrink(img), 2, 2);
       tiles[id] = c.toDataURL(); lastHand = ''; };
     img.src = icons[id] || ''; return null;
   }
@@ -127,7 +142,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     postK.hidden = !(P.post > 0 || P.gbrk > 0); place(postK, kp[0], kp[1]); postK.firstChild.style.width = (P.gbrk > 0 ? 100 : P.post) + '%'; postK.classList.toggle('broken', P.gbrk > 0);
     postF.hidden = !(E.post > 0 || E.broken > 0) || E.dead; place(postF, fp[0], fp[1]); postF.firstChild.style.width = (E.broken > 0 ? E.broken / E.brokenMax * 100 : E.post) + '%'; postF.classList.toggle('broken', E.broken > 0);
     // just over her head: her feet on the page, up by her height in art pixels (48) and a little (so it holds at any zoom)
-    const oc = toStage(tileX(P.c), .12, tileZ(P.r)); place(overCard, oc[0], oc[1] - 52 * oc[2]); overCard.style.setProperty('--px', oc[2] + 'px');
+    const oc = toStage(tileX(P.c), .12, tileZ(P.r)); place(overCard, oc[0], oc[1] - 50 * oc[2]); overCard.style.setProperty('--px', oc[2] + 'px');
     overCard.hidden = cardName.hidden = f.draft.open || P.dead;
     drawHand(f); drawDraft(f);
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
