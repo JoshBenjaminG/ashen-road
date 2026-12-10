@@ -216,6 +216,10 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   // and when the enemy stands in its own mirrored attack, it takes the attack's damage
   k = mk(); s0 = inHand(k, 'reversal_cannon'); k.E.last = { tiles: [[1, 1]], dmg: 33, name: 'test' }; Object.assign(k.E, { c: 4, x: 4, r: 1, y: 1, mt: 1 });
   e0 = k.E.hp; k.press(s0); k.t(30); ok(k.E.hp === e0 - 33, `mirrored onto the enemy's tile, it deals the attack's damage (${e0} -> ${k.E.hp})`);
+  // no loop: firing it back never becomes the enemy's 'last attack', queues nothing, and the enemy's own follow-ups (repeats,
+  // blinks, rips, steals) don't come with it, so two Reversal Cannons fire the same attack twice and that's all
+  { const before = k.E.last; k.hand[0] = C('reversal_cannon'); k.P.rec = 0; const q = k.warns.length; k.press('s0'); k.t(30);
+    ok(k.E.last === before && k.warns.length === q && !k.E.home, 'Reversal Cannon leaves the last attack as it was and starts nothing else'); }
   // Goblin Mode: nothing happens
   k = mk(); s0 = inHand(k, 'goblin_mode');
   const snap = JSON.stringify([k.P.hp, k.E.hp, k.E.post, k.P.post, k.FL.n]); k.press(s0); k.t(400);
