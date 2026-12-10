@@ -3,7 +3,7 @@
    slabs); STAGES lists them. Environments are built the first time they're shown, then kept.
    createStage() -> { scene, tiles, flameTex, braziers, setEnv(id), env, update(dt, time, camera) } */
 import * as THREE from 'three';
-import { COLS, ROWS, tileX, tileZ, side } from '../combat/grid.js';
+import { COLS, ROWS, TILE_D, tileX, tileZ, side } from '../combat/grid.js';
 import * as P from './pixeltex.js';
 import { ashRoad } from './ashroad.js';
 import { neonCity } from './neoncity.js';
@@ -26,12 +26,12 @@ export function createStage(first = 'ashroad') {
   const tiles = [], slab = new THREE.BoxGeometry(.93, .14, .93);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const m = new THREE.Mesh(slab);
-    m.position.set(tileX(c) + (rand() - .5) * .02, .05 + (rand() - .5) * .025, tileZ(r) + (rand() - .5) * .02);
-    m.rotation.y = (rand() - .5) * .05; m.rotation.x = (rand() - .5) * .02; m.rotation.z = (rand() - .5) * .02;
+    m.position.set(tileX(c) + (rand() - .5) * .008, .05 + (rand() - .5) * .025, tileZ(r) + (rand() - .5) * .008);   // a little uneven (not enough to touch)
+    m.rotation.y = (rand() - .5) * .02; m.rotation.x = (rand() - .5) * .02; m.rotation.z = (rand() - .5) * .02;
     m.receiveShadow = m.castShadow = true; m.userData = { c, r, baseY: m.position.y };
     scene.add(m); tiles.push(m);
   }
-  const seam = new THREE.Mesh(new THREE.BoxGeometry(.04, .1, 2.96)); seam.position.set(0, .03, 0); scene.add(seam);
+  const seam = new THREE.Mesh(new THREE.BoxGeometry(.03, .1, ROWS * TILE_D - .04)); seam.position.set(0, .03, 0); scene.add(seam);
 
   const built = {}, braziers = [];                  // braziers: the current stage's fires, read live by the air for embers
   let env = null, envId = null;

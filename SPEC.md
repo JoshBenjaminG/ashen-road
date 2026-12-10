@@ -120,7 +120,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 ### HUD (same layout, restyled)
 - Top left: Kit's HP and flasks. Along the bottom: the enemy's HP bar, or the boss bar.
 - Posture bars float over each fighter's head while they're filling, and flash when broken.
-- Above Kit's head: the hand as a stack of tiny card icons, with the selected card in front.
+- Above Kit's head: the hand as a stack of square card tiles, after Battle Network's chips. Each tile is a bevelled grey frame round the card's pixel icon, drawn on the art grid. The selected card is on top and the ones after it stack behind it, each a little up and to the right. The top card's name is at the bottom left of the screen.
 - The Focus meter, and the controls legend under the stage, written from the current bindings.
 
 ---
