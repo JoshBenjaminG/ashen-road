@@ -201,7 +201,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .road .edges line{stroke:#3a3030;stroke-width:2px;stroke-dasharray:3 4}.road .edges line.gone{stroke:#241e24}
 .road .edges line.path{stroke:#a88a4a;stroke-dasharray:none}.road .edges line.open{stroke:var(--gold);stroke-dasharray:4 3;animation:march .6s steps(4) infinite}
 @keyframes march{to{stroke-dashoffset:-7}}
-.scr .node{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);transform:translate(-50%,-50%);width:var(--ns);height:var(--ns);padding:0!important;border:0!important;background:none!important;color:#5d5560;display:grid!important;place-items:center;cursor:default}
+.scr .node{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);transform:translate(-50%,-50%);width:var(--ns);height:var(--ns);min-height:0;min-width:0;aspect-ratio:1;padding:0!important;border:0!important;background:none!important;color:#5d5560;display:grid!important;place-items:center;cursor:default}
 .node .dia{position:absolute;inset:12%;transform:rotate(45deg);background:#141117;border:2px solid #3a3030}
 .node .nico{position:relative;width:52%}.pix{display:block;image-rendering:pixelated}.pix .p2{fill:#0b090e}
 .scr .node.s-done{color:#8a7350}.node.s-done .dia{border-color:#5c4a33;background:#1a1513}
