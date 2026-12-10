@@ -196,9 +196,7 @@ function openPause() {
   if (!inFight() || screens.overlay) return;
   fight.release('guard'); fight.release('flask');
   const lab = mode === 'lab', items = [{ label: 'Resume', on: () => screens.pop() }];
-  items.push({ label: 'Deck', hint: 'Tab', on: openDeck });
   if (!lab) items.push({ label: 'The road', hint: 'M', on: openMap });
-  if (selectedCard()) items.push({ label: 'Card info', hint: 'I · the selected card', on: () => screens.openInfo(selectedCard()) });
   items.push({ label: 'Settings', on: openSettings });
   if (lab) items.push({ label: 'Restart the fight', hint: 'R', on: () => { screens.pop(); startLab(); } }, { label: 'Leave the Testing Grounds', on: () => { screens.pop(); leaveLab(); } });
   else items.push({ label: 'Abandon the run', danger: true, on: () => screens.push('choices', { title: 'Abandon the run?', text: 'It goes in your history as abandoned. This can\'t be undone.',

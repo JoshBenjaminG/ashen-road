@@ -113,12 +113,14 @@ with sync_playwright() as p:
     pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)
     if not ev('__hd.fight.dodging'): fails.append('H (rebound) should start a dodge')
     pg.wait_for_timeout(700); ev('__hd.input.controls.reset()')
-    # pause: Esc opens it and the fight stops; the deck viewer and card info open from it; Esc resumes
+    # pause: Esc opens it and the fight stops; Tab still opens the deck viewer over it, and card info from that; Esc resumes
     gt0 = ev('__hd.fight.gt'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'choices': fails.append(f"Esc in a fight should pause, got {ev('__hd.screens.overlay')}")
     gt1 = ev('__hd.fight.gt'); pg.wait_for_timeout(300)
     if ev('__hd.fight.gt') != gt1: fails.append('the fight should not run while paused')
     shot('pause')
+    labels = ev("[...document.querySelectorAll('.ovl .choice')].map(b => b.textContent.trim())")
+    if any(l.startswith('Deck') or l.startswith('Card info') for l in labels): fails.append(f'the pause menu should have no Deck or Card info items: {labels}')
     pg.keyboard.press('Tab'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'deck': fails.append(f"Tab should open the deck viewer, got {ev('__hd.screens.overlay')}")
     pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
