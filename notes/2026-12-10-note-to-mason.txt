@@ -1,0 +1,21 @@
+Note to Mason, from Josh
+2026-12-10
+
+Josh's recent merges into main:
+
+#108  Every fight opens with a Pokemon Platinum-style clash.
+#109  The clash band slows at the collision instead of stopping.
+#110  Tuning's groups all start closed.
+#111  A YOU DIED banner shows when Kit falls.
+#112  Eight new cards: shots, waves and panel tricks.
+#113  Three fusions for the new cards.
+#114  Tuning got Copy and Paste.
+#115  Enemies use panels: Seize the Gate and Tear and Hurl.
+#116  Death plays as a rewind of the last moments.
+#117  The rewind plays a tape-rewind sound.
+#118  YOU DIED fades on its own, and Tuning got Restart the game.
+#119  Letter codes replace poker hands, fused cards are wild, and dodge is off.
+#120  The HD-2D pass: three acts rebuilt, new camera, full screen, no card row under the game.
+#121  Cards stack over Kit's head as chip tiles, with the top card's name at the bottom left. The field is tighter.
+#122  The menu fires crackle, and the music volume is in Tuning.
+#123  Focus has its own button, and holding it slows time to a stop, which opens the draft.
