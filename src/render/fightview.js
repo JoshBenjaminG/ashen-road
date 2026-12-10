@@ -194,6 +194,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'draftOpen': sfx.open(); break;
       case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': sfx.fuse(); break;
+      case 'spell': sfx.spell(); break;
+      case 'discard': sfx.whiff(); break;
       case 'select': sfx.select(); break;
       case 'raise': sfx.raise(); break;
       case 'fail': case 'nope': sfx.fail(); break;
