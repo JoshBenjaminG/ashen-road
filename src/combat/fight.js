@@ -399,6 +399,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
     P.rec = Math.max(0, P.rec - dt); P.inv = Math.max(0, P.inv - dt);
     if (stealT > 0) { stealT -= dt; if (stealT <= 0) endSteal(); }
+    if (E.home && E.home.c < efront()) E.home.c = efront();          // a blink's way home never lands on a stolen column
     if (P.guardT > 0) { P.guardT -= dt; if (P.guardT <= 0) { P.guardT = 0; P.guard = 0; } }
     // due follow-ups: take the list first, because one can clear others (a KO empties the queue, a posture break drops the
     // enemy's); a follow-up removed that way doesn't run
@@ -419,7 +420,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     // the enemy
     const ED = E.def, gapM = T.atkGap / 1900 * (E.p2 && ED.phase2 ? ED.phase2.gapMult || 1 : 1);
     if (!E.dead && !P.dead) {
-      if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; if (h.c < efront()) h.c = efront(); emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
+      if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
       if (ED.phase2 && !E.p2 && E.hp <= E.max * (ED.phase2.at || .5)) { E.p2 = true; if (ED.phase2.banner) emit('banner', { text: ED.phase2.banner, big: true }); emit('phase2'); }
       const mv = ED.move;
       if (mv && T.enemyMove && !E.home && E.charge <= 0 && E.broken <= 0 && !(E.swing > 0) && !enemyBusy()) {
@@ -471,7 +472,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
     get focus() { return focusP; }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
     get boutHand() { return boutHand; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
-    get intro() { return intro; }, get stolen() { return stealT; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
+    get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
+    get stolen() { return stealT; },               // ms left on a Panel Steal (0: none)
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },
