@@ -267,7 +267,7 @@ with sync_playwright() as p:
     stain = ev("JSON.parse(localStorage.getItem('ashenHD.bloodstain.v1') || 'null')")
     if not stain or stain.get('gold', 0) <= 0: fails.append(f'dying with gold should leave a bloodstain: {stain}')
     menu_txt = ev("(document.querySelector('.scr .menu') || {}).textContent || ''")
-    if 'bloodstain' not in menu_txt: fails.append('the menu should mention the bloodstain')
+    if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' not in menu_txt: fails.append('the menu should offer Ascension once it is unlocked')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
