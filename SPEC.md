@@ -70,7 +70,8 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - Kit's step uses her leap, land and rise frames.
 
 ### Cards and the hand
-- A 5-slot hand. Selecting a card and playing it are separate inputs, and the number keys play a slot directly.
+- A 5-slot hand. Selecting a card and playing it are separate inputs, and the number keys play a slot directly. The selected card shows over Kit's head. There's no row of hand cards under the stage.
+- **Full screen** fills the screen edge to edge on any shape of screen. A wider or taller screen shows a little more of the stage at the sides or above and below, and pixel art stays the same size.
 - Every card has a **shape** (the tiles it hits): 1 ahead, 2 ahead, the column ahead, a beam along the row, a lob landing 2 or 3 ahead after 380 ms, self, or an explicit tile list.
 - **Effects:** damage, several hits about 90 ms apart, heal, a timed guard, posture added to the enemy, a step of ±1 column before the effect, a multiplier against a broken foe, exhaust (gone for the rest of the fight), +1 flask charge, clearing your posture.
 - **Hit timing:** a card connects on its animation's strike frame (slash 55 ms, thrust 60 ms, cast 95 ms). Its recovery gives way at once to moving, guarding, dodging, drinking and Focus, and the player can act again after 180 ms.

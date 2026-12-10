@@ -10,7 +10,18 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 
-export const W = 480, H = 270;
+/* the art-pixel grid: 480 x 270 for a 16:9 picture; a picture of another shape (full screen on a 16:10 or ultrawide
+   screen) keeps 270 high and grows wider, or keeps 480 wide and grows taller, so pixel art is the same size on any screen
+   and nothing is cut off. W and H are live: other modules read the current values */
+export let W = 480, H = 270;
+const BASE = 16 / 9;
+/* a camera framed for the picture's shape: a wider picture shows more at the sides; a taller one keeps the 16:9 width
+   in view and shows more above and below. fov is the camera's own (16:9) vertical field of view */
+export function fitCamera(camera, fov) {
+  const a = W / H; camera.aspect = a;
+  camera.fov = a < BASE ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * BASE / a)) : fov;
+  camera.updateProjectionMatrix();
+}
 export const RES = { s: 1 };                          // the render scale now: the scene is W*s x H*s buffer pixels
 export const PIX = { value: 1 };                      // the same, as a uniform: point sizes are in art pixels
 
@@ -63,7 +74,7 @@ export function createPipeline(canvas) {
   const rt = (w, h, o = {}) => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter,
     magFilter: THREE.LinearFilter, depthBuffer: false, ...o });
   let sceneRT = null, outRT = null, depthTexture = null;
-  const hw = W / 2, hh = Math.ceil(H / 2), qw = W / 4, qh = Math.ceil(H / 4);
+  let hw = W / 2, hh = Math.ceil(H / 2), qw = W / 4, qh = Math.ceil(H / 4);
   const bloomA = [rt(hw, hh), rt(hw, hh)], bloomB = [rt(qw, qh), rt(qw, qh)], blur = [rt(hw, hh), rt(hw, hh)];
   /* the scene's buffers at scale s (made again when the scale changes) */
   function build(s) {
@@ -94,14 +105,19 @@ export function createPipeline(canvas) {
   };
 
   let view = { x: 0, y: 0, w: W, h: H };
+  /* the canvas's size on the page: the grid takes its shape (see W, H) and the picture fills it edge to edge */
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+    if (r.width < 2 || r.height < 2) return;
+    const cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr)), a = cw / ch;
     renderer.setSize(cw, ch, false);
-    let s = Math.min(cw / W, ch / H);
-    if (s >= 2 && Math.floor(s) / s > .85) s = Math.floor(s);    // whole-number scale when it costs little room: even pixels
-    const w = Math.round(W * s), h = Math.round(H * s);
-    view = { x: Math.floor((cw - w) / 2), y: Math.floor((ch - h) / 2), w, h };
+    const w = Math.abs(a - BASE) < .01 ? 480 : a > BASE ? Math.round(270 * a) : 480, h = Math.abs(a - BASE) < .01 ? 270 : a > BASE ? 270 : Math.round(480 / a);
+    if (w !== W || h !== H) {
+      W = w; H = h; hw = W / 2; hh = Math.ceil(H / 2); qw = W / 4; qh = Math.ceil(H / 4);
+      for (const t of [...bloomA, ...blur]) t.setSize(hw, hh); for (const t of bloomB) t.setSize(qw, qh);
+      build(RES.s);
+    }
+    view = { x: 0, y: 0, w: cw, h: ch };
   }
 
   /* the render scale: renderScale, or (0) as many whole times 480x270 as the picture on the page has, up to 4 */
@@ -111,6 +127,7 @@ export function createPipeline(canvas) {
      grade ([r, g, b] multiplier) and lift ([r, g, b] added in the shadows) */
   function render(scene, camera, focusDist, o = {}) {
     const s = scaleWanted(); if (s !== RES.s) build(s);
+    if (Math.abs(camera.aspect - W / H) > 1e-3) fitCamera(camera, camera.userData.fov0 ?? (camera.userData.fov0 = camera.fov));   // a camera nobody frames each frame (the menu's)
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
     mBright.uniforms.tSrc.value = sceneRT.texture; mBright.uniforms.uThresh.value = T.bloomThresh; pass(mBright, bloomA[1]);
     blur2(bloomA[1].texture, bloomA, hw, hh);

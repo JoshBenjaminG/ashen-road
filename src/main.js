@@ -99,7 +99,7 @@ function setMode(m) {
   if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
-  hudEl.hidden = !inFight; handEl.hidden = !inFight; pickEl.hidden = m !== 'lab';
+  hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';   // the hand row under the stage is gone: the card shows over Kit's head
   if (inFight) screens.hide(); else view.reset();
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight;

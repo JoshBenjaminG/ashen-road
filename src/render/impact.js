@@ -9,8 +9,9 @@
    createImpact({ stageEl, canvas, camera, scene, fighters }) -> { fire(worldPos), update(realDt), paint(), scale, style, active, stop() } */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
+import { W as GW, H as GH } from './pipeline.js';
 
-const W = 480, H = 270, FLICK = 34;                  // the flicker swaps about every two frames
+let W = 480, H = 270; const FLICK = 34;                // W, H: the art grid's size, taken when an impact starts                  // the flicker swaps about every two frames
 const FILTER = { ink: 'grayscale(1) contrast(3)', negative: 'grayscale(1) contrast(3) invert(1)', red: '' };
 const GROUND = { ink: 0xffffff, negative: 0xffffff, red: 0xb3141c };   // the negative is the ink, inverted
 export const IMPACT_STYLES = ['ink', 'negative', 'red'];
@@ -64,6 +65,7 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
   return {
     /* a big moment at worldPos (a THREE.Vector3): the frames, then the slow-down */
     fire(worldPos) {
+      if (W !== GW || H !== GH) { W = GW; H = GH; layer.width = W; layer.height = H; }   // the grid's shape now (full screen can change it)
       if (!T.impactOn) return;
       if (worldPos && camera) { const v = worldPos.clone(); v.y += .8; v.project(camera); at = { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }
       else at = { x: W / 2, y: H / 2 };

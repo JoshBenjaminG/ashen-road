@@ -241,6 +241,11 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - Art pixels sit on a 480×270 grid. The 3D world is drawn at `renderScale` times that: 1 to 4, 2 by default, or 0 to match the screen, up to 4×. It's then scaled up with nearest-neighbour filtering.
   - Sprites are sized and snapped so one art pixel is an s × s block. Particle sizes are in art pixels: `PIX`, a shared uniform in `src/render/pipeline.js`, along with `RES.s`, the scale now.
   - The bloom and out-of-focus copies stay at half and quarter of 480×270 at every scale.
+- The grid follows the picture's shape. 480×270 is for 16:9. A wider picture keeps 270 high and grows wider; a taller one keeps 480 wide and grows taller.
+  - `W` and `H` in `src/render/pipeline.js` are live.
+  - `fitCamera(camera, fov)` frames a camera for the shape. The fight camera calls it each frame, and the renderer fits any other camera.
+  - The picture fills the canvas with no letterbox.
+  - In full screen the stage fills the screen.
 - Tuning's `showFps` shows frames per second, the frame time and the scale.
 - Sprites and textures are hard-edged pixel art: no smoothing, ordered (Bayer) dithering.
 - The 3D world's light is soft: bloom, tilt-shift depth of field, fog, a tone curve and a vignette, all in `src/render/pipeline.js`.
