@@ -69,5 +69,5 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 - **Blink strike:** guard + a melee card (kick or palm) in the enemy's row.
 
 ## Tone and art
-- **Style:** HD-2D, like Octopath Traveler. Characters, props and textures are hard-edged pixel art: no smoothing, with ordered dithering. The 3D world's light is soft: bloom, depth of field, fog and smooth lighting are welcome. The game renders at 480×270 and scales up with nearest-neighbour.
+- **Style:** HD-2D, like Octopath Traveler. Characters, props and textures are hard-edged pixel art: no smoothing, with ordered dithering. The 3D world's light is soft: bloom, depth of field, fog and smooth lighting are welcome. Art pixels sit on a 480×270 grid; the 3D world is drawn at the render scale (`renderScale`, 2× by default) times that, so the pixel art stays hard-edged while light, fog and blur get smoother, then scaled up with nearest-neighbour.
 - **Tone:** the game will span many themes, one per level. The ash road, the first level, is grim, quiet dark fantasy: ash, embers, tarnished gold.

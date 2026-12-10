@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, dodgeOn:1}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, dodgeOn:1, renderScale:1}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
@@ -309,6 +309,11 @@ with sync_playwright() as p:
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
+    # render scale: the world drawn at 2x 480x270 (the default; the timed checks run at 1x, which is quicker in a software
+    # renderer); the frame readout shows the scale
+    ev('__hd.T.renderScale = 2; __hd.T.showFps = 1'); pg.wait_for_timeout(600)
+    if '2×' not in (ev("(document.querySelector('.fps') || {}).textContent") or ''): fails.append('at renderScale 2 the frame readout should show 2×')
+    ev('__hd.T.renderScale = 1; __hd.T.showFps = 0'); pg.wait_for_timeout(300)
     # YOU DIED's Try it on the main menu: the banner comes up, then goes by itself
     ev("[...document.querySelectorAll('#rack .rkbtn')].find(b => /Show the banner/.test(b.title)).click()"); pg.wait_for_timeout(200)
     if not ev('__hd.died.active'): fails.append("Tuning's YOU DIED Try it should show the banner")

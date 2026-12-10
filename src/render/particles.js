@@ -2,9 +2,10 @@
    lands. Particles are square points a whole buffer pixel or two wide, so they read as pixel art. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
+import { PIX } from './pipeline.js';
 
-const VERT = `attribute float aSize; attribute vec3 aColor; attribute float aAlpha; varying vec3 vC; varying float vA;
-void main(){ vC = aColor; vA = aAlpha; gl_PointSize = aSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const VERT = `uniform float uPix; attribute float aSize; attribute vec3 aColor; attribute float aAlpha; varying vec3 vC; varying float vA;
+void main(){ vC = aColor; vA = aAlpha; gl_PointSize = aSize * uPix; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FRAG = `varying vec3 vC; varying float vA; void main(){ if (vA <= .01) discard; gl_FragColor = vec4(vC * vA, vA); }`;
 
 /* what falls: the ash road's ash, snow, autumn leaves, cherry petals, rain (drawn as streaks). count scales the flakes, embers the
@@ -36,8 +37,8 @@ function leafAtlas() {
   const t = new THREE.CanvasTexture(c); t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const LEAF_VERT = `attribute vec3 aColor; attribute float aFrame; varying vec3 vC; varying float vF;
-void main(){ vC = aColor; vF = aFrame; gl_PointSize = 8.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const LEAF_VERT = `uniform float uPix; attribute vec3 aColor; attribute float aFrame; varying vec3 vC; varying float vF;
+void main(){ vC = aColor; vF = aFrame; gl_PointSize = 8.0 * uPix; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const LEAF_FRAG = `uniform sampler2D map; varying vec3 vC; varying float vF;
 void main(){ vec2 uv = vec2((floor(gl_PointCoord.x * 8.0) + .5 + vF * 8.0) / 32.0, 1.0 - (floor(gl_PointCoord.y * 8.0) + .5) / 8.0);
   vec4 t = texture2D(map, uv); if (t.a < .5) discard; gl_FragColor = vec4(vC * t.rgb, 1.0); }`;
@@ -47,7 +48,7 @@ function pool(n, additive) {
   const pos = new Float32Array(n * 3), col = new Float32Array(n * 3), size = new Float32Array(n), alpha = new Float32Array(n);
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aColor', new THREE.BufferAttribute(col, 3));
   g.setAttribute('aSize', new THREE.BufferAttribute(size, 1)); g.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1));
-  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
+  const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uPix: PIX }, transparent: true, depthWrite: false,
     blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, premultipliedAlpha: true });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false;
   return { pts, g, pos, col, size, alpha, n, p: Array.from({ length: n }, () => ({ life: 0 })) };
@@ -73,7 +74,7 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
   const LN = Math.min(ashMax, 800), lPos = new Float32Array(LN * 3), lCol = new Float32Array(LN * 3), lFrame = new Float32Array(LN), lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.BufferAttribute(lPos, 3)); lg.setAttribute('aColor', new THREE.BufferAttribute(lCol, 3)); lg.setAttribute('aFrame', new THREE.BufferAttribute(lFrame, 1));
   lg.setDrawRange(0, 0);
-  const leavesM = new THREE.ShaderMaterial({ uniforms: { map: { value: leafAtlas() } }, vertexShader: LEAF_VERT, fragmentShader: LEAF_FRAG, transparent: false, depthWrite: true });
+  const leavesM = new THREE.ShaderMaterial({ uniforms: { map: { value: leafAtlas() }, uPix: PIX }, vertexShader: LEAF_VERT, fragmentShader: LEAF_FRAG, transparent: false, depthWrite: true });
   const leafPts = new THREE.Points(lg, leavesM); leafPts.frustumCulled = false; scene.add(leafPts);
   const leaves = Array.from({ length: LN }, () => ({ x: 0, y: -1, z: 0, v: 0, ph: 0, spin: 0, c: null }));
   function setWeather(w = {}) {

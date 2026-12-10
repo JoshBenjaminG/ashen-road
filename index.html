@@ -32,11 +32,11 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 #hand{grid-column:1}
 kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
 /* full screen (Alt+Enter, the Full screen button, or Settings): the stage and the hand alone, as large as fits, on black */
-.wrap:fullscreen{max-width:none;width:100vw;height:100vh;margin:0;padding:1vh 1vw;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;background:#000}
+.wrap:fullscreen{max-width:none;width:100vw;height:100vh;margin:0;padding:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;background:#000}
 .wrap:fullscreen > header,.wrap:fullscreen > .legend{display:none}
-.wrap:fullscreen .stage{width:min(98vw,calc((97vh - 132px) * 16 / 9));border:0}
-.wrap:fullscreen:has(#hand[hidden]) .stage{width:min(98vw,calc(97vh * 16 / 9))}
-.wrap:fullscreen #hand{max-width:min(640px,60vw)}
+/* full screen: the picture fills the screen edge to edge, whatever its shape (the renderer frames the camera for it) */
+.wrap:fullscreen .stage{flex:1 1 auto;width:100vw;height:auto;min-height:0;aspect-ratio:auto;border:0;border-radius:0}
+.wrap:fullscreen #hand{flex:none;max-width:min(640px,60vw);padding:8px 0;margin:0 auto}
 .wrap:fullscreen #rack:not([hidden]){position:fixed;right:1vw;top:1vh;max-height:96vh;z-index:60}
 #rack{width:300px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:6px 12px 12px;grid-row:2/4;grid-column:2}
 #rack[hidden]{display:none}
@@ -327,6 +327,7 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 .rw-lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.32) 0 1px,transparent 1px 3px)}
 .rw-band{position:absolute;left:0;right:0;top:0;height:7%;background:linear-gradient(180deg,transparent,rgba(255,255,255,.14) 35%,rgba(210,225,255,.3) 50%,rgba(255,255,255,.12) 65%,transparent);mix-blend-mode:screen}
 .rw-band.b2{height:3%;opacity:.6}
+.fps{position:absolute;right:6px;bottom:4px;z-index:45;font:12px ui-monospace,monospace;color:#c8f2e6;background:rgba(0,0,0,.55);padding:2px 6px;border-radius:2px;pointer-events:none}.fps[hidden]{display:none}
 .died{position:absolute;inset:0;z-index:38;container-type:size;pointer-events:none;overflow:hidden}
 .died-dim{position:absolute;inset:0;background:#000;opacity:0}
 .died-band{position:absolute;left:0;right:0;top:50%;height:20cqh;transform:translateY(-50%);opacity:0;background:linear-gradient(180deg,transparent 0,rgba(6,4,4,.7) 24%,rgba(6,4,4,.88) 50%,rgba(6,4,4,.7) 76%,transparent 100%)}
