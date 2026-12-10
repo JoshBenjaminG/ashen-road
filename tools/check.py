@@ -205,6 +205,8 @@ with sync_playwright() as p:
     ev('__hd.T.boutMs = 8000')
     for fid in ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant']:
         ev(f"__hd.setFoe('{fid}')"); pg.wait_for_timeout(300)
+        # (start the draft's cursor on a card that isn't a spell: Disgraceful Charity, say, would hold the draft open)
+        ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
         pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
         ev("(() => { const f = __hd.fight; __hd.T.enemyAtk = 1; __hd.T.enemyMove = 1; f.P.hp = f.P.max = 9999; f.E.atkCd = 0; })()")
         seen = 0
@@ -239,7 +241,7 @@ with sync_playwright() as p:
             cur = ev('__hd.screens.current')
             if cur is None:                                        # a fight
                 pg.wait_for_timeout(200); seen.append('fight')
-                pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
+                ev("(() => { const f = __hd.fight, d = f && f.draft; if (!d) return; const i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()"); pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
                 if lose:
                     ev('__hd.fight.devEnd(false)')
                     if 'died' not in seen:                     # the first fall: YOU DIED comes up, in place of the small Fallen
@@ -395,7 +397,7 @@ with sync_playwright() as p:
         try: pg.wait_for_function("__hd.screens.current === null && __hd.scenes.player.active", timeout=6000)
         except Exception: return f"a fight_start scene should play as the fight begins: {ev('JSON.stringify(__hd.scenes.player.state())')}"
         if not through(): return 'the fight_start scene should end'
-        if ev('!!(__hd.fight.draft && __hd.fight.draft.open)'): pg.keyboard.press('Space'); pg.wait_for_timeout(80); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        if ev('!!(__hd.fight.draft && __hd.fight.draft.open)'): ev("(() => { const f = __hd.fight, d = f && f.draft; if (!d) return; const i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()"); pg.keyboard.press('Space'); pg.wait_for_timeout(80); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
         ev('__hd.fight.P.hp = Math.round(__hd.fight.P.max * .8)')
         try: pg.wait_for_function("__hd.scenes.player.active && __hd.scenes.player.scene.id === 't_low'", timeout=4000)
         except Exception: return f"a low_hp scene should play when Kit's HP drops below it: {ev('JSON.stringify(__hd.scenes.player.state())')}"
