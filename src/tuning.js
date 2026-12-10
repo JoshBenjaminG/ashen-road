@@ -27,9 +27,10 @@ export const GROUPS = [
     { k: 'clashOn', d: 1, t: 'tog', hint: 'Each fight opens with a clash: the screen dims, both fighters come in large, strike, and freeze in a flash.' },
     { k: 'clashLab', d: 1, t: 'tog', hint: 'In the Testing Grounds too (each restart).' },
     { k: 'clashMode', d: 0, min: 0, max: 3, step: 1, u: '', hint: '0: at random. 1: both attack. 2: Kit attacks, the enemy guards. 3: the enemy attacks, Kit guards.' },
+    { k: 'clashBandSlow', d: .35, min: 0, max: 1, step: .05, u: '×', hint: 'How fast the band\'s streaks keep moving after the collision, as a share of their speed before it (0 stops them).' },
     { k: 'clashSize', d: 62, min: 30, max: 100, step: 2, u: '%', hint: 'How tall the fighters stand, as a share of the screen\'s height.' },
     { k: 'clashDim', d: .6, min: 0, max: 1, step: .05, u: '', hint: 'How dark the fight is behind it.' },
-    { k: 'clashFreeze', d: 1200, min: 0, max: 3000, step: 20, u: 'ms', hint: 'How long the freeze frame holds when they meet.' },
+    { k: 'clashFreeze', d: 1400, min: 0, max: 3000, step: 20, u: 'ms', hint: 'How long the freeze frame holds when they meet.' },
     { k: 'clashShake', d: 1.8, min: 0, max: 3, step: .1, u: '×', hint: 'How hard the camera and the clash shake when they collide; it fades away until the fight starts. 0 is none.' },
     { k: 'clashSpeed', d: 1, min: .3, max: 2, step: .05, u: '×', hint: 'How fast the whole clash plays (2 is twice as fast).' },
     { k: 'testClash', t: 'btn', label: 'Try it', hint: 'Play the clash now, over the fight going on.' },
@@ -172,7 +173,7 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 /* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
-const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'] };
+const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
