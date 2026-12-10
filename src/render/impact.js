@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { W as GW, H as GH } from './pipeline.js';
+import { SPRITE_ZOOM } from './sprite.js';
 
 let W = 480, H = 270; const FLICK = 34;                // W, H: the art grid's size, taken when an impact starts                  // the flicker swaps about every two frames
 const FILTER = { ink: 'grayscale(1) contrast(3)', negative: 'grayscale(1) contrast(3) invert(1)', red: '' };
@@ -23,6 +24,8 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
   const g = layer.getContext('2d'); g.imageSmoothingEnabled = false;
   let cur = null;                                    // this impact's own numbers, when fire() was given them
   let frameT = 0, slowT = 0, flickT = 0, phase = 0, at = { x: W / 2, y: H / 2 }, style = null, saved = null;
+  let src = null, spokes = [];                       // the point it follows (a fighter's live position) and its lines, fixed per impact
+  const CHEST = 24;                                  // art pixels above a fighter's feet: where the lines burst from
   const bg = new THREE.Color();
   function world(on) {                                // hide everything but the fighters, or put it all back
     if (!scene) return;
@@ -39,13 +42,18 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
     }
   }
 
+  /* where the lines burst from: the fighter's chest on screen, followed every frame as the camera moves (a zoom closes in
+     during the frames); sprites are pixel-sized, so the chest is a fixed number of pixels above the feet, times the zoom */
+  const _v = new THREE.Vector3();
+  function aim() {
+    if (!src || !camera) { at = { x: W / 2, y: H / 2 }; return; }
+    _v.copy(src).project(camera); at = { x: (_v.x + 1) / 2 * W, y: (1 - _v.y) / 2 * H - CHEST * SPRITE_ZOOM.k };
+  }
   function lines(color) {                             // spokes from the point of impact out past the screen's edge
     g.clearRect(0, 0, W, H); if (!T.impactLines) return;
     g.fillStyle = color;
-    const n = 34, far = Math.hypot(W, H);
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2 + (Math.random() - .5) * .16, w = (.004 + Math.random() * .016) * Math.PI;
-      const r0 = 26 + Math.random() * 46;
+    const far = Math.hypot(W, H);
+    for (const { a, w, r0 } of spokes) {
       g.beginPath(); g.moveTo(Math.round(at.x + Math.cos(a) * r0), Math.round(at.y + Math.sin(a) * r0));
       g.lineTo(at.x + Math.cos(a - w) * far, at.y + Math.sin(a - w) * far); g.lineTo(at.x + Math.cos(a + w) * far, at.y + Math.sin(a + w) * far);
       g.closePath(); g.fill();
@@ -69,9 +77,9 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
     fire(worldPos, o = null) {
       if (W !== GW || H !== GH) { W = GW; H = GH; layer.width = W; layer.height = H; }   // the grid's shape now (full screen can change it)
       if (!T.impactOn) return;
-      if (worldPos && camera) { const v = worldPos.clone(); v.y += .8; v.project(camera); at = { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }
-      else at = { x: W / 2, y: H / 2 };
       cur = o; const n = (k, d) => (o && o[k] != null ? o[k] : d);
+      src = worldPos || null; aim();
+      spokes = Array.from({ length: 34 }, (_, k) => ({ a: (k / 34) * Math.PI * 2 + (Math.random() - .5) * .16, w: (.004 + Math.random() * .016) * Math.PI, r0: 26 + Math.random() * 46 }));
       frameT = n('ms', T.impactMs); flickT = FLICK; phase = 0; slowT = n('slowMs', T.impactSlowMs) + n('rampMs', T.impactRampMs);
       if (frameT > 0) { layer.hidden = false; look(); }
     },
@@ -92,11 +100,13 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
     /* during the frames: the fighters as solid black shapes (call after the fight view has drawn them) */
     paint() {
       if (!style) return;
+      aim(); lines(style === 'negative' ? '#ffffff' : '#000000');   // the lines follow the fighter as the camera moves
       const keep = new Set(fighters().map(f => f.root));
       if (scene) for (const o of scene.children) o.visible = keep.has(o);   // the fight view shows its panels each frame: hide them again
       for (const f of fighters()) { f.mat.color.setHex(0x000000); f.mat.emissiveIntensity = 0; f.shadow.visible = false; }
     },
     get style() { return style; },
+    get at() { return { ...at }; },                 // where the lines burst from, in art pixels (for tests)
     get active() { return frameT > 0 || slowT > 0; },
     stop() { frameT = 0; slowT = 0; end(); },
   };
