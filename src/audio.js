@@ -1,4 +1,5 @@
-/* Sound effects, synthesised: short tones and filtered noise. The audio context starts on the first key or click. */
+/* Sound effects, synthesised: short tones and filtered noise; plus a few recorded clips (CLIPS, in assets/sfx/), loaded
+   once the audio context starts. The audio context starts on the first key or click. */
 import { T } from './tuning.js';
 
 let ac = null, master = null;
@@ -7,7 +8,25 @@ function ctx() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => ctx(), { once: true }));
+['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); }, { once: true }));
+
+// ---- recorded clips ----------------------------------------------------------------------------------------------
+export const CLIPS = { rewind: 'assets/sfx/rewind.mp3' };   // the tape rewinding after a fall
+const clips = {};
+function loadClips() {
+  const a = ctx(); if (!a) return;
+  for (const [k, url] of Object.entries(CLIPS)) if (!clips[k]) clips[k] = fetch(url).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (clips[k] = buf)).catch(() => (clips[k] = null));
+}
+/* play a clip stretched (sped up or slowed, pitch with it, like tape) to last about ms; vol on top of the master volume.
+   Returns { stop() } (a quick fade), or null if it isn't loaded yet or sound is off */
+export function playClip(name, ms, vol = 1) {
+  const a = ctx(), buf = clips[name]; if (!a || !T.sound || !buf || !buf.duration) return null;
+  const rate = Math.max(.6, Math.min(2.5, buf.duration * 1000 / Math.max(1, ms))), t = a.currentTime, end = t + ms / 1000;
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = buf; s.playbackRate.value = rate;
+  const v = vol * T.volume; g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, Math.max(t, end - .12)); g.gain.linearRampToValueAtTime(.0001, end);
+  s.connect(g); g.connect(master); s.start(t); s.stop(end + .05);
+  return { stop() { try { const n = a.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(.0001, n + .08); s.stop(n + .1); } catch (e) {} } };
+}
 
 function tone(f, dur, type = 'square', vol = .05, bend = 1, delay = 0) {
   const a = ctx(); if (!a || !T.sound) return;
