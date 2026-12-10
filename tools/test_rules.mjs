@@ -154,4 +154,19 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   k.press('go'); ok(!k.draft.open && k.hand.filter(Boolean).length === 3, 'and all three go to the hand');
   ok(T.dodgeOn === 0, 'dodge is off by default'); const cd = k.dodgeCd; k.press('dodge'); ok(!k.dodging && k.dodgeCd === cd, 'and the dodge button does nothing');
 }
+// Focus: holding its button slows the fight's time to a stop, which opens the draft; let go early and time speeds back up
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.focusMs = 1200; T.focusCurve = 1; T.focusDrainMs = 400;
+  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C('cleave')), enemyDef: ENEMIES.conscript, rand: () => .5 });
+  k.press('pick'); k.press('go');
+  const t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); };
+  t(T.boutMs + 100);
+  k.press('focus'); const g0 = k.gt; t(600); const ran = k.gt - g0, ts = k.timeScale;
+  ok(k.focus > .4 && ts < .6 && ran > 300 && ran < 560, `600 ms of Focus: time at ${ts.toFixed(2)}×, the fight ran ${ran.toFixed(0)} ms`);
+  k.release('focus'); t(150); ok(k.focus >= 0 && k.timeScale > ts, 'let go early: the charge drains and time speeds back up');
+  t(400); ok(k.focus < 0 && k.timeScale === 1 && !k.draft.open, 'and once drained, time runs at full speed');
+  k.press('focus'); t(1250); ok(k.draft.open, 'a full charge stops time and opens the draft');
+  k.release('focus'); k.press('go');
+  const fl = k.FL.n; t(T.boutMs + 100); k.press('flask'); ok(k.FL.n === fl - 1 && k.FL.drinkT >= 0 && k.focus < 0, 'the flask button drinks at once, and charges no Focus');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

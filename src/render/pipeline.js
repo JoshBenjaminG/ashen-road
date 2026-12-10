@@ -135,7 +135,7 @@ export function createPipeline(canvas) {
     blur2(sceneRT.texture, blur, hw, hh, 1.2);
     const u = mComp.uniforms;
     u.uNear.value = camera.near; u.uFar.value = camera.far; u.uFocus.value = focusDist; u.uRange.value = o.dofRange ?? T.dofRange;
-    u.uDof.value = o.dof ?? T.dof; u.uBloom.value = T.bloom; u.uExposure.value = T.exposure; u.uSat.value = T.saturation;
+    u.uDof.value = o.dof ?? T.dof; u.uBloom.value = T.bloom; u.uExposure.value = T.exposure; u.uSat.value = T.saturation * (o.satMul ?? 1);
     u.uVig.value = T.vignette; u.uLevels.value = T.levels;
     u.uTilt.value = (o.tilt || 0) * T.tiltShift; u.uBand.value = o.band ?? .2; u.uMid.value = o.mid ?? .45;
     u.uGrade.value.fromArray(o.grade || [1, 1, 1]); u.uLift.value.fromArray(o.lift || [0, 0, 0]);

@@ -126,10 +126,10 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### The fight (`src/combat/fight.js`)
 `createFight({ cards, fusions, deck, enemyDef, mods, hp, maxHp, flaskCap, flaskNow, enemyHpMult, enemyDmgMult, rand })` returns:
-- `press(action)` and `release(action)`, with the actions from `src/input.js` (`up`, `down`, `left`, `right`, `use`, `prev`, `next`, `s0`–`s4`, `guard`, `dodge`, `flask`, `combine`, `go`, `pick`).
+- `press(action)` and `release(action)`, with the actions from `src/input.js` (`up`, `down`, `left`, `right`, `use`, `prev`, `next`, `s0`–`s4`, `guard`, `dodge`, `flask`, `focus`, `combine`, `go`, `pick`). `release` matters for `guard` and `focus`.
 - `update(dt, dirPressed, dirHeld)`: one fixed step (60 Hz).
 - `events`: an array the fight pushes to and the view and HUD drain each frame. Each is `{ k, ... }`; `k` is one of: `banner`, `beam`, `blink`, `bout`, `break`, `burn`, `burst`, `card`, `cardStep`, `chip`, `deflect`, `dodge`, `draftOpen`, `drink`, `enemyStep`, `evade`, `fail`, `fallen`, `focusLost`, `focusStart`, `fuse`, `guard`, `heal`, `hit`, `hurt`, `ko`, `land`, `lob`, `nope`, `num`, `open`, `p`, `panel`, `pbreak`, `phase2`, `raise`, `select`, `shot` (`{ r, c0, c1, kind: 'ball' | 'pellet' | 'slab' }`), `slashFx`, `spike`, `steal` (`{ on, border }`: `on` while Kit holds a stolen column; `border` the enemy's first column), `ward`, `warn`, `wave` (`{ c, r }`), `whiff`.
-- State to read (never write): `P` (Kit), `E` (the enemy), `hand`, `draft`, `warns`, `FL` (flasks), `stats`, `PAN` (panels, `PAN[c][r]` for all six columns: `null` or `{ k: 'crack' | 'hole' | 'fire', t, t0 }`), and the getters `sel`, `gt`, `focus`, `over`, `dodging`, `pile`, `stolen` (ms left on a Panel Steal, 0 for none), `lost` (ms left on an enemy's steal of Kit's front column), `border` (the enemy's first column: 3, 4 or 2), ...
+- State to read (never write): `P` (Kit), `E` (the enemy), `hand`, `draft`, `warns`, `FL` (flasks), `stats`, `PAN` (panels, `PAN[c][r]` for all six columns: `null` or `{ k: 'crack' | 'hole' | 'fire', t, t0 }`), and the getters `sel`, `gt`, `focus` (the Focus charge 0..1, or -1), `timeScale` (how fast the fight runs while Focus charges: 1 down to 0; the view slows the stage and sprites by it too), `over`, `dodging`, `pile`, `stolen` (ms left on a Panel Steal, 0 for none), `lost` (ms left on an enemy's steal of Kit's front column), `border` (the enemy's first column: 3, 4 or 2), ...
 - `result()`: `{ won, hp, flasks, stats, enemyName }`, what the run carries away.
 - `devEnd(win)`: end at once (testing).
 - Also exported: `SEQ` and `STRIKE` (card animation timings), `LOB_MS`, `MULTI_MS`.
@@ -191,7 +191,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `createTitleFire()` (`src/ui/titlefire.js`) returns:
   - `attach(layer, h1)` and `detach()`
   - `level(0..1)`, `ignite(n)` and `update(dt)`
-- `pipe.render(scene, camera, focusDist, { dof, dofRange })`: the options override the Post rack for that scene.
+- `pipe.render(scene, camera, focusDist, { dof, dofRange, satMul })`: the options override the Post rack for that scene; `satMul` scales its saturation (Focus drains the colour).
 - `createAir(scene, braziers, { ambient, area, emberMult, emberSpread })` (`src/render/particles.js`) reads `braziers` live, so embers start as sconces light.
 
 ### Music (`src/music.js`)

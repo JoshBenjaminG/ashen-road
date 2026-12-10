@@ -163,9 +163,12 @@ with sync_playwright() as p:
     at = ev('__hd.fight.mover.c'); pg.keyboard.up('KeyK'); pg.wait_for_timeout(500)
     if at != 3: fails.append(f'blink strike should put Kit in front of the enemy (column 3), she was at {at}')
     if ev('__hd.fight.mover.c') != 0: fails.append('after a blink strike Kit should blink home')
-    # Focus: hold the flask button once the bout is old enough, and the draft opens
-    pg.wait_for_timeout(1100); pg.keyboard.down('KeyF'); pg.wait_for_timeout(1400); pg.keyboard.up('KeyF'); pg.wait_for_timeout(100)
-    if not ev('__hd.fight.draft.open'): fails.append('holding F after the bout timer should open the draft')
+    # Focus: hold G once the bout is old enough: time slows (and the colour drains), then stops, and the draft opens
+    pg.wait_for_timeout(1100); pg.keyboard.down('KeyG'); pg.wait_for_timeout(700)
+    ts = ev('__hd.fight.timeScale'); shot('focus')
+    if not (ts is not None and 0 < ts < .9): fails.append(f'charging Focus should slow the fight: timeScale {ts}')
+    pg.wait_for_timeout(900); pg.keyboard.up('KeyG'); pg.wait_for_timeout(100)
+    if not ev('__hd.fight.draft.open'): fails.append('holding G after the bout timer should slow time to a stop and open the draft')
     # fusion: two Cleaves combine into Twin Cleave
     setup("f.draft.hand[0] = { uid: 9201, id: 'cleave', up: false, code: 'a' }; f.draft.hand[1] = { uid: 9202, id: 'cleave', up: true, code: 'a' }; f.draft.sel = []; f.draft.cur = 0;")
     pg.keyboard.press('KeyC'); pg.keyboard.press('ArrowRight'); pg.keyboard.press('KeyC'); pg.wait_for_timeout(100)

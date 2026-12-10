@@ -90,7 +90,9 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Crack** tears up the panel in front of Kit, on either side, leaving a hole for 4 s. It throws the panel down the row, and the panel hits the first enemy in it. With an enemy standing on that panel, the panel cracks instead and the throw hits the enemy at once. Enemies don't step into holes.
 
 ### Focus and the draft
-- Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus unlocks 8 s into each bout.
+- The flask button drinks. Holding the **Focus** button (its own button: G, or Y on a pad) charges Focus, which unlocks 8 s into each bout.
+- **Focus stops time.** While it charges, the whole fight slows (Kit, the enemy, shots, panels and the stage alike) and the colour drains from the picture. After 1.2 s of holding, time stops: that stop is the draft. How it slows is `focusCurve`; how grey it gets is `focusGrey`.
+- Let go before the stop and the charge drains away over 0.4 s (`focusDrainMs`), time speeding back up. Hold again to pick up from where it is.
 - Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
 - **Card codes** (after Battle Network's chip codes; they replace the poker hands, which are gone along with their damage bonus):
   - Every card has five codes from the letters A to S, and some have the wild code `*` among their five. Each copy in a deck carries one of its card's codes, rolled when the copy is made. Cards found in a run come with a random code; the starter deck's codes are fixed.
@@ -98,7 +100,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **The draft rule:** the cards picked together in one draft must all be the same card (whatever their codes), or all share one code, with `*` going with any. A pick that breaks the rule is refused with the fail sound. Tuning → Card codes switches the rule off (`codes`).
 - **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 11 recipes (section 6).
 - **What's on screen:** cards show only their name, icon, damage and code (a letter, or `*`). Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
-- Taking a hit while charging cancels Focus.
+- Taking a hit, playing a card, guarding or dodging while charging cancels Focus, and time snaps back; press Focus again to charge again.
 
 ### Defence
 - **Guard** (hold): takes 70% off a hit. Each guarded hit fills your posture by 2.2× its damage, and posture drains at 45 per second once you haven't guarded a hit for 0.6 s.

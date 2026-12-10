@@ -1,8 +1,9 @@
 /* One fight, as rules: no drawing. The renderer reads the state and the events this emits.
    Time runs in fixed steps (update(dt)). Hitstop freezes the fight; the Focus draft and the TURN banner pause it.
+   Charging Focus slows the whole fight (timeScale) until it stops, and the stop is the draft.
 
    Player: moves with Battle Network timing, plays cards from a 5-slot hand, guards (hold) and deflects (press just
-   before impact), dodges, drinks flasks (tap the flask button) and charges Focus (hold it) to open the draft.
+   before impact), dodges, drinks flasks (the flask button) and charges Focus (hold the Focus button) to open the draft.
    Enemy: telegraphs attacks on the player's tiles, steps around its side, breaks when its posture fills.
    See SPEC.md section 3 for every rule and number. */
 import { cardTiles } from './shapes.js';
@@ -61,7 +62,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
-  let aDown = -1, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;
+  let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;   // focusP: the charge, 0..1 (-1: none)
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
   const warns = [], later = [];
   const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, t0: 0 };
@@ -173,7 +174,9 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   // ---- the player's actions ---------------------------------------------------------------------------------------
   const canAct = () => P.rec <= 0 && !mover.mv && !P.dead && !over;
-  function cancelFocus() { if (focusP < 0) return; focusP = -1; aDown = -1; emit('focusLost'); }
+  function cancelFocus() { if (focusP < 0) return; focusP = -1; focusHeld = false; emit('focusLost'); }   // press it again to charge again
+  /* how fast the fight runs while Focus charges: 1 down to 0 at full charge, where time stops and the draft opens */
+  const timeScale = () => focusP > 0 ? Math.pow(Math.max(0, 1 - focusP), T.focusCurve) : 1;
   const onTiles = (tiles, c, r) => tiles.some(([x, y]) => x === c && y === r);
 
   function useCard(slot) {
@@ -266,7 +269,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   // ---- the draft (Focus) --------------------------------------------------------------------------------------------
   const room = () => hand.filter(x => !x).length;
   function openDraft() {
-    draft.open = true; aDown = -1; focusP = -1; buf.length = 0;
+    draft.open = true; focusHeld = false; focusP = -1; buf.length = 0;
     const n = eff.dealt(); while (draft.hand.length < n) draft.hand.push(null);
     for (let i = 0; i < n; i++) if (!draft.hand[i]) draft.hand[i] = drawCard();
     draft.sel = []; draft.src = -1; draft.msg = ''; draft.cur = Math.max(0, draft.hand.findIndex(x => x));
@@ -362,8 +365,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
 
   // ---- input --------------------------------------------------------------------------------------------------------
-  /* actions: 'use' (selected card), 's0'..'s4' (a slot), 'prev', 'next', 'guard', 'dodge', 'flask', and in the draft
-     'left', 'right', 'pick', 'combine', 'go'. release(a) for 'guard' and 'flask'. */
+  /* actions: 'use' (selected card), 's0'..'s4' (a slot), 'prev', 'next', 'guard', 'dodge', 'flask', 'focus', and in the draft
+     'left', 'right', 'pick', 'combine', 'go'. release(a) for 'guard' and 'focus'. */
   function press(a) {
     if (over) return;
     if (draft.open) {
@@ -373,7 +376,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       return;
     }
     if (intro > 0) return;
-    if (a === 'flask') { if (aDown < 0) { aDown = gt; nrWarned = false; } return; }
+    if (a === 'focus') { if (!focusHeld) { focusHeld = true; nrWarned = false; } return; }
+    if (a === 'flask') { if (!draft.open) drink(); return; }
     if (FL.drinkT >= 0 && (a === 'use' || a === 'guard' || a === 'dodge' || /^s\d$/.test(a))) { emit('fail'); return; }
     if (a === 'dodge') return dodge();
     if (a === 'guard') return guardDown();
@@ -382,7 +386,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function release(a) {
     if (a === 'guard') P.block = false;
-    if (a === 'flask' && aDown >= 0) { const tap = gt - aDown < T.tapMs; aDown = -1; if (focusP >= 0) cancelFocus(); else if (tap && !draft.open) drink(); }
+    if (a === 'focus') focusHeld = false;          // let go early: time speeds back up (T.focusDrainMs)
   }
 
   // ---- time ---------------------------------------------------------------------------------------------------------
@@ -392,23 +396,28 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (over) { overT += dt; return; }
     if (stop > 0) { stop = Math.max(0, stop - dt); return; }
     if (intro > 0) { intro = Math.max(0, intro - dt); return; }
-    gt += dt; boutT += dt;
-    dodgeT = Math.max(0, dodgeT - dt); dodgeCd = Math.max(0, dodgeCd - dt);
-
-    // flask button: a tap drinks; a hold past tapMs charges Focus once the bout is old enough
-    if (aDown >= 0 && focusP < 0 && gt - aDown >= T.tapMs) {
+    // Focus: hold its button once the bout is old enough. The charge runs in real time and slows everything else, Kit too,
+    // until time stops and the draft opens; let go early and it drains away, and time speeds back up
+    if (focusHeld && focusP < 0) {
       if (boutT >= eff.boutMs() && FL.drinkT < 0 && P.pst !== 1) { focusP = 0; emit('focusStart'); }
       else if (!nrWarned) { nrWarned = true; if (boutT < eff.boutMs()) emit('banner', { text: 'Focus not ready' }); }
     }
-    if (focusP >= 0) { focusP += dt / T.focusMs; if (focusP >= 1) { openDraft(); return; } }
+    if (focusP >= 0) {
+      if (focusHeld) { focusP += dt / T.focusMs; if (focusP >= 1) { openDraft(); return; } }
+      else { focusP = T.focusDrainMs > 0 ? focusP - dt / T.focusDrainMs : -1; if (focusP <= 0) focusP = -1; }
+    }
+    dt *= timeScale();                               // from here on, the fight's own time
+    gt += dt; boutT += dt;
+    dodgeT = Math.max(0, dodgeT - dt); dodgeCd = Math.max(0, dodgeCd - dt);
+
     if (FL.drinkT >= 0) {
       FL.drinkT += dt;
       if (!FL.healed && FL.drinkT >= T.drinkMs * .55) { FL.healed = true; const hv = Math.min(eff.flaskHeal(), P.max - P.hp); P.hp += hv; emit('heal', { v: hv, flask: true }); }
       if (FL.drinkT >= T.drinkMs) FL.drinkT = -1;
     }
 
-    // movement: Battle Network steps, slowed while drinking or focusing
-    const slow = FL.drinkT >= 0 || focusP >= 0 ? T.slowMult : 1;
+    // movement: Battle Network steps, slowed while drinking
+    const slow = FL.drinkT >= 0 ? T.slowMult : 1;
     const free = P.rec <= 0 && !P.block && P.gbrk <= 0 && !P.dead;
     mover.update(dt / slow, free ? dirPressed : [], free ? dirHeld : null);
     for (const e of mover.events.splice(0)) { if (e.k === 'land') stepOff(e.from[0], e.from[1]); emit('p' + e.k, e); }
@@ -487,7 +496,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   return {
     P, E, PAN, hand, draft, warns, FL, stats, mover, cards, def,
     get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
-    get focus() { return focusP; }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
+    get focus() { return focusP; }, get timeScale() { return timeScale(); }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
     get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
     get stolen() { return stealT; },               // ms left on a Panel Steal (0: none)
