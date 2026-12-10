@@ -94,7 +94,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Focus stops time.** While it charges, the whole fight slows (Kit, the enemy, shots, panels and the stage alike) and the colour drains from the picture. After 1.2 s of holding, time stops: that stop is the draft. How it slows is `focusCurve`; how grey it gets is `focusGrey`.
 - Let go before the stop and the charge drains away over 0.4 s (`focusDrainMs`), time speeding back up. Hold again to pick up from where it is.
 - Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
-- **Spells** only work in the draft. Picking one casts it at once instead of selecting it: it goes to the discard pile, never to the hand, and it doesn't count toward the code rule. Cards a spell draws come into the empty places first, then new places at the end, so the draft can grow past 6; the extra places go again as they empty. Disgraceful Charity's discards are your next picks (the draft dims and Fight waits until they're done).
+- **Spells** only work in the draft. Picking one casts it at once instead of selecting it: it goes to the discard pile, never to the hand, and it doesn't count toward the code rule. Cards a spell draws come into the empty places first, then new places at the end, so the draft can grow past 6; the extra places go again as they empty. Disgraceful Charity's discards are your next picks (the draft dims and Fight waits until they're done). Discarding is only for the fight: the cards stay in your deck. A draft of more than 8 wraps onto two rows.
 - **Card codes** (after Battle Network's chip codes; they replace the poker hands, which are gone along with their damage bonus):
   - Every card has five codes from the letters A to S, and some have the wild code `*` among their five. Each copy in a deck carries one of its card's codes, rolled when the copy is made. Cards found in a run come with a random code; the starter deck's codes are fixed.
   - Steady Breath, Second Wind and Ashen Draught are always `*`. So is a fused card, so fusing never breaks a pick.
@@ -229,13 +229,14 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 Names, numbers and text carry over. The data format may change.
 
-- **Cards (39, plus 11 fusions, 2 curses and 1 versus-only card).**
+- **Cards (43, plus 11 fusions, 2 curses and 1 versus-only card).**
   - **Starter:** Cleave, Sweeping Arc, Lunge, Ember Bolt, Fire Pot.
   - **Common:** Closing Step, Cinder Step, Ember Scatter, Brace, Riposte, Shield Bash, Pommel Strike, Steady Breath.
   - **Uncommon:** Mend, Far Reap, Brimstone Jar, Headsman's Cut, Mercy Stroke, Second Wind, Ashen Draught, Vigil.
   - **Rare:** Oathbreaker, Funeral Pyre, Ashfall.
   - **Shots, waves and panel tricks:** Cannon, Grenade, Sonic Wave and Crack (common); Gatling Gun, Wood Strike, Dash and Panel Steal (uncommon). The Testing Grounds deck has one of each.
   - **After Yu-Gi-Oh!:** Pot of DeerG (rare spell: draw 2), Swordsman (uncommon spell: draw 2 sword cards), Disgraceful Charity (uncommon spell: discard 2 you choose, then draw 2), Self-Destruct Button (rare: Kit takes 400, then the enemy does; at 200 HP she falls first and loses), Reversal Cannon (uncommon: fires back the enemy's last attack, mirrored onto its side, at its damage), Goblin Mode (rare: nothing happens). The Testing Grounds deck has one of each.
+  - **More spells:** Pinwheel (rare: draw 7), Bull Market (common: draw 1 now and 1 more in the next draft), Neuter (rare: every non-spell in the draw pile goes to the discard; a reshuffle brings them back, as with any discard), Silencer (uncommon: the one spell picked and played like a card; the next card played after it works, then leaves the deck for good, from the run as well as the fight). The Testing Grounds deck has one of each.
   - **Versus only:** Ultimate Limiter (spell: the opponent plays at most 4 cards next turn). There's no versus mode yet, so solo runs never offer it, and casting it does nothing.
   - **Sword cards** (`sword: true`, for Swordsman): Cleave, Sweeping Arc, Lunge, Riposte, Pommel Strike, Far Reap, Headsman's Cut, Oathbreaker.
   - **Curse:** Dread, Rust.

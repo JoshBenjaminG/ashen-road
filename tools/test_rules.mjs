@@ -225,4 +225,32 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   const snap = JSON.stringify([k.P.hp, k.E.hp, k.E.post, k.P.post, k.FL.n]); k.press(s0); k.t(400);
   ok(JSON.stringify([k.P.hp, k.E.hp, k.E.post, k.P.post, k.FL.n]) === snap && !k.hand[0], 'Goblin Mode: it plays, and nothing happens');
 }
+// Pinwheel, Bull Market, Neuter, Silencer
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0;
+  const mk = (deck = Array.from({ length: 20 }, () => C('cleave'))) => {
+    const k = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .5 });
+    k.t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; return k;
+  };
+  const live = k => k.draft.hand.filter(Boolean).length;
+  const cast = (k, id) => { k.draft.hand[0] = C(id); k.draft.cur = 0; k.press('pick'); };
+  let k = mk(); cast(k, 'pinwheel'); ok(live(k) === 12 && k.draft.hand.length === 12, `Pinwheel draws 7 (${live(k)} in the draft)`);
+  // Bull Market: 1 now, 1 more in the next draft (on top of the usual deal)
+  k = mk(); cast(k, 'bull_market'); ok(live(k) === 6, 'Bull Market draws 1 now');
+  for (let i = 0; i < k.draft.hand.length; i++) k.draft.hand[i] = null;
+  k.press('go'); k.t(T.boutMs + 100); k.press('focus'); k.t(T.focusMs + 100); k.release('focus');
+  ok(k.draft.open && live(k) === 7, `and 1 more in the next draft (${live(k)})`);
+  // Neuter: every non-spell in the draw pile goes to the discard; spells stay
+  k = mk([...Array.from({ length: 6 }, () => C('lunge')), ...Array.from({ length: 6 }, () => C('cleave')), C('pinwheel'), C('pot_of_deerg')]);
+  const pile0 = k.pile.draw, disc0 = k.pile.discard; cast(k, 'neuter');
+  ok(k.pile.draw <= 2 && k.pile.discard === disc0 + 1 + (pile0 - k.pile.draw), `Neuter: the draw pile keeps only its spells (${pile0} -> ${k.pile.draw})`);
+  // Silencer: picked like a card (not cast in the draft); played, it arms; the next card works and is removed for good
+  k = mk(); k.draft.hand[0] = C('silencer'); k.draft.cur = 0; k.press('pick');
+  ok(k.draft.sel.includes(0), 'Silencer is picked into the hand, not cast in the draft');
+  k.press('go'); k.t(50); const sil = k.hand.findIndex(c => c && c.id === 'silencer');
+  k.mover.place(2, 1); Object.assign(k.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 });
+  k.press('s' + sil); k.t(300); ok(k.silencing, 'played, Silencer arms');
+  k.hand[0] = C('cleave'); const uid = k.hand[0].uid, e0 = k.E.hp; k.P.rec = 0; k.press('s0'); k.t(300);
+  ok(k.E.hp < e0 && !k.silencing && k.result().removed.includes(uid) && k.pile.exhausted >= 1, 'the next card works, then is out of the fight and on the removed list');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

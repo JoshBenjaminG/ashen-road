@@ -37,7 +37,7 @@ for (const [id, c] of Object.entries(CARDS)) {
   if (c.dmg > 0 && c.shape === 'self' && !c.selfDmg) err(`${w}: deals damage but its shape is self`);
   if (c.spell) {                                   // a spell casts in the draft: it needs something to do, and a code that never limits a pick
     if (!c.wild) err(`${w}: spells are wild (wild: true, codes "*")`);
-    if (!(c.draw > 0 || c.drawSword > 0 || c.discard > 0 || c.limit > 0)) err(`${w}: a spell needs draw, drawSword, discard or limit`);
+    if (!(c.draw > 0 || c.drawSword > 0 || c.discard > 0 || c.limit > 0 || c.purge || c.silence)) err(`${w}: a spell needs draw, drawSword, discard, limit, purge or silence`);
     if (c.dmg) err(`${w}: a spell never reaches the fight, so it deals no damage`);
   }
   if (c.versus && c.rarity !== 'versus') err(`${w}: versus-only cards have rarity "versus", so solo runs never offer them`);
