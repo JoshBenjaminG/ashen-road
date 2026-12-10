@@ -243,6 +243,7 @@ with sync_playwright() as p:
                         except Exception: return 'after YOU DIED the fight should rewind'
                         pg.wait_for_timeout(100)
                         if 'vhs-split' not in ev("document.getElementById('stage').style.filter"): return 'the rewind should split the colours'
+                        if ev('__hd.T.sound') and not ev('__hd.rewind.taped'): return 'the rewind should play the tape sound (assets/sfx/rewind.mp3)'
                         shot('rewind')
                 else: pg.keyboard.press('KeyN')
                 pg.wait_for_function('__hd.screens.current !== null', timeout=8000); continue

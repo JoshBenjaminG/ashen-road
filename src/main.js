@@ -28,7 +28,7 @@ import { copy } from './combat/poker.js';
 import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
-import { SFX } from './audio.js';
+import { SFX, playClip } from './audio.js';
 import { createMusic } from './music.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
@@ -61,7 +61,7 @@ const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 /* the fight's opening clash: both fighters large in a band, a strike and a freeze, then the fight (Tuning -> Fight intro) */
 const clash = createClash({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
 const died = createYouDied({ stageEl, sfx: SFX });
-const rewind = createRewind({ stageEl, canvas, sfx: SFX });
+const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
 const hudEl = stageEl.querySelector('.hud');
