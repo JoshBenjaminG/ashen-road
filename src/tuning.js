@@ -51,6 +51,13 @@ export const GROUPS = [
     { k: 'impactRampMs', d: 380, min: 0, max: 2000, step: 20, u: 'ms', hint: 'How long it takes to ease back to full speed.' },
     { k: 'breakFlash', d: .35, min: 0, max: 1, step: .05, u: '×', hint: 'The gold flash and light on the enemy when its posture breaks (1 was the old size; 0 is none).' },
     { k: 'testImpact', t: 'btn', label: 'Try it', hint: 'An impact frame now: on the enemy in a fight, or the middle of the screen.' },
+    { k: 'impactKO', d: 1, t: 'tog', hint: 'On the final blow that fells the enemy.' },
+    { k: 'impactFall', d: 1, t: 'tog', hint: 'On the final blow that fells Kit.' },
+    { k: 'koImpactMs', d: 170, min: 0, max: 600, step: 10, u: 'ms', hint: 'A final blow: how long its ink frames last.' },
+    { k: 'koSlow', d: .12, min: .02, max: 1, step: .02, u: '×', hint: 'A final blow: how fast the world runs in its slow-down.' },
+    { k: 'koSlowMs', d: 650, min: 0, max: 2000, step: 20, u: 'ms', hint: 'A final blow: how long the slow-down holds.' },
+    { k: 'koRampMs', d: 550, min: 0, max: 2000, step: 20, u: 'ms', hint: 'A final blow: how long it takes to ease back to full speed.' },
+    { k: 'testKoImpact', t: 'btn', label: 'Try a final blow', hint: 'The final-blow impact now: on the enemy in a fight, or the middle of the screen.' },
   ]},
   { h: 'Death', rows: [
     { k: 'youDiedOn', d: 1, t: 'tog', hint: 'When Kit falls, YOU DIED across the screen, after Elden Ring. The game moves on once it has held.' },
