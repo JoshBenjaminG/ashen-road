@@ -1,6 +1,7 @@
-/* Act 2: feudal Japan. A shrine at dusk: a vermilion torii behind the board, stone lanterns lit on either side, cherry
-   trees letting their petals go, a low fence and a hall in the trees; far off, pagodas and a snow-capped volcano against
-   a setting sun. The board is stone pavers, grey on the player's side and warm on the enemy's, set in raked gravel. */
+/* Act 2: feudal Japan in autumn. A shrine at dusk: a vermilion torii behind the board, stone lanterns lit on either
+   side, maples in red, orange and gold shedding their leaves, a low fence and a hall in the trees; far off, pagodas and a
+   snow-capped volcano against a setting sun. The board is stone pavers, grey on the player's side and warm on the
+   enemy's, set in raked gravel strewn with leaves. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { P, lambert, tex, far, backdrop, box, fire, updateFires, skyPaint, silhouette, noisy } from './envkit.js';
@@ -42,13 +43,15 @@ export function feudalJapan({ flameTex }) {
     backdrop(group, far(silhouette({ w, h, color: '#241830', top, lit: (x, y) => (P.rng(x * 7 + y * 131)() < .012 && y > h * .55 ? P.hex('#ffb060') : null) })), 60, 11.5, -1, 4.6, -24, { alpha: true, fog: true });
   }
 
-  // ---- ground: packed earth with fallen petals; raked gravel under the board ----------------------------------------------
+  // ---- ground: packed earth with fallen leaves; raked gravel under the board ----------------------------------------------
   const earth = P.paint(64, 64, (() => { const r = P.rng(95), n1 = P.noise2(64, 64, 18, r), n2 = P.noise2(64, 64, 5, r), pal = ['#2a2024', '#3a2c2c', '#4a3a34', '#5c4a3e', '#6e5a48'].map(P.hex);
-    return (x, y) => (n2(x * 3 + 5, y * 3) > .9 && P.bayer(x, y) > .5 ? P.hex('#e8a0b4') : P.ramp(pal, .25 + .45 * n1(x, y) + .25 * n2(x, y), x, y)); })());
+    const leaf = ['#9a3418', '#c8501e', '#e0782a', '#d8a038'].map(P.hex), lit = P.noise2(64, 64, 2, r);
+    return (x, y) => (lit(x, y) > .72 && P.bayer(x, y) > .35 ? leaf[(x * 7 + y * 3) % 4] : P.ramp(pal, .25 + .45 * n1(x, y) + .25 * n2(x, y), x, y)); })());
   const ground = add(new THREE.Mesh(new THREE.PlaneGeometry(70, 38), lambert(tex(earth, { repeat: [70, 38] }))));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -5); ground.receiveShadow = true;
   const gravel = P.paint(64, 64, (() => { const r = P.rng(96), n = P.noise2(64, 64, 3, r), pal = ['#4c4852', '#5e5a64', '#726e78', '#88848c', '#9a96a0'].map(P.hex);
-    return (x, y) => P.ramp(pal, .35 + .35 * n(x, y) + ((y + Math.round(Math.sin(x / 10) * 2)) % 6 < 2 ? -.3 : .1), x, y); })());
+    const leaf = ['#9a3418', '#c8501e', '#e0782a', '#d8a038'].map(P.hex), lit = P.noise2(64, 64, 2, r);
+    return (x, y) => (lit(x + 11, y + 4) > .8 && P.bayer(x, y) > .5 ? leaf[(x * 5 + y) % 4] : P.ramp(pal, .35 + .35 * n(x, y) + ((y + Math.round(Math.sin(x / 10) * 2)) % 6 < 2 ? -.3 : .1), x, y)); })());
   const strip = add(new THREE.Mesh(new THREE.PlaneGeometry(40, 4.6), lambert(tex(gravel, { repeat: [40, 4.6] }))));
   strip.rotation.x = -Math.PI / 2; strip.position.set(0, -.005, .1); strip.receiveShadow = true;
 
@@ -94,17 +97,20 @@ export function feudalJapan({ flameTex }) {
     const f = fire(group, flameTex, x, 1.02, z + .05, { w: .2, h: .26, color: 0xffb060, power: .8, seed, dist: 7 }); lanterns.push(f);
   }
 
-  // ---- cherry trees ------------------------------------------------------------------------------------------------------------
+  // ---- maples in autumn ------------------------------------------------------------------------------------------------------------
   const bark = lambert(tex(noisy({ seed: 99, w: 16, h: 32, pal: ['#1a1214', '#2a1c1c', '#3a2826'], cell: 3 }), { repeat: [1, 2] }), { flatShading: true });
-  const bloomTex = tex(P.paint(16, 16, (() => { const r = P.rng(100), n = P.noise2(16, 16, 3, r); return (x, y) => P.ramp(['#a24a6a', '#c96a8a', '#e68fa8', '#f2b8c6', '#ffd6df'].map(P.hex), .3 + .6 * n(x, y), x, y); })()));
-  const bloom = lambert(bloomTex, { flatShading: true }), blob = new THREE.IcosahedronGeometry(1, 0);
-  const sakura = (x, z, h, seed) => {
+  const leafPal = [['#6a1a10', '#9a2a14', '#c8401c', '#e0602a'], ['#8a3a10', '#c05a18', '#e07c24', '#f0a040'], ['#7a5010', '#b07a1c', '#d8a030', '#f0c850']];
+  const foliage = leafPal.map((pal, k) => lambert(tex(P.paint(16, 16, (() => { const r = P.rng(100 + k), n = P.noise2(16, 16, 3, r); return (x, y) => P.ramp(pal.map(P.hex), .25 + .7 * n(x, y), x, y); })())), { flatShading: true }));
+  const blob = new THREE.IcosahedronGeometry(1, 0);
+  const maple = (x, z, h, seed) => {
     const t = makeDeadTree(bark, h, seed, (rand() - .5) * .1); t.position.set(x, 0, z); add(t);
     const r = P.rng(seed * 13);
-    for (let k = 0; k < 16; k++) { const a = r() * Math.PI * 2, d = r() * h * .38, m = new THREE.Mesh(blob, bloom), s = h * (.13 + r() * .1);
+    const hue = seed % 3;                           // each tree leans red, orange or gold, with a little of the others
+    for (let k = 0; k < 16; k++) { const a = r() * Math.PI * 2, d = r() * h * .38, m = new THREE.Mesh(blob, foliage[r() < .7 ? hue : r() * 3 | 0]), s = h * (.13 + r() * .1);
       m.position.set(x + Math.cos(a) * d, h * (.72 + r() * .3), z + Math.sin(a) * d * .6); m.scale.set(s * 1.3, s, s * 1.1); m.rotation.set(r() * 3, r() * 3, 0); m.castShadow = true; add(m); }
   };
-  sakura(-5, -3.9, 3.2, 1); sakura(5.6, -4.9, 3.8, 2); sakura(-8.4, -9.5, 4.6, 3); sakura(8.6, -10.2, 4.4, 4); sakura(-3.9, 3.6, 2.2, 5);
+  maple(-5, -3.9, 3.2, 1); maple(5.6, -4.9, 3.8, 2); maple(-8.4, -9.5, 4.6, 3); maple(8.6, -10.2, 4.4, 4); maple(-3.9, 3.6, 2.2, 5);
+  maple(-11, -6, 4, 6); maple(11.5, -7, 4.2, 7);
 
   // ---- a low fence, a shrine hall, stones ------------------------------------------------------------------------------------
   const wood = lambert(tex(noisy({ seed: 101, w: 16, h: 16, pal: ['#2a1c16', '#3a281e', '#4a3426'], cell: 4, lines: (x) => (x % 4 === 0 ? -.2 : 0) })), { flatShading: true });
@@ -123,5 +129,5 @@ export function feudalJapan({ flameTex }) {
     const s = .1 + rand() * .3, m = add(new THREE.Mesh(rockG, granite)); m.scale.set(s * 1.4, s * .7, s); m.position.set(x, s * .25, z); m.rotation.set(rand(), rand() * 3, 0); m.castShadow = m.receiveShadow = true; }
 
   function update(dt, time, camera) { hemi.intensity = T.sky; sun.intensity = T.moon * 1.1; updateFires(lanterns, time, camera); }
-  return { group, fog, tileMat: paver, sideMat: s => sideMats[s], seamMat, emitters: lanterns, weather: { kind: 'petals' }, update };
+  return { group, fog, tileMat: paver, sideMat: s => sideMats[s], seamMat, emitters: lanterns, weather: { kind: 'leaves' }, update };
 }

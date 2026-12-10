@@ -1,6 +1,7 @@
 /* Act 1: the neon city. A wet street at night in the rain, towers of lit windows going up into a magenta haze, neon
-   signs, street lamps, a vending machine; the board is steel deck plating with light in its
-   seams, cyan on the player's side and magenta on the enemy's. */
+   signs, street lamps, a vending machine; hover cars gliding along the street behind the board and flying cars in
+   lanes between the towers. The board is steel deck plating with light in its seams, cyan on the player's side and
+   magenta on the enemy's. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { P, lambert, tex, far, backdrop, box, skyPaint, silhouette } from './envkit.js';
@@ -122,6 +123,41 @@ export function neonCity() {
   }
   box(group, metal, .14, 1.1, .14, -3.5, .55, 3.5);   // a bollard in the foreground, out of focus
 
+  // ---- traffic: hover cars along the street behind the board, flying cars in lanes between the towers ---------------------
+  const paints = [0x9aa4b8, 0xd8dce6, 0x3a7a9a, 0xb03a4e, 0x6a4a9a, 0x2a2e3a].map(c => new THREE.MeshLambertMaterial({ color: c, flatShading: true, emissive: c, emissiveIntensity: .12 }));
+  const glass = new THREE.MeshLambertMaterial({ color: 0x0a0c14, emissive: 0x1a2a44, emissiveIntensity: .8 });
+  const lightM = c => new THREE.MeshBasicMaterial({ color: c });
+  const headM = lightM(0xeaf6ff), tailM = lightM(0xff2a4a), glowMs = [0x3ad6ff, 0xff3aa8, 0xb86bff, 0x5affc8].map(lightM);
+  const cars = [];
+  const car = (lane, scale, seed) => {
+    const r = P.rng(seed), g = new THREE.Group(), L = 1.5, W = .62;
+    const body = new THREE.Mesh(new THREE.BoxGeometry(L, .26, W), paints[r() * paints.length | 0]); body.position.y = .2; body.castShadow = true; g.add(body);
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(.4, .16, W * .9), body.material); nose.position.set(L / 2 + .12, .16, 0); nose.rotation.z = -.35; g.add(nose);
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(L * .5, .2, W * .82), glass); cab.position.set(-.08, .43, 0); g.add(cab);
+    const gm = glowMs[r() * glowMs.length | 0];
+    const under = new THREE.Mesh(new THREE.BoxGeometry(L * .9, .04, W * .8), gm); under.position.y = .05; g.add(under);   // the hover glow
+    for (const s of [-1, 1]) { const strip = new THREE.Mesh(new THREE.BoxGeometry(L * .78, .035, .02), gm); strip.position.set(0, .24, s * (W / 2 + .01)); g.add(strip); }
+    const head = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, W * .8), headM); head.position.set(L / 2 + .26, .17, 0); g.add(head);
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(.04, .05, W * .9), tailM); tail.position.set(-L / 2 - .01, .24, 0); g.add(tail);
+    g.scale.setScalar(scale); add(g);
+    const c = { g, lane, x: 0, wait: 0, bob: r() * 6, under };
+    if (lane.light) { c.light = new THREE.PointLight(under.material.color.getHex(), 3, 4.5, 2); c.light.position.y = .1; g.add(c.light); }
+    return c;
+  };
+  // a lane: which way it runs (dir), its height and depth, how fast, how far apart its cars are
+  const LANES = [
+    { dir: 1, y: .32, z: -5.5, speed: 7, gap: [.8, 3.5], light: true, n: 3, scale: 1.25 },
+    { dir: -1, y: .32, z: -6.8, speed: 6, gap: [1, 4], light: true, n: 3, scale: 1.25 },
+    { dir: 1, y: 4.4, z: -7.5, speed: 9, gap: [.5, 3], n: 3, scale: .9 },
+    { dir: -1, y: 6.2, z: -7.9, speed: 11, gap: [.4, 2.5], n: 4, scale: .8 },
+    { dir: 1, y: 8.6, z: -14.5, speed: 13, gap: [.3, 2], n: 4, scale: .7 },
+  ];
+  const EDGE = 24;
+  LANES.forEach((lane, li) => { for (let k = 0; k < lane.n; k++) {
+    const c = car(lane, lane.scale, 300 + li * 17 + k * 5); c.g.rotation.y = lane.dir > 0 ? 0 : Math.PI;
+    c.x = -EDGE + rand() * EDGE * 2; c.wait = 0; cars.push(c);
+  } });
+
   function update(dt, time) {
     hemi.intensity = T.sky * 1.15; key.intensity = T.moon * .6;
     for (const s of signs) {                          // now and then a sign stutters
@@ -130,6 +166,13 @@ export function neonCity() {
       s.m.material.color.setScalar(on); s.light.intensity = s.base * on;
     }
     holoTex.offset.y = (time / 2400) % 1;
+    const s = dt / 1000;
+    for (const c of cars) {                           // each car crosses, waits off-screen a moment, and comes again
+      if (c.wait > 0) { c.wait -= dt; c.g.visible = false; continue; }
+      c.g.visible = true; c.x += c.lane.speed * s;
+      if (c.x > EDGE) { c.x = -EDGE; c.wait = 1000 * (c.lane.gap[0] + Math.random() * (c.lane.gap[1] - c.lane.gap[0])); }
+      c.g.position.set(c.x * c.lane.dir, c.lane.y + Math.sin(time * .004 + c.bob) * .03, c.lane.z);
+    }
   }
   return { group, fog, tileMat: plate, sideMat: s => sideMats[s], seamMat, emitters: [], weather: { kind: 'rain' }, update };
 }

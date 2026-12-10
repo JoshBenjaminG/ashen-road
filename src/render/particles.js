@@ -7,11 +7,12 @@ const VERT = `attribute float aSize; attribute vec3 aColor; attribute float aAlp
 void main(){ vC = aColor; vA = aAlpha; gl_PointSize = aSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FRAG = `varying vec3 vC; varying float vA; void main(){ if (vA <= .01) discard; gl_FragColor = vec4(vC * vA, vA); }`;
 
-/* what falls: the ash road's ash, snow, cherry petals, rain (drawn as streaks). count scales the flakes, embers the
+/* what falls: the ash road's ash, snow, autumn leaves, cherry petals, rain (drawn as streaks). count scales the flakes, embers the
    embers; ambient: embers rise from anywhere on the ground, not only from the stage's fires */
 export const WEATHER = {
   ash: { colors: [0x8a8280, 0x5e585a, 0xb0a8a4], fall: [.12, .32], sway: .15, alpha: .55, big: .15, count: 1, embers: 1, ambient: true },
   snow: { colors: [0xe8ecf4, 0xc8d0e0, 0xffffff], fall: [.35, .7], sway: .3, alpha: .8, big: .3, count: .8, embers: .5, ambient: false },
+  leaves: { colors: [0x9a3418, 0xc8501e, 0xe0782a, 0xd8a038, 0xb86a24], fall: [.4, .85], sway: .9, alpha: 1, big: .75, count: 2.4, embers: .2, ambient: false },
   petals: { colors: [0xf2b8c6, 0xe68fa8, 0xffd6df, 0xc96a8a], fall: [.22, .45], sway: .7, alpha: .95, big: .55, count: .45, embers: .2, ambient: false },
   rain: { colors: [0x9fb8e0, 0x7f98c8, 0xc8d8f0], fall: [9, 12], sway: 0, alpha: .4, big: 0, count: 1.4, embers: 0, ambient: false, streak: true },
 };

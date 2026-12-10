@@ -29,8 +29,8 @@ The old 2D build is kept on the `archive/v1-2d` branch (commit `b349a43`).
 ## 2. The look
 
 - **Stages:** a run is three acts, each on its own stage (`content/acts.js`), with the same cards and rules throughout:
-  - **Neon city** (act 1): a wet street at night in the rain, towers of lit windows, neon signs, street lamps; the board is steel deck plating with cyan seams on the player's side and magenta on the enemy's.
-  - **Feudal Japan** (act 2): a shrine at dusk, a vermilion torii, stone lanterns, cherry trees shedding petals, pagodas and a snow-capped volcano; stone pavers in raked gravel.
+  - **Neon city** (act 1): a wet street at night in the rain, towers of lit windows, neon signs, street lamps, hover cars passing behind the board and flying cars between the towers; the board is steel deck plating with cyan seams on the player's side and magenta on the enemy's.
+  - **Feudal Japan** (act 2): a shrine at dusk in autumn: a vermilion torii, stone lanterns, maples in red, orange and gold shedding their leaves, pagodas and a snow-capped volcano; stone pavers in raked gravel strewn with leaves.
   - **Castle** (act 3): a courtyard at night in light snow, a curtain wall with a gatehouse and portcullis, towers, red banners, torches; cut stone in cobbles.
   - Between acts: the boss's spoils (an elite's), a heal (Tuning → Acts), full flasks, a level, and a new road. Enemies grow stronger each act.
 - **The ash road** (kept as an extra, in the Testing Grounds): a cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
