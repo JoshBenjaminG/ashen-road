@@ -99,6 +99,7 @@ export const SFX = {
   open: () => { tone(330, .15, 'triangle', .05, 1.5); tone(495, .2, 'triangle', .04, 1.4, .08); },
   go: () => { tone(392, .1, 'square', .04); tone(587, .16, 'square', .04, 1, .09); },
   fuse: () => { tone(880, .1, 'triangle', .06, 1.5); noise(.08, .06, 3000); },
+  spell: () => { tone(523, .12, 'triangle', .05, 1.5); tone(784, .16, 'triangle', .045, 1.4, .08); tone(1047, .2, 'sine', .03, 1.2, .16); },   // a spell cast in the draft
   blink: () => tone(1200, .08, 'sine', .04, .4),
   lob: () => tone(300, .3, 'triangle', .03, 2.2),
   boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },

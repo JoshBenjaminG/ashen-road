@@ -300,7 +300,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
           return pickCard('Upgrade a card', 'Choose a card to make stronger.', canUp, c => ({ ...c, up: true }), k => { if (k != null) up(k); step(); }, false);
         }
         case 'transform': {
-          const into = () => { const p = Object.values(CARDS).filter(c => !['starter', 'curse', 'fusion'].includes(c.rarity)).map(c => c.id); return p.length ? rnd(p) : 'cleave'; };
+          const into = () => { const p = Object.values(CARDS).filter(c => !['starter', 'curse', 'fusion', 'versus'].includes(c.rarity)).map(c => c.id); return p.length ? rnd(p) : 'cleave'; };
           const tf = k => { const n = copy(into(), CARDS, { rand }); notes.push(`${cname(run.deck[k])} became ${cname(n)}.`); chg('remove', run.deck[k]); chg('add', n); run.deck[k] = n; };
           if (o.random) { if (run.deck.length) tf(rand() * run.deck.length | 0); return step(); }
           return pickCard('Transform a card', 'It becomes a random card.', null, null, k => { if (k != null) tf(k); step(); }, false);
