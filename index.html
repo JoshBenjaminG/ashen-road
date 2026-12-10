@@ -70,7 +70,10 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .hud.boss .hud-foe{left:14%;right:14%}.hud.boss .hud-foe .who{color:var(--ember)}.hud.boss .ehp{height:clamp(10px,2.8cqh,18px);border-color:#8a6a2c}.p2mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#e0bf62}
 .post{position:absolute;left:0;top:0;width:clamp(30px,8cqh,54px);height:5px;margin:-2px 0 0 calc(clamp(30px,8cqh,54px)/-2);background:#231d26;border:1px solid #0b090e}
 .post i{display:block;height:100%;background:#d9a843}.post.broken i{background:#e0402c;animation:blink .18s steps(2) infinite}@keyframes blink{50%{background:#e6bb55}}
-.over-card{position:absolute;left:0;top:0;margin:-14px 0 0 -9px}.over-card img{width:clamp(14px,3.4cqh,22px);image-rendering:pixelated;filter:drop-shadow(0 0 2px #000)}
+/* the cards over Kit's head (hud.js): square tiles stacked up and to the right, --px is one art pixel on the page */
+.over-card{position:absolute;left:0;top:0;--px:2px}
+.over-card img{position:absolute;left:calc(var(--px) * (-9 + var(--i) * 2));top:calc(var(--px) * (-18 - var(--i) * 2));width:calc(var(--px) * 18);height:calc(var(--px) * 18);image-rendering:pixelated}
+.card-name{position:absolute;left:2.2cqw;bottom:2.6cqh;font:700 clamp(12px,3.4cqh,26px)/1 "Pixelify Sans",monospace;color:#f4f2ec;letter-spacing:.02em;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000,0 0 8px #000}
 .nums{position:absolute;inset:0;overflow:hidden}
 .num{position:absolute;transform:translate(-50%,-50%);font:700 clamp(11px,2.8cqh,20px)/1 "Pixelify Sans",monospace;color:#f3ecdc;text-shadow:0 1px 0 #000,0 0 4px #000;animation:rise .75s ease-out forwards}
 .num.crit{color:#e0bf62;font-size:clamp(14px,3.6cqh,26px)}.num.hurt{color:#ff7a6a}.num.chip{color:#d8c3b8;font-size:clamp(9px,2.2cqh,15px)}.num.burn{color:#ffa63a}
