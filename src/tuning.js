@@ -260,5 +260,9 @@ export function buildRack(el) {
   io.append(copyB, pasteB); el.append(io, box);
   const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset all';
   reset.addEventListener('click', () => { Object.assign(T, DEF); save(); buildRack(el); });
-  el.append(reset);
+  // a way out of anything stuck: the page loads again, to the main menu; the Tuning and saved runs stay
+  const restart = document.createElement('button'); restart.type = 'button'; restart.textContent = 'Restart the game';
+  restart.title = 'Load the game again from the start (the main menu). Your Tuning and saved runs stay.';
+  restart.addEventListener('click', () => location.reload());
+  el.append(reset, restart);
 }

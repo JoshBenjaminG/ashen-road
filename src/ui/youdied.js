@@ -29,6 +29,7 @@ export function createYouDied({ stageEl, sfx = {} }) {
       const s = Math.max(0, t - T.youDiedDelay);
       if (s > 0 && !sounded) { sounded = true; sfx.died && sfx.died(); }
       const a = ease(Math.min(1, s / Math.max(1, T.youDiedFade))), grow = Math.min(1, s / Math.max(1, T.youDiedFade + T.youDiedHold));
+      if (out < 0 && s >= T.youDiedFade + T.youDiedHold) out = 0;   // held its time: it goes by itself (Try it on the menu too)
       if (out >= 0) { out += dt; const k = 1 - Math.min(1, out / 350); paint(a * k, grow); if (k <= 0) { t = -1; root.hidden = true; } return; }
       paint(a, grow);
     },
