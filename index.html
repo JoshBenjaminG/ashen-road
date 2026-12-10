@@ -318,6 +318,12 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 body.in-scene #hand{opacity:.35;pointer-events:none}
 /* ---- the fight's opening clash (src/ui/clash.js): the fighters large in a band, a strike, a freeze ---- */
 /* YOU DIED (src/ui/youdied.js): a dark band across the middle, red serif capitals that slowly grow */
+/* the rewind after a fall (src/ui/rewind.js): scanlines, tracking bands rolling up, a dark edge; the canvas gets the colour split */
+.rewind{position:absolute;inset:0;z-index:37;pointer-events:none;overflow:hidden}.rewind[hidden]{display:none}
+.rewind::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(0,0,0,.65)}
+.rw-lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.32) 0 1px,transparent 1px 3px)}
+.rw-band{position:absolute;left:0;right:0;top:0;height:7%;background:linear-gradient(180deg,transparent,rgba(255,255,255,.14) 35%,rgba(210,225,255,.3) 50%,rgba(255,255,255,.12) 65%,transparent);mix-blend-mode:screen}
+.rw-band.b2{height:3%;opacity:.6}
 .died{position:absolute;inset:0;z-index:38;container-type:size;pointer-events:none;overflow:hidden}
 .died-dim{position:absolute;inset:0;background:#000;opacity:0}
 .died-band{position:absolute;left:0;right:0;top:50%;height:20cqh;transform:translateY(-50%);opacity:0;background:linear-gradient(180deg,transparent 0,rgba(6,4,4,.7) 24%,rgba(6,4,4,.88) 50%,rgba(6,4,4,.7) 76%,transparent 100%)}

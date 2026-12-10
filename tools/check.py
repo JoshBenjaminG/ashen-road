@@ -239,6 +239,11 @@ with sync_playwright() as p:
                         if not ev('__hd.died.active'): return 'when Kit falls, YOU DIED should come up'
                         if ev("document.querySelector('.hud .banner').classList.contains('on')"): return 'with YOU DIED up, the small Fallen banner should not show'
                         shot('you_died')
+                        try: pg.wait_for_function('__hd.rewind.active', timeout=5000)   # then the rewind, with its tape look
+                        except Exception: return 'after YOU DIED the fight should rewind'
+                        pg.wait_for_timeout(100)
+                        if 'vhs-split' not in ev("document.getElementById('stage').style.filter"): return 'the rewind should split the colours'
+                        shot('rewind')
                 else: pg.keyboard.press('KeyN')
                 pg.wait_for_function('__hd.screens.current !== null', timeout=8000); continue
             seen.append(cur)

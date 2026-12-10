@@ -61,6 +61,9 @@ export const GROUPS = [
     { k: 'youDiedGrow', d: .08, min: 0, max: .4, step: .01, u: '×', hint: 'How much the words grow while the banner is up.' },
     { k: 'youDiedDim', d: .25, min: 0, max: 1, step: .05, u: '', hint: 'How much the whole screen darkens behind the band.' },
     { k: 'testYouDied', t: 'btn', label: 'Try it', hint: 'Show the banner now, without dying.' },
+    { k: 'rewindOn', d: 1, t: 'tog', hint: 'After YOU DIED, the last moments of the fight play backwards like a rewinding tape, then the run goes on.' },
+    { k: 'rewindMs', d: 1500, min: 300, max: 5000, step: 100, u: 'ms', hint: 'How long the rewind plays.' },
+    { k: 'rewindSpan', d: 3000, min: 500, max: 8000, step: 250, u: 'ms', hint: 'How much of the fight it winds back (longer than the rewind plays faster).' },
   ]},
   { h: 'Guard and deflect', rows: [
     { k: 'blockCut', d: .7, min: 0, max: 1, step: .05, u: '', hint: 'Share of damage a held guard stops.' },
