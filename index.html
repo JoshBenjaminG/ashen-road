@@ -319,20 +319,16 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 .clash[hidden]{display:none}
 .clash-dim{position:absolute;inset:0;background:#050407;opacity:0;transition:opacity .15s}
 .clash.on .clash-dim{opacity:var(--dim)}.clash.out .clash-dim{opacity:0;transition-duration:.3s}
-.clash-band{position:absolute;left:-10%;right:-10%;top:50%;height:36cqh;margin-top:-18cqh;rotate:-5deg;overflow:hidden;background:linear-gradient(180deg,var(--b0),#000 140%);
+.clash-band{position:absolute;left:-10%;right:-10%;top:50%;height:36cqh;margin-top:-18cqh;rotate:-5deg;translate:var(--sx,0px) var(--sy,0px);overflow:hidden;background:linear-gradient(180deg,var(--b0),#000 140%);
   border-block:max(3px,.9cqh) solid var(--b1);clip-path:inset(0 100% 0 0);transition:clip-path .22s cubic-bezier(.2,.8,.2,1)}
 .clash.on .clash-band{clip-path:inset(0 0 0 0)}.clash.out .clash-band{clip-path:inset(0 0 0 100%);transition-duration:.25s}
 .clash-band i{position:absolute;inset:-20% -20%;background:repeating-linear-gradient(100deg,transparent 0 6cqw,color-mix(in srgb,var(--b2) 26%,transparent) 6cqw 6.8cqw,transparent 6.8cqw 11cqw);animation:clashstreak .45s linear infinite}
 .clash.hit .clash-band i{animation-play-state:paused}
 @keyframes clashstreak{to{translate:11cqw 0}}
-.clash-f{position:absolute;bottom:13cqh;left:var(--x,50%);height:var(--size);translate:-50% 0;image-rendering:pixelated;filter:drop-shadow(0 1cqh 0 rgba(0,0,0,.55))}
+.clash-f{position:absolute;bottom:13cqh;left:var(--x,50%);height:var(--size);translate:calc(-50% + var(--sx,0px)) var(--sy,0px);image-rendering:pixelated;filter:drop-shadow(0 1cqh 0 rgba(0,0,0,.55))}
 .clash-f.big{height:calc(var(--size) * 1.15)}
-.clash.hit:not(.out) .clash-f,.clash.hit:not(.out) .clash-band{animation:clashshake .4s steps(8)}
-@keyframes clashshake{0%,100%{translate:-50% 0}25%{translate:calc(-50% - .8cqh) .4cqh}50%{translate:calc(-50% + .8cqh) -.4cqh}75%{translate:calc(-50% - .4cqh) 0}}
-.clash.hit:not(.out) .clash-band{animation-name:clashshakeb}
-@keyframes clashshakeb{0%,100%{translate:0 0}25%{translate:-.8cqh .4cqh}50%{translate:.8cqh -.4cqh}75%{translate:-.4cqh 0}}
 .clash.out .clash-f{opacity:0;transition:opacity .25s}
-.clash-spark{position:absolute;top:49%;left:50%;width:40cqh;height:40cqh;translate:-50% -50%;opacity:0;
+.clash-spark{position:absolute;top:49%;left:50%;width:40cqh;height:40cqh;translate:calc(-50% + var(--sx,0px)) calc(-50% + var(--sy,0px));opacity:0;
   background:radial-gradient(closest-side,#fff 0 18%,var(--b2) 19% 24%,transparent 25%),repeating-conic-gradient(from 7deg,#fff 0 3.5deg,transparent 3.5deg 15deg);
   -webkit-mask:radial-gradient(closest-side,#000 62%,transparent 64%);mask:radial-gradient(closest-side,#000 62%,transparent 64%)}
 .clash-spark.kit{left:54%}.clash-spark.foe{left:46%}

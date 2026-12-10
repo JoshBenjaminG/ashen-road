@@ -29,7 +29,8 @@ export const GROUPS = [
     { k: 'clashMode', d: 0, min: 0, max: 3, step: 1, u: '', hint: '0: at random. 1: both attack. 2: Kit attacks, the enemy guards. 3: the enemy attacks, Kit guards.' },
     { k: 'clashSize', d: 62, min: 30, max: 100, step: 2, u: '%', hint: 'How tall the fighters stand, as a share of the screen\'s height.' },
     { k: 'clashDim', d: .6, min: 0, max: 1, step: .05, u: '', hint: 'How dark the fight is behind it.' },
-    { k: 'clashFreeze', d: 380, min: 0, max: 1500, step: 20, u: 'ms', hint: 'How long the freeze frame holds when they meet.' },
+    { k: 'clashFreeze', d: 1200, min: 0, max: 3000, step: 20, u: 'ms', hint: 'How long the freeze frame holds when they meet.' },
+    { k: 'clashShake', d: 1, min: 0, max: 3, step: .1, u: '×', hint: 'The shake from the moment they meet to the fight: a jolt, then a slight steady shake (camera and fighters). 0 is none.' },
     { k: 'clashSpeed', d: 1, min: .3, max: 2, step: .05, u: '×', hint: 'How fast the whole clash plays (2 is twice as fast).' },
     { k: 'testClash', t: 'btn', label: 'Try it', hint: 'Play the clash now, over the fight going on.' },
   ]},
@@ -171,7 +172,7 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 /* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
-const RESET = { 1: ['titleFire', 'menuSnow'] };
+const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];

@@ -78,17 +78,25 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
       sparkEl.className = 'clash-spark go ' + o.mode; flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
       if (o.mode === 'both') { sfx.crit && sfx.crit(); } else { sfx.deflect && sfx.deflect(); }
     }
+    if (o.hit) {                                       // from the contact to the end: a jolt that settles into a slight, steady shake
+      o.since = (o.since || 0) + dt; o.jit = (o.jit || 0) - dt;
+      if (o.jit <= 0) { o.jit = 35; const a = shakeNow() * 1.4;
+        root.style.setProperty('--sx', ((Math.random() - .5) * 2 * a).toFixed(2) + 'cqh'); root.style.setProperty('--sy', ((Math.random() - .5) * 2 * a).toFixed(2) + 'cqh'); }
+    }
     if (o.t >= out && !root.classList.contains('out')) root.classList.add('out');
     if (o.t >= end) finish();
   }
+  const shakeNow = () => (on && on.hit ? Math.max(0, T.clashShake) * (.32 + .45 * Math.max(0, 1 - (on.since || 0) / 200)) : 0);
   function finish() {
-    const cb = on && on.onEnd; on = null; root.hidden = true; root.classList.remove('on', 'hit', 'out'); stageEl.classList.remove('in-clash');
+    const cb = on && on.onEnd; on = null; root.hidden = true; root.style.setProperty('--sx', '0px'); root.style.setProperty('--sy', '0px'); root.classList.remove('on', 'hit', 'out'); stageEl.classList.remove('in-clash');
     if (cb) cb();
   }
   return {
     play, update,
     skip() { if (on) finish(); },
     get active() { return !!on; },
+    /* how hard the camera should shake now (0 before the contact) */
+    get shake() { return shakeNow(); },
     state: () => on && { t: on.t, mode: on.mode, hit: on.hit },
   };
 }

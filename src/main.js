@@ -331,6 +331,7 @@ function frame(now) {
   const ws = impact.scale;                           // the world's speed: below 1 just after an impact frame
   acc += dt * ws; impact.update(dt);
   clash.update(wipe.covering ? 0 : dt);              // it waits for the wipe to clear
+  if (clash.shake) rig.hold(clash.shake);            // and shakes the camera from its contact to its end
   cues.pump(!wipe.covering && !intro.active && !clash.active);         // a queued cutscene starts once the screen is clear
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);   // the run's screens stand on its act's stage
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
