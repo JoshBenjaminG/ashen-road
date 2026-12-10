@@ -6,7 +6,8 @@
    the fighters are drawn black (paint(), after the fight view has set their look for the frame); the negative is a
    CSS invert on the game's canvas. The lines are a 480 x 270 pixel layer over the picture. The slow-down is a scale
    main.js applies to the world's clock. Tuning -> Impact frames has every number.
-   createImpact({ stageEl, canvas, camera, scene, fighters }) -> { fire(worldPos), update(realDt), paint(), scale, style, active, stop() } */
+   createImpact({ stageEl, canvas, camera, scene, fighters }) -> { fire(worldPos, o), update(realDt), paint(), scale, style, active, stop() }
+   o overrides the frames and the slow-down for one impact: { ms, slow, slowMs, rampMs } (a final blow uses the Death rows) */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { W as GW, H as GH } from './pipeline.js';
@@ -20,6 +21,7 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
   const layer = document.createElement('canvas'); layer.className = 'impact'; layer.width = W; layer.height = H; layer.hidden = true;
   canvas.after(layer);                              // over the picture, under the HUD
   const g = layer.getContext('2d'); g.imageSmoothingEnabled = false;
+  let cur = null;                                    // this impact's own numbers, when fire() was given them
   let frameT = 0, slowT = 0, flickT = 0, phase = 0, at = { x: W / 2, y: H / 2 }, style = null, saved = null;
   const bg = new THREE.Color();
   function world(on) {                                // hide everything but the fighters, or put it all back
@@ -64,12 +66,13 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
 
   return {
     /* a big moment at worldPos (a THREE.Vector3): the frames, then the slow-down */
-    fire(worldPos) {
+    fire(worldPos, o = null) {
       if (W !== GW || H !== GH) { W = GW; H = GH; layer.width = W; layer.height = H; }   // the grid's shape now (full screen can change it)
       if (!T.impactOn) return;
       if (worldPos && camera) { const v = worldPos.clone(); v.y += .8; v.project(camera); at = { x: (v.x + 1) / 2 * W, y: (1 - v.y) / 2 * H }; }
       else at = { x: W / 2, y: H / 2 };
-      frameT = T.impactMs; flickT = FLICK; phase = 0; slowT = T.impactSlowMs + T.impactRampMs;
+      cur = o; const n = (k, d) => (o && o[k] != null ? o[k] : d);
+      frameT = n('ms', T.impactMs); flickT = FLICK; phase = 0; slowT = n('slowMs', T.impactSlowMs) + n('rampMs', T.impactRampMs);
       if (frameT > 0) { layer.hidden = false; look(); }
     },
     update(dt) {                                      // real time: the frames and the slow-down don't slow themselves
@@ -82,7 +85,7 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
     /* how fast the world runs now: 1, or slower just after an impact (held, then easing back) */
     get scale() {
       if (slowT <= 0) return 1;
-      const s = Math.max(.02, Math.min(1, T.impactSlow)), ramp = T.impactRampMs;
+      const s = Math.max(.02, Math.min(1, cur && cur.slow != null ? cur.slow : T.impactSlow)), ramp = cur && cur.rampMs != null ? cur.rampMs : T.impactRampMs;
       if (slowT > ramp || ramp <= 0) return s;
       const u = 1 - slowT / ramp; return s + (1 - s) * u * u;   // ease back in
     },
