@@ -63,6 +63,8 @@ with sync_playwright() as p:
     if ev('__hd.screens.overlay'): fails.append('Esc should close Settings')
     if 'KeyH' not in ev("document.querySelector('.legend').textContent") and 'H' not in ev("document.querySelector('.legend').textContent"): fails.append('the legend should show the new binding')
     # the fight checks run in the Testing Grounds, against the Hollow Conscript
+    foe0 = pg.evaluate("document.getElementById('foeSel').value")
+    if foe0 != 'conscript': fails.append(f'the Testing Grounds should start against a regular enemy (the Hollow Conscript), not {foe0}')
     pg.evaluate("__hd.lab(); __hd.setFoe('conscript')"); pg.wait_for_timeout(600)
     shot = lambda n: pg.locator('main').screenshot(path=f'{QA}/{n}.png')
     if not ev('__hd.fight.draft.open'): fails.append('the fight should open on the draft')
