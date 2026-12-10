@@ -77,6 +77,7 @@ Conscript (right): ...
 Kit (left, wary): You were somebody, once.
 >> shake 1
 ```
+- **The Cardbase** (the Cards button by Full screen): every card in the game, grouped by rarity, with all its codes on the tag. Choose one for its card info (the demo, the facts, the upgrade); "Show upgraded" shows them all upgraded. It works from anywhere, and pauses a fight.
 - **The Scene Director** (the Scenes button by Tuning): a dropdown of every scene; what plays it (a trigger and which enemy, floor, event or node) and when (once, once per run, first run, Ascension, flags, a chance); notes on the scene and on each beat; an editor for each beat (who, side, expression, bubble, entrance, the words, or a direction); Play, or play from any beat. The Script tab shows the same scene as text, and the Cast tab who can appear and how they look.
 - **Your edits are a draft in your browser**, and the game plays them at once. To put them in the repo, Save → Download scenes.js, and replace `content/scenes.js` with it (or hand it to Claude to commit).
 - **Triggers:** the main menu, a new run, the Oath sworn, a floor, a kind of node, an event, a fight's start, Kit's HP below a share, a boss's second phase, a fight won, Kit falling, the run won, or nothing (the Director only).
