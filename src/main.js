@@ -266,13 +266,16 @@ for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (sc
 /* the rack's Try it for the opening clash: play it again over the fight going on */
 RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || labFoe, { stage: stage.env }); };
 RACK_ACTIONS.testYouDied = () => died.play();
-RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position); else impact.fire(null); };
+/* the camera at a posture break and the enemy's final blow (Tuning -> Impact frames): close in on whoever, hold, pull back */
+const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);
+const koZoom = p => rig.zoom(p.clone().setY(.45), T.koZoom, T.koZoomIn, T.koZoomHold, T.koZoomOut);
+RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); } else impact.fire(null); };
 const koImpact = () => ({ ms: T.koImpactMs, slow: T.koSlow, slowMs: T.koSlowMs, rampMs: T.koRampMs });   // a final blow's impact
 /* Kit's fall: a long impact on her, time nearly stopped, and the camera closing in on her until the rewind starts */
 const fallImpact = () => { impact.fire(kitSprite.root.position, { ms: T.fallImpactMs, slow: T.fallSlow, slowMs: T.fallSlowMs, rampMs: T.fallRampMs });
-  if (T.fallZoom > 0) rig.zoom(kitSprite.root.position.clone().setY(.45), T.fallZoom, T.fallZoomMs); };
-RACK_ACTIONS.testFallImpact = () => { if (!(fight && inFight())) return; fallImpact(); setTimeout(() => rig.release(T.fallZoomMs), 3500); };
-RACK_ACTIONS.testKoImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position, koImpact()); else impact.fire(null, koImpact()); };
+  if (T.fallZoom > 0) rig.zoom(kitSprite.root.position.clone().setY(.45), T.fallZoom, T.fallZoomMs, Infinity, T.fallZoomOut); };
+RACK_ACTIONS.testFallImpact = () => { if (!(fight && inFight())) return; fallImpact(); setTimeout(() => rig.release(T.fallZoomOut), 3500); };
+RACK_ACTIONS.testKoImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); } else impact.fire(null, koImpact()); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
   while (screens.overlay) screens.pop();
@@ -335,7 +338,7 @@ function tick(dt) {
   if (fight.over) {
     endT += dt;
     const fell = !fight.result().won, wait = n => (fell ? Math.max(n, died.hold + rewind.len) : n);   // a fall waits for YOU DIED and the rewind
-    if (fell && endT > died.hold && !rewind.started) { died.stop(); rewind.play(); rig.release(T.fallZoomMs); }   // the camera pulls back out for the rewind
+    if (fell && endT > died.hold && !rewind.started) { died.stop(); rewind.play(); rig.release(T.fallZoomOut); }   // the camera pulls back out for the rewind
     if (mode === 'lab' && endT > wait(2600)) { died.stop(); startLab(); }
     if (mode === 'fight' && endT > wait(1700) && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
   }
@@ -363,10 +366,10 @@ function frame(now) {
     if (!(T.youDiedOn && e.k === 'banner' && e.text === 'Fallen')) hud.onEvent(e, fight);   // YOU DIED takes the place of the small Fallen
     if (e.k === 'fallen' && T.youDiedOn) died.play();
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
-    if (e.k === 'break' && T.impactBreak && foeSprite) impact.fire(foeSprite.root.position);
-    if (e.k === 'pbreak' && T.impactPBreak) impact.fire(kitSprite.root.position);
+    if (e.k === 'break' && foeSprite) { if (T.impactBreak) impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); }
+    if (e.k === 'pbreak') { if (T.impactPBreak) impact.fire(kitSprite.root.position); breakZoom(kitSprite.root.position); }
     // the final blow, either way: a longer impact and a deeper slow-down (Tuning -> Impact frames, the ko rows)
-    if (e.k === 'ko' && T.impactKO && foeSprite) impact.fire(foeSprite.root.position, koImpact());
+    if (e.k === 'ko' && foeSprite) { if (T.impactKO) impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); }
     if (e.k === 'fallen' && T.impactFall) fallImpact(); }
   if (mode === 'fight') cues.fightTick(fight, fightFoe);
   // the menu trigger: once the main menu is up and its opening done (again each time you come back to it)
