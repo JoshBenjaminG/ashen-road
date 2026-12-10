@@ -126,7 +126,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     const kp = toStage(tileX(P.c), 1.05, tileZ(P.r)), fp = toStage(tileX(E.x), .3 + .82 * foeScale, tileZ(E.y));
     postK.hidden = !(P.post > 0 || P.gbrk > 0); place(postK, kp[0], kp[1]); postK.firstChild.style.width = (P.gbrk > 0 ? 100 : P.post) + '%'; postK.classList.toggle('broken', P.gbrk > 0);
     postF.hidden = !(E.post > 0 || E.broken > 0) || E.dead; place(postF, fp[0], fp[1]); postF.firstChild.style.width = (E.broken > 0 ? E.broken / E.brokenMax * 100 : E.post) + '%'; postF.classList.toggle('broken', E.broken > 0);
-    const oc = toStage(tileX(P.c), 1.12, tileZ(P.r)); place(overCard, oc[0], oc[1]); overCard.style.setProperty('--px', oc[2] + 'px');
+    // just over her head: her feet on the page, up by her height in art pixels (48) and a little (so it holds at any zoom)
+    const oc = toStage(tileX(P.c), .12, tileZ(P.r)); place(overCard, oc[0], oc[1] - 52 * oc[2]); overCard.style.setProperty('--px', oc[2] + 'px');
     overCard.hidden = cardName.hidden = f.draft.open || P.dead;
     drawHand(f); drawDraft(f);
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
