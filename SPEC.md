@@ -154,6 +154,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ## 4. The run, screens and tools: everything carries over
 
+- **Settings over the main menu** sinks the menu music to half its volume (`settingsDuck`), gliding down and back up.
 - **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds and Settings, with no subtitles under any of them. Once any Ascension tier is unlocked, New Run first asks which to play (Off or a tier; the highlighted one says what it adds, and it remembers the last pick), then the Oath. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
   - **The opening,** once per page load (`src/ui/menuintro.js`):
     1. Darkness: only the moon and the moonlit road.

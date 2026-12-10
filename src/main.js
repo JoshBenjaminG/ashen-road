@@ -384,6 +384,7 @@ function frame(now) {
     if (intro.time >= at) music.play('menu', { from: T.musicFrom + Math.max(0, -at) / 1000, fadeMs: Math.max(1, intro.lockAt - intro.time) });
   }
   else music.play('menu', opening ? { now: true, from: T.musicFrom + T.musicLead / 1000 } : { from: T.musicFrom });
+  music.duck(onNight && screens.overlay === 'settings' ? T.settingsDuck : 1);   // Settings over the menu: the music sinks to half
   music.update(dt);
   // the fires crackling on the menu: from the first sconce, louder from the second, fading whenever you leave the menu
   menuFire.set(onNight && intro.lit >= 1 ? (intro.lit >= 2 ? T.fireRise : 1) : 0); menuFire.update(dt, T.fireVol);

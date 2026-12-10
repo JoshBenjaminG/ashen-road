@@ -181,6 +181,7 @@ export const GROUPS = [
     { k: 'introGap1', d: 2100, min: 200, max: 5000, step: 50, u: 'ms', hint: 'Between the first sconce and the second: the long wait.' },
     { k: 'introGap', d: 850, min: 200, max: 3000, step: 50, u: 'ms', hint: 'Between each later sconce and the next.' },
     { k: 'music', d: .2, min: 0, max: 1, step: .05, u: '', hint: 'Music volume, under the master Volume (Settings has both).' },
+    { k: 'settingsDuck', d: .5, min: 0, max: 1, step: .05, u: '×', hint: 'The menu music plays at this share of its volume while Settings is open (1: no change).' },
     { k: 'sconceVol', d: .45, min: 0, max: 2, step: .05, u: '×', hint: 'How loud a sconce is as it catches (1 was the old level).' },
     { k: 'fireVol', d: .1, min: 0, max: 2, step: .05, u: '×', hint: "The fires crackling on the menu: they start with the first sconce, and stay while you're on the menu." },
     { k: 'fireRise', d: 1.3, min: 1, max: 3, step: .05, u: '×', hint: 'How much louder the crackling gets once the second sconce is lit.' },
