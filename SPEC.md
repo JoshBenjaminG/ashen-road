@@ -28,7 +28,12 @@ The old 2D build is kept on the `archive/v1-2d` branch (commit `b349a43`).
 
 ## 2. The look
 
-- **Stage:** the ash road. A cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
+- **Stages:** a run is three acts, each on its own stage (`content/acts.js`), with the same cards and rules throughout:
+  - **Neon city** (act 1): a wet street at night in the rain, towers of lit windows, neon signs, street lamps, hover cars passing behind the board and flying cars between the towers; the board is steel deck plating with cyan seams on the player's side and magenta on the enemy's.
+  - **Feudal Japan** (act 2): a shrine at dusk in autumn: a vermilion torii, stone lanterns, maples in red, orange and gold shedding their leaves, pagodas and a snow-capped volcano; stone pavers in raked gravel strewn with leaves.
+  - **Castle** (act 3): a courtyard at night in heavy snow, snow lying on the yard, the walls and the roofs, a curtain wall with a gatehouse and portcullis, towers, red banners, torches; cut stone in cobbles.
+  - Between acts: the boss's spoils (an elite's), a heal (Tuning → Acts), full flasks, a level, and a new road. Enemies grow stronger each act.
+- **The ash road** (kept as an extra, in the Testing Grounds): a cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
 - **Matching the sprite:** every surface is textured in hard-pixel art with ordered dithering, at a texel size close to Kit's own pixels, so the world and the sprite read as one piece. This is the main lesson from Octopath. The one thing to avoid is realistic 3D with sprites pasted on top.
 - **Rendering:** the scene renders to a low-resolution buffer (about 640×360) and is scaled up with nearest-neighbour, so sprites and textures keep crisp pixels. Lighting, bloom and depth of field run inside that buffer: soft light, hard pixels.
 - **Kit:** her sprite stands on a flat card that always faces the camera. It catches the scene's light, casts a soft shadow on the road, and is drawn at an integer scale so her pixels stay square.
@@ -109,7 +114,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ## 4. The run, screens and tools: everything carries over
 
-- **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds, Settings, and Ascension once any tier is unlocked. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
+- **Main menu:** Continue (when a run is saved), New Run, History, Testing Grounds and Settings, with no subtitles under any of them. Once any Ascension tier is unlocked, New Run first asks which to play (Off or a tier; the highlighted one says what it adds, and it remembers the last pick), then the Oath. The title and the items stand in a column on the left, over the menu's own scene, the night road (`src/stage/nightroad.js`): a long cobbled road under a full moon high on the right, with iron sconces down both sides.
   - **The opening,** once per page load (`src/ui/menuintro.js`):
     1. Darkness: only the moon and the moonlit road.
     2. The sconces light one at a time, nearest first, each with a flare and sparks: the first at 1.9 s, a long wait (2.1 s), then the rest 0.85 s apart (3 in all).
@@ -136,9 +141,9 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Kindling:** +5% cast damage per point.
   - **Grace:** +6 ms deflect window per point.
   - **Devotion:** flasks heal 5 more per point.
-- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after.
+- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after. The menu says nothing about it; you find it on the map.
 - **Save and resume:** the run is saved on the map, when you enter a floor, and before a reward. Continue resumes on the map or at the reward. A run left mid-floor restarts that floor.
-- **Ascension 1–5**, unlocked one tier at a time by winning at your highest tier. The effects stack:
+- **Ascension 1–5**, unlocked one tier at a time by winning at your highest tier, and chosen after New Run. The effects stack:
   1. Enemies deal 15% more damage.
   2. Enemies have 15% more HP.
   3. One fewer flask charge.
@@ -149,7 +154,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Settings → Controls:** every fight control can be rebound for keyboard/mouse and controller (up to 2 bindings each, saved in the browser). Menus always use the standard buttons. Xbox pad support throughout. Settings also holds sound, volume and rumble.
   - Menus: arrows or WASD, d-pad or stick to move; Enter, Space or A to choose; Esc, Backspace or B to go back; Tab or X the deck, M or View the map, I or Y card info, right-click a card for its info.
   - Kept for the system, so they can't be bound: Esc, Tab, M, I, Backspace, `, and the testing keys R, N, P.
-- **Pause:** Esc (or the pad's Menu button, outside the draft) pauses a fight: Resume, Deck, the road, Card info, Settings, and Abandon the run (it asks first) or, in the Testing Grounds, Restart and Leave. Any overlay over a fight pauses it.
+- **Pause:** Esc (or the pad's Menu button, outside the draft) pauses a fight: Resume, the road, Settings, and Abandon the run (it asks first) or, in the Testing Grounds, Restart and Leave. Any overlay over a fight pauses it. The deck (Tab) and card info (I) open from their keys, not from this menu.
 - **Transitions:** a dithered pixel wipe to black and back between floors, into and out of fights, and from the menu into a run (`wipeMs` in the tuning rack; 0 turns it off). Nothing takes input while it darkens.
 - **Testing Grounds:** a sandbox fight against the boss with a fixed deck, an endless restart, and the testing skip (N wins the fight).
 - **Cutscenes:** in the manner of The World Ends with You. Character cutouts slide in from the sides, the speaker lit and the rest dimmed, and talk in comic speech bubbles (say, shout, think, whisper) whose words type out; captions for narration; letterbox bars and the game dimmed behind. Directions shake the screen, flash, pause, play sounds, bring characters on and off, and set flags. Scenes are written as a screenplay in `content/scenes.js` and played by triggers along the run (a new run, the Oath, a floor or node, an event, a fight's start, low HP, a boss's second phase, a win, a death, the win of the run), with conditions (once, once per run, first run, Ascension, flags, chance). A fight holds still while one plays. The **Scene Director** (the Scenes button) lists every scene in a dropdown and edits its trigger, conditions, notes and beats, plays it from any beat, and downloads the file. Until there's character art, cutouts are Kit's sprite in each character's palette, with poses for expressions.
@@ -209,7 +214,7 @@ Names, numbers and text carry over. The data format may change.
   lib/                         three.js, pinned
   src/main.js                  modes, overlays, input routing, the frame loop
   src/render/                  post-FX pipeline, sprite cards, particles, the fight's view
-  src/stage/                   the ash road: geometry, pixel textures, props
+  src/stage/                   the stages (stage.js swaps them around the board), their pixel textures and props
   src/combat/                  grid, movement, shapes, poker, the fight (cards, Focus/draft, guard/deflect/posture, enemies, hazards)
   src/run/                     the run: map, rewards, events, pedlar, campfire, levels, Attune, saves, bloodstain, ascension, history
   src/ui/                      screens and overlays, HUD, card demo, legend, wipe

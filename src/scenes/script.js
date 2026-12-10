@@ -28,6 +28,7 @@ export const TRIGGERS = [
   { id: 'menu', label: 'The main menu is up (after the opening)' },
   { id: 'run_start', label: 'New run, before the Oath' },
   { id: 'oath_sworn', label: 'The Oath is sworn (over the map)' },
+  { id: 'act_start', label: 'A new act begins (over its map)', arg: 'act' },
   { id: 'floor', label: 'Arriving on a floor', arg: 'floor' },
   { id: 'node', label: 'Entering a kind of node', arg: 'node' },
   { id: 'event', label: 'An event opens', arg: 'event' },
@@ -192,6 +193,7 @@ export function check(scenes, cast = {}, known = {}) {
       if (tr.arg === 'node' && !NODE_TYPES.includes(a)) say(sc, null, `"${a}" isn't a node type (${NODE_TYPES.join(', ')})`);
       if (tr.arg === 'floor' && !(Number.isInteger(+a) && +a >= 1 && (!known.floors || +a < known.floors))) say(sc, null, `floor should be 1 to ${(known.floors || 11) - 1}`);
       if (tr.arg === 'percent' && !(+a > 0 && +a < 100)) say(sc, null, 'low_hp takes a share of HP, 1 to 99');
+      if (tr.arg === 'act' && !(Number.isInteger(+a) && +a >= 2 && (!known.acts || +a <= known.acts))) say(sc, null, `act_start is act 2 to ${known.acts || 3} (act 1 starts with the run: use oath_sworn)`);
     } else if (tr.arg === 'percent' && !sc.arg) say(sc, null, 'low_hp needs a share of HP, like low_hp 30');
     if (!sc.beats.length) say(sc, null, 'has no lines yet');
     for (const b of sc.beats) {

@@ -11,7 +11,7 @@ export function rng(seed) {                       // small seeded generator (mul
 }
 
 /* smooth value noise on a wrapping grid of `cell` px, so textures tile */
-function noise2(w, h, cell, rand) {
+export function noise2(w, h, cell, rand) {
   const gw = Math.ceil(w / cell), gh = Math.ceil(h / cell), g = [];
   for (let i = 0; i < gw * gh; i++) g.push(rand());
   const at = (x, y) => g[((y % gh + gh) % gh) * gw + ((x % gw + gw) % gw)];
@@ -21,7 +21,7 @@ function noise2(w, h, cell, rand) {
     return a + (b - a) * ty; };
 }
 
-const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+export const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /* draw w x h pixels: fn(x, y) returns a palette index (dithered by the caller) or a [r,g,b,a] */
 export function paint(w, h, fn) {
@@ -36,7 +36,7 @@ export function paint(w, h, fn) {
 }
 
 /* pick a shade from a ramp with ordered dithering: t in 0..1 */
-const ramp = (pal, t, x, y) => { const n = pal.length - 1, f = Math.max(0, Math.min(n, t * n)), i = Math.floor(f);
+export const ramp = (pal, t, x, y) => { const n = pal.length - 1, f = Math.max(0, Math.min(n, t * n)), i = Math.floor(f);
   return pal[Math.min(n, i + (f - i > bayer(x, y) ? 1 : 0))]; };
 
 export function texture(canvas, { repeat = [1, 1], wrap = true, mip = true } = {}) {

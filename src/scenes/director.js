@@ -26,8 +26,8 @@ export function createDirector({ el, btn, cues, player, known }) {
     if (!t.arg) return ({ manual: 'Director only', menu: 'Main menu', run_start: 'New run', oath_sworn: 'After the Oath', defeat: 'Kit falls', victory: 'Run won' })[sc.on] || t.label;
     const a = sc.arg && sc.arg !== 'any' ? sc.arg : null;
     const name = t.arg === 'enemy' ? (a ? known.enemyNames[a] || a : 'any enemy') : t.arg === 'event' ? (a ? known.eventNames[a] || a : 'any event')
-      : t.arg === 'floor' ? (a ? 'floor ' + a : 'any floor') : t.arg === 'percent' ? (a || '?') + '% HP' : a || 'any';
-    return ({ floor: 'Floor', node: 'Node', event: 'Event', fight_start: 'Fight starts', low_hp: 'Low HP', phase2: 'Phase 2', fight_won: 'Fight won' })[sc.on] + ': ' + name;
+      : t.arg === 'floor' ? (a ? 'floor ' + a : 'any floor') : t.arg === 'act' ? (a ? 'act ' + a : 'any act') : t.arg === 'percent' ? (a || '?') + '% HP' : a || 'any';
+    return ({ act_start: 'Act', floor: 'Floor', node: 'Node', event: 'Event', fight_start: 'Fight starts', low_hp: 'Low HP', phase2: 'Phase 2', fight_won: 'Fight won' })[sc.on] + ': ' + name;
   };
 
   // ---- the frame -----------------------------------------------------------------------------------------------------
@@ -62,7 +62,7 @@ export function createDirector({ el, btn, cues, player, known }) {
     const a = sc.arg || '';
     if (t.arg === 'percent') return `<label><span>Below</span><input type="number" data-k="arg" min="1" max="99" value="${esc(a || 30)}"><span>% HP</span></label>`;
     const list = t.arg === 'enemy' ? known.enemies.map(k => [k, known.enemyNames[k] || k]) : t.arg === 'event' ? known.events.map(k => [k, known.eventNames[k] || k])
-      : t.arg === 'node' ? NODE_TYPES.map(k => [k, k]) : Array.from({ length: known.floors - 1 }, (_, k) => [String(k + 1), 'Floor ' + (k + 1)]);
+      : t.arg === 'node' ? NODE_TYPES.map(k => [k, k]) : t.arg === 'act' ? Array.from({ length: Math.max(0, (known.acts || 3) - 1) }, (_, k) => [String(k + 2), 'Act ' + (k + 2)]) : Array.from({ length: known.floors - 1 }, (_, k) => [String(k + 1), 'Floor ' + (k + 1)]);
     return `<label><span>Which</span><select data-k="arg">${opt('', 'Any', a)}${list.map(([v, l]) => opt(v, l, a)).join('')}</select></label>`;
   }
   const has = (sc, k) => (sc.when || []).find(w => w.k === k);

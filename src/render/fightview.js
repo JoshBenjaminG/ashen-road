@@ -29,6 +29,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   let foeSprite = null, foeLook = {}, auraT = 0, trailT = 0;
   const A = sheet.meta.anims;
   const fx = [];                                     // transient effects: { obj, t, dur, step(u, obj) }
+  /* a burning panel glows; otherwise a slab keeps its stage's own glow (the neon city's seams) */
+  const heat = (m, on) => { if (!m || !m.emissive) return; if (m.userData.em0 == null) m.userData.em0 = m.emissive.getHex(); m.emissive.setHex(on ? 0x3a1206 : m.userData.em0); };
   const flat = (w, h, map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color)); m.rotation.x = -Math.PI / 2; return m; };
 
   // ---- telegraph and hazard layers on the player's nine panels ---------------------------------------------------
@@ -251,7 +253,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       cl.crack.visible = k === 'crack';
       const hole = k === 'hole'; cl.slab.visible = !hole;
       for (const m of cl.fire) { m.visible = k === 'fire'; if (m.visible) { m.quaternion.copy(rig.camera.quaternion); m.userData.ft.offset.x = (((time / 90) + m.userData.off) | 0) % 4 * .25; } }
-      if (k === 'fire') cl.slab.material[2].emissive?.setHex(0x3a1206); else cl.slab.material[2].emissive?.setHex(0x000000);
+      heat(cl.slab.material[2], k === 'fire');
     }
     const fires = cells.filter(cl => { const p = f.panAt(cl.c, cl.r); return p && p.k === 'fire'; });
     if (fires.length) { const x = fires.reduce((s, cl) => s + tileX(cl.c), 0) / fires.length, z = fires.reduce((s, cl) => s + tileZ(cl.r), 0) / fires.length;
@@ -265,7 +267,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   }
   function reset() {
     for (const e of fx) scene.remove(e.obj); fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0;
-    for (const cl of cells) { cl.frame.visible = cl.fill.visible = cl.crack.visible = false; cl.slab.visible = true; for (const m of cl.fire) m.visible = false; cl.slab.material[2].emissive?.setHex(0); }
+    for (const cl of cells) { cl.frame.visible = cl.fill.visible = cl.crack.visible = false; cl.slab.visible = true; for (const m of cl.fire) m.visible = false; heat(cl.slab.material[2], false); }
     fireLight.intensity = auraLight.intensity = flash.intensity = flashI = 0;
   }
   /* a new enemy for a new fight: its sprite and its look (variants.js) */

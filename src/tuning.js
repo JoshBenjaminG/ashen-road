@@ -124,6 +124,16 @@ export const GROUPS = [
     { k: 'menuDof', d: .2, min: 0, max: 1.5, step: .05, u: '', hint: 'Depth of field on the night road.' },
     { k: 'menuDofRange', d: 22, min: 1, max: 60, step: 1, u: 'm', hint: 'How deep the night road stays sharp around the second sconce.' },
   ]},
+  { h: 'Acts', rows: [
+    { k: 'devMap', d: 0, t: 'tog', hint: 'Dev: every node on the map can be picked, any floor, the boss too. Off for real play.' },
+    { k: 'jumpAct1', t: 'btn', label: 'Jump to act 1', hint: 'Dev: go to the start of act 1 now (a run starts with the starter deck if none is going).' },
+    { k: 'jumpAct2', t: 'btn', label: 'Jump to act 2', hint: 'Dev: go to the start of act 2 now.' },
+    { k: 'jumpAct3', t: 'btn', label: 'Jump to act 3', hint: 'Dev: go to the start of act 3 now.' },
+    { k: 'acts', d: 3, min: 1, max: 3, step: 1, u: '', hint: 'How many acts a run has (content/acts.js lists them in order). Takes effect from the next act.' },
+    { k: 'actHpStep', d: .25, min: 0, max: 1, step: .05, u: '×', hint: 'How much more HP enemies have each act: act 2 has 1 + this, act 3 has 1 + twice this.' },
+    { k: 'actDmgStep', d: .15, min: 0, max: 1, step: .05, u: '×', hint: 'How much harder enemies hit each act, the same way.' },
+    { k: 'actHeal', d: 1, min: 0, max: 1, step: .05, u: '', hint: 'How much of Kit\'s max HP comes back between acts (1 is all of it). Flasks refill too.' },
+  ]},
   { h: 'Cutscenes', rows: [
     { k: 'scenesOn', d: 1, t: 'tog', hint: 'Scenes play when their trigger fires. Off: only the Director plays them.' },
     { k: 'sceneCps', d: 48, min: 10, max: 160, step: 2, u: '/s', hint: 'How fast the words type out, in letters a second. Confirm shows them all at once.' },

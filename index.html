@@ -19,7 +19,7 @@ header{grid-column:1/-1;display:flex;align-items:baseline;justify-content:flex-e
 h1{margin:0;font:700 clamp(22px,3vw,32px)/1.05 "Pixelify Sans",ui-monospace,monospace;color:var(--gold);letter-spacing:.01em}
 .sub{margin:0;color:var(--muted)}
 .tools{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.foe-pick{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:14px}.foe-pick[hidden]{display:none}
+.foe-pick{display:flex;gap:14px;align-items:center;color:var(--muted);font-size:14px}.foe-pick label{display:flex;gap:8px;align-items:center}.foe-pick[hidden]{display:none}
 select{font:500 14px Inter,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:40px}
 select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 button{font:500 14px/1 Inter,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 14px;min-height:40px;cursor:pointer}
@@ -184,6 +184,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .deckgrid .pick{max-width:none;aspect-ratio:4/5}.deckgrid .card .tx{display:none}
 .preview .pv{display:flex;gap:12px;align-items:center;justify-content:center}.preview .pv>.card{width:130px;height:180px}.preview span{color:var(--gold);font-size:22px}
 /* oath */
+.asc{width:min(100%,520px)}.ascs{display:flex;flex-direction:column;gap:6px}.ascs button{text-align:left}.ascd{min-height:2.6em}
 .oath{flex-direction:row;gap:clamp(14px,4cqw,40px);align-items:center}
 .oath .portrait{height:clamp(140px,48cqh,260px);image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.6))}
 .oath .about{display:flex;flex-direction:column;gap:8px;flex:1}.kicker{margin:0;color:var(--ember);font:500 12px Inter;letter-spacing:.12em;text-transform:uppercase}
@@ -372,7 +373,7 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 <body>
 <main class="wrap">
   <header>
-    <div class="tools"><label class="foe-pick">Opponent <select id="foeSel" aria-label="Opponent"></select></label><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>

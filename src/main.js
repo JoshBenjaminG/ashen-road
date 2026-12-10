@@ -1,4 +1,4 @@
-/* The game: menus and the run's screens over the live ash road, run fights, and the Testing Grounds.
+/* The game: menus and the run's screens over the live stage (each act's own: src/stage/stage.js), run fights, and the Testing Grounds.
    Modes: 'screen' (a menu or run screen is up; Kit idles on the board behind it), 'fight' (a run's fight), 'lab'
    (the Testing Grounds: any opponent, endless restarts). Any overlay (the pause menu, the deck and map viewers, card
    info, Settings) pauses a fight while it's open. The run (run/run.js) owns the run's state; fights (combat/fight.js)
@@ -7,7 +7,7 @@
 import { T, buildRack, setT, RACK_ACTIONS } from './tuning.js';
 import { createPipeline } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
-import { buildAshRoad } from './stage/ashroad.js';
+import { createStage, STAGES } from './stage/stage.js';
 import { buildNightRoad } from './stage/nightroad.js';
 import { flame as flameStrip } from './stage/pixeltex.js';
 import { createAir } from './render/particles.js';
@@ -28,6 +28,7 @@ import { SFX } from './audio.js';
 import { createMusic } from './music.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
+import { ACTS } from '../content/acts.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
 import { KIT, STARTER, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
@@ -40,7 +41,10 @@ const STEP = 1000 / 60;
 const canvas = document.getElementById('stage'), stageEl = canvas.parentElement;
 const pipe = createPipeline(canvas);
 new ResizeObserver(() => pipe.resize()).observe(canvas);
-const stage = buildAshRoad(), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers), input = createInput(window);
+const stage = createStage(ACTS[0].stage), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers, { ashMax: 3000 }), input = createInput(window);
+/* the world around the board: each act's stage (content/acts.js), or the Testing Grounds' pick. Its weather comes with it */
+function useStage(id) { const was = stage.env; stage.setEnv(id); if (stage.env !== was || !useStage.done) { air.setWeather(stage.weather); useStage.done = true; } }
+useStage(ACTS[0].stage);
 const rackEl = document.getElementById('rack'); buildRack(rackEl);
 document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; });
 const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
@@ -72,14 +76,14 @@ function menuShown() {                              // after the menu is (re)dra
 // Kit's portrait for the Oath: her first idle frame, four times over, hard pixels
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
-const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS };
+const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
 const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet) });
 
 // ---- enemies and their looks ---------------------------------------------------------------------------------------
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air };
 
 function setMode(m) {
   mode = m;
@@ -125,7 +129,7 @@ runner = createRunner({
     settings: () => openSettings(),
   },
   startFight(o, onEnd) {
-    goes(() => { setMode('fight');
+    goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow,
         enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
       cues.fightStart(o.enemyId); }, true);
@@ -140,8 +144,14 @@ foeSel.innerHTML = ORDER.map(id => `<option value="${id}">${ENEMIES[id].tier ===
 let labFoe = 'revenant'; try { const k = localStorage.getItem('ashenHD.foe'); if (ENEMIES[k]) labFoe = k; } catch (e) {}
 foeSel.value = labFoe;
 foeSel.addEventListener('change', () => { labFoe = foeSel.value; try { localStorage.setItem('ashenHD.foe', labFoe); } catch (e) {} foeSel.blur(); if (mode === 'lab') startLab(); });
+const stageSel = document.getElementById('stageSel');
+stageSel.innerHTML = Object.entries(STAGES).map(([k, s]) => `<option value="${k}">${s.name}</option>`).join('');
+let labStage = ACTS[0].stage; try { const k = localStorage.getItem('ashenHD.stage'); if (STAGES[k]) labStage = k; } catch (e) {}
+stageSel.value = labStage;
+stageSel.addEventListener('change', () => { labStage = stageSel.value; try { localStorage.setItem('ashenHD.stage', labStage); } catch (e) {} stageSel.blur(); if (mode === 'lab') useStage(labStage); });
+window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
 function startLab() {
-  setMode('lab'); labDeck = TRIAL_DECK.map(id => copy(id, CARDS));
+  setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(id => copy(id, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks }, null);
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
@@ -196,9 +206,7 @@ function openPause() {
   if (!inFight() || screens.overlay) return;
   fight.release('guard'); fight.release('flask');
   const lab = mode === 'lab', items = [{ label: 'Resume', on: () => screens.pop() }];
-  items.push({ label: 'Deck', hint: 'Tab', on: openDeck });
   if (!lab) items.push({ label: 'The road', hint: 'M', on: openMap });
-  if (selectedCard()) items.push({ label: 'Card info', hint: 'I · the selected card', on: () => screens.openInfo(selectedCard()) });
   items.push({ label: 'Settings', on: openSettings });
   if (lab) items.push({ label: 'Restart the fight', hint: 'R', on: () => { screens.pop(); startLab(); } }, { label: 'Leave the Testing Grounds', on: () => { screens.pop(); leaveLab(); } });
   else items.push({ label: 'Abandon the run', danger: true, on: () => screens.push('choices', { title: 'Abandon the run?', text: 'It goes in your history as abandoned. This can\'t be undone.',
@@ -230,6 +238,8 @@ function press(a) {                                   // a fight action (from th
 }
 hud.setPress(press);
 /* the rack's Replay the opening: the menu's opening again, with its music, to try the timings */
+/* dev: jump to the start of an act, from anywhere (Tuning -> Acts) */
+for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop(); runner.devJump(k); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
   while (screens.overlay) screens.pop();
@@ -298,6 +308,7 @@ function frame(now) {
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
   acc += dt;
   cues.pump(!wipe.covering && !intro.active);         // a queued cutscene starts once the screen is clear
+  if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);   // the run's screens stand on its act's stage
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   player.update(dt);
   const live = fight && inFight(), paused = live && (!!screens.overlay || player.active);
@@ -340,7 +351,7 @@ function frame(now) {
 }
 // the Scene Director: the Scenes button by Tuning
 director = createDirector({ el: document.getElementById('director'), btn: document.getElementById('sceneBtn'), cues, player,
-  known: { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx: Object.keys(SFX), floors: NROWS, enemyNames: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, e.name])),
+  known: { enemies: Object.keys(ENEMIES), events: Object.keys(EVENTS), sfx: Object.keys(SFX), floors: NROWS, acts: ACTS.length, enemyNames: Object.fromEntries(Object.entries(ENEMIES).map(([k, e]) => [k, e.name])),
     eventNames: Object.fromEntries(Object.entries(EVENTS).map(([k, e]) => [k, e.title])), looks: ['kit', ...Object.keys(VARIANTS), 'shadow'], poses: Object.keys(sheet.meta.anims) } });
 setMode('screen');
 runner.menu();

@@ -113,12 +113,14 @@ with sync_playwright() as p:
     pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)
     if not ev('__hd.fight.dodging'): fails.append('H (rebound) should start a dodge')
     pg.wait_for_timeout(700); ev('__hd.input.controls.reset()')
-    # pause: Esc opens it and the fight stops; the deck viewer and card info open from it; Esc resumes
+    # pause: Esc opens it and the fight stops; Tab still opens the deck viewer over it, and card info from that; Esc resumes
     gt0 = ev('__hd.fight.gt'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'choices': fails.append(f"Esc in a fight should pause, got {ev('__hd.screens.overlay')}")
     gt1 = ev('__hd.fight.gt'); pg.wait_for_timeout(300)
     if ev('__hd.fight.gt') != gt1: fails.append('the fight should not run while paused')
     shot('pause')
+    labels = ev("[...document.querySelectorAll('.ovl .choice')].map(b => b.textContent.trim())")
+    if any(l.startswith('Deck') or l.startswith('Card info') for l in labels): fails.append(f'the pause menu should have no Deck or Card info items: {labels}')
     pg.keyboard.press('Tab'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'deck': fails.append(f"Tab should open the deck viewer, got {ev('__hd.screens.overlay')}")
     pg.keyboard.press('Enter'); pg.wait_for_timeout(900)
@@ -193,6 +195,10 @@ with sync_playwright() as p:
     click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
     def play(lose=False):
         click('[data-a=new]'); pg.wait_for_timeout(300)
+        if lose:                                       # the win unlocked Ascension 1: New Run asks which first
+            if ev('__hd.screens.current') != 'ascension': return f"with a tier unlocked, New Run should ask which Ascension, got {ev('__hd.screens.current')}"
+            shot('ascension'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+            if ev('__hd.runner.run.asc') != 1: return f"Enter on the Ascension screen should take the tier it's on (1), got {ev('__hd.runner.run.asc')}"
         if ev('__hd.screens.current') != 'oath': return f"New Run should open the Oath, got {ev('__hd.screens.current')}"
         if not lose: shot('oath')
         pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # Swear the oath (focused)
@@ -200,8 +206,8 @@ with sync_playwright() as p:
         if ev('__hd.screens.current') != 'map': return f"after the Oath the map should show, got {ev('__hd.screens.current')}"
         if ev('__hd.runner.run.deck.length') != 11: return f"the Brawler deck plus a gift should be 11 cards, got {ev('__hd.runner.run.deck.length')}"
         if not lose: ev('__hd.runner.shortRoad()')
-        seen = []
-        for _ in range(60):
+        seen, stages = [], []
+        for _ in range(140):
             cur = ev('__hd.screens.current')
             if cur is None:                                        # a fight
                 pg.wait_for_timeout(200); seen.append('fight')
@@ -212,9 +218,16 @@ with sync_playwright() as p:
             seen.append(cur)
             if cur == 'summary':
                 won = ev("document.querySelector('.scr .summary').classList.contains('victory')")
+                if not lose:                                   # three acts, each on its own stage, 33 floors in all
+                    if stages != ['neon', 'japan', 'castle']: return f'a win should cross the three acts\' stages in order, saw {stages}'
+                    rec = ev('__hd.runner.history()[0]')
+                    if rec['floors'] != 33 or rec['floorsCleared'] != 33: return f"a three-act win should clear 33 of 33 floors, got {rec['floorsCleared']} of {rec['floors']}"
+                    if not any(l['type'] == 'act' for l in rec['log']): return 'the log should mark each new act'
                 shot('summary_' + ('lose' if lose else 'win')); click('[data-a=done]'); pg.wait_for_timeout(300)
                 return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
             if cur == 'map':
+                env = ev('__hd.stage.env')
+                if not stages or stages[-1] != env: stages.append(env)
                 if len([x for x in seen if x == 'map']) == 2: shot('map')
                 if len([x for x in seen if x == 'map']) == 1 and not lose:      # the top bar's viewers
                     ev("document.querySelector('.scr [data-bar=deck]').click()"); pg.wait_for_timeout(200)
@@ -258,8 +271,8 @@ with sync_playwright() as p:
     stain = ev("JSON.parse(localStorage.getItem('ashenHD.bloodstain.v1') || 'null')")
     if not stain or stain.get('gold', 0) <= 0: fails.append(f'dying with gold should leave a bloodstain: {stain}')
     menu_txt = ev("(document.querySelector('.scr .menu') || {}).textContent || ''")
-    if 'bloodstain' not in menu_txt: fails.append('the menu should mention the bloodstain')
-    if 'Ascension' not in menu_txt: fails.append('the menu should offer Ascension once it is unlocked')
+    if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
+    if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
     # cutscenes: the Director's preview, a scene on a real trigger, a fight held still under one, and editing as a draft
@@ -284,7 +297,9 @@ with sync_playwright() as p:
         if ev("localStorage.getItem('ashenHD.scenes.seen.v1')"): return 'a preview should not count as played'
         pg.click('#sceneBtn'); pg.wait_for_timeout(200)
         # a real trigger: the example after the Oath, over the map; Esc skips it, and the map doesn't move
-        click('[data-a=new]'); pg.wait_for_timeout(300); pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
+        click('[data-a=new]'); pg.wait_for_timeout(300)
+        if ev('__hd.screens.current') == 'ascension': pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
         try: pg.wait_for_function("__hd.scenes.player.active && __hd.screens.current === 'map'", timeout=5000)
         except Exception: return f"swearing the Oath should play the oath_sworn scene over the map: {ev('JSON.stringify(__hd.scenes.player.state())')}"
         pg.keyboard.press('Escape'); pg.wait_for_function('!__hd.scenes.cues.busy', timeout=5000); pg.wait_for_timeout(200)
