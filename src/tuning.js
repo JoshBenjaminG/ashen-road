@@ -115,7 +115,9 @@ export const GROUPS = [
     { k: 'digRelic', d: 35, min: 0, max: 100, step: 5, u: '%', hint: 'Chance that digging finds a relic; otherwise a pick of three cards.' },
     { k: 'pointsPerLevel', d: 1, min: 0, max: 5, step: 1, u: '', hint: 'Attribute points per floor finished.' },
     { k: 'mapWidth', d: 2, min: 1, max: 3, step: .25, u: '×', hint: 'The map is this many screens wide; the wheel pans it (up: on toward the boss; down: back).' },
-    { k: 'mapStep', d: 1, min: .25, max: 2, step: .25, u: 'screens', hint: 'How far one wheel notch pans the map.' },
+    { k: 'mapStep', d: .5, min: .1, max: 2, step: .05, u: 'screens', hint: 'How far one wheel notch pans the map.' },
+    { k: 'mapEase', d: 140, min: 0, max: 600, step: 10, u: 'ms', hint: 'How smoothly the map glides to where it was panned. 0: at once.' },
+    { k: 'mapStick', d: 1.2, min: .2, max: 4, step: .1, u: 'screens/s', hint: "A pad's sticks pan the map this fast at full tilt (the d-pad picks the node)." },
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
   { h: 'Camera', rows: [
