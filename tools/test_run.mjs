@@ -147,13 +147,15 @@ for (const choice of [0, 1, 2]) {
   ok(w.seen.includes('summary'), `ascension: the run should reach the summary (${w.seen.slice(-6).join(' > ')})`);
   ok(w.r.ascState().max === 1 && w.r.ascState().pick === 1, `ascension: winning at 0 should unlock tier 1: ${JSON.stringify(w.r.ascState())}`);
   mem['ashenHD.asc.v1'] = JSON.stringify({ max: 5, pick: 5 });
-  let f5 = null; const { r: r5, fights } = rig(base, (name, p) => {
+  let f5 = null, ascShown = null; const { r: r5, fights } = rig(base, (name, p) => {
+    if (name === 'ascension') { ascShown = p; return p.onPick(p.pick); }   // New Run asks which tier, once any is unlocked
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'map' && r5.run.floor === 0) { const n = r5.run.map.rows[1][0]; return p.onEnter(n.id); }
     if (name === 'reward') return p.onPick(null);
   });
   r5.newRun(); f5 = fights[0];
   ok(r5.run.asc === 5, 'ascension: a new run takes the chosen tier');
+  ok(ascShown && ascShown.max === 5 && ascShown.pick === 5, `ascension: New Run should ask which tier, offering 0 to 5 and starting on the last pick: ${ascShown && JSON.stringify({ max: ascShown.max, pick: ascShown.pick })}`);
   ok(f5 && Math.abs(f5.enemyDmgMult - 1.15) < 1e-9 && Math.abs(f5.enemyHpMult - 1.15) < 1e-9, `ascension 5: a normal fight's enemy deals and has 15% more: ${f5 && [f5.enemyDmgMult, f5.enemyHpMult]}`);
   ok(f5 && f5.flaskCap === 2, `ascension 3+: one fewer flask: ${f5 && f5.flaskCap}`);
   const a = w.r.ascState(); ok(a.max === 5, 'ascension: never above 5');
