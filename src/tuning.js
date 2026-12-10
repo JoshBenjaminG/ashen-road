@@ -34,6 +34,7 @@ export const GROUPS = [
     { k: 'impactSlow', d: .2, min: .02, max: 1, step: .02, u: '×', hint: 'How fast the world runs in the slow-down (1 is no slow-down).' },
     { k: 'impactSlowMs', d: 420, min: 0, max: 2000, step: 20, u: 'ms', hint: 'How long the slow-down holds, in real time.' },
     { k: 'impactRampMs', d: 380, min: 0, max: 2000, step: 20, u: 'ms', hint: 'How long it takes to ease back to full speed.' },
+    { k: 'breakFlash', d: .35, min: 0, max: 1, step: .05, u: '×', hint: 'The gold flash and light on the enemy when its posture breaks (1 was the old size; 0 is none).' },
     { k: 'testImpact', t: 'btn', label: 'Try it', hint: 'An impact frame now: on the enemy in a fight, or the middle of the screen.' },
   ]},
   { h: 'Guard and deflect', rows: [
