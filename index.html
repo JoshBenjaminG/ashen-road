@@ -188,6 +188,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .price{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);padding:2px 8px;font:500 13px "Pixelify Sans",monospace;color:var(--gold);background:#0b090e;border:1px solid #6a5426;border-radius:2px;white-space:nowrap}
 .shop .cards{padding-bottom:12px}
 .deckgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;max-height:46cqh;overflow:auto;padding:4px}
+#cardsBtn{position:relative}.newtag{position:absolute;top:-7px;right:-8px;font:700 9px/1 "Pixelify Sans",monospace;letter-spacing:.06em;color:#1a1008;background:var(--gold);border-radius:2px;padding:2px 4px;box-shadow:0 1px 3px #000;pointer-events:none}
 .deckgrid .pick{max-width:none;aspect-ratio:4/5}.deckgrid .card .tx{display:none}
 .cbase{max-height:58cqh;overflow:auto;padding-right:4px}.cbase h3{margin:10px 0 4px;font:700 13px/1 "Pixelify Sans",monospace;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}.cbase .deckgrid{max-height:none;overflow:visible}
 .cardbase .tag{font-size:9px;letter-spacing:.04em}
@@ -416,7 +417,7 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 <body>
 <main class="wrap">
   <header>
-    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards</button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards<span class="newtag">NEW</span></button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>
