@@ -142,7 +142,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ### Feel
 - Hitstop (70 ms), screen shake, squash and stretch, afterimages on dashes, dust, a bump when you walk into an edge, controller rumble, and sound effects.
-- The TURN banner (1.3 s) at the start of each bout, and pixel wipes between floors (420 ms).
+- The TURN banner (1.3 s) at the start of each bout: "Turn 1", "Turn 2" and so on, counting the drafts. Pixel wipes between floors (420 ms).
 
 ### HUD (same layout, restyled)
 - Top left: Kit's HP and flasks. Along the bottom: the enemy's HP bar, or the boss bar.
