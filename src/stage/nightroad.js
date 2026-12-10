@@ -85,7 +85,7 @@ export function buildNightRoad() {
     scene.add(g);
     sconces.push({ g, fl, ft, bloom, light, coal, on: false, t: 0, frame: 0, ph: rand() * 1000, seed: rand() * 9, emberY: FLAME_Y + .2 });
   }
-  const air = createAir(scene, lit, { ambient: false, area: { x: 22, z0: -30, z1: 5 }, emberMult: .3, emberSpread: .5, ashCount: () => T.menuSnow });
+  const air = createAir(scene, lit, { ambient: false, area: { x: 22, z0: -30, z1: 5 }, emberMult: .3, emberSpread: .5, ashCount: () => T.menuSnow, ashMax: 8000, top: 14 });   // snow from high above, across the whole sky
 
   function light(i, quiet = false) {
     const s = sconces[i]; if (!s || s.on) return;
