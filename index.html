@@ -314,6 +314,34 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 @keyframes shk{0%,100%{translate:0 0}20%{translate:calc(var(--amp,1px) * -3) calc(var(--amp,1px) * 2)}40%{translate:calc(var(--amp,1px) * 3) calc(var(--amp,1px) * -2)}60%{translate:calc(var(--amp,1px) * -2) calc(var(--amp,1px) * -1)}80%{translate:calc(var(--amp,1px) * 2) calc(var(--amp,1px) * 1)}}
 .stage.in-scene .hud{opacity:0;transition:opacity .25s}
 body.in-scene #hand{opacity:.35;pointer-events:none}
+/* ---- the fight's opening clash (src/ui/clash.js): the fighters large in a band, a strike, a freeze ---- */
+.clash{position:absolute;inset:0;z-index:39;container-type:size;overflow:hidden;pointer-events:none;--size:62cqh;--dim:.6;--b0:#2a1a14;--b1:#e0bf62;--b2:#ff8a2a}
+.clash[hidden]{display:none}
+.clash-dim{position:absolute;inset:0;background:#050407;opacity:0;transition:opacity .15s}
+.clash.on .clash-dim{opacity:var(--dim)}.clash.out .clash-dim{opacity:0;transition-duration:.3s}
+.clash-band{position:absolute;left:-10%;right:-10%;top:50%;height:36cqh;margin-top:-18cqh;rotate:-5deg;overflow:hidden;background:linear-gradient(180deg,var(--b0),#000 140%);
+  border-block:max(3px,.9cqh) solid var(--b1);clip-path:inset(0 100% 0 0);transition:clip-path .22s cubic-bezier(.2,.8,.2,1)}
+.clash.on .clash-band{clip-path:inset(0 0 0 0)}.clash.out .clash-band{clip-path:inset(0 0 0 100%);transition-duration:.25s}
+.clash-band i{position:absolute;inset:-20% -20%;background:repeating-linear-gradient(100deg,transparent 0 6cqw,color-mix(in srgb,var(--b2) 26%,transparent) 6cqw 6.8cqw,transparent 6.8cqw 11cqw);animation:clashstreak .45s linear infinite}
+.clash.hit .clash-band i{animation-play-state:paused}
+@keyframes clashstreak{to{translate:11cqw 0}}
+.clash-f{position:absolute;bottom:13cqh;left:var(--x,50%);height:var(--size);translate:-50% 0;image-rendering:pixelated;filter:drop-shadow(0 1cqh 0 rgba(0,0,0,.55))}
+.clash-f.big{height:calc(var(--size) * 1.15)}
+.clash.hit:not(.out) .clash-f,.clash.hit:not(.out) .clash-band{animation:clashshake .4s steps(8)}
+@keyframes clashshake{0%,100%{translate:-50% 0}25%{translate:calc(-50% - .8cqh) .4cqh}50%{translate:calc(-50% + .8cqh) -.4cqh}75%{translate:calc(-50% - .4cqh) 0}}
+.clash.hit:not(.out) .clash-band{animation-name:clashshakeb}
+@keyframes clashshakeb{0%,100%{translate:0 0}25%{translate:-.8cqh .4cqh}50%{translate:.8cqh -.4cqh}75%{translate:-.4cqh 0}}
+.clash.out .clash-f{opacity:0;transition:opacity .25s}
+.clash-spark{position:absolute;top:49%;left:50%;width:40cqh;height:40cqh;translate:-50% -50%;opacity:0;
+  background:radial-gradient(closest-side,#fff 0 18%,var(--b2) 19% 24%,transparent 25%),repeating-conic-gradient(from 7deg,#fff 0 3.5deg,transparent 3.5deg 15deg);
+  -webkit-mask:radial-gradient(closest-side,#000 62%,transparent 64%);mask:radial-gradient(closest-side,#000 62%,transparent 64%)}
+.clash-spark.kit{left:54%}.clash-spark.foe{left:46%}
+.clash-spark.go{opacity:1;animation:clashspark .12s steps(3) both}
+@keyframes clashspark{from{scale:.25}to{scale:1}}
+.clash.out .clash-spark{opacity:0;transition:opacity .2s}
+.clash-flash{position:absolute;inset:0;background:#fff;opacity:0}.clash-flash.go{animation:cflash .3s steps(5) forwards}
+.stage.in-clash .hud{opacity:0}
+.wrap:has(.stage.in-clash) #hand{opacity:0;pointer-events:none}
 /* ---- the Scene Director (src/scenes/director.js), beside the stage ---- */
 #director{width:400px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px 12px;grid-row:2/4;grid-column:2;font-size:13px}
 #director[hidden]{display:none}

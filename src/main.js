@@ -12,6 +12,7 @@ import { buildNightRoad } from './stage/nightroad.js';
 import { flame as flameStrip } from './stage/pixeltex.js';
 import { createAir } from './render/particles.js';
 import { createImpact } from './render/impact.js';
+import { createClash } from './ui/clash.js';
 import { loadSheet, Sprite } from './render/sprite.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
@@ -55,6 +56,8 @@ writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend
 
 const sheet = await loadSheet('assets/kit');
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
+/* the fight's opening clash: both fighters large in a band, a strike and a freeze, then the fight (Tuning -> Fight intro) */
+const clash = createClash({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
 const hudEl = stageEl.querySelector('.hud');
@@ -86,10 +89,10 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash };
 
 function setMode(m) {
-  if (m !== mode) impact.stop();                   // an impact frame belongs to its fight
+  if (m !== mode) { impact.stop(); clash.skip(); }  // an impact frame or an opening clash belongs to its fight
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = !inFight; pickEl.hidden = m !== 'lab';
@@ -136,6 +139,7 @@ runner = createRunner({
     goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow,
         enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
+      if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
       cues.fightStart(o.enemyId); }, true);
   },
 });
@@ -161,6 +165,7 @@ window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new E
 function startLab() {
   setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(id => copy(id, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks }, null);
+  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
 window.__hd.setFoe = id => { foeSel.value = id; foeSel.dispatchEvent(new Event('change')); };
@@ -249,6 +254,8 @@ hud.setPress(press);
 /* dev: jump to the start of an act, from anywhere (Tuning -> Acts) */
 for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop(); runner.devJump(k); };
 /* the rack's Try it: an impact frame now, on the enemy in a fight (or the middle of the screen) */
+/* the rack's Try it for the opening clash: play it again over the fight going on */
+RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || labFoe, { stage: stage.env }); };
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position); else impact.fire(null); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
@@ -284,6 +291,11 @@ function tick(dt) {
   const inp = input.poll();
   if (wipe.covering) return;                          // the screen is going dark: nothing lands until the swap
   if (intro.active) { if (inp.menu.length) intro.skip(); return; }   // any button skips the opening, and goes no further
+  if (clash.active) {                                // the opening clash: the fight waits; confirm or Esc skips it
+    for (const a of inp.menu) if (a === 'confirm' || a === 'esc' || a === 'back' || a === 'pause') clash.skip();
+    if (fight && inFight()) for (const a of inp.released) fight.release(a);
+    return;
+  }
   if (cues.busy || player.takeClosed()) {            // a cutscene: confirm moves it on, Esc skips it; the fight waits
     for (const a of inp.menu) player.input(a);
     if (fight && inFight()) for (const a of inp.released) fight.release(a);
@@ -318,11 +330,12 @@ function frame(now) {
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
   const ws = impact.scale;                           // the world's speed: below 1 just after an impact frame
   acc += dt * ws; impact.update(dt);
-  cues.pump(!wipe.covering && !intro.active);         // a queued cutscene starts once the screen is clear
+  clash.update(wipe.covering ? 0 : dt);              // it waits for the wipe to clear
+  cues.pump(!wipe.covering && !intro.active && !clash.active);         // a queued cutscene starts once the screen is clear
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);   // the run's screens stand on its act's stage
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   player.update(dt);
-  const live = fight && inFight(), paused = live && (!!screens.overlay || player.active);
+  const live = fight && inFight(), paused = live && (!!screens.overlay || player.active || clash.active);
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight);
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
     if (e.k === 'break' && T.impactBreak && foeSprite) impact.fire(foeSprite.root.position);

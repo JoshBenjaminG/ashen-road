@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
@@ -63,6 +63,15 @@ with sync_playwright() as p:
     if ev('__hd.screens.overlay'): fails.append('Esc should close Settings')
     if 'KeyH' not in ev("document.querySelector('.legend').textContent") and 'H' not in ev("document.querySelector('.legend').textContent"): fails.append('the legend should show the new binding')
     # the fight checks run in the Testing Grounds, against the Hollow Conscript
+    # the opening clash: a fight opens with it, the fight holds still while it plays, then it clears and the fight goes on
+    pg.evaluate("__hd.T.clashOn = 1; __hd.T.clashLab = 1; __hd.lab()"); pg.wait_for_timeout(150)
+    if not pg.evaluate('__hd.clash.active'): fails.append('a fight in the Testing Grounds should open with the clash')
+    cg0 = pg.evaluate('__hd.fight.gt'); pg.wait_for_timeout(400)
+    if pg.evaluate('__hd.fight.gt') != cg0: fails.append('the fight should hold still while the clash plays')
+    try: pg.wait_for_function('!__hd.clash.active', timeout=6000)
+    except Exception: fails.append(f"the clash should end on its own: {pg.evaluate('JSON.stringify(__hd.clash.state())')}")
+    if pg.evaluate("document.querySelector('.stage').classList.contains('in-clash')"): fails.append('the HUD should come back after the clash')
+    pg.evaluate("__hd.T.clashOn = 0")
     foe0 = pg.evaluate("document.getElementById('foeSel').value")
     if foe0 != 'conscript': fails.append(f'the Testing Grounds should start against a regular enemy (the Hollow Conscript), not {foe0}')
     pg.evaluate("__hd.lab(); __hd.setFoe('conscript')"); pg.wait_for_timeout(600)
