@@ -53,7 +53,7 @@ export function castle({ flameTex }) {
     const n1 = P.noise2(S, S, 14, r), n2 = P.noise2(S, S, 4, r), frost = P.noise2(S, S, 3, r);
     return lambert(tex(P.paint(S, S, (x, y) => {
       const e = Math.min(x, y, S - 1 - x, S - 1 - y);
-      if (e < 1) return [14, 14, 18];
+      if (e < 2) return [14, 14, 18];                                       // the joint: two pixels
       if (e < 4 && frost(x, y) > .62 - e * .04) return P.ramp(SNOW, .5 + frost(x * 2, y) * .4, x, y);   // frost at the edges
       const lit = x < 4 || y < 4 ? .2 : x > S - 5 || y > S - 5 ? -.15 : 0;
       return P.ramp(pal, .35 + .3 * n1(x, y) + .2 * n2(x, y) + (e < 4 ? lit : 0), x, y);

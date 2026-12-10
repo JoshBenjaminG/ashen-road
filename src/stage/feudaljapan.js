@@ -185,7 +185,7 @@ export function feudalJapan({ flameTex }) {
     const n1 = P.noise2(S, S, 13, r), n2 = P.noise2(S, S, 4, r), moss = P.noise2(S, S, 7, r), cr = P.noise2(S, S, 20, r);
     return lambert(tex(P.paint(S, S, (x, y) => {
       const e = Math.min(x, y, S - 1 - x, S - 1 - y), corner = Math.min(Math.hypot(x - 4, y - 4), Math.hypot(x - S + 5, y - 4), Math.hypot(x - 4, y - S + 5), Math.hypot(x - S + 5, y - S + 5));
-      if (e < 1 || (corner < 4 && e < 4 && corner > 3)) return [20, 18, 22];
+      if (e < 2 || (corner < 4 && e < 4 && corner > 3)) return [20, 18, 22];   // the joint: two pixels
       if (Math.abs(cr(x, y) - .5) < .012 && e > 4) return [26, 24, 30];       // a hairline crack
       if (moss(x, y) > .8 && e < 9) return P.ramp(['#26341e', '#364626', '#4a5a2e'].map(H), n2(x, y), x, y);
       return P.ramp(pal, .3 + .35 * n1(x, y) + .2 * n2(x, y) + (e < 3 ? .18 : y < 6 ? .08 : 0), x, y);

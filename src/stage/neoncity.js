@@ -135,7 +135,7 @@ export function neonCity() {
       return P.ramp(pal, .35 + .3 * n(x, y) + (tread ? .25 : 0) + (e < 4 ? .2 : 0), x, y);
     });
     const glow = H(side === 'player' ? '#3ad6ff' : '#ff3aa8');
-    const em = P.paint(S, S, (x, y) => { const e = Math.min(x, y, S - 1 - x, S - 1 - y); return e === 2 && (x + y) % 9 < 7 ? glow : [0, 0, 0]; });
+    const em = P.paint(S, S, (x, y) => { const e = Math.min(x, y, S - 1 - x, S - 1 - y); return e >= 2 && e <= 3 ? glow : [0, 0, 0]; });   // the seam light: solid, two pixels
     return new THREE.MeshLambertMaterial({ map: tex(map, { wrap: false }), emissive: 0xffffff, emissiveMap: tex(em, { wrap: false }), emissiveIntensity: .9 });
   };
   const sideMats = { player: lambert(null, { color: 0x1a1e28 }), enemy: lambert(null, { color: 0x221a24 }) };
