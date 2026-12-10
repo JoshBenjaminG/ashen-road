@@ -1,6 +1,6 @@
 /* The camera: low and side-on, framing the whole board, with a slow drift so the diorama breathes.
    push(target) closes in on a point for a moment and eases back (posture breaks, blink strikes, the boss).
-   shake(amount) adds trauma that decays. */
+   shake(amount) adds trauma that decays; hold(amount) keeps it at least that high. */
 import * as THREE from 'three';
 import { T } from './tuning.js';
 
@@ -31,6 +31,7 @@ export function createCameraRig() {
     camera, update,
     push(target) { pushTo.copy(target); pushT = 0; },
     shake(a) { trauma = Math.min(1, trauma + a); },
+    hold(a) { trauma = Math.max(trauma, Math.min(1, a)); },   // keep shaking at least this hard (the opening clash's freeze)
     focusDist() { return camera.position.distanceTo(look) * (1 - scr * .7); },   // screens focus short: the stage blurs behind them
     screen(on) { scrTo = on ? 1 : 0; },
   };

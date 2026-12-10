@@ -154,6 +154,9 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - Every action has exactly 2 slots per kind: `binds[action].keys` and `binds[action].pad` are always 2-long arrays, with `null` for an empty slot. Slots never shift, so either slot (or both) can be left unbound. `clear()` sets a slot to `null`; `set()` empties any other slot that held the same value. Older saves with shorter arrays load fine. `RESERVED` keys can't be bound.
 - In Settings, a slot is unbound by right-clicking it, pressing I (or the pad's Y) on it, or Backspace while it waits for input.
 
+### The opening clash (`src/ui/clash.js`)
+`createClash({ stageEl, sheet, variants, sfx })` returns `{ play(enemyId, { stage, onEnd }), update(realDt), skip(), active, state() }`. `main.js` plays it when a run's fight or the Testing Grounds' starts (`T.clashOn`, `T.clashLab`), advances it once the wipe has cleared, holds the fight and its view while it's `active` (as for a cutscene), skips it on confirm or Esc, and starts queued cutscenes only after it. The fighters are frames of Kit's sheet drawn into a 120×62 box on their anchors, outlined, the enemy recoloured and flipped. `window.__hd.clash` is the live object.
+
 ### Impact frames (`src/render/impact.js`)
 `createImpact({ stageEl, canvas, camera, scene, fighters })` returns `{ fire(worldPos), update(realDt), paint(), scale, style, active, stop() }`. `main.js` fires it on the fight's `break` and `pbreak` events (Tuning: `impactOn`, `impactBreak`, `impactPBreak`), multiplies the world's clock (the fight's steps, the view, the stage, the air) by `scale` while the slow-down lasts, and calls `paint()` after the sprites' own updates, which draws the fighters black and keeps everything else hidden during the frames. The negative is a CSS `invert` on the canvas; the lines are a 480×270 canvas (`.impact`) between the picture and the HUD. `window.__hd.impact` is the live object.
 
