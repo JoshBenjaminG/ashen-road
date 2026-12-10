@@ -33,7 +33,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
     # movement tests run with the enemy holding still and no TURN banner
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)
@@ -164,6 +164,15 @@ with sync_playwright() as p:
     pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
     if not ev('__hd.fight.E.broken > 0'): fails.append(f"Shield Bash at 90 posture should break the enemy (posture {ev('__hd.fight.E.post')})")
     shot('broken')
+    # impact frames: a break turns the picture to ink with impact lines for a few frames, then the world slows and comes back
+    ev('__hd.T.impactOn = 1; __hd.T.impactMs = 500; __hd.fight.events.push({ k: "break" })'); pg.wait_for_timeout(120)
+    if 'grayscale' not in (ev('document.getElementById("stage").style.filter') or '') or ev('document.querySelector(".impact").hidden') or not ev('__hd.impact.scale < 1'):
+        fails.append(f"a posture break should show an impact frame and slow the world: filter {ev('document.getElementById(\"stage\").style.filter')}, scale {ev('__hd.impact.scale')}")
+    shot('impact')
+    pg.wait_for_timeout(1500)
+    if ev('document.getElementById("stage").style.filter') or not ev('document.querySelector(".impact").hidden') or ev('__hd.impact.scale') != 1:
+        fails.append(f"the impact frame and its slow-down should end: filter {ev('document.getElementById(\"stage\").style.filter')}, scale {ev('__hd.impact.scale')}")
+    ev('__hd.T.impactOn = 0; __hd.T.impactMs = 110')
     setup("f.E.broken = Math.max(f.E.broken, 3000);")      # hold the break open: slow headless frames can outlast it before the Cleave lands
     give(0, 'cleave'); hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
     dealt = hp0 - ev('__hd.fight.E.hp')
@@ -385,7 +394,7 @@ with sync_playwright() as p:
     ip.keyboard.press('Escape'); ip.wait_for_timeout(700)                 # back to the menu: no opening the second time
     if iev('__hd.screens.current') != 'menu' or iev('__hd.intro.active') or iev('__hd.fire.lvl') != 1: fails.append('back on the menu it should show finished, burning')
     # the rack's Replay the opening: the opening again, silent until the music's lead time, the song lined up to the snap
-    iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; document.querySelector('.rkbtn').click(); })()"); ip.wait_for_timeout(300)
+    iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; [...document.querySelectorAll('.rkbtn')].find(b => /Replay the opening/.test(b.textContent)).click(); })()"); ip.wait_for_timeout(300)
     if not iev('__hd.intro.active') or iev('__hd.music.want'): fails.append('Replay the opening should start it again, silent')
     ip.wait_for_function('__hd.music.want === "menu"', timeout=40000, polling=50)
     at = iev('__hd.intro.lockAt - __hd.intro.time')

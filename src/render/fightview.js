@@ -136,7 +136,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'dodge': sfx.dodge(); ghost(kitSprite, 0xc8f2e6, .8); break;
       case 'ward': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x9fc6d6, 400, 1); sfx.raise(); break;
       case 'heal': air.spark(kp.x, .3, kp.z, 0xb9e07a, 14, { up: 1.2, spread: .5, life: 600, grav: -.5 }); sfx.heal(); break;
-      case 'break': popFlash(ep, 0xe0bf62, 1.2, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9); rig.push(ep); rig.shake(.8); sfx.break(); input.rumble(1, .6, 260); break;
+      case 'break': if (T.breakFlash > 0) { popFlash(ep, 0xe0bf62, 1.2 * T.breakFlash, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9 * T.breakFlash); } rig.push(ep); rig.shake(.8); sfx.break(); input.rumble(1, .6, 260); break;
       case 'pbreak': rig.shake(.6); sfx.pbreak(); input.rumble(1, .8, 240); break;
       case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.push(ep); rig.shake(1); sfx.ko(); input.rumble(1, 1, 320); break;
       case 'fallen': rig.shake(.8); break;
