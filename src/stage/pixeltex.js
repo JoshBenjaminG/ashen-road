@@ -62,8 +62,8 @@ export function flagstone(seed, side) {
   return paint(S, S, (x, y) => {
     const e = Math.min(x, y, S - 1 - x, S - 1 - y);
     let t = .35 + .35 * n1(x, y) + .22 * n2(x, y) - .15 * Math.hypot(x - S / 2, y - S / 2) / S;
-    if (e === 0) return pal[0];
-    if (e === 1) t += (x < S / 2 && y < S / 2) || y === 1 ? .25 : -.2;       // bevel: lit top-left, shaded bottom-right
+    if (e <= 1) return pal[0];                                                // the joint: two pixels
+    if (e === 2) t += (x < S / 2 && y < S / 2) || y === 2 ? .25 : -.2;       // bevel: lit top-left, shaded bottom-right
     if (cracks.has(x + y * S)) return pal[0];
     if (cracks.has(x - 1 + y * S) || cracks.has(x + (y - 1) * S)) t += .18;   // the crack's lit lip
     if (n2(x * 3, y * 3) > .8 && bayer(x, y) > .5) return [128, 120, 118];   // ash caught in the stone

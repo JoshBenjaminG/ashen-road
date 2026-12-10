@@ -39,6 +39,8 @@ export function createStage(first = 'ashroad') {
     const e = (STAGES[id] || STAGES.ashroad).build({ flameTex });
     // each slab's materials: sides, sides, top, sides, sides, sides (BoxGeometry's face order)
     e.slabMats = tiles.map(t => { const s = side(t.userData.c), sm = e.sideMat(s); return [sm, sm, e.tileMat(100 + t.userData.c * 7 + t.userData.r * 31, s, t.userData.c, t.userData.r), sm, sm, sm]; });
+    // the slab tops keep their full detail however far and flat they lie: a mipmap's smaller copies dropped the borders
+    for (const ms of e.slabMats) for (const tx of [ms[2].map, ms[2].emissiveMap]) if (tx) { tx.minFilter = THREE.NearestFilter; tx.generateMipmaps = false; tx.needsUpdate = true; }
     return e;
   }
   function setEnv(id) {
@@ -69,6 +71,7 @@ export function createStage(first = 'ashroad') {
   return {
     scene, tiles, flameTex, braziers, setEnv, steal, setBorder,
     get env() { return envId; }, get weather() { return env.weather; },
+    get post() { return env.post || {}; },             // the stage's own look for the renderer: tilt-shift, grade (envkit.js)
     update(dt, time, camera) { env.update(dt, time, camera); },
   };
 }

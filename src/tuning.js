@@ -116,10 +116,10 @@ export const GROUPS = [
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
   { h: 'Camera', rows: [
-    { k: 'camPitch', d: 24, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
-    { k: 'camDist', d: 8.4, min: 5, max: 16, step: .1, u: '', hint: 'Distance from the board.' },
-    { k: 'camFov', d: 30, min: 15, max: 60, step: 1, u: '°' },
-    { k: 'camLift', d: .55, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
+    { k: 'camPitch', d: 25, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
+    { k: 'camDist', d: 6.6, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },
+    { k: 'camFov', d: 34, min: 15, max: 60, step: 1, u: '°' },
+    { k: 'camLift', d: .3, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
     { k: 'camSway', d: .5, min: 0, max: 2, step: .1, u: '', hint: 'A slow drift, so the diorama breathes.' },
     { k: 'pushAmt', d: .3, min: 0, max: .6, step: .02, u: '', hint: 'How far a push-in closes on its target (P to test).' },
     { k: 'pushMs', d: 700, min: 200, max: 2000, step: 50, u: 'ms' },
@@ -136,6 +136,9 @@ export const GROUPS = [
   { h: 'Post', rows: [
     { k: 'bloom', d: .75, min: 0, max: 3, step: .05, u: '' },
     { k: 'bloomThresh', d: .82, min: 0, max: 2, step: .02, u: '' },
+    { k: 'renderScale', d: 2, min: 0, max: 4, step: 1, u: '×', hint: 'How finely the 3D world is drawn: 1 is 480x270, 2 is 960x540 and so on (0: match the screen, up to 4). Sprites and textures stay hard-edged pixel art at every scale; light, fog and blur get smoother. Costs speed.' },
+    { k: 'tiltShift', d: 1, min: 0, max: 2, step: .05, u: '×', hint: "The miniature look: blur above and below a band across the board, at this share of the stage's own amount (only some stages have it)." },
+    { k: 'showFps', d: 0, t: 'tog', hint: 'Show frames per second and the time each frame takes (under 16.7 ms is 60 fps), with the render scale.' },
     { k: 'dof', d: .85, min: 0, max: 1, step: .05, u: '', hint: 'Tilt-shift blur on the background and foreground.' },
     { k: 'dofRange', d: 4, min: .5, max: 10, step: .1, u: '', hint: 'Depth kept sharp around the board.' },
     { k: 'vignette', d: .45, min: 0, max: 1, step: .05, u: '' },
@@ -190,7 +193,7 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 /* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
-const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'] };
+const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'], 6: ['camPitch', 'camDist', 'camFov'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
