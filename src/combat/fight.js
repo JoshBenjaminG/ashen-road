@@ -30,9 +30,9 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   };
   const def = id => { if (!id) return null; const c = cards[id.id]; if (!c) return null; return id.up && c.up ? { ...c, ...c.up } : c; };
 
-  // ---- the board's panels on the player's side: cracks, holes, fire --------------------------------------------
-  const PAN = [0, 1, 2].map(() => [null, null, null]);
-  const panAt = (c, r) => (c >= 0 && c < 3 && r >= 0 && r < 3 ? PAN[c][r] : null);
+  // ---- the board's panels: cracks, holes, fire (enemy attacks leave them on Kit's side; Crack breaks one anywhere) ----
+  const PAN = [0, 1, 2, 3, 4, 5].map(() => [null, null, null]);
+  const panAt = (c, r) => (c >= 0 && c < 6 && r >= 0 && r < 3 ? PAN[c][r] : null);
   const isHole = (c, r) => { const p = panAt(c, r); return !!(p && p.k === 'hole'); };
 
   // ---- player -------------------------------------------------------------------------------------------------
@@ -44,7 +44,10 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     broken: 0, brokenMax: 1, dead: false, charge: 0, cT0: 0, atk: null, swing: 0, swT0: 0, home: null, p2: false,
     moveCd: 1200, atkCd: enemyDef.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0 };
   const occupied = (c, r) => !E.dead && E.c === c && E.r === r;
-  const mover = createMover(1, 1, [0, 2], (c, r) => !isHole(c, r) && !occupied(c, r));
+  // the columns Kit may stand on: [0, 3] while Panel Steal holds the enemy's front column; the enemy keeps the rest
+  const PCOL = [0, 2]; let stealT = 0;
+  const front = () => PCOL[1], efront = () => PCOL[1] + 1;
+  const mover = createMover(1, 1, PCOL, (c, r) => c <= PCOL[1] && !isHole(c, r) && !occupied(c, r));
   Object.defineProperty(P, 'c', { get: () => mover.c }); Object.defineProperty(P, 'r', { get: () => mover.r });
 
   // ---- cards ----------------------------------------------------------------------------------------------------
@@ -128,11 +131,31 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     for (const [c, r] of tiles) {
       if (c < 0 || c > 2) continue; const here = P.c === c && P.r === r;
       if (lv.k === 'fire') { PAN[c][r] = { k: 'fire', t: lv.ms || 2500, t0: lv.ms || 2500, tick: 0 }; emit('panel', { c, r, k: 'fire' }); continue; }
-      let broken = 0; for (const col of PAN) for (const q of col) if (q && (q.k === 'hole' || q.k === 'crack')) broken++;
+      let broken = 0; for (let x = 0; x < 3; x++) for (const q of PAN[x]) if (q && (q.k === 'hole' || q.k === 'crack')) broken++;
       if (broken >= 4) continue;                       // never more than four: always somewhere to stand
       const k = here || lv.k === 'crack' ? 'crack' : 'hole', ms = k === 'crack' ? T.crackMs : (lv.ms || T.holeMs);
       PAN[c][r] = { k, t: ms, t0: ms }; emit('panel', { c, r, k });
     }
+  }
+
+  // Panel Steal: the enemy's front column is Kit's for ms (an enemy standing on it is shoved back); then it goes back,
+  // and Kit with it if she's standing there
+  function steal(ms) {
+    if (!E.dead && E.c === 3) { const nc = [4, 5].find(x => !isHole(x, E.r)); if (nc) { E.fx = E.x; E.fy = E.y; E.c = nc; E.mt = 0; emit('enemyStep'); } }
+    if (E.home && E.home.c === 3) E.home.c = 4;
+    stealT = Math.max(stealT, ms); if (PCOL[1] !== 3) { PCOL[1] = 3; emit('steal', { on: true }); }
+  }
+  function endSteal() {
+    stealT = 0; PCOL[1] = 2; emit('steal', { on: false });
+    if (P.c === 3 && !P.home) {
+      const r = [P.r, 0, 1, 2].find(y => !isHole(2, y) && !occupied(2, y)) ?? P.r;
+      emit('cardStep', { from: [P.c, P.r], to: [2, r] }); mover.place(2, r);
+    }
+  }
+  // back from a blink strike or a dash (onto her side as it is now)
+  function goHome() {
+    const h = P.home; if (!h) return; P.home = null; if (P.dead) return;
+    const c = Math.min(h.c, PCOL[1]); emit('blink', { who: 'p', from: [P.c, P.r], to: [c, h.r] }); mover.place(c, h.r);
   }
 
   // ---- the player's actions ---------------------------------------------------------------------------------------
@@ -149,13 +172,17 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     energy -= cost; cancelFocus(); stats.cards++;
     P.rec = T.recovery; P.act = { k: c.anim || 'slash', t0: gt, card: c };
     const blink = P.block && (c.anim === 'slash' || c.anim === 'thrust') && c.dmg > 0 && !E.dead && P.r === E.r && E.c - 1 !== P.c;
-    if (blink) {
+    let from = null;                                 // where a dash set out from: its blow is worked out from there
+    if (c.shape === 'dash') {                        // down the row to the end (or just short of the enemy there), then home
+      from = { c: P.c, r: P.r }; const home = P.home || from, to = !E.dead && E.r === P.r && E.c === 5 ? 4 : 5;
+      emit('blink', { who: 'p', from: [P.c, P.r], to: [to, P.r], dash: true }); mover.place(to, P.r); P.home = home;
+      P.rec = Math.max(P.rec, T.dashMs + 60); later.push({ at: gt + T.dashMs, fn: goHome });
+    } else if (blink) {
       const home = P.home || { c: P.c, r: P.r }; emit('blink', { who: 'p', from: [P.c, P.r], to: [E.c - 1, P.r] });
       mover.place(E.c - 1, P.r); P.home = home;
-      later.push({ at: gt + 300, fn: () => { const h = P.home; if (!h) return; P.home = null; if (P.dead) return;
-        emit('blink', { who: 'p', from: [P.c, P.r], to: [h.c, h.r] }); mover.place(h.c, h.r); } });
+      later.push({ at: gt + 300, fn: goHome });
     } else if (c.step) {
-      const nc = Math.max(0, Math.min(2, P.c + c.step));
+      const nc = Math.max(0, Math.min(PCOL[1], P.c + c.step));
       if (nc !== P.c && !isHole(nc, P.r) && !occupied(nc, P.r)) { stepOff(P.c, P.r); emit('cardStep', { from: [P.c, P.r], to: [nc, P.r] }); mover.place(nc, P.r); }
     }
     hand[i] = null; (c.exhaust ? exhausted : discard).push(...(cp.parts || [cp]));
@@ -166,12 +193,31 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (c.flask) { FL.n += c.flask; emit('num', { who: 'p', text: '+' + c.flask + ' FLASK', cls: 'flask' }); }
     if (c.guard) { P.guard = Math.min(.95, c.guard); P.guardT = c.guardMs || 1500; emit('ward'); }
     if (c.heal) { const hv = Math.min(c.heal, P.max - P.hp); P.hp += hv; emit('heal', { v: hv }); }
+    if (c.steal) steal(c.steal);
     if (!c.dmg) return;
-    const tiles = cardTiles(c, P.c, P.r), hits = Math.max(1, c.hits || 1), c0 = P.c, r0 = P.r;
+    const o = from || { c: P.c, r: P.r }, tiles = cardTiles(c, o.c, o.r), hits = Math.max(1, c.hits || 1), c0 = o.c, r0 = o.r;
     const lead = T.hitOnStrike ? STRIKE[c.anim || 'slash'] || 0 : 0;
     for (let h = 0; h < hits; h++) { const go = () => cardHit(c, tiles, c0, r0); if (h === 0 && !lead) go(); else later.push({ at: gt + lead + MULTI_MS * h, fn: go }); }
   }
   function cardHit(c, tiles, c0, r0) {
+    if (c.shape === 'wave') {                        // along the ground a panel at a time: it hits the enemy on the panel it reaches
+      let done = false;                              // a hole stops it
+      for (let k = c0 + 1; k < 6; k++) later.push({ at: gt + (k - c0 - 1) * T.waveMs, fn: () => {
+        if (done) return; if (isHole(k, r0)) { done = true; return; }
+        emit('wave', { card: c, c: k, r: r0 });
+        if (!E.dead && E.c === k && E.r === r0) { done = true; resolve(true, c); } else if (k === 5) emit('whiff'); } });
+      return;
+    }
+    if (c.shape === 'crack') {                       // tear up the panel ahead (a hole for a while) and throw it along the row
+      const fc = c0 + 1; if (fc > 5 || isHole(fc, r0)) { emit('whiff'); return; }
+      const under = !E.dead && E.c === fc && E.r === r0, k = under ? 'crack' : 'hole', ms = c.hole || 4000;
+      PAN[fc][r0] = { k, t: ms, t0: ms }; emit('panel', { c: fc, r: r0, k });
+      const hit = !E.dead && E.r === r0 && E.c >= fc;
+      emit('shot', { card: c, r: r0, c0: fc, c1: hit ? E.c : 6, kind: 'slab' }); resolve(hit, c); return;
+    }
+    if (c.shape === 'dash') { const hit = !E.dead && onTiles(tiles, E.c, E.r); if (hit) emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'long' }); resolve(hit, c); return; }
+    if (c.fx === 'shot') { const hit = !E.dead && onTiles(tiles, E.c, E.r); emit('shot', { card: c, r: r0, c0, c1: hit ? E.c : 6, kind: c.hits > 1 ? 'pellet' : 'ball' }); resolve(hit, c); return; }
+    if (c.fx === 'spike') { emit('spike', { card: c, tiles }); resolve(!E.dead && onTiles(tiles, E.c, E.r), c); return; }
     if (c.fx === 'lob' || /^lob/.test(c.shape || '')) {
       const t = tiles.length ? tiles : [[c0 + 3, r0]];
       emit('lob', { card: c, from: [c0, r0], to: t[0] });
@@ -253,21 +299,22 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     return list[0];
   }
   function patTiles(a) {
-    const pc = P.c, pr = P.r, inb = ([c, r]) => c >= 0 && c < 3 && r >= 0 && r < 3, p = a.pattern || 'target';
+    const pc = P.c, pr = P.r, F = front(), inb = ([c, r]) => c >= 0 && c <= F && r >= 0 && r < 3, p = a.pattern || 'target';
+    const line = r => Array.from({ length: F + 1 }, (_, c) => [c, r]);   // Kit's columns: one more while she holds a stolen one
     if (a.tiles) return a.tiles.filter(inb);
     switch (p) {
       case 'target': case 'blink': return [[pc, pr]];
-      case 'enemyRow': return [[0, E.r], [1, E.r], [2, E.r]];
-      case 'playerRow': return [[0, pr], [1, pr], [2, pr]];
+      case 'enemyRow': return line(E.r);
+      case 'playerRow': return line(pr);
       case 'playerCol': return [[pc, 0], [pc, 1], [pc, 2]];
       case 'cross': return [[pc, pr], [pc - 1, pr], [pc + 1, pr], [pc, pr - 1], [pc, pr + 1]].filter(inb);
       case 'around': { const t = []; for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) t.push([pc + dc, pr + dr]); return t.filter(inb); }
-      case 'checker': { const par = rand() < .5 ? 0 : 1, t = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) if ((c + r) % 2 === par) t.push([c, r]); return t; }
+      case 'checker': { const par = rand() < .5 ? 0 : 1, t = []; for (let c = 0; c <= F; c++) for (let r = 0; r < 3; r++) if ((c + r) % 2 === par) t.push([c, r]); return t; }
       case 'col0': case 'col1': case 'col2': { const c = +p[3]; return [[c, 0], [c, 1], [c, 2]]; }
-      case 'front': return [[2, 0], [2, 1], [2, 2]];
+      case 'front': return [[F, 0], [F, 1], [F, 2]];
     }
     const m = /^random(\d)$/.exec(p);
-    if (m) { const all = []; for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) if (c !== pc || r !== pr) all.push([c, r]); return [[pc, pr], ...shuffle(all).slice(0, +m[1] - 1)]; }
+    if (m) { const all = []; for (let c = 0; c <= F; c++) for (let r = 0; r < 3; r++) if (c !== pc || r !== pr) all.push([c, r]); return [[pc, pr], ...shuffle(all).slice(0, +m[1] - 1)]; }
     return [[pc, pr]];
   }
   const enemyBusy = () => later.some(l => l.enemy);
@@ -282,15 +329,16 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const base = { parryable: a.parryable !== false, guardable: a.guard !== false, atk: a, rep, dmg };
     if (a.pattern === 'wave') {                        // a shockwave runs down the row panel by panel, front to back
       const row = a.row === 'player' ? P.r : E.r, tr = a.travel || 220;
-      for (let k = 0; k < 3; k++) warns.push({ ...base, tiles: [[2 - k, row]], t: 0, dur: dur + k * tr, sub: k > 0, wave: true });
+      for (let k = 0; k <= front(); k++) warns.push({ ...base, tiles: [[front() - k, row]], t: 0, dur: dur + k * tr, sub: k > 0, wave: true });
     } else warns.push({ ...base, tiles: patTiles(a), t: 0, dur });
     E.charge = dur; E.cT0 = gt; E.atk = a; emit('warn', { atk: a });
   }
   function enemyLand(w) {
     const a = w.atk; E.atk = a; E.swing = Math.max(390, (a && a.recovery) || 0); E.swT0 = gt;
     if (a && a.pattern === 'blink' && !E.dead) {
-      const [tc, tr] = w.tiles[0]; let lc = tc + 1; if (P.c === lc && P.r === tr) lc++; lc = Math.min(5, lc);
-      if (lc !== E.c || tr !== E.r) { emit('blink', { who: 'e', from: [E.c, E.r], to: [lc, tr] }); E.home = E.home || { c: E.c, r: E.r }; E.c = lc; E.r = tr; E.x = E.fx = lc; E.y = E.fy = tr; E.mt = 1; }
+      const [tc, tr] = w.tiles[0]; let lc = Math.max(efront(), tc + 1); if (P.c === lc && P.r === tr) lc++;
+      while (lc <= 5 && isHole(lc, tr)) lc++;
+      if (lc <= 5 && (lc !== E.c || tr !== E.r)) { emit('blink', { who: 'e', from: [E.c, E.r], to: [lc, tr] }); E.home = E.home || { c: E.c, r: E.r }; E.c = lc; E.r = tr; E.x = E.fx = lc; E.y = E.fy = tr; E.mt = 1; }
     }
     emit('land', { tiles: w.tiles, atk: a }); leavePanels(w.tiles, a && a.leave);
     if (a && a.repeat && w.rep < a.repeat.n && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.repeat.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, w.rep + 1); } });
@@ -350,6 +398,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     for (const e of mover.events.splice(0)) { if (e.k === 'land') stepOff(e.from[0], e.from[1]); emit('p' + e.k, e); }
 
     P.rec = Math.max(0, P.rec - dt); P.inv = Math.max(0, P.inv - dt);
+    if (stealT > 0) { stealT -= dt; if (stealT <= 0) endSteal(); }
     if (P.guardT > 0) { P.guardT -= dt; if (P.guardT <= 0) { P.guardT = 0; P.guard = 0; } }
     // due follow-ups: take the list first, because one can clear others (a KO empties the queue, a posture break drops the
     // enemy's); a follow-up removed that way doesn't run
@@ -370,15 +419,16 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     // the enemy
     const ED = E.def, gapM = T.atkGap / 1900 * (E.p2 && ED.phase2 ? ED.phase2.gapMult || 1 : 1);
     if (!E.dead && !P.dead) {
-      if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
+      if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; if (h.c < efront()) h.c = efront(); emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
       if (ED.phase2 && !E.p2 && E.hp <= E.max * (ED.phase2.at || .5)) { E.p2 = true; if (ED.phase2.banner) emit('banner', { text: ED.phase2.banner, big: true }); emit('phase2'); }
       const mv = ED.move;
       if (mv && T.enemyMove && !E.home && E.charge <= 0 && E.broken <= 0 && !(E.swing > 0) && !enemyBusy()) {
         E.moveCd -= dt;
         if (E.moveCd <= 0) {
           const evr = mv.every || [800, 1700]; E.moveCd = evr[0] + rand() * (evr[1] - evr[0]);
-          const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [E.c + a, E.r + b]).filter(([c, r]) => c >= 3 && c <= 5 && r >= 0 && r <= 2);
-          const [c, r] = o[rand() * o.length | 0]; E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep');
+          const o = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [E.c + a, E.r + b])
+            .filter(([c, r]) => c >= efront() && c <= 5 && r >= 0 && r <= 2 && !isHole(c, r) && !(P.c === c && P.r === r));
+          if (o.length) { const [c, r] = o[rand() * o.length | 0]; E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
         }
       }
       if (T.enemyAtk && E.broken <= 0) {
@@ -406,7 +456,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
         const a = w.atk; if (a && a.then && !warns.some(x => x.wave) && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } }); }
     }
     // panels: timers and burning
-    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) {
+    for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {
       const q = PAN[c][r]; if (!q) continue; q.t -= dt;
       if (q.k === 'fire' && P.c === c && P.r === r && !P.dead && dodgeT <= 0) { q.tick -= dt; if (q.tick <= 0) { q.tick = 500; burnPlayer(T.fireTick); } }
       if (q.t <= 0) { PAN[c][r] = null; emit('panel', { c, r, k: null }); }
@@ -421,7 +471,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
     get focus() { return focusP; }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
     get boutHand() { return boutHand; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
-    get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
+    get intro() { return intro; }, get stolen() { return stealT; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },

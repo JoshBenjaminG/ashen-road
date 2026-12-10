@@ -16,6 +16,10 @@ export const GROUPS = [
     { k: 'energyOn', d: 0, t: 'tog', hint: 'Cards cost energy. Off for now.' },
     { k: 'regen', d: 1.5, min: .3, max: 5, step: .1, u: 's', hint: 'Seconds per energy, when energy is on.' },
   ]},
+  { h: 'Card moves', rows: [
+    { k: 'waveMs', d: 90, min: 30, max: 300, step: 10, u: 'ms', hint: 'Sonic Wave: how long it takes to cross each panel.' },
+    { k: 'dashMs', d: 320, min: 120, max: 1000, step: 20, u: 'ms', hint: 'Dash: how long Kit stays at the end of the row before she is back where she started.' },
+  ]},
   { h: 'Impact', rows: [
     { k: 'hitstop', d: 70, min: 0, max: 200, step: 5, u: 'ms' },
     { k: 'squash', d: 1, t: 'tog' }, { k: 'ghosts', d: 1, t: 'tog', hint: 'Afterimages on steps, dodges and blinks.' },

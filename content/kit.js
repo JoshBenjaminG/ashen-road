@@ -9,7 +9,8 @@ export const STARTER = { id: 'brawler', n: 'Brawler', relic: 'ember_locket', blu
   deck: ['cleave', 'cleave', 'cleave', 'pommel', 'pommel', 'closing_step', 'closing_step', 'lunge', 'sweep', 'sweep'] };
 
 /* the sandbox's deck: the Brawler plus a few cards that show the other shapes (beam, lob, guard, heal) */
-export const TRIAL_DECK = [...STARTER.deck, 'ember_bolt', 'ember_bolt', 'fire_pot', 'brace', 'riposte', 'mend', 'steady_breath'];
+export const TRIAL_DECK = [...STARTER.deck, 'ember_bolt', 'ember_bolt', 'fire_pot', 'brace', 'riposte', 'mend', 'steady_breath',
+  'cannon', 'gatling', 'grenade', 'sonic_wave', 'wood_strike', 'dash', 'panel_steal', 'crack'];
 
 export const ATTRIBUTES = [
   { id: 'vig', n: 'Vigor', what: 'Max HP', per: '+10 max HP' },

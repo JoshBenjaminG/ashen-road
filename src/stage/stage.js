@@ -48,13 +48,23 @@ export function createStage(first = 'ashroad') {
     env = built[id] || (built[id] = build(id)); envId = id;
     scene.add(env.group); scene.fog = env.fog;
     tiles.forEach((t, k) => { t.material = env.slabMats[k]; });
-    seam.material = env.seamMat;
+    seam.material = env.seamMat; paintSteal();
     braziers.splice(0, braziers.length, ...env.emitters);
     return env;
   }
+  // Panel Steal: the enemy's front column wears Kit's side's slabs (the next column in from it, row for row) and the seam
+  // moves over by one
+  let stolen = false;
+  function paintSteal() {
+    if (!env) return;
+    tiles.forEach((t, k) => { if (t.userData.c !== 3) return; const mine = tiles.findIndex(o => o.userData.c === 2 && o.userData.r === t.userData.r);
+      t.material = env.slabMats[stolen ? mine : k]; });
+    seam.position.x = stolen ? (tileX(3) + tileX(4)) / 2 : 0;
+  }
+  function steal(on) { if (stolen === !!on) return; stolen = !!on; paintSteal(); }
   setEnv(first);
   return {
-    scene, tiles, flameTex, braziers, setEnv,
+    scene, tiles, flameTex, braziers, setEnv, steal,
     get env() { return envId; }, get weather() { return env.weather; },
     update(dt, time, camera) { env.update(dt, time, camera); },
   };

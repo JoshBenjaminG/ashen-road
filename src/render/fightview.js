@@ -33,9 +33,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   const heat = (m, on) => { if (!m || !m.emissive) return; if (m.userData.em0 == null) m.userData.em0 = m.emissive.getHex(); m.emissive.setHex(on ? 0x3a1206 : m.userData.em0); };
   const flat = (w, h, map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color)); m.rotation.x = -Math.PI / 2; return m; };
 
-  // ---- telegraph and hazard layers on the player's nine panels ---------------------------------------------------
+  // ---- telegraph and hazard layers on the panels (telegraphs land on Kit's side; Crack can break a panel anywhere) ---
   const cells = [];
-  for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) {
+  for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {
     const slab = stage.tiles.find(t => t.userData.c === c && t.userData.r === r);
     const frame = flat(.92, .92, T_FRAME, 0xff5a3a), fill = flat(.88, .88, T_FILL, 0xff5a3a);
     const crack = new THREE.Mesh(new THREE.PlaneGeometry(.9, .9), new THREE.MeshBasicMaterial({ map: T_CRACK, transparent: true, depthWrite: false }));
@@ -100,6 +100,37 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       lightUp(p.x, .7, p.z, 0xff7a2a, 6);
     }
   }
+  /* a shot along the row: a ball (Cannon), a pellet (each of the Gatling's), or a torn-up panel (Crack) */
+  function shot(r, c0, c1, color, kind) {
+    const x0 = tileX(c0) + (kind === 'slab' ? 0 : .3), x1 = c1 >= 6 ? tileX(5) + 1.5 : tileX(c1), z = tileZ(r), dur = Math.max(70, (x1 - x0) * 26);
+    let m;
+    if (kind === 'slab') { m = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .5), new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: .25 })); }
+    else m = billboard(T_ORB, color, kind === 'pellet' ? .12 : .22, kind === 'pellet' ? .12 : .22);
+    const a = new THREE.Vector3(x0, kind === 'slab' ? .2 : .45, z), b = new THREE.Vector3(x1, .45, z);
+    effect(m, dur, (u, o) => { o.position.lerpVectors(a, b, u);
+      if (kind === 'slab') { o.position.y += Math.sin(u * Math.PI) * .25; o.rotation.z = -u * 4; } else o.quaternion.copy(rig.camera.quaternion);
+      if (Math.random() < .6) air.spark(o.position.x, o.position.y, o.position.z, kind === 'slab' ? 0xb8a48c : color, 1, { spread: .15, life: 160, grav: kind === 'slab' ? 1 : 0 }); });
+    if (kind !== 'slab') { popFlash(new THREE.Vector3(x0, .45, z), 0xfff0c0, .3, 80); lightUp(x0, .6, z, color, 2); }
+  }
+  /* Sonic Wave crossing a panel: a ring on the ground, a puff, a rising streak */
+  function wavePanel(c, r, color) {
+    const p = tilePos(c, r, .3); ring(new THREE.Vector3(p.x, TOP + .02, p.z), color, 260, .9); air.puff(p.x, p.z, 6);
+    const m = billboard(T_STREAK, color, .9, .26); m.position.set(p.x, .25, p.z);
+    effect(m, 200, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(Math.PI / 2); o.position.y = .2 + u * .3; o.scale.set(.6 + u * .4, 1, 1); o.material.opacity = 1 - u; });
+  }
+  /* Wood Strike: stakes burst up out of each panel */
+  function spikes(tiles, color) {
+    for (const [c, r] of tiles) {
+      const p = tilePos(c, r, 0);
+      for (let k = 0; k < 3; k++) {
+        const m = billboard(T_STREAK, color, .9, .3), x = p.x + (k - 1) * .24, z = p.z + (k - 1) * .05;
+        effect(m, 360, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(Math.PI / 2); const up = Math.min(1, u * 4);
+          o.position.set(x, TOP + up * (.35 + (k === 1 ? .12 : 0)), z); o.material.opacity = u < .6 ? 1 : (1 - u) / .4; });
+      }
+      air.spark(p.x, .2, p.z, 0x9ad46a, 8, { up: 1.4, spread: .8, life: 450 }); air.puff(p.x, p.z, 6);
+      lightUp(p.x, .6, p.z, color, 4);
+    }
+  }
   function ring(pos, color, dur = 320, size = .9) {
     const m = flat(size, size, T_RING, color); m.position.copy(pos);
     effect(m, dur, (u, o) => { o.scale.setScalar(.6 + u * .8); o.material.opacity = 1 - u; });
@@ -124,6 +155,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'beam': beam(e.r, e.c0, e.c1, col); break;
       case 'lob': lob(e.from, e.to, col); sfx.lob(); break;
       case 'burst': burst(e.tiles); sfx.boom(); rig.shake(.15); break;
+      case 'shot': shot(e.r, e.c0, e.c1, col, e.kind); sfx.shot(); break;
+      case 'wave': wavePanel(e.c, e.r, col); sfx.wave(); rig.shake(.08); break;
+      case 'spike': spikes(e.tiles, col); sfx.boom(); rig.shake(.2); break;
+      case 'steal': stage.steal(e.on); if (e.on) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(3), TOP + .02, tileZ(r)), 0x5ad0ff, 360, 1); sfx.steal(); } break;
+      case 'panel': if (e.c >= 3 && e.k) { const p = tilePos(e.c, e.r, .2); air.puff(p.x, p.z, 10); air.spark(p.x, .2, p.z, 0xb8a48c, 10, { up: 1.2, spread: 1, life: 400 }); } break;
       case 'hit': foeFlash = 1; air.spark(ep.x, ep.y, ep.z, e.crit ? 0xe0bf62 : 0xffe6a0, e.crit ? 18 : 10, { spread: 2 });
         lightUp(ep.x, .7, ep.z, 0xffe0a0, 4); rig.shake(e.crit ? .5 : .32); (e.crit ? sfx.crit : sfx.hit)(); input.rumble(.5, .7, 90 + T.hitstop); break;
       case 'whiff': sfx.whiff(); break;
@@ -268,6 +304,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   function reset() {
     for (const e of fx) scene.remove(e.obj); fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0;
     for (const cl of cells) { cl.frame.visible = cl.fill.visible = cl.crack.visible = false; cl.slab.visible = true; for (const m of cl.fire) m.visible = false; heat(cl.slab.material[2], false); }
+    stage.steal(false);
     fireLight.intensity = auraLight.intensity = flash.intensity = flashI = 0;
   }
   /* a new enemy for a new fight: its sprite and its look (variants.js) */
