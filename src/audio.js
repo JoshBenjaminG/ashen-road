@@ -44,6 +44,7 @@ export const SFX = {
   shot: () => { noise(.05, .09, 2600); tone(520, .06, 'square', .03, .4); },
   wave: () => { noise(.1, .06, 420); tone(110, .1, 'triangle', .04, .7); },
   steal: () => { tone(392, .08, 'square', .035, 1.3); tone(587, .12, 'square', .03, 1.2, .07); },
+  rewind: () => { tone(1400, .22, 'sawtooth', .018, .45); tone(1900, .18, 'square', .01, .5, .04); noise(.24, .03, 5000); },
   ko: () => { tone(140, .5, 'sawtooth', .07, .3); noise(.5, .15, 400); },
   dodge: () => noise(.09, .05, 2000),
   raise: () => tone(700, .03, 'square', .02, 1.2),
