@@ -77,7 +77,7 @@ export function createDirector({ el, btn, cues, player, known }) {
         <div class="dr-arg">${argControl(sc)}</div>
       </fieldset>
       <fieldset class="dr-when"><legend>Only if</legend>
-        <label class="ck"><input type="checkbox" data-w="once"${has(sc, 'once') ? ' checked' : ''}> Once ever</label>
+        <label class="ck"><input type="checkbox" data-w="once"${has(sc, 'once') ? ' checked' : ''}> Once ever (in this browser)</label>
         <label class="ck"><input type="checkbox" data-w="oncePerRun"${has(sc, 'oncePerRun') ? ' checked' : ''}> Once per run</label>
         <label class="ck"><input type="checkbox" data-w="firstRun"${has(sc, 'firstRun') ? ' checked' : ''}> First run only</label>
         <label><span>Ascension at least</span><input type="number" data-w="asc" min="0" max="5" value="${asc ? asc.n : 0}"></label>
