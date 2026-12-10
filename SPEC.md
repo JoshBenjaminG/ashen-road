@@ -29,7 +29,13 @@ The old 2D build is kept on the `archive/v1-2d` branch (commit `b349a43`).
 ## 2. The look
 
 - **Stages:** a run is three acts, each on its own stage (`content/acts.js`), with the same cards and rules throughout:
-  - **Neon city** (act 1): a wet street at night in the rain, towers of lit windows, neon signs, street lamps, hover cars passing behind the board and flying cars between the towers; the board is steel deck plating with cyan seams on the player's side and magenta on the enemy's.
+  - **Neon city** (act 1): a wet street at night in the rain, built for what the fight camera sees.
+    - The board: steel deck plating with cyan seams on the player's side and magenta on the enemy's, between two neon light pylons in the same colours.
+    - Behind it: a kerb, then a two-lane street where hover cars glide, steam rising from a grate, a parked hover-bike and a street sign with a lit arrow.
+    - Across the street: a row of shopfronts (a ramen shop with its curtain and red lanterns, a pharmacy with its green cross, a store, an arcade, a bar, a shuttered shop) with glyph signs that stutter now and then. Behind them, a railway on a viaduct where a train passes.
+    - Left: vending machines. Right: a bus shelter with a lit ad.
+    - Every light lies in shimmering streaks on the wet asphalt, and a zebra crossing runs in front of the board.
+    - Its own look: a light tilt-shift, a longer depth of field, and a cold grade with magenta in the shadows.
   - **Feudal Japan** (act 2): a shrine garden in autumn at the blue hour, built for what the fight camera sees.
     - Around the board: stone pavers in raked gravel, with fern-and-stone corners in front. Lit stone lanterns stand either side.
     - Behind it: a stepping-stone path to a shrine hall. Its paper screens glow, red paper lanterns sway under the eave, and a sacred rope hangs over the open door.
@@ -37,7 +43,12 @@ The old 2D build is kept on the `archive/v1-2d` branch (commit `b349a43`).
     - Right: a koi pond with lily pads and a small lantern whose light lies on the water, beside a stand of bamboo.
     - Maples in red, orange and gold frame the corners and fade into layered, drifting mist. Light shafts slant through, and leaves fall.
     - Its own look: a tilt-shift band across the board, a longer depth of field so the hall reads, and a blue-hour grade.
-  - **Castle** (act 3): a courtyard at night in heavy snow, snow lying on the yard, the walls and the roofs, a curtain wall with a gatehouse and portcullis, towers, red banners, torches; cut stone in cobbles.
+  - **Castle** (act 3): a courtyard at night in heavy snow, built for what the fight camera sees.
+    - The wall: the curtain wall's gatehouse stands open, its portcullis raised, with firelight deep in the passage. Arrow slits glow, red banners hang low, torches burn on the wall and on stands by the board, and icicles hang under the coping.
+    - The yard: a snow-capped well with a bucket, a straw training dummy and a weapon rack, a market stall under a snowy awning lit by its lantern, a brazier, barrels and crates.
+    - Around it: snowy firs at either side, fence posts with a sagging rope in the foreground corners, footprints across the snow, and low drifting snow-mist.
+    - The board: cut stone, frosted at the edges, on a trodden path.
+    - Its own look: tilt-shift and a moonlit blue grade.
   - Between acts: the boss's spoils (an elite's), a heal (Tuning → Acts), full flasks, a level, and a new road. Enemies grow stronger each act.
 - **The ash road** (kept as an extra, in the Testing Grounds): a cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
 - **Matching the sprite:** every surface is textured in hard-pixel art with ordered dithering, at a texel size close to Kit's own pixels, so the world and the sprite read as one piece. This is the main lesson from Octopath. The one thing to avoid is realistic 3D with sprites pasted on top.

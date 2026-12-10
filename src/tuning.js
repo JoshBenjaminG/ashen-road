@@ -116,10 +116,10 @@ export const GROUPS = [
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
   { h: 'Camera', rows: [
-    { k: 'camPitch', d: 24, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
-    { k: 'camDist', d: 8.4, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },
+    { k: 'camPitch', d: 18, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
+    { k: 'camDist', d: 7.6, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },
     { k: 'camFov', d: 30, min: 15, max: 60, step: 1, u: '°' },
-    { k: 'camLift', d: .55, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
+    { k: 'camLift', d: .3, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
     { k: 'camSway', d: .5, min: 0, max: 2, step: .1, u: '', hint: 'A slow drift, so the diorama breathes.' },
     { k: 'pushAmt', d: .3, min: 0, max: .6, step: .02, u: '', hint: 'How far a push-in closes on its target (P to test).' },
     { k: 'pushMs', d: 700, min: 200, max: 2000, step: 50, u: 'ms' },
@@ -193,7 +193,7 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 /* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
-const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'] };
+const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
