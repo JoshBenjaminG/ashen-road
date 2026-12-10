@@ -136,7 +136,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Kindling:** +5% cast damage per point.
   - **Grace:** +6 ms deflect window per point.
   - **Devotion:** flasks heal 5 more per point.
-- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after.
+- **The bloodstain:** when you die, your gold stays on that map row. The next run marks a node there, and clearing it returns the gold. If you die again first, the old stain is lost. A stain you don't reach (you win, or abandon the run) waits for the run after. The menu says nothing about it; you find it on the map.
 - **Save and resume:** the run is saved on the map, when you enter a floor, and before a reward. Continue resumes on the map or at the reward. A run left mid-floor restarts that floor.
 - **Ascension 1–5**, unlocked one tier at a time by winning at your highest tier. The effects stack:
   1. Enemies deal 15% more damage.

@@ -123,7 +123,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     menu(p, L) {
       L.mount(`<div class="menu"><div class="title"><h1>Untitled Project</h1></div>
         <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
-        <button data-f data-a="new">New Run${p.stain ? ` <small class="bl">a bloodstain waits on floor ${p.stain.row + 1}: ${p.stain.gold} gold</small>` : ''}</button>
+        <button data-f data-a="new">New Run</button>
         ${p.ascMax ? `<button data-f data-a="asc" data-step="1">Ascension <b>${p.asc ? p.asc : 'off'}</b> <small>${p.asc ? esc(Array.from({ length: p.asc }, (_, i) => ASC_TEXT[i + 1]).join(' ')) : `up to ${p.ascMax} unlocked · ←→ to choose`}</small></button>` : ''}
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
