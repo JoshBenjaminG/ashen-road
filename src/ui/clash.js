@@ -70,6 +70,10 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   function update(dt) {
     const o = on; if (!o) return;
     o.t += dt * Math.max(.2, T.clashSpeed);
+    // the band's streaks: racing by, then slowing to a drift at the collision (eased over a quarter second)
+    const fast = 1 / .45, slow = fast * Math.max(0, T.clashBandSlow), k = o.hit ? Math.min(1, (o.since || 0) / 250) : 0;
+    o.bp = ((o.bp || 0) + dt / 1000 * (fast + (slow - fast) * (1 - (1 - k) * (1 - k)))) % 1;
+    root.style.setProperty('--bp', o.bp.toFixed(4));
     const hitAt = READY + LUNGE, out = hitAt + T.clashFreeze * Math.max(.2, T.clashSpeed), end = out + 300;
     if (o.t > 30) root.classList.add('on');
     if (o.t < hitAt) pose(o.t);
