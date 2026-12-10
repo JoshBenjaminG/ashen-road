@@ -308,6 +308,9 @@ with sync_playwright() as p:
     menu_txt = ev("(document.querySelector('.scr .menu') || {}).textContent || ''")
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
+    # the menu's fires crackle (all sconces lit, with the opening off; Testing Grounds below silences them): louder than the first sconce's level
+    pg.wait_for_timeout(1500)
+    if not ev('__hd.menuFire.level > 1.05'): fails.append(f"on the menu the fires should crackle, at the second sconce's level: {ev('__hd.menuFire.level')}")
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
     # render scale: the world drawn at 2x 480x270 (the default; the timed checks run at 1x, which is quicker in a software
     # renderer); the frame readout shows the scale

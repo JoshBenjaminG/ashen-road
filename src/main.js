@@ -28,7 +28,7 @@ import { copyEntry } from './combat/codes.js';
 import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
-import { SFX, playClip } from './audio.js';
+import { SFX, playClip, createLoop } from './audio.js';
 import { createMusic } from './music.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
@@ -68,7 +68,7 @@ const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
 document.documentElement.style.setProperty('--flame', `url(${flameStrip().toDataURL()})`);   // the sconce flame, for the menu's sconces
 // the main menu's scene: the night road, its burning title and its opening (once per page load)
-const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX });
+const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX }), menuFire = createLoop('fire');
 let introSeen = false;
 const music = createMusic();
 const MENU_SCENE = new Set(['menu', 'history']);
@@ -94,6 +94,7 @@ const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind };
+window.__hd.menuFire = menuFire;
 
 function setMode(m) {
   if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
@@ -367,6 +368,8 @@ function frame(now) {
   }
   else music.play('menu', opening ? { now: true, from: T.musicFrom + T.musicLead / 1000 } : { from: T.musicFrom });
   music.update(dt);
+  // the fires crackling on the menu: from the first sconce, louder from the second, fading whenever you leave the menu
+  menuFire.set(onNight && intro.lit >= 1 ? (intro.lit >= 2 ? T.fireRise : 1) : 0); menuFire.update(dt, T.fireVol);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);
     pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange }); fpsTick(now);

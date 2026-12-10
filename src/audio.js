@@ -11,11 +11,34 @@ function ctx() {
 ['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); }, { once: true }));
 
 // ---- recorded clips ----------------------------------------------------------------------------------------------
-export const CLIPS = { rewind: 'assets/sfx/rewind.mp3' };   // the tape rewinding after a fall
+export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3' };   // the tape rewinding after a fall; the menu's fires crackling (a minute, looped seamlessly)
 const clips = {};
 function loadClips() {
   const a = ctx(); if (!a) return;
   for (const [k, url] of Object.entries(CLIPS)) if (!clips[k]) clips[k] = fetch(url).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (clips[k] = buf)).catch(() => (clips[k] = null));
+}
+/* a clip looping for as long as it's wanted, at a level that glides: set(level) 0..1 (times vol and the master volume),
+   update(dt) each frame. It starts when it's first wanted (and loaded), and stops once it has faded to nothing. The
+   loop skips a few ms at each end, where an mp3 pads, so it runs seamlessly */
+export function createLoop(name, glideMs = 700) {
+  let src = null, g = null, level = 0, want = 0;
+  return {
+    set(l) { want = Math.max(0, l); },
+    get level() { return level; },
+    update(dt, vol = 1) {
+      const a = ac; if (!a) return;
+      level += (want - level) * Math.min(1, dt / glideMs * 3);
+      if (Math.abs(want - level) < .002) level = want;
+      const buf = clips[name];
+      if (level > 0 && !src && buf && buf.duration) {
+        src = a.createBufferSource(); g = a.createGain(); src.buffer = buf; src.loop = true;
+        src.loopStart = .03; src.loopEnd = buf.duration - .03; g.gain.value = 0; src.connect(g); g.connect(master); src.start(a.currentTime, .03);
+      }
+      if (!src) return;
+      g.gain.setTargetAtTime(T.sound ? level * vol * T.volume : 0, a.currentTime, .05);
+      if (level === 0 && want === 0) { try { src.stop(a.currentTime + .2); } catch (e) {} src = g = null; }
+    },
+  };
 }
 /* play a clip stretched (sped up or slowed, pitch with it, like tape) to last about ms; vol on top of the master volume.
    Returns { stop() } (a quick fade), or null if it isn't loaded yet or sound is off */
@@ -81,6 +104,6 @@ export const SFX = {
   boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },
   open2: () => tone(1320, .05, 'square', .05, 1.2),
   phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
-  ignite: () => { noise(.45, .1, 420); noise(.18, .05, 1800, .02); tone(68, .5, 'sine', .07, .7); },          // a sconce catching
+  ignite: () => { const v = T.sconceVol; noise(.45, .1 * v, 420); noise(.18, .05 * v, 1800, .02); tone(68, .5, 'sine', .07 * v, .7); },          // a sconce catching
   talk: (f = 560) => tone(f * (.94 + Math.random() * .12), .03, 'square', .012, .92),                          // a cutscene's words typing out
 };
