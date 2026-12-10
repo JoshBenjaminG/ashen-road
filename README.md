@@ -3,7 +3,7 @@
 A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you build poker hands and fusions from your deck; then you move with Battle Network timing, play cards, guard, deflect, dodge and drink flasks.
 
 This repo is a **vertical slice**: one act, the ash road, eleven floors on a branching map (fights, elites, events, the pedlar, campfires), ending at the Ashen Revenant.
-- **Menu:** Continue, New Run, Ascension (once unlocked), History, Testing Grounds, Settings, over the night road. It opens with sconces lighting one by one down the road and the title catching fire; any key skips it.
+- **Menu:** Continue, New Run, Ascension (once unlocked), History, Testing Grounds, Settings, over the night road. It opens with sconces lighting one by one down the road and the title catching fire; any key skips it. To show it to someone, press Full screen (or Alt+Enter) on the main menu: the opening plays again from the start, with Tuning and Scenes closed (`introFullscreen` in Tuning turns this off).
 - **The Oath:** Kit, her perk and attributes, and a parting gift card.
 - **The road:** fights and their rewards, events, the pedlar, campfires (rest, smith, dig, and Attune to spend level points), the bloodstain from your last death, and the boss.
 - **Run summary**, then back to the menu. Runs save as you go.
