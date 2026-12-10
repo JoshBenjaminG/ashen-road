@@ -116,6 +116,12 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - Flasks carry over between fights. Resting at a campfire refills them.
 - Raising a flask makes the enemy's next attack come sooner (its `punish` time).
 
+### The treasure door
+- After Battle Network's chests: a fight or elite has a **10% chance** (`doorChance`) of a pixel-art door standing on one of Kit's back two columns, off her start tile. It **takes up its square**: Kit can't stand on it.
+- The enemy's attacks hit it when they land on its tile. The first hit cracks it; the second breaks it (`doorHits`). Kit's own cards never touch it.
+- If it's **still standing when you win**, a gold **Door** node opens on the map in your current row, right beside you. It joins from where you are and leads on to the same places, so it's a side step you can take or leave. Behind it is a **rare ?**: one of the events marked `rare: true` (The Gilded Vault, The Quiet Armoury), which never show at an ordinary ?.
+- The Testing Grounds can always place one (`doorLab`).
+
 ### Enemies
 - Every attack is **telegraphed** on your tiles and lands at the end of its wind-up.
 - **Patterns:** your tile; a cross; your tile and its 8 neighbours; your row; your column; the enemy's row; one column; the front column; random tiles; a checkerboard; an explicit tile list.

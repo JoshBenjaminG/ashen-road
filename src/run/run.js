@@ -177,6 +177,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
       case 'elite': return fightFloor((ENCOUNTERS.elite || [])[0] || rnd(ENCOUNTERS.normal), 'elite');
       case 'boss': return fightFloor(ENEMIES[actOf().boss] ? actOf().boss : 'revenant', 'boss');
       case 'event': return event();
+      case 'door': return event(true);
       case 'shop': return shop();
       case 'camp': return camp();
     }
@@ -185,8 +186,19 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const e = ENEMIES[enemyId], standIn = kind === 'elite' && e.tier !== 'elite', a = run.asc || 0;
     const k = run.act || 0, actHp = (1 + k * T.actHpStep) * (kind === 'boss' ? actOf().bossHp || 1 : 1), actDm = 1 + k * T.actDmgStep;
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
-    startFight({ enemyId, kind, stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
+    const door = (kind === 'fight' || kind === 'elite') && rand() < T.doorChance;   // the treasure door
+    startFight({ enemyId, kind, door, stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
+  }
+  /* the treasure door stood: a rare ? node opens in this row beside the current one. It joins from here and leads on to
+     wherever here leads, so it's a side step you can take or leave */
+  function openDoor() {
+    const here = nodeOf(run.node); if (!here) return;
+    const row = run.map.rows[here.row], used = row.map(n => n.lane);
+    const lane = [here.lane + 1, here.lane - 1, here.lane + .5, here.lane - .5].find(l => l >= -.5 && l <= 3.5 && !used.some(u => Math.abs(u - l) < .5)) ?? here.lane + .5;
+    const ids = run.map.rows.flat().map(n => +n.id.slice(1)), id = 'n' + (Math.max(...ids) + 1);
+    row.push({ id, row: here.row, lane, type: 'door', next: [...here.next], door: true }); row.sort((a, b) => a.lane - b.lane);
+    here.next.unshift(id); log('door', 'Door', 'The door held. A way opened beside you.');
   }
   const theName = n => (/^The /.test(n) ? n : 'the ' + n);
   function afterFight(out, kind, enemyId) {
@@ -195,6 +207,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
       const gone = run.deck.filter(c => out.removed.includes(c.uid)); run.deck = run.deck.filter(c => !out.removed.includes(c.uid));
       if (gone.length) log('remove', 'Silenced', `${gone.map(cname).join(', ')} left the deck.`);
     }
+    if (out.won && out.door === 'alive') openDoor();
+    else if (out.door === 'broken') log('door', 'Door', 'The door broke.');
     for (const [k, v] of Object.entries(out.stats || {})) run.stats[k] = (run.stats[k] || 0) + v;
     const st = out.stats || {}, detail = out.skipped ? '(Skipped for testing.)' : `${st.dealt || 0} dealt, ${st.taken || 0} taken, ${st.parries || 0} deflect${st.parries === 1 ? '' : 's'}, ${st.flasks || 0} flask${st.flasks === 1 ? '' : 's'}.`;
     const title = { boss: 'Boss', event: 'Ambush', elite: 'Elite' }[kind] || 'Fight', type = kind === 'event' ? 'fight' : kind;
@@ -320,8 +334,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     };
     step();
   }
-  function event() {
-    const evs = Object.values(EVENTS);
+  function event(rare = false) {                    // rare: behind a treasure door (events marked rare: true only show there)
+    const all = Object.values(EVENTS), pool = all.filter(e => !!e.rare === rare), evs = pool.length ? pool : all;
     if (!evs.length) { log('event', '?', 'The road was quiet.'); run.floorsCleared = run.floor + 1; return next(); }
     const ev = rnd(evs); run.floorsCleared = Math.max(run.floorsCleared, run.floor);
     cue('event', ev.id);

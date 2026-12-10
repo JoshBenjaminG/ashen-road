@@ -180,4 +180,27 @@ for (const choice of [0, 1, 2]) {
   const r = createRunner({ ui, startFight, content: base }); const n0 = (r.newRun(), r.run.deck.length);
   ok(removeUid != null && !r.run.deck.some(c => c.uid === removeUid), `Silencer: a removed card leaves the run's deck (${n0} cards before, ${r.run.deck.length} after)`);
 }
+// the treasure door: a fight that keeps it opens a rare ? beside the current node, joined from here and leading on;
+// entering it shows one of the rare events (and the rare events never show at an ordinary ?)
+{
+  let phase = 0, here = null, doorNode = null, evShown = null; const T0 = (await import('../src/tuning.js')).T; const dc = T0.doorChance; T0.doorChance = 1;
+  const ui = { show(name, p) {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') {
+        if (phase === 0) { phase = 1; const n = r.run.map.rows[1][0]; n.type = 'fight'; return p.onEnter(n.id); }
+        if (phase === 1) { phase = 2; here = r.run.map.rows.flat().find(n => n.id === r.run.node); doorNode = r.run.map.rows[here.row].find(n => n.type === 'door'); if (doorNode) p.onEnter(doorNode.id); return; }
+        return; }
+      if (name === 'reward') return p.onPick(null);
+      if (name === 'event') { evShown = p.event; return p.onChoose(2); }
+      if (name === 'eventResult') return p.onContinue(); },
+    overlay() {}, close() {}, lab() {} };
+  let asked = null;
+  const startFight = (o, onEnd) => { asked = o.door; onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', door: o.door ? 'alive' : null }); };
+  const r = createRunner({ ui, startFight, content: base }); r.newRun(); T0.doorChance = dc;
+  ok(asked === true, 'with doorChance 1 the fight is asked for a door');
+  ok(doorNode && doorNode.row === here.row && here.next.includes(doorNode.id) && doorNode.next.length && doorNode.next.every(id => here.next.includes(id)),
+    `a door node opens beside the current one, joined from it and leading on (${doorNode && doorNode.lane} beside ${here && here.lane})`);
+  ok(evShown && evShown.rare, `behind it, a rare event (${evShown && evShown.id})`);
+  ok(r.run.choosing && r.run.node === doorNode.id, 'and from it the road goes on');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RUN CHECKS PASSED'); process.exit(fails ? 1 : 0);

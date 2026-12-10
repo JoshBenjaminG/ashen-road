@@ -116,6 +116,11 @@ export const GROUPS = [
     { k: 'pointsPerLevel', d: 1, min: 0, max: 5, step: 1, u: '', hint: 'Attribute points per floor finished.' },
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
+  { h: 'Treasure door', rows: [
+    { k: 'doorChance', d: .1, min: 0, max: 1, step: .05, u: '', hint: 'Chance that a fight or elite has a door on your side. If it stands when you win, a rare ? opens beside you on the map.' },
+    { k: 'doorHits', d: 2, min: 1, max: 6, step: 1, u: 'hits', hint: 'Enemy hits the door takes before it breaks.' },
+    { k: 'doorLab', d: 0, t: 'tog', hint: 'Testing Grounds: always place a door.' },
+  ]},
   { h: 'Camera', rows: [
     { k: 'camPitch', d: 25, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
     { k: 'camDist', d: 6.6, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },

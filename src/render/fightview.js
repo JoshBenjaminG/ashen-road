@@ -195,6 +195,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': sfx.fuse(); break;
       case 'spell': sfx.spell(); break;
+      case 'doorHit': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .55, p.z, 0x7a5236, 10, { up: 1.2, spread: .9, life: 420 }); air.puff(p.x, p.z, 4); sfx.guard(); break; }   // the door takes a hit
+      case 'doorBreak': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .6, p.z, 0x5e3d2a, 26, { up: 2, spread: 1.6, life: 700 }); air.spark(p.x, .5, p.z, 0xe0bf62, 8, { up: 1.6, spread: 1.2, life: 600 });
+        air.puff(p.x, p.z, 10); ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xe0bf62, 360, 1); sfx.break(); break; }   // and breaks: splinters and a little gold
       case 'silence': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x8a93a8, 420, 1); sfx.raise(); break;   // Silencer armed
       case 'silenced': ghost(kitSprite, 0x8a93a8, .7); sfx.fizzle(); break;   // the card it took leaves the deck
       case 'discard': sfx.whiff(); break;

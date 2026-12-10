@@ -237,6 +237,61 @@ export const EVENTS = {
       },
     ],
   },
+  // ---- rare: only behind a treasure door (rare: true) ----
+  gilded_vault: {
+    id: "gilded_vault",
+    title: "The Gilded Vault",
+    rare: true,
+    bg: "shrine",
+    body: "The door you kept standing swings inward on a room the ash never reached. The air is dry and still. Gold leaf curls from the walls, and on a stone shelf three things wait, set out as if for a guest: a reliquary bound in wire, a sword in a lacquered sheath, and a purse heavy enough to tear its stitching.\n\nThere is room in your pack for one.",
+    choices: [
+      {
+        label: "Open the reliquary",
+        hint: "Gain a rare relic.",
+        ops: [{ op: "relic", pool: "rare" }],
+        result: "Inside, on a bed of grey silk, something old is still warm.",
+      },
+      {
+        label: "Draw the sword",
+        hint: "Add a rare card to your deck.",
+        ops: [{ op: "addCard", pool: "rare" }],
+        result: "It leaves the sheath without a sound, as if it had been waiting to.",
+      },
+      {
+        label: "Take the purse",
+        hint: "Gain 150 gold.",
+        ops: [{ op: "gold", n: 150 }],
+        result: "The stitching gives on the way out. You catch most of it.",
+      },
+    ],
+  },
+  quiet_armoury: {
+    id: "quiet_armoury",
+    title: "The Quiet Armoury",
+    rare: true,
+    bg: "shrine",
+    body: "Behind the door, racks of arms stand in rows under a skylight choked with ash. Nothing here has rusted. A whetstone sits by the forge, and the forge, impossibly, is lit.\n\nA cot in the corner still has its blanket folded.",
+    choices: [
+      {
+        label: "Work your steel",
+        hint: "Upgrade 3 cards.",
+        ops: [{ op: "upgrade", pick: true }, { op: "upgrade", pick: true }, { op: "upgrade", pick: true }],
+        result: "The forge takes everything you give it and asks for nothing.",
+      },
+      {
+        label: "Take two blades from the rack",
+        hint: "Lose 8 Max HP. Add 2 rare cards to your deck.",
+        ops: [{ op: "maxHp", n: -8 }, { op: "addCard", pool: "rare" }, { op: "addCard", pool: "rare" }],
+        result: "They are heavier than they look, and so are you.",
+      },
+      {
+        label: "Sleep on the cot",
+        hint: "Heal to full.",
+        ops: [{ op: "hp", n: 999 }],
+        result: "You wake not knowing how long it's been. The forge is still lit.",
+      },
+    ],
+  },
 };
 
 export const SITES = {

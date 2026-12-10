@@ -16,6 +16,8 @@ import { createClash } from './ui/clash.js';
 import { createYouDied } from './ui/youdied.js';
 import { createRewind } from './ui/rewind.js';
 import { loadSheet, Sprite } from './render/sprite.js';
+import { doorSheet } from './render/door.js';
+import { tileX, tileZ } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
 import { createScreens } from './ui/screens.js';
@@ -58,6 +60,7 @@ writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend
 
 const sheet = await loadSheet('assets/kit');
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
+const doorSprite = new Sprite(doorSheet()); stage.scene.add(doorSprite.root); doorSprite.root.visible = false;   // the treasure door, when a fight has one
 /* the fight's opening clash: both fighters large in a band, a strike and a freeze, then the fight (Tuning -> Fight intro) */
 const clash = createClash({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
 const died = createYouDied({ stageEl, sfx: SFX });
@@ -142,7 +145,7 @@ runner = createRunner({
   },
   startFight(o, onEnd) {
     goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
-      beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow,
+      beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow, door: o.door,
         enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
       if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
       cues.fightStart(o.enemyId); }, true);
@@ -169,7 +172,7 @@ stageSel.addEventListener('change', () => { labStage = stageSel.value; try { loc
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
 function startLab() {
   setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
-  beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks }, null);
+  beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null);
   if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
@@ -382,8 +385,11 @@ function frame(now) {
   air.update(wdt, time);
   if (live) { if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }   // the last moments, kept for a fall
-    foeSprite.update(rig.camera, pitch); }
+    foeSprite.update(rig.camera, pitch);
+    const dr = fight.door; doorSprite.root.visible = !!dr && dr.hp > 0;
+    if (doorSprite.root.visible) { doorSprite.setFrame(dr.hp >= dr.max ? 0 : 1); doorSprite.root.position.set(tileX(dr.c), 0, tileZ(dr.r)); doorSprite.update(rig.camera, pitch); } }
   else {                                              // behind the screens: Kit idles on her side of the board
+    doorSprite.root.visible = false;
     kitSprite.setFrame(IA.cells[Math.floor(time / IA.ms) % IA.cells.length]); kitSprite.root.position.set(-1.5, 0, 0);
     kitSprite.lift = 0; kitSprite.root.visible = true; kitSprite.pivot.scale.set(1, 1, 1);
   }

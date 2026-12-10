@@ -19,7 +19,7 @@ export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
 /* flaskCap: charges the flask holds; flaskNow: charges left (null = full). enemyHpMult / enemyDmgMult: elites and ascension */
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random }) {
+export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false }) {
   const ev = [];                                     // events for the renderer, drained each frame
   const emit = (k, o = {}) => ev.push({ ...o, k });
   const mod = k => mods[k] || 0;
@@ -44,7 +44,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const E = { def: enemyDef, c: 4, r: 1, x: 4, y: 1, fx: 4, fy: 1, mt: 1, hp: ehp, max: ehp, dmgMult: enemyDmgMult, post: 0, postT: 0,
     broken: 0, brokenMax: 1, dead: false, charge: 0, cT0: 0, atk: null, swing: 0, swT0: 0, home: null, p2: false,
     moveCd: 1200, atkCd: enemyDef.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0 };
-  const occupied = (c, r) => !E.dead && E.c === c && E.r === r;
+  /* the treasure door (Battle Network's chest): on Kit's side, off her start, in her back two columns. It blocks its
+     tile; the enemy's attacks hit it, and it breaks after T.doorHits. If it stands when the fight is won, the map opens a way */
+  const door = withDoor ? (() => { const t = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2]]; const [c, r] = t[rand() * t.length | 0]; const hp = Math.max(1, T.doorHits); return { c, r, hp, max: hp }; })() : null;
+  const doorAt = (c, r) => door && door.hp > 0 && door.c === c && door.r === r;
+  const occupied = (c, r) => (!E.dead && E.c === c && E.r === r) || doorAt(c, r);
   // the columns Kit may stand on: [0, 3] while Panel Steal holds the enemy's front column; the enemy keeps the rest
   const PCOL = [0, 2]; let stealT = 0;
   let lostT = 0;                                     // ms left on an enemy's steal of Kit's front column (she's down to [0, 1])
@@ -533,6 +537,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
         else if (dodgeT > 0) emit('evade');
         else if (P.inv <= 0) hurtPlayer(w.dmg);
       }
+      if (door && door.hp > 0 && onTiles(w.tiles, door.c, door.r)) { door.hp--; emit(door.hp > 0 ? 'doorHit' : 'doorBreak', { c: door.c, r: door.r, hp: door.hp }); }
       if (!w.sub) enemyLand(w);
       else { emit('land', { tiles: w.tiles, atk: w.atk, sub: true }); leavePanels(w.tiles, w.atk && w.atk.leave);
         const a = w.atk; if (a && a.then && !warns.some(x => x.wave) && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } }); }
@@ -559,7 +564,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get border() { return PCOL[1] + 1; },          // the enemy's first column: 3, or 4 / 2 while a column is stolen
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
-    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed] }; },
+    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null }; },
+    get door() { return door; },
     get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
