@@ -266,6 +266,8 @@ for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (sc
 RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || labFoe, { stage: stage.env }); };
 RACK_ACTIONS.testYouDied = () => died.play();
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position); else impact.fire(null); };
+const koImpact = () => ({ ms: T.koImpactMs, slow: T.koSlow, slowMs: T.koSlowMs, rampMs: T.koRampMs });   // a final blow's impact
+RACK_ACTIONS.testKoImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position, koImpact()); else impact.fire(null, koImpact()); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
   while (screens.overlay) screens.pop();
@@ -357,7 +359,10 @@ function frame(now) {
     if (e.k === 'fallen' && T.youDiedOn) died.play();
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
     if (e.k === 'break' && T.impactBreak && foeSprite) impact.fire(foeSprite.root.position);
-    if (e.k === 'pbreak' && T.impactPBreak) impact.fire(kitSprite.root.position); }
+    if (e.k === 'pbreak' && T.impactPBreak) impact.fire(kitSprite.root.position);
+    // the final blow, either way: a longer impact and a deeper slow-down (Tuning -> Impact frames, the ko rows)
+    if (e.k === 'ko' && T.impactKO && foeSprite) impact.fire(foeSprite.root.position, koImpact());
+    if (e.k === 'fallen' && T.impactFall) impact.fire(kitSprite.root.position, koImpact()); }
   if (mode === 'fight') cues.fightTick(fight, fightFoe);
   // the menu trigger: once the main menu is up and its opening done (again each time you come back to it)
   if (mode === 'screen' && screens.current === 'menu' && !intro.active && !screens.overlay) { if (!menuCued) { menuCued = true; cues.cue('menu'); } }
