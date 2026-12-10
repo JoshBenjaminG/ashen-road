@@ -20,9 +20,9 @@ export const CAST = {
 export const SCRIPT = `=== example_setting_out
 title: Example: setting out
 on: oath_sworn
-when: once
+when: once per run
 note: An example of the format: rewrite it or delete it.
-note: Plays once (in this browser), after the Oath, over the map.
+note: Plays on every new run, after the Oath, over the map.
 
 Narrator: The road runs east, under ash that never stops falling.
 Kit (left, wary): Ten floors to the Revenant.
@@ -34,7 +34,7 @@ Kit (think): Don't count them. Just walk.
 === example_first_conscript
 title: Example: the first conscript
 on: fight_start conscript
-when: once
+when: once per run
 note: Shows an enemy's cutout (Kit recoloured), a shout and a shake.
 
 Conscript (right): ...
