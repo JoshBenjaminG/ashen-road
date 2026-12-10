@@ -253,4 +253,23 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   k.hand[0] = C('cleave'); const uid = k.hand[0].uid, e0 = k.E.hp; k.P.rec = 0; k.press('s0'); k.t(300);
   ok(k.E.hp < e0 && !k.silencing && k.result().removed.includes(uid) && k.pile.exhausted >= 1, 'the next card works, then is out of the fight and on the removed list');
 }
+// the treasure door: on Kit's side, off her start, blocks its tile; the enemy's hits wear it down, and it breaks after doorHits
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.doorHits = 2;
+  const mk = door => { const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 12 }, () => C('cleave')), enemyDef: ENEMIES.conscript, rand: () => .5, door });
+    k.press('pick'); k.press('go'); k.t = (ms, dirs = []) => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60, dirs); }; return k; };
+  let k = mk(false); ok(!k.door && k.result().door === null, 'no door unless the fight asks for one');
+  k = mk(true); const d = k.door;
+  ok(d && d.c <= 1 && !(d.c === 1 && d.r === 1) && d.hp === 2, `a door stands on Kit's back two columns, off her start (${d && d.c},${d && d.r})`);
+  // walk Kit at it: she can't stand on its tile
+  k.mover.place(d.c, d.r === 0 ? 1 : d.r - 1 >= 0 ? d.r - 1 : 1); k.t(30);
+  const toward = d.r > k.P.r ? 'down' : 'up'; k.t(200, [toward]); k.t(300);
+  ok(!(k.P.c === d.c && k.P.r === d.r), `Kit can't step onto the door (she's at ${k.P.c},${k.P.r})`);
+  // the enemy's attack lands on it: once cracks it, twice breaks it
+  const hit = () => { k.warns.push({ tiles: [[d.c, d.r]], dmg: 30, t: 0, dur: 1, atk: { name: 'test' }, sub: true }); k.t(40); };
+  hit(); ok(d.hp === 1 && k.result().door === 'alive', 'one hit: the door holds, cracked');
+  hit(); ok(d.hp === 0 && k.result().door === 'broken', 'a second hit: the door breaks');
+  k.mover.place(d.c, d.r === 2 ? 1 : d.r + 1); k.t(30); const away = d.r < k.P.r ? 'up' : 'down'; k.t(200, [away]); k.t(300);
+  ok(k.P.c === d.c && k.P.r === d.r, 'once broken, its tile is free again');
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

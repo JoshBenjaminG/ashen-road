@@ -22,6 +22,7 @@ const PIX = {
   shop: ["......#......", "....#####....", ".....###.....", "....#ooo#....", "...#ooooo#...", "..#ooooooo#..", ".#oooo#oooo#.", ".#ooo###ooo#.", ".#oooo#oooo#.", ".#ooooooooo#.", "..#ooooooo#..", "...#######...", "............."],
   camp: ["......#......", ".....##......", ".....##.#....", "....###o#....", "....#oo##....", "...##ooo##...", "...#ooooo#...", "...#oo#oo#...", "....#####....", ".##.......##.", "...##...##...", ".....###.....", "...##...##..."],
   boss: ["#...........#", "##.........##", ".##.......##.", "..##.....##..", "..#########..", ".###########.", ".##..###..##.", ".##..###..##.", ".###########.", "..####.####..", "...#######...", "...#.#.#.#...", "............."],
+  door: ["....#####....", "...#ooooo#...", "..#ooooooo#..", "..#o#o#o#o#..", "..#o#o#o#o#..", "..#ooooo#o#..", "..#o#o#o#o#..", "..#o#o#o#o#..", "..#o#o#o#o#..", "..#ooooooo#..", "..#########..", ".............", "............."],
   check: ["......", ".....#", "....##", "#..##.", "####..", ".##..."],
   stain: ["..##..#", ".####..", "######.", ".######", "#.####.", "..##...", ".#..#.."],
 };
@@ -31,7 +32,7 @@ function pix(name, cls = '') {
     r += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1"${ch === 'o' ? ' class="p2"' : ''}/>`; x = x2; } });
   return `<svg class="pix ${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
 }
-const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
+const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
 export function createScreens({ stageEl, content, kitPortrait, demo }) {
