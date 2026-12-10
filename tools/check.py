@@ -293,6 +293,7 @@ with sync_playwright() as p:
     menu_txt = ev("(document.querySelector('.scr .menu') || {}).textContent || ''")
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
+    if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
     # cutscenes: the Director's preview, a scene on a real trigger, a fight held still under one, and editing as a draft

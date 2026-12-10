@@ -189,7 +189,7 @@ export function buildRack(el) {
   const fmt = (r, v) => (Math.abs(v) >= 100 || Number.isInteger(r.step) ? Math.round(v) : (+v).toFixed(2)) + (r.u ? ' ' + r.u : '');
   el.innerHTML = '';
   for (const g of GROUPS) {
-    const det = document.createElement('details'); det.open = g.h === 'Camera' || g.h === 'Post';
+    const det = document.createElement('details');                  // every group starts closed
     const sum = document.createElement('summary'); sum.textContent = g.h; det.append(sum);
     for (const r of g.rows) {
       const row = document.createElement('label'); row.className = 'rk';
