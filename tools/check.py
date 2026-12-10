@@ -301,7 +301,7 @@ with sync_playwright() as p:
         try: pg.wait_for_function("__hd.screens.current === null && __hd.scenes.player.active", timeout=6000)
         except Exception: return f"a fight_start scene should play as the fight begins: {ev('JSON.stringify(__hd.scenes.player.state())')}"
         if not through(): return 'the fight_start scene should end'
-        if ev('__hd.fight.draft.open'): pg.keyboard.press('Space'); pg.wait_for_timeout(80); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        if ev('!!(__hd.fight.draft && __hd.fight.draft.open)'): pg.keyboard.press('Space'); pg.wait_for_timeout(80); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
         ev('__hd.fight.P.hp = Math.round(__hd.fight.P.max * .8)')
         try: pg.wait_for_function("__hd.scenes.player.active && __hd.scenes.player.scene.id === 't_low'", timeout=4000)
         except Exception: return f"a low_hp scene should play when Kit's HP drops below it: {ev('JSON.stringify(__hd.scenes.player.state())')}"
