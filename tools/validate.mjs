@@ -23,6 +23,8 @@ for (const [id, c] of Object.entries(CARDS)) {
   if (c.id !== id) err(`${w}: id is "${c.id}"`);
   if (!c.n) err(`${w}: no name (n)`);
   if (!num(c.dmg) || c.dmg < 0) err(`${w}: dmg should be a number ≥ 0`);
+  if (c.rarity === 'fusion' || c.wild) { if (c.codes && c.codes !== '*') err(`${w}: fused and wild cards are always code "*", not "${c.codes}"`); }
+  else if (!/^[a-s*]{5}$/.test(c.codes || '') || new Set(c.codes).size !== 5) err(`${w}: codes should be five different letters from a to s (or *), got "${c.codes}"`);
   if (!ANIMS.includes(c.anim)) err(`${w}: anim "${c.anim}" isn't one of ${ANIMS.join(', ')}`);
   if (c.fx && !FX.includes(c.fx)) err(`${w}: fx "${c.fx}" isn't one of ${FX.join(', ')}`);
   if (!SHAPES.includes(c.shape) && !Array.isArray(c.tiles)) err(`${w}: shape "${c.shape}" isn't a known shape and there's no tiles array`);
@@ -44,7 +46,9 @@ FUSIONS.forEach((f, i) => { if (!Array.isArray(f) || f.length !== 3) return err(
   if (CARDS[f[2]] && CARDS[f[2]].rarity !== 'fusion') err(`fusion ${f.join(' + ')}: the result should have rarity "fusion"`); });
 const pairs = new Set(); for (const [a, b] of FUSIONS) { const k = [a, b].sort().join('+'); if (pairs.has(k)) err(`fusion ${k}: listed twice`); pairs.add(k); }
 if (!Array.isArray(BONUS_POOL) || BONUS_POOL.length < 3) err('BONUS_POOL needs at least 3 cards'); else BONUS_POOL.forEach(id => card(id, 'BONUS_POOL'));
-K.STARTER.deck.forEach(id => card(id, 'STARTER.deck')); K.TRIAL_DECK.forEach(id => card(id, 'TRIAL_DECK'));
+// deck entries are 'card' or 'card:code', and a fixed code must be one of that card's codes
+const entry = (e, w) => { const [id, code] = String(e).split(':'); card(id, w); if (code && CARDS[id] && !(CARDS[id].codes || '').includes(code)) err(`${w}: ${e}: "${code}" isn't one of ${id}'s codes (${CARDS[id].codes})`); };
+K.STARTER.deck.forEach(e => entry(e, 'STARTER.deck')); K.TRIAL_DECK.forEach(e => entry(e, 'TRIAL_DECK'));
 if (K.STARTER.relic && !RELICS[K.STARTER.relic]) err(`STARTER.relic: no relic "${K.STARTER.relic}"`);
 for (const k of Object.keys(K.KIT.perk.mods || {})) if (!MODS.includes(k)) err(`KIT.perk.mods.${k} isn't a mod the game reads`);
 for (const a of K.ATTRIBUTES) if (!(a.id in K.KIT.attrs)) err(`ATTRIBUTES: ${a.id} isn't one of Kit's attrs`);

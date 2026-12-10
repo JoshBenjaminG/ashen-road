@@ -1,6 +1,6 @@
 # The Ashen Road (working title)
 
-A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you build poker hands and fusions from your deck; then you move with Battle Network timing, play cards, guard, deflect, dodge and drink flasks.
+A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you pick cards that share a code (or are the same card) and make fusions; then you move with Battle Network timing, play cards, guard, deflect and drink flasks.
 
 A run is **three acts**, each on its own stage: a rainy **neon city** with hover cars, **feudal Japan** at dusk in autumn, and a **castle** courtyard at night. Each act is eleven floors on a branching map (fights, elites, events, the pedlar, campfires) ending at its boss; then the boss's spoils, a heal, and the next act's road. The acts are in `content/acts.js`; Tuning → Acts sets how many a run has (1 to 3), how much stronger enemies get each act and the heal between acts. For testing, it also has **Jump to act 1/2/3** (from anywhere; with no run going, one starts with the starter deck) and **devMap**, which makes every node on the map pickable, the boss included. The ash road, the first stage built, is kept as an extra: the Testing Grounds can fight on any stage (Stage, by Opponent in the top bar).
 - **Menu:** Continue, New Run, History, Testing Grounds, Settings, over the night road, with no subtitles. Once an Ascension tier is unlocked, New Run asks which to play before the Oath. It opens with sconces lighting one by one down the road and the title catching fire; any key skips it. To show it to someone, press Full screen (or Alt+Enter) on the main menu: the opening plays again from the start, with Tuning and Scenes closed (`introFullscreen` in Tuning turns this off).
@@ -24,7 +24,7 @@ python3 -m http.server 8000
 | Play the selected card / a slot | Space or J / 1–5 | X or RT |
 | Select a card | Q / E, mouse wheel | LB / RB |
 | Guard (hold) / deflect (press just before a hit) | K / Left Shift | LT |
-| Dodge | L | B |
+| Dodge (off for now: Tuning → Dodge) | L | B |
 | Flask (tap) / Focus (hold) | F | A |
 | Combine / fight (in the draft; fixed, not rebindable) | C / Enter | LB+RB together / Menu |
 | Pause | Esc | Menu |
@@ -42,7 +42,7 @@ Guarding while you're in the enemy's row and playing a melee card (kick or palm)
 index.html          the page, its styles, the importmap for three.js
 lib/                three.js 0.186.1, pinned (MIT)
 src/main.js         modes, overlays, input routing, the frame loop
-src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), poker hands, movement, shapes
+src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), card codes, movement, shapes
 src/run/run.js      the run: map, floors, rewards, event ops, pedlar, campfire, levels, Attune, saves, bloodstain, Ascension, history
 src/scenes/         cutscenes: the script format, the player (cutouts and bubbles), triggers, the Scene Director
 src/ui/             screens and overlays, the HUD, the card demo, the controls legend, the floor wipe
@@ -95,7 +95,7 @@ One file is generated: `assets/kit.png` and `assets/kit.json`, by `python3 tools
   - Screenshots go to `qa/`.
   - It needs Playwright for Python: `pip install playwright && playwright install chromium`.
 - `node tools/validate.mjs` checks the content against the contract.
-- `node tools/test_rules.mjs` tests the fight rules (poker hands, the draft, steps, card damage, deflect, guard).
+- `node tools/test_rules.mjs` tests the fight rules (card codes, the draft, steps, card damage, deflect, guard).
 - `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
 - `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
 

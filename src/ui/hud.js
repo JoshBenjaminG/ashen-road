@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { W, H } from '../render/pipeline.js';
 import { tileX, tileZ } from '../combat/grid.js';
-import { GLYPH, RED, rankLabel, HANDS } from '../combat/poker.js';
+import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -12,8 +12,8 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 
 export function tagHTML(cp) {
   if (!cp) return '';
-  if (cp.wild) return '<b class="tag wild" title="Wild">★</b>';
-  return `<b class="tag ${RED[cp.suit] ? 'red' : ''}" title="${rankLabel(cp.rank)}${GLYPH[cp.suit]}">${rankLabel(cp.rank)}${GLYPH[cp.suit]}</b>`;
+  if (!cp.code || cp.code === WILD) return '<b class="tag wild" title="Wild code: goes with any">*</b>';
+  return `<b class="tag" title="Code ${codeLabel(cp.code)}">${codeLabel(cp.code)}</b>`;
 }
 export function cardHTML(cp, c, icons) {
   if (!c) return '<div class="card empty"></div>';
@@ -110,8 +110,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
     const showTurn = f.intro > 0;
     turn.classList.toggle('on', showTurn);
-    if (showTurn) { turn.firstChild.textContent = f.bouts > 1 ? 'Bout ' + f.bouts : 'Fight'; const hk = f.boutHand;
-      turn.lastChild.textContent = hk && hk !== 'high' ? `${HANDS[hk].n} · +${Math.round(HANDS[hk].b * T.pokerBonus * 100)}% damage` : ''; }
+    if (showTurn) { turn.firstChild.textContent = f.bouts > 1 ? 'Bout ' + f.bouts : 'Fight';
+      turn.lastChild.textContent = ''; }
   }
 
   function onEvent(e, f) {

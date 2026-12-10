@@ -6,9 +6,10 @@ export const KIT = {
 };
 
 export const STARTER = { id: 'brawler', n: 'Brawler', relic: 'ember_locket', blurb: 'Quick feet, hard kicks. Close the gap and keep moving.',
-  deck: ['cleave', 'cleave', 'cleave', 'pommel', 'pommel', 'closing_step', 'closing_step', 'lunge', 'sweep', 'sweep'] };
+  // each entry is 'card:code': the starter deck's codes are fixed (four cards go together on A, three on B, a wild Pommel)
+  deck: ['cleave:a', 'cleave:a', 'cleave:b', 'pommel:a', 'pommel:*', 'closing_step:b', 'closing_step:f', 'lunge:a', 'sweep:b', 'sweep:c'] };
 
-/* the sandbox's deck: the Brawler plus a few cards that show the other shapes (beam, lob, guard, heal) */
+/* the sandbox's deck: the Brawler plus a few cards that show the other shapes (beam, lob, guard, heal); entries 'card' or 'card:code' */
 export const TRIAL_DECK = [...STARTER.deck, 'ember_bolt', 'ember_bolt', 'fire_pot', 'brace', 'riposte', 'mend', 'steady_breath',
   'cannon', 'gatling', 'grenade', 'sonic_wave', 'wood_strike', 'dash', 'panel_steal', 'crack'];
 

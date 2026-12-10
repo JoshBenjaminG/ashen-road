@@ -24,7 +24,7 @@ import { createWipe } from './ui/wipe.js';
 import { createTitleFire } from './ui/titlefire.js';
 import { createMenuIntro } from './ui/menuintro.js';
 import { createFight } from './combat/fight.js';
-import { copy } from './combat/poker.js';
+import { copyEntry } from './combat/codes.js';
 import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
@@ -167,7 +167,7 @@ stageSel.value = labStage;
 stageSel.addEventListener('change', () => { labStage = stageSel.value; try { localStorage.setItem('ashenHD.stage', labStage); } catch (e) {} stageSel.blur(); if (mode === 'lab') useStage(labStage); });
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
 function startLab() {
-  setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(id => copy(id, CARDS));
+  setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks }, null);
   if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
@@ -216,7 +216,7 @@ muteBtn.addEventListener('click', () => { setT('sound', T.sound ? 0 : 1); showMu
 showMute();
 function openSettings() {
   const opt = { sound: T.sound, volume: T.volume, music: T.music, rumble: T.rumble };
-  screens.push('settings', { controls: input.controls, actions: ACTIONS, opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k === 'sound') showMute(); if (k !== 'rumble') SFX.ui?.(); } });
+  screens.push('settings', { controls: input.controls, actions: ACTIONS.filter(a => a.id !== 'dodge' || T.dodgeOn), opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k === 'sound') showMute(); if (k !== 'rumble') SFX.ui?.(); } });
 }
 function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
 function openPause() {
