@@ -74,8 +74,9 @@ export function createTitleFire() {
       if (!h1 || !h1.isConnected) return this.detach();
       clock += dt;
       if (clock - measured > 600) measure();            // the window may have been resized
-      acc += dt; if (acc < STEP) return;
-      acc = Math.min(acc - STEP, STEP); stepOnce();
+      acc += dt;                                        // a slow frame catches up (up to 4 steps), so the fire burns the same on any machine
+      for (let n = 0; acc >= STEP && n < 4; n++) { acc -= STEP; stepOnce(); }
+      acc = Math.min(acc, STEP);
     },
   };
 }
