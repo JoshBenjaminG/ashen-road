@@ -15,7 +15,7 @@ import { createImpact } from './render/impact.js';
 import { createClash } from './ui/clash.js';
 import { createYouDied } from './ui/youdied.js';
 import { createRewind } from './ui/rewind.js';
-import { loadSheet, Sprite } from './render/sprite.js';
+import { loadSheet, Sprite, SPRITE_ZOOM } from './render/sprite.js';
 import { doorSheet } from './render/door.js';
 import { tileX, tileZ } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
@@ -100,7 +100,7 @@ window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fir
 window.__hd.menuFire = menuFire;
 
 function setMode(m) {
-  if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
+  if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); rig.release(1); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';   // the hand row under the stage is gone: the card shows over Kit's head
@@ -109,7 +109,7 @@ function setMode(m) {
   if (foeSprite) foeSprite.root.visible = inFight;
 }
 function beginFight(enemyId, opts, onEnd) {
-  view.reset(); rewind.reset();
+  view.reset(); rewind.reset(); rig.release(1);       // a new fight starts at the usual framing (a fall may have left the camera close)
   if (foeSprite) stage.scene.remove(foeSprite.root);
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true;
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
@@ -268,6 +268,10 @@ RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || 
 RACK_ACTIONS.testYouDied = () => died.play();
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position); else impact.fire(null); };
 const koImpact = () => ({ ms: T.koImpactMs, slow: T.koSlow, slowMs: T.koSlowMs, rampMs: T.koRampMs });   // a final blow's impact
+/* Kit's fall: a long impact on her, time nearly stopped, and the camera closing in on her until the rewind starts */
+const fallImpact = () => { impact.fire(kitSprite.root.position, { ms: T.fallImpactMs, slow: T.fallSlow, slowMs: T.fallSlowMs, rampMs: T.fallRampMs });
+  if (T.fallZoom > 0) rig.zoom(kitSprite.root.position.clone().setY(.45), T.fallZoom, T.fallZoomMs); };
+RACK_ACTIONS.testFallImpact = () => { if (!(fight && inFight())) return; fallImpact(); setTimeout(() => rig.release(T.fallZoomMs), 3500); };
 RACK_ACTIONS.testKoImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position, koImpact()); else impact.fire(null, koImpact()); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
@@ -331,7 +335,7 @@ function tick(dt) {
   if (fight.over) {
     endT += dt;
     const fell = !fight.result().won, wait = n => (fell ? Math.max(n, died.hold + rewind.len) : n);   // a fall waits for YOU DIED and the rewind
-    if (fell && endT > died.hold && !rewind.started) { died.stop(); rewind.play(); }
+    if (fell && endT > died.hold && !rewind.started) { died.stop(); rewind.play(); rig.release(T.fallZoomMs); }   // the camera pulls back out for the rewind
     if (mode === 'lab' && endT > wait(2600)) { died.stop(); startLab(); }
     if (mode === 'fight' && endT > wait(1700) && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
   }
@@ -363,7 +367,7 @@ function frame(now) {
     if (e.k === 'pbreak' && T.impactPBreak) impact.fire(kitSprite.root.position);
     // the final blow, either way: a longer impact and a deeper slow-down (Tuning -> Impact frames, the ko rows)
     if (e.k === 'ko' && T.impactKO && foeSprite) impact.fire(foeSprite.root.position, koImpact());
-    if (e.k === 'fallen' && T.impactFall) impact.fire(kitSprite.root.position, koImpact()); }
+    if (e.k === 'fallen' && T.impactFall) fallImpact(); }
   if (mode === 'fight') cues.fightTick(fight, fightFoe);
   // the menu trigger: once the main menu is up and its opening done (again each time you come back to it)
   if (mode === 'screen' && screens.current === 'menu' && !intro.active && !screens.overlay) { if (!menuCued) { menuCued = true; cues.cue('menu'); } }
@@ -389,6 +393,7 @@ function frame(now) {
     wipe.update(dt); requestAnimationFrame(frame); return;
   }
   const pitch = rig.update(dt, time);
+  SPRITE_ZOOM.k = Math.max(1, Math.round(rig.zoomScale * RES.s) / RES.s);   // the held zoom (Kit's fall) draws the sprites bigger too, in whole pixels
   const fs = fight && inFight() ? fight.timeScale : 1;   // Focus charging: the fight's time slows to a stop
   const wdt = dt * ws * fs;                          // the world's step: slowed after an impact frame or by Focus; the camera and screens keep real time
   stage.update(wdt, time, rig.camera);

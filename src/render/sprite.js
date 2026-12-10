@@ -26,6 +26,8 @@ export function recolour(sheet, swap) {
   ctx.putImageData(img, 0, 0); return c;
 }
 
+/* every sprite drawn bigger by this (the camera's held zoom on Kit's fall), in whole buffer pixels per texel */
+export const SPRITE_ZOOM = { k: 1 };
 let blobTex = null;
 const _v = new THREE.Vector3(), _p = new THREE.Vector3();
 
@@ -63,7 +65,7 @@ export class Sprite {
     const f = this.f; this.mat.emissiveIntensity = T.spriteGlow;
     this.root.getWorldPosition(_p);
     const dist = _v.copy(_p).sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()));
-    const k = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / H * this.size;   // world units per pixel
+    const m = this.size * SPRITE_ZOOM.k, k = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / H * m;   // world units per pixel
     this.pivot.rotation.x = -pitch;
     this.pivot.position.y = this.lift * k + .12;       // stand on the flagstone's top
     const ax = this.flip ? f.w - f.ax : f.ax;
@@ -72,8 +74,8 @@ export class Sprite {
     // whole pixels: project the anchor and round the card's top-left corner to the buffer's pixel grid
     this.card.position.set(0, 0, 0); this.pivot.updateMatrixWorld(true);
     _v.set(0, 0, 0).applyMatrix4(this.pivot.matrixWorld).project(camera);
-    const S = RES.s, sx = ((_v.x * .5 + .5) * W - ax * this.size) * S, sy = ((-_v.y * .5 + .5) * H - f.ay * this.size) * S;
-    cx += (Math.round(sx) - sx) / S * k / this.size; cy -= (Math.round(sy) - sy) / S * k / this.size;
+    const S = RES.s, sx = ((_v.x * .5 + .5) * W - ax * m) * S, sy = ((-_v.y * .5 + .5) * H - f.ay * m) * S;
+    cx += (Math.round(sx) - sx) / S * k / m; cy -= (Math.round(sy) - sy) / S * k / m;
     this.card.position.set(cx, cy, 0);
   }
 }
