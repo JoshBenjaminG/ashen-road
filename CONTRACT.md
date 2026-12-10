@@ -3,7 +3,7 @@
 Every data format and module API the game relies on. If you change one of these, update this file in the same PR. The rules and numbers of play are in `SPEC.md`; the repo layout is in `README.md`.
 
 ## The game in one paragraph
-A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters. Kit, the Stray, walks the ash road: 11 floors of fights, elites, events, a pedlar and campfires, ending at the Ashen Revenant. Each fight opens with a draft (Focus): pick cards, make poker hands and fusions, then fight on a 6×3 board (her 3×3 on the left, the enemy's on the right). She moves with Battle Network timing, plays cards from a hand of up to 5, guards, deflects, dodges and drinks flasks. Every enemy is Kit in another palette.
+A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters. Kit, the Stray, walks the ash road: 11 floors of fights, elites, events, a pedlar and campfires, ending at the Ashen Revenant. Each fight is on a 6×3 board (her 3×3 on the left, the enemy's on the right). She moves with Battle Network timing, plays cards from a hand of 3 that refills from the deck as she plays, guards, deflects, dodges and drinks flasks. Every enemy is Kit in another palette.
 
 ## Files and who owns what
 - `content/*.js`: the game's data. Edit these by hand; they're the source. Each file only exports its own constants.
@@ -27,18 +27,18 @@ cleave: {
   text: '',                                   // optional rules text, under about 60 characters
   heal: 0, guard: 0, guardMs: 0, posture: 0, energy: 0, flask: 0, step: 0, vsBroken: 1, exhaust: false,
   rarity: 'starter',                          // 'starter' | 'common' | 'uncommon' | 'rare' | 'curse' | 'fusion'
-  unplayable: false,                          // curses: they sit in the draft and the hand and do nothing
+  unplayable: false,                          // curses: they sit in the hand and do nothing
   calm: false,                                // a calm card: no attack (shown with its own tag)
   up: { dmg: 110 },                           // the upgraded card: these fields override the base ones
 }
 ```
 - **Shapes,** from Kit's tile (tiles off the board are dropped; the enemy is hit if it stands on any of them): `'ahead1'` one tile ahead · `'ahead2'` two tiles ahead · `'column'` the column one ahead · `'row'` a beam along her row · `'lob3'` lands 3 ahead after `LOB_MS` (380 ms) · `'lob2'` lands 2 ahead · `'self'` no target · or `tiles: [[dc, dr], ...]` with any other shape name. `src/combat/shapes.js` is the one place this is worked out.
 - **Effects** (optional; all resolve when the card is played): `heal` HP restored · `guard` (0..1) incoming damage cut for `guardMs` · `posture` added to the enemy's posture on a hit · `energy` refunded · `flask` +n flask charges this fight only · `step` ±1 column before the effect (stays on her side) · `vsBroken` damage multiplier against a broken enemy (on top of the base doubling) · `exhaust` gone for the rest of the fight.
-- **A card in a deck** is a copy: `{ uid, id, up, rank, suit, wild }`, made by `copy(id, CARDS, { up })` in `src/combat/poker.js`. `rank` is 2..14 and `suit` one of `s h d c`; the poker hands use them.
+- **A card in a deck** is a copy: `{ uid, id, up }`, made by `copy(id, CARDS, { up })` in `src/combat/deck.js`. Cards have no suits or values. (Older saves may carry `rank`, `suit` and `wild` on copies; they're ignored.)
 - **Balance anchors:** Kit has 200 HP; normal enemies 290–350, the Captain 560, the Revenant 760. Cleave (80 damage, one tile ahead) is the baseline.
 
 ### Fusions (`FUSIONS`, in `content/cards.js`)
-`[[partA, partB, resultId], ...]`, in either order. In the draft, mark one card, then its partner (Combine). The pair becomes `resultId`, upgraded if either part was. Results have `rarity: 'fusion'`; rewards, events and transforms never offer them. When a fused card is played its two parts go to the discard, so the deck is the same after the fight.
+**Not used in fights for now** (there is no draft to combine in). The data stays for later. `[[partA, partB, resultId], ...]`, in either order. When there was a draft, you marked one card, then its partner (Combine). The pair becomes `resultId`, upgraded if either part was. Results have `rarity: 'fusion'`; rewards, events and transforms never offer them. When a fused card is played its two parts go to the discard, so the deck is the same after the fight.
 
 ### The bonus pool (`BONUS_POOL`, in `content/cards.js`)
 Card ids; the Oath offers 3 of them at random as a parting gift.
@@ -124,11 +124,11 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 ## Module APIs
 
 ### The fight (`src/combat/fight.js`)
-`createFight({ cards, fusions, deck, enemyDef, mods, hp, maxHp, flaskCap, flaskNow, enemyHpMult, enemyDmgMult, rand })` returns:
-- `press(action)` and `release(action)`, with the actions from `src/input.js` (`up`, `down`, `left`, `right`, `use`, `prev`, `next`, `s0`–`s4`, `guard`, `dodge`, `flask`, `combine`, `go`, `pick`).
+`createFight({ cards, deck, enemyDef, mods, hp, maxHp, flaskCap, flaskNow, enemyHpMult, enemyDmgMult, rand })` returns:
+- `press(action)` and `release(action)`, with the actions from `src/input.js` (`up`, `down`, `left`, `right`, `use`, `prev`, `next`, `s0`–`s4` (slots past the hand size do nothing), `guard`, `dodge`, `flask`).
 - `update(dt, dirPressed, dirHeld)`: one fixed step (60 Hz).
-- `events`: an array the fight pushes to and the view and HUD drain each frame. Each is `{ k, ... }`; `k` is one of: `banner`, `beam`, `blink`, `bout`, `break`, `burn`, `burst`, `card`, `cardStep`, `chip`, `deflect`, `dodge`, `draftOpen`, `drink`, `enemyStep`, `evade`, `fail`, `fallen`, `focusLost`, `focusStart`, `fuse`, `guard`, `heal`, `hit`, `hurt`, `ko`, `land`, `lob`, `nope`, `num`, `open`, `p`, `panel`, `pbreak`, `phase2`, `raise`, `select`, `slashFx`, `ward`, `warn`, `whiff`.
-- State to read (never write): `P` (Kit), `E` (the enemy), `hand`, `draft`, `warns`, `FL` (flasks), `stats`, `PAN` (panels), and the getters `sel`, `gt`, `focus`, `over`, `dodging`, `pile`, ...
+- `events`: an array the fight pushes to and the view and HUD drain each frame. Each is `{ k, ... }`; `k` is one of: `banner`, `beam`, `blink`, `bout`, `break`, `burn`, `burst`, `card`, `cardStep`, `chip`, `deflect`, `dodge`, `drawn` (a slot refilled), `drink`, `enemyStep`, `evade`, `fail`, `fallen`, `focusLost`, `focusStart`, `freeze` (Focus completed: `{ ms }`), `guard`, `heal`, `hit`, `hurt`, `ko`, `land`, `lob`, `nope`, `num`, `open`, `p`, `panel`, `pbreak`, `phase2`, `raise`, `reshuffle`, `select`, `slashFx`, `thaw`, `ward`, `warn`, `whiff`.
+- State to read (never write): `P` (Kit), `E` (the enemy), `hand` (`T.handSize` slots), `warns`, `FL` (flasks), `stats`, `PAN` (panels), and the getters `sel`, `gt`, `focus`, `frozen` (ms of freeze left), `over`, `dodging`, `pile`, ...
 - `result()`: `{ won, hp, flasks, stats, enemyName }`, what the run carries away.
 - `devEnd(win)`: end at once (testing).
 - Also exported: `SEQ` and `STRIKE` (card animation timings), `LOB_MS`, `MULTI_MS`.

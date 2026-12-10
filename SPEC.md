@@ -48,20 +48,20 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - Kit's step uses her leap, land and rise frames.
 
 ### Cards and the hand
-- A 5-slot hand. Selecting a card and playing it are separate inputs, and the number keys play a slot directly.
+- A **3-slot hand** (rack `handSize`, 1–5). Selecting a card and playing it are separate inputs, and the number keys play a slot directly.
+- **Dealing:** a fight shuffles the deck and deals the top cards into the hand. A played card goes to the **discard pile** (an exhaust card goes to the exhausted pile instead) and its slot is **refilled at once from the top of the deck**. When the deck runs out, the discard pile is shuffled back in to become the new deck.
+- There is **no draft, no poker hands (cards have no suits or values) and no fusions** in fights. The fusion recipes are still in the content, unused.
 - Every card has a **shape** (the tiles it hits): 1 ahead, 2 ahead, the column ahead, a beam along the row, a lob landing 2 or 3 ahead after 380 ms, self, or an explicit tile list.
 - **Effects:** damage, several hits about 90 ms apart, heal, a timed guard, posture added to the enemy, a step of ±1 column before the effect, a multiplier against a broken foe, exhaust (gone for the rest of the fight), +1 flask charge, clearing your posture.
 - **Hit timing:** a card connects on its animation's strike frame (slash 55 ms, thrust 60 ms, cast 95 ms). Its recovery gives way at once to moving, guarding, dodging, drinking and Focus, and the player can act again after 180 ms.
 - **Upgrades** (`+`): each card has an upgraded version.
 - **Energy:** cards keep their costs (0–5), but energy stays switched off by default. When it's on, energy regenerates 1 per 1.5 s up to 5.
 - **Kit's moves:** slash cards play her spin kick, thrust cards her palm strike, and cast cards her rising strike.
+- **What's on screen:** cards show only their name, icon and damage. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
 
-### Focus and the draft
-- Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus unlocks 8 s into each bout.
-- Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
-- **Poker hands:** every copy of a card carries a suit and a value (2 to ace), and Steady Breath, Second Wind and Ashen Draught are wild. The cards picked together must form an exact hand: high card, pair, three of a kind, two pair, four of a kind, a straight, a flush, a full house, a straight flush or five of a kind. That hand adds damage for the bout: pair 5%, two pair 10%, three of a kind 15%, straight 20%, flush 22%, full house 30%, four of a kind 40%, straight flush 50%, five of a kind 60%.
-- **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 8 recipes (section 6).
-- **What's on screen:** cards show only their name, icon, damage and rank/suit. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
+### Focus
+- Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus is ready 8 s into the fight, and 8 s after each Focus (rack `boutMs`).
+- A completed Focus **freezes the opponent for 3 s** (rack `focusFreeze`, 0–10 s): it doesn't move or start attacks, its telegraphs and queued follow-ups wait, and its break and posture timers stop. Kit acts freely, and her cards hit it as usual. The board's panels (fire, holes) keep their own timers. The fight never pauses.
 - Taking a hit while charging cancels Focus.
 
 ### Defence
@@ -149,7 +149,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Settings → Controls:** every fight control can be rebound for keyboard/mouse and controller (up to 2 bindings each, saved in the browser). Menus always use the standard buttons. Xbox pad support throughout. Settings also holds sound, volume and rumble.
   - Menus: arrows or WASD, d-pad or stick to move; Enter, Space or A to choose; Esc, Backspace or B to go back; Tab or X the deck, M or View the map, I or Y card info, right-click a card for its info.
   - Kept for the system, so they can't be bound: Esc, Tab, M, I, Backspace, `, and the testing keys R, N, P.
-- **Pause:** Esc (or the pad's Menu button, outside the draft) pauses a fight: Resume, Deck, the road, Card info, Settings, and Abandon the run (it asks first) or, in the Testing Grounds, Restart and Leave. Any overlay over a fight pauses it.
+- **Pause:** Esc (or the pad's Menu button) pauses a fight: Resume, Deck, the road, Card info, Settings, and Abandon the run (it asks first) or, in the Testing Grounds, Restart and Leave. Any overlay over a fight pauses it.
 - **Transitions:** a dithered pixel wipe to black and back between floors, into and out of fights, and from the menu into a run (`wipeMs` in the tuning rack; 0 turns it off). Nothing takes input while it darkens.
 - **Testing Grounds:** a sandbox fight against the boss with a fixed deck, an endless restart, and the testing skip (N wins the fight).
 - **Cutscenes:** in the manner of The World Ends with You. Character cutouts slide in from the sides, the speaker lit and the rest dimmed, and talk in comic speech bubbles (say, shout, think, whisper) whose words type out; captions for narration; letterbox bars and the game dimmed behind. Directions shake the screen, flash, pause, play sounds, bring characters on and off, and set flags. Scenes are written as a screenplay in `content/scenes.js` and played by triggers along the run (a new run, the Oath, a floor or node, an event, a fight's start, low HP, a boss's second phase, a win, a death, the win of the run), with conditions (once, once per run, first run, Ascension, flags, chance). A fight holds still while one plays. The **Scene Director** (the Scenes button) lists every scene in a dropdown and edits its trigger, conditions, notes and beats, plays it from any beat, and downloads the file. Until there's character art, cutouts are Kit's sprite in each character's palette, with poses for expressions.

@@ -150,7 +150,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'focusStart': sfx.focus(); break;
       case 'focusLost': sfx.fizzle(); break;
       case 'drink': sfx.drink(); break;
-      case 'draftOpen': sfx.open(); break;
+      case 'freeze': sfx.open(); freezeAt = null; break;
+      case 'thaw': sfx.fizzle(); break;
       case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': sfx.fuse(); break;
       case 'select': sfx.select(); break;
@@ -194,7 +195,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   /* an enemy attack's look: melee slashes use the spin kick, thrusts the palm strike, ranged attacks the rising strike.
      wind: the anticipation frame held through the telegraph; from: where the strike starts in the cells */
   const ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
+  let freezeAt = null;                                 // a frozen opponent holds the pose it was in
   function foeFrame(f, time) {
+    if (f.frozen > 0) { if (freezeAt == null) freezeAt = time; time = freezeAt; } else freezeAt = null;
     const E = f.E, gt = f.gt; let cell = idleCell(time, 400), shake = 0;
     if (E.dead) cell = A.kneel.cells[0];
     else if (E.broken > 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
@@ -223,7 +226,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     foeSprite.setFrame(ff.cell);
     foeSprite.root.position.set(tileX(f.E.x) + ff.shake, 0, tileZ(f.E.y));
     foeFlash = Math.max(0, foeFlash - dt / 110);
-    foeSprite.mat.emissive.setRGB(1, 1 - foeFlash * .1, 1 - foeFlash * .3);
+    if (f.frozen > 0) foeSprite.mat.emissive.setRGB(.55, .8, 1); else foeSprite.mat.emissive.setRGB(1, 1 - foeFlash * .1, 1 - foeFlash * .3);
     foeSprite.mat.emissiveIntensity = T.spriteGlow + foeFlash * 1.6 + (f.E.charge > 0 && f.E.charge < 160 ? .5 : 0);
     // the elite's and the boss's aura: embers rising off them, a light that follows, and the boss's burning trail
     const aura = foeLook.aura;

@@ -15,6 +15,8 @@ export const GROUPS = [
     { k: 'hitOnStrike', d: 1, t: 'tog', hint: 'Cards hit when the strike frame lands (slash 55, thrust 60, cast 95 ms), not on the press.' },
     { k: 'energyOn', d: 0, t: 'tog', hint: 'Cards cost energy. Off for now.' },
     { k: 'regen', d: 1.5, min: .3, max: 5, step: .1, u: 's', hint: 'Seconds per energy, when energy is on.' },
+    { k: 'flySpeed', d: 1, min: .25, max: 3, step: .05, u: '×', hint: 'How fast played cards fly to the discard pile and drawn cards fly from the deck to the hand (2 = twice as fast).' },
+    { k: 'handSize', d: 3, min: 1, max: 5, step: 1, u: '', hint: 'Cards in hand. A played card is replaced at once from the top of the deck. Takes effect from the next fight.' },
   ]},
   { h: 'Impact', rows: [
     { k: 'hitstop', d: 70, min: 0, max: 200, step: 5, u: 'ms' },
@@ -38,7 +40,8 @@ export const GROUPS = [
   { h: 'Flask and focus', rows: [
     { k: 'tapMs', d: 200, min: 100, max: 400, step: 10, u: 'ms', hint: 'Let go before this to drink; keep holding to focus.' },
     { k: 'focusMs', d: 900, min: 300, max: 2500, step: 50, u: 'ms' },
-    { k: 'boutMs', d: 8000, min: 1000, max: 20000, step: 500, u: 'ms', hint: 'Focus unlocks this long into each bout.' },
+    { k: 'boutMs', d: 8000, min: 1000, max: 20000, step: 500, u: 'ms', hint: 'Focus is ready this long into the fight, and this long after each Focus.' },
+    { k: 'focusFreeze', d: 3000, min: 0, max: 10000, step: 250, u: 'ms', hint: 'A completed Focus freezes the opponent this long: its moves, attacks and telegraphs all wait.' },
     { k: 'slowMult', d: 1.8, min: 1, max: 4, step: .1, u: '×', hint: 'Steps take this much longer while drinking or focusing.' },
     { k: 'flaskHeal', d: 60, min: 10, max: 200, step: 5, u: 'HP' },
     { k: 'drinkMs', d: 900, min: 300, max: 2000, step: 50, u: 'ms' },
@@ -49,10 +52,6 @@ export const GROUPS = [
   { h: 'Dodge', rows: [
     { k: 'dodgeIf', d: 220, min: 50, max: 600, step: 10, u: 'ms', hint: 'Invulnerable for this long.' },
     { k: 'dodgeCd', d: 500, min: 0, max: 2000, step: 50, u: 'ms' },
-  ]},
-  { h: 'Poker hands', rows: [
-    { k: 'poker', d: 1, t: 'tog', hint: 'Draft picks must make a poker hand.' },
-    { k: 'pokerBonus', d: 1, min: 0, max: 3, step: .1, u: '×' },
   ]},
   { h: 'Opponent', rows: [
     { k: 'enemyDmg', d: 1, min: 0, max: 3, step: .05, u: '×' },

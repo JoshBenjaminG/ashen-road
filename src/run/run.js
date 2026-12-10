@@ -5,7 +5,7 @@
    through ui.overlay(name, props) and close with ui.close(). Cutscenes: cue(trigger, arg, then) at each trigger point
    (src/scenes/cues.js) plays any scenes waiting there, then carries on; with no scenes, then() runs at once. */
 import { T } from '../tuning.js';
-import { copy, reserveUids } from '../combat/poker.js';
+import { copy, reserveUids } from '../combat/deck.js';
 
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;

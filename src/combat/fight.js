@@ -1,14 +1,17 @@
 /* One fight, as rules: no drawing. The renderer reads the state and the events this emits.
-   Time runs in fixed steps (update(dt)). Hitstop freezes the fight; the Focus draft and the TURN banner pause it.
+   Time runs in fixed steps (update(dt)). Hitstop freezes the fight; the opening FIGHT banner pauses it.
 
-   Player: moves with Battle Network timing, plays cards from a 5-slot hand, guards (hold) and deflects (press just
-   before impact), dodges, drinks flasks (tap the flask button) and charges Focus (hold it) to open the draft.
+   Player: moves with Battle Network timing, plays cards from a small hand (T.handSize, 3), guards (hold) and deflects
+   (press just before impact), dodges, drinks flasks (tap the flask button) and charges Focus (hold it), which freezes
+   the opponent for T.focusFreeze ms.
+   Cards: the fight deals the top of the shuffled deck into the hand. A played card goes to the discard pile (or the
+   exhausted pile, if it exhausts) and its slot is refilled at once from the top of the deck; when the deck runs out,
+   the discard pile is shuffled back in. No draft, no poker hands, no fusions.
    Enemy: telegraphs attacks on the player's tiles, steps around its side, breaks when its posture fills.
    See SPEC.md section 3 for every rule and number. */
 import { cardTiles } from './shapes.js';
 import { T } from '../tuning.js';
 import { createMover } from './movement.js';
-import { classify, feasible, HANDS, copy } from './poker.js';
 
 export const STRIKE = { slash: 55, thrust: 60, cast: 95 };          // when a card's blow lands, ms into its animation
 /* each card animation's frame times (ms), in the order of Kit's kick, palm and rising-strike cells; the last three
@@ -18,7 +21,7 @@ export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
 /* flaskCap: charges the flask holds; flaskNow: charges left (null = full). enemyHpMult / enemyDmgMult: elites and ascension */
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random }) {
+export function createFight({ cards, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random }) {
   const ev = [];                                     // events for the renderer, drained each frame
   const emit = (k, o = {}) => ev.push({ ...o, k });
   const mod = k => mods[k] || 0;
@@ -26,7 +29,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const eff = {
     parryWin: () => T.parryWin + mod('parryWin'), boutMs: () => Math.max(1000, T.boutMs + mod('boutMs')),
     dodgeCd: () => Math.max(50, T.dodgeCd + mod('dodgeCd')), flaskHeal: () => T.flaskHeal + mod('flaskHeal'),
-    postGain: () => T.postGain + mod('postGain'), dealt: () => Math.max(3, Math.min(8, 6 + mod('dealt'))),
+    postGain: () => T.postGain + mod('postGain'),
   };
   const def = id => { if (!id) return null; const c = cards[id.id]; if (!c) return null; return id.up && c.up ? { ...c, ...c.up } : c; };
 
@@ -50,22 +53,24 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   // ---- cards ----------------------------------------------------------------------------------------------------
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let draw = shuffle(deck), discard = [], exhausted = [];
-  const hand = [null, null, null, null, null]; let sel = 0;
-  const draft = { open: false, hand: [], sel: [], cur: 0, src: -1, msg: '' };
+  const HN = Math.max(1, Math.min(5, Math.round(T.handSize || 3)));   // hand slots, fixed for this fight
+  const hand = Array(HN).fill(null); let sel = 0;
   let energy = Math.min(5, 3 + mod('energyStart'));
   const buf = [];                                    // cards pressed while busy, played if free within T.buffer
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
-  let aDown = -1, focusP = -1, boutT = 0, bouts = 0, boutBonus = 0, boutHand = null, nrWarned = false;
+  let aDown = -1, focusP = -1, boutT = 0, bouts = 0, frozen = 0, nrWarned = false;
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
   const warns = [], later = [];
   const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, t0: 0 };
 
   function drawCard() {
-    if (!draw.length) { if (!discard.length) return null; draw = shuffle(discard); discard = []; emit('banner', { text: 'Reshuffle' }); }
+    if (!draw.length) { if (!discard.length) return null; draw = shuffle(discard); discard = []; emit('banner', { text: 'Reshuffle' }); emit('reshuffle'); }
     return draw.pop();
   }
+  /* fill every empty hand slot from the top of the deck */
+  function refill() { for (let i = 0; i < HN; i++) if (!hand[i]) { hand[i] = drawCard(); if (hand[i]) emit('drawn', { slot: i }); } }
 
   // ---- damage, posture ------------------------------------------------------------------------------------------
   function addPosture(v) {
@@ -89,7 +94,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function resolve(hit, c) {
     if (!hit) { emit('whiff'); return; }
-    let dmg = c.dmg * multOf('dmgMult') * multOf(c.anim === 'cast' ? 'castMult' : 'meleeMult') * (1 + boutBonus);
+    let dmg = c.dmg * multOf('dmgMult') * multOf(c.anim === 'cast' ? 'castMult' : 'meleeMult');
     if (E.broken > 0) dmg *= c.vsBroken || 1;
     hitEnemy(Math.round(dmg)); if (c.posture && !E.dead) addPosture(c.posture);
   }
@@ -159,7 +164,10 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (nc !== P.c && !isHole(nc, P.r) && !occupied(nc, P.r)) { stepOff(P.c, P.r); emit('cardStep', { from: [P.c, P.r], to: [nc, P.r] }); mover.place(nc, P.r); }
     }
     hand[i] = null; (c.exhaust ? exhausted : discard).push(...(cp.parts || [cp]));
-    for (let k = 1; k < 5; k++) { const j = (i + k) % 5; if (hand[j]) { sel = j; break; } }
+    emit('discard', { cp, slot: i, exhaust: !!c.exhaust });   // for the HUD's flight to the discard pile
+    hand[i] = drawCard();                           // the slot refills at once from the top of the deck
+    if (hand[i]) emit('drawn', { slot: i });
+    else for (let k = 1; k < HN; k++) { const j = (i + k) % HN; if (hand[j]) { sel = j; break; } }
     emit('card', { card: c, slot: i, anim: c.anim || 'slash' });
     if (c.energy && T.energyOn) energy = Math.min(5, energy + c.energy);
     if (c.calm) { P.post = 0; P.gbrk = 0; emit('num', { who: 'p', text: 'CALM', cls: 'calm' }); }
@@ -202,47 +210,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     FL.n--; FL.drinkT = 0; FL.healed = false; stats.flasks++; emit('drink');
   }
 
-  // ---- the draft (Focus) --------------------------------------------------------------------------------------------
-  const room = () => hand.filter(x => !x).length;
-  function openDraft() {
-    draft.open = true; aDown = -1; focusP = -1; buf.length = 0;
-    const n = eff.dealt(); while (draft.hand.length < n) draft.hand.push(null);
-    for (let i = 0; i < n; i++) if (!draft.hand[i]) draft.hand[i] = drawCard();
-    draft.sel = []; draft.src = -1; draft.msg = ''; draft.cur = Math.max(0, draft.hand.findIndex(x => x));
-    emit('draftOpen');
+  // ---- Focus: hold the flask button once the bout timer is full; when the charge completes the opponent freezes ------
+  function focusDone() {
+    focusP = -1; aDown = -1; boutT = 0; bouts++;
+    frozen = Math.max(0, T.focusFreeze); emit('freeze', { ms: frozen }); emit('banner', { text: 'Frozen' });
   }
-  const picked = () => draft.sel.map(i => draft.hand[i]);
-  function draftPick(i = draft.cur) {
-    const cp = draft.hand[i]; if (!cp) return;
-    const k = draft.sel.indexOf(i);
-    if (k >= 0) { draft.sel.splice(k, 1); emit('select'); return; }
-    if (draft.sel.length >= room()) { emit('fail'); draft.msg = 'Your hand is full'; return; }
-    if (T.poker && !feasible([...picked(), cp], draft.hand, room())) { emit('fail'); draft.msg = `${def(cp).n} doesn't make a poker hand with your picks`; return; }
-    draft.sel.push(i); draft.msg = ''; emit('select');
-  }
-  const fusionOf = (a, b) => { for (const [x, y, r] of fusions) if ((x === a.id && y === b.id) || (x === b.id && y === a.id)) return r; return null; };
-  function draftCombine(i = draft.cur) {
-    const cp = draft.hand[i]; draft.msg = ''; if (!cp) { emit('fail'); return; }
-    if (draft.src < 0) { draft.src = i; emit('raise'); return; }
-    if (draft.src === i) { draft.src = -1; emit('select'); return; }
-    const a = draft.hand[draft.src], r = fusionOf(a, cp);
-    if (!r) { emit('fail'); draft.msg = `${def(a).n} and ${def(cp).n} don't combine`; return; }
-    const f = { ...copy(r, cards), up: a.up || cp.up, rank: a.rank, suit: a.suit, wild: a.wild, parts: [...(a.parts || [a]), ...(cp.parts || [cp])] };
-    const at = draft.src; draft.hand[at] = f; draft.hand[i] = null;
-    draft.sel = draft.sel.filter(k => k !== at && k !== i); draft.cur = at; draft.src = -1; emit('fuse', { at });
-  }
-  function draftConfirm() {
-    const chosen = picked(), hk = chosen.length ? classify(chosen) : null;
-    if (T.poker && chosen.length && !hk) { emit('fail'); draft.msg = 'Not a poker hand yet: finish it or take a card out'; return; }
-    boutHand = hk; boutBonus = hk ? HANDS[hk].b * T.pokerBonus : 0;
-    draft.sel.forEach(i => { draft.hand[i] = null; });
-    let k = 0; for (let i = 0; i < 5 && k < chosen.length; i++) if (!hand[i]) hand[i] = chosen[k++];
-    draft.open = false; boutT = 0; bouts++;
-    if (!hand.some(x => x) && !draw.length && !discard.length) emit('banner', { text: 'Deck spent' });
-    if (!hand[sel]) { const j = hand.findIndex(x => x); sel = j < 0 ? 0 : j; }
-    if (T.turnBanner) intro = T.turnMs; emit('bout', { n: bouts, hand: hk });
-  }
-  function draftMove(d) { const n = draft.hand.length; draft.cur = (draft.cur + d + n) % n; draft.msg = ''; }
 
   // ---- the enemy ----------------------------------------------------------------------------------------------------
   function pickAttack() {
@@ -298,33 +270,26 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
 
   // ---- input --------------------------------------------------------------------------------------------------------
-  /* actions: 'use' (selected card), 's0'..'s4' (a slot), 'prev', 'next', 'guard', 'dodge', 'flask', and in the draft
-     'left', 'right', 'pick', 'combine', 'go'. release(a) for 'guard' and 'flask'. */
+  /* actions: 'use' (selected card), 's0'..'s4' (a slot), 'prev', 'next', 'guard', 'dodge', 'flask'.
+     release(a) for 'guard' and 'flask'. */
   function press(a) {
     if (over) return;
-    if (draft.open) {
-      if (a === 'left' || a === 'prev') draftMove(-1); else if (a === 'right' || a === 'next') draftMove(1);
-      else if (a === 'pick' || a === 'use' || a === 'flask') draftPick(); else if (a === 'combine') draftCombine(); else if (a === 'go') draftConfirm();
-      else if (/^s\d$/.test(a)) { const i = +a[1]; if (i < draft.hand.length) { draft.cur = i; draftPick(i); } }
-      return;
-    }
     if (intro > 0) return;
     if (a === 'flask') { if (aDown < 0) { aDown = gt; nrWarned = false; } return; }
     if (FL.drinkT >= 0 && (a === 'use' || a === 'guard' || a === 'dodge' || /^s\d$/.test(a))) { emit('fail'); return; }
     if (a === 'dodge') return dodge();
     if (a === 'guard') return guardDown();
-    if (a === 'prev' || a === 'next') { const d = a === 'next' ? 1 : -1; for (let k = 1; k <= 5; k++) { const j = (sel + d * k + 25) % 5; if (hand[j]) { sel = j; emit('select'); break; } } return; }
-    if (a === 'use') buf.push({ slot: null, t: gt }); else if (/^s\d$/.test(a)) buf.push({ slot: +a[1], t: gt });
+    if (a === 'prev' || a === 'next') { const d = a === 'next' ? 1 : -1; for (let k = 1; k <= HN; k++) { const j = (sel + d * k + HN * 5) % HN; if (hand[j]) { sel = j; emit('select'); break; } } return; }
+    if (a === 'use') buf.push({ slot: null, t: gt }); else if (/^s\d$/.test(a) && +a[1] < HN) buf.push({ slot: +a[1], t: gt });
   }
   function release(a) {
     if (a === 'guard') P.block = false;
-    if (a === 'flask' && aDown >= 0) { const tap = gt - aDown < T.tapMs; aDown = -1; if (focusP >= 0) cancelFocus(); else if (tap && !draft.open) drink(); }
+    if (a === 'flask' && aDown >= 0) { const tap = gt - aDown < T.tapMs; aDown = -1; if (focusP >= 0) cancelFocus(); else if (tap) drink(); }
   }
 
   // ---- time ---------------------------------------------------------------------------------------------------------
   /* dirPressed / dirHeld: movement input this tick (from input.js) */
   function update(dt, dirPressed = [], dirHeld = null) {
-    if (draft.open) return;
     if (over) { overT += dt; return; }
     if (stop > 0) { stop = Math.max(0, stop - dt); return; }
     if (intro > 0) { intro = Math.max(0, intro - dt); return; }
@@ -336,7 +301,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (boutT >= eff.boutMs() && FL.drinkT < 0 && P.pst !== 1) { focusP = 0; emit('focusStart'); }
       else if (!nrWarned) { nrWarned = true; if (boutT < eff.boutMs()) emit('banner', { text: 'Focus not ready' }); }
     }
-    if (focusP >= 0) { focusP += dt / T.focusMs; if (focusP >= 1) { openDraft(); return; } }
+    if (focusP >= 0) { focusP += dt / T.focusMs; if (focusP >= 1) focusDone(); }
     if (FL.drinkT >= 0) {
       FL.drinkT += dt;
       if (!FL.healed && FL.drinkT >= T.drinkMs * .55) { FL.healed = true; const hv = Math.min(eff.flaskHeal(), P.max - P.hp); P.hp += hv; emit('heal', { v: hv, flask: true }); }
@@ -351,6 +316,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
     P.rec = Math.max(0, P.rec - dt); P.inv = Math.max(0, P.inv - dt);
     if (P.guardT > 0) { P.guardT -= dt; if (P.guardT <= 0) { P.guardT = 0; P.guard = 0; } }
+    // a frozen opponent: its moves, attacks, telegraphs and queued follow-ups all wait (the board's panels don't)
+    const fz = frozen > 0; if (fz) { frozen = Math.max(0, frozen - dt); for (const l of later) if (l.enemy) l.at += dt; if (frozen <= 0) emit('thaw'); }
     for (let i = later.length - 1; i >= 0; i--) if (gt >= later[i].at) { const l = later[i]; later.splice(i, 1); l.fn(); }
     if (P.pst === 1) { P.pt -= dt; if (P.pt <= 0) { P.pst = 0; P.pt = 0; } }
     if (P.bstun > 0) { P.bstun -= dt; if (P.bstun <= 0) { P.bstun = 0; if (E.swing > 0 && !P.dead) emit('open'); } }
@@ -367,7 +334,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
     // the enemy
     const ED = E.def, gapM = T.atkGap / 1900 * (E.p2 && ED.phase2 ? ED.phase2.gapMult || 1 : 1);
-    if (!E.dead && !P.dead) {
+    if (!E.dead && !P.dead && !fz) {
       if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
       if (ED.phase2 && !E.p2 && E.hp <= E.max * (ED.phase2.at || .5)) { E.p2 = true; if (ED.phase2.banner) emit('banner', { text: ED.phase2.banner, big: true }); emit('phase2'); }
       const mv = ED.move;
@@ -384,14 +351,16 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
         if (E.atkCd <= 0 && !E.home && !warns.length && !enemyBusy()) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM; enemyAttack(); }
       }
     }
-    if (E.mt < 1) { E.mt = Math.min(1, E.mt + dt / ((ED.move && ED.move.ms) || 130)); const e = 1 - Math.pow(1 - E.mt, 3); E.x = E.fx + (E.c - E.fx) * e; E.y = E.fy + (E.r - E.fy) * e; }
-    if (E.broken > 0) { E.broken -= dt; if (E.broken <= 0) { E.broken = 0; E.post = 0; emit('banner', { text: 'Recovered' }); } }
+    if (!fz && E.mt < 1) { E.mt = Math.min(1, E.mt + dt / ((ED.move && ED.move.ms) || 130)); const e = 1 - Math.pow(1 - E.mt, 3); E.x = E.fx + (E.c - E.fx) * e; E.y = E.fy + (E.r - E.fy) * e; }
+    if (fz) {}
+    else if (E.broken > 0) { E.broken -= dt; if (E.broken <= 0) { E.broken = 0; E.post = 0; emit('banner', { text: 'Recovered' }); } }
     else { E.postT += dt; if (E.postT > 1500) E.post = Math.max(0, E.post - dt * .012); }
-    E.charge = Math.max(0, E.charge - dt); E.swing = Math.max(0, E.swing - dt); E.flash = Math.max(0, E.flash - dt / 110); E.kb = Math.max(0, E.kb - dt / 160);
+    if (!fz) { E.charge = Math.max(0, E.charge - dt); E.swing = Math.max(0, E.swing - dt); }
+    E.flash = Math.max(0, E.flash - dt / 110); E.kb = Math.max(0, E.kb - dt / 160);
 
     // telegraphs land
     for (let i = warns.length - 1; i >= 0; i--) {
-      const w = warns[i]; w.t += dt; if (w.t < w.dur) continue;
+      const w = warns[i]; if (!fz) w.t += dt; if (w.t < w.dur) continue;
       warns.splice(i, 1);
       if (onTiles(w.tiles, P.c, P.r) && !P.dead) {
         if (P.pst === 1 && w.parryable) parried(w);
@@ -411,21 +380,22 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     }
   }
 
-  // the fight opens on the draft
-  openDraft();
+  // the fight opens with the top of the deck in hand, behind the FIGHT banner
+  refill(); sel = Math.max(0, hand.findIndex(x => x)); bouts = 1;
+  if (T.turnBanner) intro = T.turnMs; emit('bout', { n: 1 });
 
   return {
-    P, E, PAN, hand, draft, warns, FL, stats, mover, cards, def,
+    P, E, PAN, hand, warns, FL, stats, mover, cards, def,
     get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
     get focus() { return focusP; }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
-    get boutHand() { return boutHand; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
+    get frozen() { return frozen; }, get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name }; },
-    picked, room, classify, isHole, panAt,
+    isHole, panAt,
     press, release, update, events: ev,
     /* testing: end the fight at once */
-    devEnd(win) { if (over) return; draft.open = false; if (win) { E.broken = 0; hitEnemy(E.hp); } else { P.inv = 0; P.block = false; P.pst = 0; hurtPlayer(Math.max(1, P.hp)); } },
+    devEnd(win) { if (over) return; if (win) { E.broken = 0; hitEnemy(E.hp); } else { P.inv = 0; P.block = false; P.pst = 0; hurtPlayer(Math.max(1, P.hp)); } },
   };
 }

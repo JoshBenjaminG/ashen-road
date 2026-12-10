@@ -1,32 +1,37 @@
-// The fight rules, headless: poker hands, the opening draft, a step, a card hit, a deflect and a held guard.
+// The fight rules, headless: the opening hand, play -> discard + refill, the reshuffle, Focus freezing the opponent,
+// a step, a card hit, a deflect and a held guard.
 // usage: node tools/test_rules.mjs
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { createFight } = await import('../src/combat/fight.js');
-const { CARDS, FUSIONS } = await import('../content/cards.js');
+const { CARDS } = await import('../content/cards.js');
 const { ENEMIES } = await import('../content/enemies.js');
-const { copy, classify } = await import('../src/combat/poker.js');
+const { copy } = await import('../src/combat/deck.js');
 const { T } = await import('../src/tuning.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
-const C = (id, rank, suit) => ({ ...copy(id, CARDS), rank, suit });
-// poker
-ok(classify([C('cleave', 7, 's'), C('lunge', 7, 'h')]) === 'pair', 'pair');
-ok(classify([C('cleave', 7, 's'), C('lunge', 8, 'h')]) === null, 'two different cards are not a hand');
-ok(classify([C('cleave', 3, 's'), C('cleave', 4, 'h'), C('cleave', 5, 'd'), C('cleave', 6, 'c'), copy('steady_breath', CARDS)]) === 'straight', 'straight with a wild');
-ok(classify([C('cleave', 14, 's'), C('cleave', 2, 'h'), C('cleave', 3, 'd'), C('cleave', 4, 'c'), C('cleave', 5, 's')]) === 'straight', 'ace-low straight');
-ok(classify([C('cleave', 9, 's'), C('cleave', 9, 'h'), C('cleave', 4, 'd'), C('cleave', 4, 'c'), C('cleave', 4, 's')]) === 'full', 'full house');
+// the hand: the top of the deck, played cards go to the discard pile and the slot refills, the discard reshuffles
+{
+  T.turnBanner = 0; T.enemyAtk = 0; T.enemyMove = 0;
+  const g = createFight({ cards: CARDS, deck: Array.from({ length: 5 }, () => copy('mend', CARDS)), enemyDef: ENEMIES.conscript, rand: () => .5 });
+  ok(g.hand.length === 3 && g.hand.every(Boolean) && g.pile.draw === 2, `the fight deals 3 from the top of the deck (draw ${g.pile.draw})`);
+  ok(!('draft' in g), 'there is no draft');
+  const t = ms => { for (let x = 0; x < ms; x += 1000 / 60) g.update(1000 / 60); };
+  const first = g.hand[0].uid; g.press('use'); t(T.recovery + 60);
+  ok(g.hand[0] && g.hand[0].uid !== first && g.pile.discard === 1 && g.pile.draw === 1, `a played card goes to the discard and its slot refills (draw ${g.pile.draw}, discard ${g.pile.discard})`);
+  g.press('use'); t(T.recovery + 60); g.press('use'); t(T.recovery + 60);
+  ok(g.hand.every(Boolean) && g.pile.draw + g.pile.discard === 2, `the empty deck reshuffles the discard (draw ${g.pile.draw}, discard ${g.pile.discard})`);
+}
 // a fight
-const deck = Array.from({ length: 10 }, () => C('cleave', 7, 's'));
-const f = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .5 });
-ok(f.draft.open && f.draft.hand.filter(Boolean).length === 6, 'the fight opens on a draft of 6');
-T.turnBanner = 0; T.enemyAtk = 0; T.enemyMove = 0;
-f.press('pick'); f.press('right'); f.press('pick'); f.press('go');
-ok(!f.draft.open && f.hand.filter(Boolean).length === 2 && f.boutHand === 'pair', 'two sevens make a pair and go to the hand');
+const C = id => copy(id, CARDS);
+const deck = Array.from({ length: 10 }, () => C('cleave'));
+const f = createFight({ cards: CARDS, deck, enemyDef: ENEMIES.conscript, rand: () => .5 });
+ok(f.hand.filter(Boolean).length === 3, 'the hand opens with 3 cards');
 const tick = (ms, dirs = [], held = null) => { for (let t = 0; t < ms; t += 1000 / 60) f.update(1000 / 60, dirs, held); };
 f.E.c = f.E.x = 3; f.E.r = f.E.y = 1;
 tick(200, ['right']); tick(300);
 ok(f.P.c === 2 && f.P.r === 1, 'Kit steps to the front column');
 const hp0 = f.E.hp; f.press('use'); tick(400);
-ok(f.E.hp === hp0 - Math.round(80 * 1.05), `a Cleave with a pair's 5% lands: ${hp0} -> ${f.E.hp}`);
+ok(f.E.hp === hp0 - 80, `a Cleave lands for 80: ${hp0} -> ${f.E.hp}`);
+ok(f.hand.filter(Boolean).length === 3, 'the hand is full again after playing');
 // a deflect: an attack telegraphed on Kit, guard pressed just before it lands
 T.enemyAtk = 1; f.E.atkCd = 0; tick(20);
 ok(f.warns.length === 1, 'the conscript telegraphs an attack');
@@ -38,4 +43,16 @@ T.enemyAtk = 1; f.E.atkCd = 0; tick(20); f.press('guard'); tick(T.parryWin + 20)
 const w2 = f.warns[0]; tick(w2 ? w2.dur - w2.t + 30 : 0); f.release('guard'); T.enemyAtk = 0;
 const want = Math.max(1, Math.round(w2.dmg * .3));
 ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want ${want}), posture ${f.P.post.toFixed(0)}`);
+// Focus: hold the flask button once the bout timer is full; the opponent and its telegraph freeze for T.focusFreeze
+T.boutMs = 1000; tick(1500);
+f.press('flask'); tick(T.tapMs + T.focusMs - 120);                 // almost charged...
+T.enemyAtk = 1; f.E.atkCd = 0; tick(20); T.enemyAtk = 0;            // ...when the conscript starts an attack
+const wf = f.warns[0];
+ok(!!wf, 'the conscript telegraphs during the Focus charge');
+tick(160); f.release('flask');
+ok(f.frozen > 0, `a full Focus freezes the opponent (frozen ${Math.round(f.frozen)} ms)`);
+const wt = wf.t; tick(1000);
+ok(f.warns[0] === wf && wf.t === wt, `its telegraph waits while frozen (${Math.round(wt)} -> ${Math.round(wf.t)} ms)`);
+tick(T.focusFreeze);
+ok(f.frozen === 0 && (f.warns[0] !== wf || wf.t > wt), 'it thaws and the telegraph carries on');
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);
