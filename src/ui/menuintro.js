@@ -25,6 +25,8 @@ export function createMenuIntro({ night, fire, sfx }) {
       el.classList.add('is-intro');
     },
     get active() { return on; },
+    /* how many sconces are lit: counting up through the opening, all of them otherwise (finished, skipped or never played) */
+    get lit() { return on ? lit : Math.max(1, T.introSconces | 0); },
     /* when the title snaps, ms into the opening */
     get lockAt() { return marks().lock; },
     get time() { return on ? t : -1; },

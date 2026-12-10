@@ -309,6 +309,9 @@ with sync_playwright() as p:
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
+    # the menu's fires crackle (all sconces lit, with the opening off): louder than the first sconce's level
+    pg.wait_for_timeout(1500)
+    if not ev('__hd.menuFire.level > 1.05'): fails.append(f"on the menu the fires should crackle, at the second sconce's level: {ev('__hd.menuFire.level')}")
     # YOU DIED's Try it on the main menu: the banner comes up, then goes by itself
     ev("[...document.querySelectorAll('#rack .rkbtn')].find(b => /Show the banner/.test(b.title)).click()"); pg.wait_for_timeout(200)
     if not ev('__hd.died.active'): fails.append("Tuning's YOU DIED Try it should show the banner")
