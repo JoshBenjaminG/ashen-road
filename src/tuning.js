@@ -136,6 +136,9 @@ export const GROUPS = [
   { h: 'Post', rows: [
     { k: 'bloom', d: .75, min: 0, max: 3, step: .05, u: '' },
     { k: 'bloomThresh', d: .82, min: 0, max: 2, step: .02, u: '' },
+    { k: 'renderScale', d: 2, min: 0, max: 4, step: 1, u: '×', hint: 'How finely the 3D world is drawn: 1 is 480x270, 2 is 960x540 and so on (0: match the screen, up to 4). Sprites and textures stay hard-edged pixel art at every scale; light, fog and blur get smoother. Costs speed.' },
+    { k: 'tiltShift', d: 1, min: 0, max: 2, step: .05, u: '×', hint: "The miniature look: blur above and below a band across the board, at this share of the stage's own amount (only some stages have it)." },
+    { k: 'showFps', d: 0, t: 'tog', hint: 'Show frames per second and the time each frame takes (under 16.7 ms is 60 fps), with the render scale.' },
     { k: 'dof', d: .85, min: 0, max: 1, step: .05, u: '', hint: 'Tilt-shift blur on the background and foreground.' },
     { k: 'dofRange', d: 4, min: .5, max: 10, step: .1, u: '', hint: 'Depth kept sharp around the board.' },
     { k: 'vignette', d: .45, min: 0, max: 1, step: .05, u: '' },

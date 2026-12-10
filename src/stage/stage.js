@@ -69,6 +69,7 @@ export function createStage(first = 'ashroad') {
   return {
     scene, tiles, flameTex, braziers, setEnv, steal, setBorder,
     get env() { return envId; }, get weather() { return env.weather; },
+    get post() { return env.post || {}; },             // the stage's own look for the renderer: tilt-shift, grade (envkit.js)
     update(dt, time, camera) { env.update(dt, time, camera); },
   };
 }

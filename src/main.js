@@ -5,7 +5,7 @@
    own a fight's. Logic runs on a fixed 60 Hz step; drawing runs every frame. Cutscenes (src/scenes/) play over any of
    these when their trigger fires, and pause a fight while they play; the Scene Director edits them. */
 import { T, buildRack, setT, RACK_ACTIONS } from './tuning.js';
-import { createPipeline } from './render/pipeline.js';
+import { createPipeline, RES } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { createStage, STAGES } from './stage/stage.js';
 import { buildNightRoad } from './stage/nightroad.js';
@@ -369,7 +369,7 @@ function frame(now) {
   music.update(dt);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);
-    pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange });
+    pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange }); fpsTick(now);
     wipe.update(dt); requestAnimationFrame(frame); return;
   }
   const pitch = rig.update(dt, time);
@@ -385,9 +385,18 @@ function frame(now) {
   }
   kitSprite.update(rig.camera, pitch);
   impact.paint();                                    // in an impact frame: the fighters as silhouettes (after their own updates)
-  pipe.render(stage.scene, rig.camera, rig.focusDist());
+  pipe.render(stage.scene, rig.camera, rig.focusDist(), stage.post);
+  fpsTick(now);
   wipe.update(dt);
   requestAnimationFrame(frame);
+}
+// Tuning's showFps: frames per second and frame time (averaged), and the render scale, in the stage's corner
+const fpsEl = document.createElement('div'); fpsEl.className = 'fps'; fpsEl.hidden = true; stageEl.append(fpsEl);
+let fpsLast = 0, fpsMs = 16.7, fpsShown = 0;
+function fpsTick(now) {
+  const d = fpsLast ? now - fpsLast : 16.7; fpsLast = now; fpsMs += (Math.min(250, d) - fpsMs) * .05;
+  fpsEl.hidden = !T.showFps; if (!T.showFps || now - fpsShown < 250) return; fpsShown = now;
+  fpsEl.textContent = `${Math.round(1000 / fpsMs)} fps · ${fpsMs.toFixed(1)} ms · ${RES.s}×`;
 }
 // the Scene Director: the Scenes button by Tuning
 director = createDirector({ el: document.getElementById('director'), btn: document.getElementById('sceneBtn'), cues, player,

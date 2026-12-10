@@ -172,7 +172,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### Stages (`src/stage/`)
 - `createStage(first)` (`stage.js`) returns `{ scene, tiles, flameTex, braziers, setEnv(id), steal(on), env, weather, update(dt, time, camera) }`. `setBorder(n)` puts the border before column `n` (3; 4 or 2 while a column is stolen): the columns between wear the other side's slabs and the seam moves with them. `steal(on)` is `setBorder(on ? 4 : 3)`. The scene keeps the board (18 slabs, the seam), the fighters and the effects; `setEnv(id)` swaps the world around them: a key of `STAGES` (`neon`, `japan`, `castle`, `ashroad`). An environment is built the first time it's shown, then kept.
-- An environment's builder takes `{ flameTex }` and returns `{ group, fog, tileMat(seed, side, c, r), sideMat(side), seamMat, emitters, weather, update(dt, time, camera) }` (`envkit.js` has the shared pieces). `emitters` are its fires (from `fire()`), which the air sends embers up from. `weather` is `{ kind }`, a key of `WEATHER` in `src/render/particles.js` (`ash`, `snow`, `leaves`, `petals`, `rain`), optionally with overrides. Rain is drawn as streaks, leaves as 8-pixel sprites that tumble through four poses (`sprite: 'leaf'`).
+- An environment's builder takes `{ flameTex }` and returns `{ group, fog, tileMat(seed, side, c, r), sideMat(side), seamMat, emitters, weather, update(dt, time, camera), post? }`. `post` is the stage's look for the renderer (`stage.post`, passed to `pipe.render`): `tilt` (tilt-shift strength, times Tuning's `tiltShift`), `band` and `mid` (the sharp band's half-height and centre, 0 bottom to 1 top), `dofRange`, `grade` ([r, g, b] multiplier) and `lift` ([r, g, b] added in the shadows) (`envkit.js` has the shared pieces). `emitters` are its fires (from `fire()`), which the air sends embers up from. `weather` is `{ kind }`, a key of `WEATHER` in `src/render/particles.js` (`ash`, `snow`, `leaves`, `petals`, `rain`), optionally with overrides. Rain is drawn as streaks, leaves as 8-pixel sprites that tumble through four poses (`sprite: 'leaf'`).
 - `createAir(...).setWeather(w)` changes what falls; `main.js` calls it when the stage changes. A slab's top material keeps its stage's own glow (`emissive`); the fight view adds a burning panel's on top and puts it back.
 
 ### Acts (`ACTS`, in `content/acts.js`)
@@ -238,7 +238,10 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 | `ashenHD.scenes.seen.v1` | `{ once: { id: true }, flags: { name: true }, run: { id, played } }`: scenes played (for once and once per run) and the flags scenes set |
 
 ## Look
-- The page renders at 480×270 and is scaled up with nearest-neighbour filtering.
+- Art pixels sit on a 480×270 grid. The 3D world is drawn at `renderScale` times that: 1 to 4, 2 by default, or 0 to match the screen, up to 4×. It's then scaled up with nearest-neighbour filtering.
+  - Sprites are sized and snapped so one art pixel is an s × s block. Particle sizes are in art pixels: `PIX`, a shared uniform in `src/render/pipeline.js`, along with `RES.s`, the scale now.
+  - The bloom and out-of-focus copies stay at half and quarter of 480×270 at every scale.
+- Tuning's `showFps` shows frames per second, the frame time and the scale.
 - Sprites and textures are hard-edged pixel art: no smoothing, ordered (Bayer) dithering.
 - The 3D world's light is soft: bloom, tilt-shift depth of field, fog, a tone curve and a vignette, all in `src/render/pipeline.js`.
 - A sprite's texel is one buffer pixel, and sprites snap to whole pixels.

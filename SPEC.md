@@ -30,7 +30,13 @@ The old 2D build is kept on the `archive/v1-2d` branch (commit `b349a43`).
 
 - **Stages:** a run is three acts, each on its own stage (`content/acts.js`), with the same cards and rules throughout:
   - **Neon city** (act 1): a wet street at night in the rain, towers of lit windows, neon signs, street lamps, hover cars passing behind the board and flying cars between the towers; the board is steel deck plating with cyan seams on the player's side and magenta on the enemy's.
-  - **Feudal Japan** (act 2): a shrine at dusk in autumn: a vermilion torii, stone lanterns, maples in red, orange and gold shedding their leaves, pagodas and a snow-capped volcano; stone pavers in raked gravel strewn with leaves.
+  - **Feudal Japan** (act 2): a shrine garden in autumn at the blue hour, built for what the fight camera sees.
+    - Around the board: stone pavers in raked gravel, with fern-and-stone corners in front. Lit stone lanterns stand either side.
+    - Behind it: a stepping-stone path to a shrine hall. Its paper screens glow, red paper lanterns sway under the eave, and a sacred rope hangs over the open door.
+    - Left: a stone basin with a bamboo spout, and a tunnel of small torii receding into the trees.
+    - Right: a koi pond with lily pads and a small lantern whose light lies on the water, beside a stand of bamboo.
+    - Maples in red, orange and gold frame the corners and fade into layered, drifting mist. Light shafts slant through, and leaves fall.
+    - Its own look: a tilt-shift band across the board, a longer depth of field so the hall reads, and a blue-hour grade.
   - **Castle** (act 3): a courtyard at night in heavy snow, snow lying on the yard, the walls and the roofs, a curtain wall with a gatehouse and portcullis, towers, red banners, torches; cut stone in cobbles.
   - Between acts: the boss's spoils (an elite's), a heal (Tuning → Acts), full flasks, a level, and a new road. Enemies grow stronger each act.
 - **The ash road** (kept as an extra, in the Testing Grounds): a cracked stone road through grey ash fields, with dead trees, a broken waystone, two braziers and distant ruins against a dusk sky. Embers and ash drift through the air. The 3×6 board is laid into the road as worn flagstones: the player's 3×3 on the left, the enemy's on the right, with a visible seam between the halves.
