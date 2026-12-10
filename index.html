@@ -47,6 +47,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .rkbtn{display:block;width:100%;margin:6px 0;padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--panel);color:var(--gold);font:500 13px Inter,sans-serif;cursor:pointer}
 .rk input{grid-column:1/-1;width:100%;accent-color:var(--ember)}
 #rack button{margin-top:10px;width:100%}
+.rk-io{display:flex;gap:8px}.rk-io button{flex:1}
+.rk-box{display:block;width:100%;height:72px;margin-top:8px;resize:vertical;background:var(--bg,#0e0c10);color:var(--text);border:1px solid var(--line);border-radius:3px;font:12px ui-monospace,monospace}.rk-box[hidden]{display:none}
 /* ---- fight HUD (over the stage) ---- */
 .impact{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.impact[hidden]{display:none}
 .hud{position:absolute;inset:0;pointer-events:none;font-family:"Pixelify Sans",ui-monospace,monospace;container-type:size}

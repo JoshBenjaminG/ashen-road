@@ -208,7 +208,8 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 ### Tuning (`src/tuning.js`)
 - `GROUPS`: `[{ h, rows: [{ k, d, min, max, step, u, hint, t? }] }]`, every tunable number with its default `d`. `t: 'tog'` makes a toggle. `t: 'btn'` makes a button (with a `label`) that runs `RACK_ACTIONS[k]`, which `main.js` fills in.
 - `T` is the live table, which modules read every frame; `DEF` holds the defaults; `setT(k, v)` sets and saves one value.
-- The rack (the backquote key, or the Tuning button) edits them live.
+- The rack (the backquote key, or the Tuning button) edits them live. Every group starts closed.
+- `tuningText()` is the settings that differ from `DEF`, as JSON (the rack's Copy). `applyTuning(text)` (Paste) sets everything back to `DEF`, then the pasted numbers for names it knows. It returns how many it took, or -1 when the text isn't a JSON object. When the clipboard is blocked, Copy and Paste open a box in the rack instead.
 - New tuning numbers go in `GROUPS`.
 
 ## Saved in the browser (localStorage)

@@ -300,6 +300,22 @@ with sync_playwright() as p:
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
+    # Tuning's Copy and Paste: the changed settings as JSON; Paste puts everything else back to default; a blocked
+    # clipboard (as here, headless) opens the box instead, and JSON typed into it is taken
+    tio = ev('''(async () => { const m = await import('./src/tuning.js'); const keep = m.tuningText();
+      m.setT('clashFreeze', 999); const copied = m.tuningText();
+      const bad = m.applyTuning('nope'), n = m.applyTuning('{"clashFreeze":500,"bogus":1,"impactMs":"x"}');
+      const r = { copied: JSON.parse(copied).clashFreeze, bad, n, cf: m.T.clashFreeze, atk: m.T.enemyAtk, defAtk: m.DEF.enemyAtk };
+      document.getElementById('rackBtn').click(); await new Promise(f => setTimeout(f, 100));
+      [...document.querySelectorAll('#rack .rk-io button')].find(b => b.textContent === 'Paste').click(); await new Promise(f => setTimeout(f, 300));
+      const box = document.querySelector('#rack .rk-box'); r.box = !!box && !box.hidden;
+      if (r.box) { box.value = '{"clashFreeze":700}'; box.dispatchEvent(new Event('input')); }
+      r.pasted = m.T.clashFreeze; r.closed = !document.querySelector('#rack .rk-box') || document.querySelector('#rack .rk-box').hidden;
+      m.applyTuning(keep); document.getElementById('rackBtn').click(); r.back = m.tuningText() === keep; return r; })()''')
+    if tio['copied'] != 999 or tio['bad'] != -1 or tio['n'] != 1 or tio['cf'] != 500 or tio['atk'] != tio['defAtk']:
+        fails.append(f'Tuning Copy/Paste: copy carries a changed value, paste takes known numbers and resets the rest: {tio}')
+    if not tio['box'] or tio['pasted'] != 700 or not tio['closed'] or not tio['back']:
+        fails.append(f'Tuning Paste with the clipboard blocked: the box opens and takes pasted settings: {tio}')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
     # cutscenes: the Director's preview, a scene on a real trigger, a fight held still under one, and editing as a draft

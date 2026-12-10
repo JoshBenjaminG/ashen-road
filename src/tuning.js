@@ -194,6 +194,16 @@ try {
 } catch (e) {}
 /* only what differs from the defaults is saved, so a changed default reaches every browser that hasn't moved that slider */
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k, v]) => DEF[k] !== v)))); } catch (e) {} };
+/* the settings that differ from the defaults, as JSON: what Copy puts on the clipboard */
+export const tuningText = () => JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k, v]) => k in DEF && DEF[k] !== v)));
+/* Paste: everything back to its default, then the pasted values (unknown names and non-numbers are skipped).
+   Returns how many it took, or -1 if the text isn't a JSON object */
+export function applyTuning(text) {
+  let o; try { o = JSON.parse(text); } catch (e) { return -1; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return -1;
+  const got = Object.entries(o).filter(([k, v]) => k in DEF && typeof DEF[k] === 'number' && typeof v === 'number' && isFinite(v));
+  Object.assign(T, DEF, Object.fromEntries(got)); save(); return got.length;
+}
 /* set one value and save it (Settings uses this for sound, volume and rumble) */
 export function setT(k, v) { T[k] = v; save(); }
 
@@ -224,6 +234,26 @@ export function buildRack(el) {
     }
     el.append(det);
   }
+  // Copy and Paste: the changed settings as JSON, to send someone or keep. Where the clipboard is blocked (an embedded
+  // page can be), a box opens instead: Copy fills it, selected, to copy by hand; Paste takes what's pasted into it
+  const io = document.createElement('div'); io.className = 'rk-io';
+  const copyB = document.createElement('button'), pasteB = document.createElement('button');
+  copyB.type = pasteB.type = 'button'; copyB.textContent = 'Copy'; pasteB.textContent = 'Paste';
+  copyB.title = 'Put the settings you have changed on the clipboard, to send someone or keep.'; pasteB.title = 'Set the Tuning from copied settings (everything else goes back to its default).';
+  const box = document.createElement('textarea'); box.className = 'rk-box'; box.hidden = true; box.spellcheck = false; box.setAttribute('aria-label', 'Tuning settings');
+  const flash = (b, t) => { const t0 = b.textContent; b.textContent = t; setTimeout(() => { b.textContent = t0; }, 1100); };
+  const take = text => { const n = applyTuning(text); if (n < 0) return false; buildRack(el); const p = el.querySelector('.rk-io button:last-child'); if (p) flash(p, 'Pasted'); return true; };
+  copyB.addEventListener('click', async () => {
+    const text = tuningText();
+    try { await navigator.clipboard.writeText(text); box.hidden = true; flash(copyB, 'Copied'); }
+    catch (e) { box.hidden = false; box.value = text; box.dataset.mode = 'copy'; box.focus(); box.select(); }
+  });
+  pasteB.addEventListener('click', async () => {
+    try { const text = await navigator.clipboard.readText(); if (!take(text)) flash(pasteB, 'Not settings'); }
+    catch (e) { box.hidden = false; box.value = ''; box.dataset.mode = 'paste'; box.focus(); }
+  });
+  box.addEventListener('input', () => { if (box.dataset.mode === 'paste' && take(box.value)) box.hidden = true; });
+  io.append(copyB, pasteB); el.append(io, box);
   const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset all';
   reset.addEventListener('click', () => { Object.assign(T, DEF); save(); buildRack(el); });
   el.append(reset);
