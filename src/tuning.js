@@ -116,8 +116,8 @@ export const GROUPS = [
     { k: 'musicLead', d: 1200, min: 0, max: 15000, step: 50, u: 'ms', hint: 'How long before the title snaps (and catches fire) the menu\'s song starts. It fades in over this time and is at full volume on the snap.' },
     { k: 'musicFrom', d: 0, min: 0, max: 60, step: .1, u: 's', hint: 'Where in the song it starts playing.' },
     { k: 'replayIntro', t: 'btn', label: 'Replay the opening', hint: 'Play the menu\'s opening again, with its music, to try the timings. On the main menu only.' },
-    { k: 'titleFire', d: 2.6, min: 0, max: 5, step: .1, u: '', hint: 'How hard the title burns once lit: more and taller flames. 0 puts it out.' },
-    { k: 'menuSnow', d: 220, min: 0, max: 800, step: 10, u: '', hint: 'How many flakes are falling on the night road. 0 is none.' },
+    { k: 'titleFire', d: 2.5, min: 0, max: 5, step: .1, u: '', hint: 'How hard the title burns once lit: more and taller flames. 0 puts it out.' },
+    { k: 'menuSnow', d: 4000, min: 0, max: 8000, step: 50, u: '', hint: 'How many flakes are falling on the night road. 0 is none.' },
     { k: 'menuMoon', d: 1.8, min: 0, max: 4, step: .05, u: '', hint: 'Moonlight on the night road.' },
     { k: 'menuSconce', d: 9, min: 0, max: 30, step: .5, u: '', hint: 'A lit sconce\'s light.' },
     { k: 'menuFog', d: .026, min: 0, max: .12, step: .002, u: '', hint: 'Night fog down the road.' },
@@ -136,8 +136,15 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 /* what the rack's buttons do (rows with t: 'btn'); main.js fills it in */
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
-try { Object.assign(T, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(T)); } catch (e) {} };
+/* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
+const RESET = { 1: ['titleFire', 'menuSnow'] };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
+  for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
+  Object.assign(T, saved); localStorage.setItem(KEY + '.reset', String(Math.max(0, ...Object.keys(RESET).map(Number))));
+} catch (e) {}
+/* only what differs from the defaults is saved, so a changed default reaches every browser that hasn't moved that slider */
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k, v]) => DEF[k] !== v)))); } catch (e) {} };
 /* set one value and save it (Settings uses this for sound, volume and rumble) */
 export function setT(k, v) { T[k] = v; save(); }
 

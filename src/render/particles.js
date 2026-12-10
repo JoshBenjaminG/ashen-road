@@ -20,9 +20,10 @@ function pool(n, additive) {
 
 /* opts.ambient: embers that rise from the ash anywhere, not only from braziers (default on). opts.area: where ash falls
    and ambient embers start, { x: width, z0, z1 }. braziers is read live, so a list that grows lights embers as it grows. */
-/* opts.ashCount: how many flakes are falling, read every frame (default: the Air rack's ash) */
-export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0: -12, z1: 5 }, emberMult = 1, emberSpread = .3, ashCount = () => T.ash } = {}) {
-  const E = pool(500, true), A = pool(800, false), D = pool(160, false), S = pool(300, true);
+/* opts.ashCount: how many flakes are falling, read every frame (default: the Air rack's ash); opts.ashMax: the most there can be.
+   opts.top: how high flakes start */
+export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0: -12, z1: 5 }, emberMult = 1, emberSpread = .3, ashCount = () => T.ash, ashMax = 800, top = 7 } = {}) {
+  const E = pool(500, true), A = pool(ashMax, false), D = pool(160, false), S = pool(300, true);
   scene.add(E.pts, A.pts, D.pts, S.pts);
   const lin = c => new THREE.Color(c);               // colours in linear space (the scene is linear)
   const EMBER = [lin(0xff8a2a), lin(0xec6418), lin(0xffc46a)], ASH = [lin(0x8a8280), lin(0x5e585a), lin(0xb0a8a4)];
@@ -37,7 +38,7 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
     q.life = q.max = 1800 + Math.random() * 2600; q.c = EMBER[Math.random() * 3 | 0]; q.s = Math.random() < .2 ? 2 : 1; q.ph = Math.random() * 6;
   };
   const spawnAsh = (q, anywhere) => {
-    q.x = (Math.random() - .5) * area.x; q.y = anywhere ? Math.random() * 7 : 7; q.z = area.z0 + Math.random() * (area.z1 - area.z0);
+    q.x = (Math.random() - .5) * area.x; q.y = anywhere ? Math.random() * top : top; q.z = area.z0 + Math.random() * (area.z1 - area.z0);
     q.vx = 0; q.vy = -(.12 + Math.random() * .2); q.vz = 0; q.life = q.max = 99999; q.c = ASH[Math.random() * 3 | 0];
     q.s = Math.random() < .15 ? 2 : 1; q.ph = Math.random() * 6;
   };

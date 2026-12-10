@@ -205,7 +205,8 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 | `ashenHD.bloodstain.v1` | `{ row, gold }` from the last death with gold, until it's taken back or replaced |
 | `ashenHD.asc.v1` | `{ max, pick }`: Ascension tiers unlocked, and the one chosen |
 | `ashenHD.controls.v1` | the control bindings |
-| `ashenHD.tuning.v1` | tuning rack values |
+| `ashenHD.tuning.v1` | tuning rack values that differ from the defaults (so a changed default reaches every browser that hasn't moved that slider) |
+| `ashenHD.tuning.v1.reset` | which of `RESET`'s one-time resets (in `src/tuning.js`) this browser has had: each drops its settings' saved values once, so new defaults chosen for everyone take effect |
 | `ashenHD.foe` | the Testing Grounds' opponent |
 | `ashenHD.scenes.draft.v1` | `{ cast, script, at }`: the Scene Director's edits, which the game plays instead of `content/scenes.js` until they're discarded |
 | `ashenHD.scenes.seen.v1` | `{ once: { id: true }, flags: { name: true }, run: { id, played } }`: scenes played (for once and once per run) and the flags scenes set |
