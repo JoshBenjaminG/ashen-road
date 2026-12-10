@@ -11,6 +11,7 @@ import { createStage, STAGES } from './stage/stage.js';
 import { buildNightRoad } from './stage/nightroad.js';
 import { flame as flameStrip } from './stage/pixeltex.js';
 import { createAir } from './render/particles.js';
+import { createImpact } from './render/impact.js';
 import { loadSheet, Sprite } from './render/sprite.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
@@ -45,6 +46,8 @@ const stage = createStage(ACTS[0].stage), rig = createCameraRig(), air = createA
 /* the world around the board: each act's stage (content/acts.js), or the Testing Grounds' pick. Its weather comes with it */
 function useStage(id) { const was = stage.env; stage.setEnv(id); if (stage.env !== was || !useStage.done) { air.setWeather(stage.weather); useStage.done = true; } }
 useStage(ACTS[0].stage);
+/* impact frames on posture breaks: a few frames of ink, then the world slows down and eases back (Tuning -> Impact frames) */
+const impact = createImpact({ stageEl, canvas, camera: rig.camera, scene: stage.scene, fighters: () => [kitSprite, foeSprite].filter(Boolean) });
 const rackEl = document.getElementById('rack'); buildRack(rackEl);
 document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; });
 const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
@@ -83,9 +86,10 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact };
 
 function setMode(m) {
+  if (m !== mode) impact.stop();                   // an impact frame belongs to its fight
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = !inFight; pickEl.hidden = m !== 'lab';
@@ -244,6 +248,8 @@ hud.setPress(press);
 /* the rack's Replay the opening: the menu's opening again, with its music, to try the timings */
 /* dev: jump to the start of an act, from anywhere (Tuning -> Acts) */
 for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop(); runner.devJump(k); };
+/* the rack's Try it: an impact frame now, on the enemy in a fight (or the middle of the screen) */
+RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) impact.fire(foeSprite.root.position); else impact.fire(null); };
 RACK_ACTIONS.replayIntro = () => {
   if (mode !== 'screen' || screens.current !== 'menu') return;
   while (screens.overlay) screens.pop();
@@ -310,14 +316,17 @@ function frame(now) {
   // testing: with timeScale 0 the game holds still, and __hd.advance(ms) moves it on by exactly that much
   let dt = Math.max(0, Math.min(100, now - last)) * (window.__hd.timeScale ?? 1); last = Math.max(last, now);
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
-  acc += dt;
+  const ws = impact.scale;                           // the world's speed: below 1 just after an impact frame
+  acc += dt * ws; impact.update(dt);
   cues.pump(!wipe.covering && !intro.active);         // a queued cutscene starts once the screen is clear
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);   // the run's screens stand on its act's stage
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   player.update(dt);
   const live = fight && inFight(), paused = live && (!!screens.overlay || player.active);
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); hud.onEvent(e, fight);
-    if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe); }
+    if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
+    if (e.k === 'break' && T.impactBreak && foeSprite) impact.fire(foeSprite.root.position);
+    if (e.k === 'pbreak' && T.impactPBreak) impact.fire(kitSprite.root.position); }
   if (mode === 'fight') cues.fightTick(fight, fightFoe);
   // the menu trigger: once the main menu is up and its opening done (again each time you come back to it)
   if (mode === 'screen' && screens.current === 'menu' && !intro.active && !screens.overlay) { if (!menuCued) { menuCued = true; cues.cue('menu'); } }
@@ -341,14 +350,16 @@ function frame(now) {
     wipe.update(dt); requestAnimationFrame(frame); return;
   }
   const pitch = rig.update(dt, time);
-  stage.update(dt, time, rig.camera);
-  air.update(dt, time);
-  if (live) { if (!paused) { view.update(fight, dt, time); hud.update(fight, dt, time); } foeSprite.update(rig.camera, pitch); }
+  const wdt = dt * ws;                               // the world's step: slowed after an impact frame; the camera and screens keep real time
+  stage.update(wdt, time, rig.camera);
+  air.update(wdt, time);
+  if (live) { if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time); } foeSprite.update(rig.camera, pitch); }
   else {                                              // behind the screens: Kit idles on her side of the board
     kitSprite.setFrame(IA.cells[Math.floor(time / IA.ms) % IA.cells.length]); kitSprite.root.position.set(-1.5, 0, 0);
     kitSprite.lift = 0; kitSprite.root.visible = true; kitSprite.pivot.scale.set(1, 1, 1);
   }
   kitSprite.update(rig.camera, pitch);
+  impact.paint();                                    // in an impact frame: the fighters as silhouettes (after their own updates)
   pipe.render(stage.scene, rig.camera, rig.focusDist());
   wipe.update(dt);
   requestAnimationFrame(frame);
