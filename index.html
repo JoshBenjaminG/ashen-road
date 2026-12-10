@@ -74,6 +74,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .num.guard{color:#9fc6d6}.num.deflect{color:#cfeeff}.num.heal{color:#b9e07a}.num.calm{color:#c8f2e6}.num.flask{color:#e6bb55}
 @keyframes rise{0%{opacity:0;margin-top:6px}15%{opacity:1}100%{opacity:0;margin-top:-26px}}
 .banner{position:absolute;left:50%;top:24%;transform:translateX(-50%);font:700 clamp(13px,3.6cqh,26px)/1.1 "Pixelify Sans",monospace;color:var(--text);text-shadow:0 2px 0 #000,0 0 10px #000;opacity:0;transition:opacity .2s;white-space:nowrap}
+.banner{z-index:5}   /* above the draft box, so its messages show over it */
 .banner.on{opacity:1}.banner.big{color:var(--ember);font-size:clamp(16px,4.6cqh,34px)}
 .turn{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(transparent 38%,rgba(8,6,10,.55) 45% 55%,transparent 62%);opacity:0;transition:opacity .15s}
 .turn.on{opacity:1}.turn b{font:700 clamp(22px,8cqh,58px)/1 "Pixelify Sans",monospace;color:var(--gold);letter-spacing:.04em;text-shadow:0 3px 0 #000}

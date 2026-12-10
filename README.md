@@ -1,6 +1,6 @@
 # The Ashen Road (working title)
 
-A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you build poker hands and fusions from your deck; then you move with Battle Network timing, play cards, guard, deflect, dodge and drink flasks.
+A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters, in the spirit of Octopath Traveler. You play Kit, the Stray, on the left 3×3 of a 6×3 board and fight whatever stands on the right. Each fight opens with a draft (Focus) where you pick cards (one of each suit) and make fusions from your deck; then you move with Battle Network timing, play cards, guard, deflect, dodge and drink flasks.
 
 This repo is a **vertical slice**: one act, the ash road, eleven floors on a branching map (fights, elites, events, the pedlar, campfires), ending at the Ashen Revenant.
 - **Menu:** Continue, New Run, Ascension (once unlocked), History, Testing Grounds, Settings, over the night road. It opens with sconces lighting one by one down the road and the title catching fire; any key skips it. To show it to someone, press Full screen (or Alt+Enter) on the main menu: the opening plays again from the start, with Tuning and Scenes closed (`introFullscreen` in Tuning turns this off).
@@ -42,7 +42,7 @@ Guarding while you're in the enemy's row and playing a melee card (kick or palm)
 index.html          the page, its styles, the importmap for three.js
 lib/                three.js 0.186.1, pinned (MIT)
 src/main.js         modes, overlays, input routing, the frame loop
-src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), poker hands, movement, shapes
+src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), suits (one of each per draft), movement, shapes
 src/run/run.js      the run: map, floors, rewards, event ops, pedlar, campfire, levels, Attune, saves, bloodstain, Ascension, history
 src/scenes/         cutscenes: the script format, the player (cutouts and bubbles), triggers, the Scene Director
 src/ui/             screens and overlays, the HUD, the card demo, the controls legend, the floor wipe
@@ -95,7 +95,7 @@ One file is generated: `assets/kit.png` and `assets/kit.json`, by `python3 tools
   - Screenshots go to `qa/`.
   - It needs Playwright for Python: `pip install playwright && playwright install chromium`.
 - `node tools/validate.mjs` checks the content against the contract.
-- `node tools/test_rules.mjs` tests the fight rules (poker hands, the draft, steps, card damage, deflect, guard).
+- `node tools/test_rules.mjs` tests the fight rules (the one-card-per-suit draft rule, the draft, steps, card damage, deflect, guard).
 - `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
 - `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
 

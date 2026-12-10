@@ -59,9 +59,9 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 ### Focus and the draft
 - Tap the flask button to drink; hold it to charge **Focus** (900 ms). Focus unlocks 8 s into each bout.
 - Focus pauses the fight and deals 6 cards from the draw pile. You pick cards to fill empty hand slots, then press Fight. Cards you don't pick stay in the draft, and the next Focus only deals into the empty places.
-- **Poker hands:** every copy of a card carries a suit and a value (2 to ace), and Steady Breath, Second Wind and Ashen Draught are wild. The cards picked together must form an exact hand: high card, pair, three of a kind, two pair, four of a kind, a straight, a flush, a full house, a straight flush or five of a kind. That hand adds damage for the bout: pair 5%, two pair 10%, three of a kind 15%, straight 20%, flush 22%, full house 30%, four of a kind 40%, straight flush 50%, five of a kind 60%.
+- **Suits:** every copy of a card carries a suit (♠ ♥ ♦ ♣) but no value, and Steady Breath, Second Wind and Ashen Draught are wild (no suit). **One card of each suit per draft:** the cards you pick in one draft can hold at most one of each suit, so at most four suited cards plus any wilds. A second card of a suit you've already picked is refused (a fail sound and a "One card of each suit" banner). Rack: `oneSuit` toggles the rule. There are no poker hands and no draft damage bonus.
 - **Fusions:** in the draft, mark two cards that combine and they become one stronger card for that play. Afterwards both parts return to the discard pile, so the deck is unchanged. There are 8 recipes (section 6).
-- **What's on screen:** cards show only their name, icon, damage and rank/suit. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
+- **What's on screen:** cards show only their name, icon, damage and suit. Card info (I, Y, or right-click) has the rest: the area, the rules text, a demo. The draft shows only the cards. Mark a card to fuse with C, shift-click, or LB+RB together on a pad. The map is drawn as in the original build: diamond nodes with pixel icons, dotted paths, and a name only on the choices, where you are and the boss. It has no heading or legend.
 - Taking a hit while charging cancels Focus.
 
 ### Defence
@@ -210,7 +210,7 @@ Names, numbers and text carry over. The data format may change.
   src/main.js                  modes, overlays, input routing, the frame loop
   src/render/                  post-FX pipeline, sprite cards, particles, the fight's view
   src/stage/                   the ash road: geometry, pixel textures, props
-  src/combat/                  grid, movement, shapes, poker, the fight (cards, Focus/draft, guard/deflect/posture, enemies, hazards)
+  src/combat/                  grid, movement, shapes, suits, the fight (cards, Focus/draft, guard/deflect/posture, enemies, hazards)
   src/run/                     the run: map, rewards, events, pedlar, campfire, levels, Attune, saves, bloodstain, ascension, history
   src/ui/                      screens and overlays, HUD, card demo, legend, wipe
   src/tuning.js, input.js, camera.js, audio.js
@@ -225,7 +225,7 @@ Names, numbers and text carry over. The data format may change.
 Each stage ends playable, with a new artifact for you to try. All five are done: stage 1 (PR #68), stage 2 (PR #69), stage 3, stage 4 (PRs #71 and #72) and stage 5 (the swap).
 
 1. **The stage and Kit.** The ash road in 3D, lighting and effects, the camera, and Kit moving on the board with Battle Network timing. A sandbox to judge the look.
-2. **Combat core.** Cards and the hand, Focus with poker hands and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.
+2. **Combat core.** Cards and the hand, Focus with the suit rule and fusions, guard, deflect and posture, blockstun, dodge, flasks, the blink strike, hit feel, and one enemy (the Hollow Conscript variant) with telegraphs and hazards.
 3. **Every enemy.** All five normal enemies, the Captain and the Revenant, phase 2, and the fairness check.
 4. **The run and screens.** Menu, Oath, map, rewards, events, pedlar, campfire, levels and Attune, saves, bloodstain, ascension, history and summary. The top bar and viewers, card info, transitions, the TURN banner, settings and controls, the Testing Grounds and the tuning rack. `fullrun` passes.
 5. **The swap.** The HD-2D build moves to the repo root, the old files are deleted (they stay on `archive/v1-2d`), and README, CLAUDE.md and CONTRACT.md are rewritten for the new build. The art rules are updated too: hard pixels in sprites and textures, soft light allowed. The ported content files become the source.

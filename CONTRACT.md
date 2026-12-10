@@ -3,7 +3,7 @@
 Every data format and module API the game relies on. If you change one of these, update this file in the same PR. The rules and numbers of play are in `SPEC.md`; the repo layout is in `README.md`.
 
 ## The game in one paragraph
-A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters. Kit, the Stray, walks the ash road: 11 floors of fights, elites, events, a pedlar and campfires, ending at the Ashen Revenant. Each fight opens with a draft (Focus): pick cards, make poker hands and fusions, then fight on a 6×3 board (her 3×3 on the left, the enemy's on the right). She moves with Battle Network timing, plays cards from a hand of up to 5, guards, deflects, dodges and drinks flasks. Every enemy is Kit in another palette.
+A roguelike deckbuilder with real-time Battle Network combat, drawn HD-2D: a 3D stage with 2D pixel-art fighters. Kit, the Stray, walks the ash road: 11 floors of fights, elites, events, a pedlar and campfires, ending at the Ashen Revenant. Each fight opens with a draft (Focus): pick cards (one of each suit) and make fusions, then fight on a 6×3 board (her 3×3 on the left, the enemy's on the right). She moves with Battle Network timing, plays cards from a hand of up to 5, guards, deflects, dodges and drinks flasks. Every enemy is Kit in another palette.
 
 ## Files and who owns what
 - `content/*.js`: the game's data. Edit these by hand; they're the source. Each file only exports its own constants.
@@ -34,7 +34,7 @@ cleave: {
 ```
 - **Shapes,** from Kit's tile (tiles off the board are dropped; the enemy is hit if it stands on any of them): `'ahead1'` one tile ahead · `'ahead2'` two tiles ahead · `'column'` the column one ahead · `'row'` a beam along her row · `'lob3'` lands 3 ahead after `LOB_MS` (380 ms) · `'lob2'` lands 2 ahead · `'self'` no target · or `tiles: [[dc, dr], ...]` with any other shape name. `src/combat/shapes.js` is the one place this is worked out.
 - **Effects** (optional; all resolve when the card is played): `heal` HP restored · `guard` (0..1) incoming damage cut for `guardMs` · `posture` added to the enemy's posture on a hit · `energy` refunded · `flask` +n flask charges this fight only · `step` ±1 column before the effect (stays on her side) · `vsBroken` damage multiplier against a broken enemy (on top of the base doubling) · `exhaust` gone for the rest of the fight.
-- **A card in a deck** is a copy: `{ uid, id, up, rank, suit, wild }`, made by `copy(id, CARDS, { up })` in `src/combat/poker.js`. `rank` is 2..14 and `suit` one of `s h d c`; the poker hands use them.
+- **A card in a deck** is a copy: `{ uid, id, up, suit, wild }`, made by `copy(id, CARDS, { up })` in `src/combat/poker.js`. `suit` is one of `s h d c` (empty for wild cards). Cards have no value; older saves may carry a `rank`, which is ignored. The draft allows one card of each suit per draft (`suitTaken(picked, cp)`; rack `oneSuit`).
 - **Balance anchors:** Kit has 200 HP; normal enemies 290–350, the Captain 560, the Revenant 760. Cleave (80 damage, one tile ahead) is the baseline.
 
 ### Fusions (`FUSIONS`, in `content/cards.js`)

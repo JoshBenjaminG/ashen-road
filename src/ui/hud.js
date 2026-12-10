@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { W, H } from '../render/pipeline.js';
 import { tileX, tileZ } from '../combat/grid.js';
-import { GLYPH, RED, rankLabel, HANDS } from '../combat/poker.js';
+import { GLYPH, RED, SUIT_NAME } from '../combat/poker.js';
 import { T } from '../tuning.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -13,7 +13,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 export function tagHTML(cp) {
   if (!cp) return '';
   if (cp.wild) return '<b class="tag wild" title="Wild">★</b>';
-  return `<b class="tag ${RED[cp.suit] ? 'red' : ''}" title="${rankLabel(cp.rank)}${GLYPH[cp.suit]}">${rankLabel(cp.rank)}${GLYPH[cp.suit]}</b>`;
+  return `<b class="tag ${RED[cp.suit] ? 'red' : ''}" title="${SUIT_NAME[cp.suit] || ''}">${GLYPH[cp.suit] || ''}</b>`;   // the suit only: cards have no value
 }
 export function cardHTML(cp, c, icons) {
   if (!c) return '<div class="card empty"></div>';
@@ -21,7 +21,7 @@ export function cardHTML(cp, c, icons) {
   const icon = icons[cp.id] ? `<img src="${icons[cp.id]}" alt="" draggable="false">` : '';
   return `<div class="card r-${esc(c.rarity || 'common')}${cp.up ? ' up' : ''}${cp.parts ? ' fused' : ''}" style="--c:${esc(c.c || '#e0bf62')}">
     ${tagHTML(cp)}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
-    <div class="big">${esc(big)}</div></div>`;   // name, icon, damage and rank/suit only: card info (I, Y, right-click) has the rest
+    <div class="big">${esc(big)}</div></div>`;   // name, icon, damage and suit only: card info (I, Y, right-click) has the rest
 }
 
 export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
@@ -110,8 +110,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
     const showTurn = f.intro > 0;
     turn.classList.toggle('on', showTurn);
-    if (showTurn) { turn.firstChild.textContent = f.bouts > 1 ? 'Bout ' + f.bouts : 'Fight'; const hk = f.boutHand;
-      turn.lastChild.textContent = hk && hk !== 'high' ? `${HANDS[hk].n} · +${Math.round(HANDS[hk].b * T.pokerBonus * 100)}% damage` : ''; }
+    if (showTurn) { turn.firstChild.textContent = f.bouts > 1 ? 'Bout ' + f.bouts : 'Fight'; turn.lastChild.textContent = ''; }
   }
 
   function onEvent(e, f) {

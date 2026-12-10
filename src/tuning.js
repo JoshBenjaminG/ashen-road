@@ -50,9 +50,8 @@ export const GROUPS = [
     { k: 'dodgeIf', d: 220, min: 50, max: 600, step: 10, u: 'ms', hint: 'Invulnerable for this long.' },
     { k: 'dodgeCd', d: 500, min: 0, max: 2000, step: 50, u: 'ms' },
   ]},
-  { h: 'Poker hands', rows: [
-    { k: 'poker', d: 1, t: 'tog', hint: 'Draft picks must make a poker hand.' },
-    { k: 'pokerBonus', d: 1, min: 0, max: 3, step: .1, u: '×' },
+  { h: 'Draft', rows: [
+    { k: 'oneSuit', d: 1, t: 'tog', hint: 'Draft picks hold at most one card of each suit. Wild cards (no suit) are always free.' },
   ]},
   { h: 'Opponent', rows: [
     { k: 'enemyDmg', d: 1, min: 0, max: 3, step: .05, u: '×' },
