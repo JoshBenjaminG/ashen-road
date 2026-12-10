@@ -110,7 +110,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
 
   // ---- the road, drawn for the map screen and the map viewer ---------------------------------------------------------
   /* the branching road, as in the original: rows left to right (the Oath at the left, the boss at the right), lanes
-     top to bottom; diamond nodes with pixel icons, dotted paths, and a name only on the choices, here and the boss */
+     top to bottom; diamond nodes with pixel icons and dotted paths. No words: the icons say what each node is */
   function road(rows, pick) {
     const n = rows.length, all = rows.flat(), by = Object.fromEntries(all.map(x => [x.id, x]));
     const X = r => 4 + r / Math.max(1, n - 1) * 92, Y = l => 13 + l / 3 * 74, on = s => s === 'done' || s === 'here';
@@ -118,10 +118,10 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       const cls = on(a.state) && on(b.state) ? 'path' : a.state === 'here' && b.state === 'current' ? 'open' : a.state === 'passed' || b.state === 'passed' ? 'gone' : '';
       return `<line class="${cls}" x1="${X(a.row)}" y1="${Y(a.lane)}" x2="${X(b.row)}" y2="${Y(b.lane)}" vector-effect="non-scaling-stroke"/>`; })).join('');
     const nodes = all.map(x => {
-      const live = pick && x.state === 'current', name = x.name || NODE_NAME[x.type], label = x.state === 'current' || x.state === 'here' || x.type === 'boss';
+      const live = pick && x.state === 'current', name = x.name || NODE_NAME[x.type];   // icons only: the name is for screen readers
       return `<button type="button" class="node t-${x.type} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} aria-label="${esc(name)}${x.stain ? `, your bloodstain: ${x.stain} gold` : ''}">
         <span class="dia" aria-hidden="true"></span>${pix(x.type, 'nico')}${x.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
-        ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}${label ? `<span class="nl">${esc(name)}</span>` : ''}</button>`; }).join('');
+        ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}</button>`; }).join('');
     return `<div class="roadview"><div class="road" style="width:${Math.max(1, T.mapWidth) * 100}%"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div></div>`;
   }
   /* the road is mapWidth times as wide as the screen: it opens on where you are, and the wheel pans it (up: on toward
