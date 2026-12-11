@@ -13,7 +13,8 @@ import { T } from '../tuning.js';
 import { W as GW, H as GH } from './pipeline.js';
 import { SPRITE_ZOOM } from './sprite.js';
 
-let W = 480, H = 270; const FLICK = 34;                // W, H: the art grid's size, taken when an impact starts                  // the flicker swaps about every two frames
+let W = 480, H = 270;                                // the art grid's size, taken when an impact starts
+const FLICK = () => Math.max(17, T.impactFlickMs);    // how long each flash holds before the flicker swaps (Tuning: impactFlickMs)
 const FILTER = { ink: 'grayscale(1) contrast(3)', negative: 'grayscale(1) contrast(3) invert(1)', red: '' };
 const GROUND = { ink: 0xffffff, negative: 0xffffff, red: 0xb3141c };   // the negative is the ink, inverted
 export const IMPACT_STYLES = ['ink', 'negative', 'red'];
@@ -80,13 +81,13 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
       cur = o; const n = (k, d) => (o && o[k] != null ? o[k] : d);
       src = worldPos || null; aim();
       spokes = Array.from({ length: 34 }, (_, k) => ({ a: (k / 34) * Math.PI * 2 + (Math.random() - .5) * .16, w: (.004 + Math.random() * .016) * Math.PI, r0: 26 + Math.random() * 46 }));
-      frameT = n('ms', T.impactMs); flickT = FLICK; phase = 0; slowT = n('slowMs', T.impactSlowMs) + n('rampMs', T.impactRampMs);
+      frameT = n('ms', T.impactMs); flickT = FLICK(); phase = 0; slowT = n('slowMs', T.impactSlowMs) + n('rampMs', T.impactRampMs);
       if (frameT > 0) { layer.hidden = false; look(); }
     },
     update(dt) {                                      // real time: the frames and the slow-down don't slow themselves
       if (frameT > 0) {
         frameT -= dt; flickT -= dt;
-        if (frameT <= 0) end(); else if (flickT <= 0) { flickT = FLICK; phase++; look(); }
+        if (frameT <= 0) end(); else if (flickT <= 0) { flickT = FLICK(); phase++; look(); }
       }
       if (slowT > 0) slowT -= dt;
     },
