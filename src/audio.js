@@ -1,7 +1,7 @@
 /* Sound effects, synthesised: short tones and filtered noise; plus a few recorded clips (CLIPS, in assets/sfx/), loaded
    once the audio context starts. The audio context starts on the first key or click. */
 import { T } from './tuning.js';
-import { RETRO, CARD } from './sfxbank.js';
+import { RETRO, CARD, FOLEY } from './sfxbank.js';
 
 let ac = null, master = null;
 function ctx() {
@@ -9,7 +9,7 @@ function ctx() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); }, { once: true }));
+['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); loadBank(FOLEY, 'assets/sfx/card_foley/'); }, { once: true }));
 
 // ---- recorded clips ----------------------------------------------------------------------------------------------
 export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };   // rain: the rainy stages' weather, looped (crossfaded end into start)   // the tape rewinding after a fall; the menu's fires crackling (a minute, looped seamlessly)
@@ -65,7 +65,11 @@ function playBank(bank, base, event, gain) {
    none has loaded yet (so a caller can fall back) */
 export function retro(event, vol = 1) { return playBank(RETRO, 'assets/sfx/retro/', event, vol * T.retroVol * T.volume); }
 /* the card-handling sounds, very quiet: vol times cardVol and the master volume */
-export function cardSfx(event, vol = 1) { return playBank(CARD, 'assets/sfx/card/', event, vol * T.cardVol * T.volume); }
+export function cardSfx(event, vol = 1) {
+  const g = vol * T.cardVol * T.volume;
+  if (T.cardFoley && FOLEY[event]) return FOLEY[event].length ? playBank(FOLEY, 'assets/sfx/card_foley/', event, g * T.cardFoleyVol) || playBank(CARD, 'assets/sfx/card/', event, g) : true;   // the recorded Foley in the draft
+  return playBank(CARD, 'assets/sfx/card/', event, g);
+}
 export const hasRetro = event => !!(RETRO[event] && RETRO[event].length);
 
 /* play a clip stretched (sped up or slowed, pitch with it, like tape) to last about ms; vol on top of the master volume.

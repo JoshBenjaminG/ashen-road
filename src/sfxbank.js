@@ -78,3 +78,19 @@ export const CARD = {
   deck_shuffle: ["deck_shuffle_01", "deck_shuffle_02"],
   spell_cast_paper: ["spell_cast_paper_01", "spell_cast_paper_02", "spell_cast_paper_03"],
 };
+
+/* Recorded card Foley for the draft (assets/sfx/card_foley/, from Ashen_Road_Recorded_Card_Foley.zip: CC0, Vrymaa on Freesound,
+   734631). Takes the place of CARD's sounds of the same name while cardFoley is on; an empty list is silent (the recorded
+   draw carries its own landing). The handling takes are sorted by length and loudness, not by listening: swap them here. */
+export const FOLEY = {
+  card_draw: ["card_draw_01", "card_draw_02", "card_draw_03", "card_draw_04", "card_draw_05"],
+  card_land: [],
+  card_hover: ["card_handle_11", "card_handle_15", "card_handle_13", "card_handle_14"],
+  card_pick: ["card_handle_03", "card_handle_02", "card_handle_09", "card_handle_04"],
+  card_unpick: ["card_handle_18", "card_handle_12", "card_handle_06"],
+  card_refuse: ["card_handle_08", "card_handle_10"],
+  card_fuse: ["card_handle_01", "card_handle_16"],
+  cards_to_hand: ["card_handle_05", "card_handle_17", "card_handle_07"],
+  card_discard: ["card_handle_19", "card_handle_16"],
+  spell_cast_paper: ["card_handle_05", "card_handle_19"],
+};
