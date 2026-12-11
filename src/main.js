@@ -70,7 +70,7 @@ const clash = createClash({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
 const died = createYouDied({ stageEl, sfx: SFX });
 const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
-const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS });
+const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS, sheet });
 const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
 document.documentElement.style.setProperty('--flame', `url(${flameStrip().toDataURL()})`);   // the sconce flame, for the menu's sconces
@@ -102,7 +102,7 @@ const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { fli
 let wasCamp = false;                                // were we at a campfire last frame (its torch catches once, on arrival)
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind };
-window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop;
+window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop; window.__hd.hud = hud;
 
 function setMode(m) {
   if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); rig.release(1); }  // an impact frame, an opening clash or YOU DIED belongs to its fight

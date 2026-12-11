@@ -87,6 +87,17 @@ export const GROUPS = [
     { k: 'fallZoomOut', d: 900, min: 50, max: 3000, step: 50, u: 'ms', hint: "Kit's fall: how long the camera takes to pull back out when the rewind starts." },
     { k: 'testFallImpact', t: 'btn', label: "Try Kit's fall", hint: "Kit's fall impact and zoom now, in a fight (the camera pulls back after a few seconds)." },
   ]},
+  { h: 'HP portrait', rows: [
+    { k: 'portOn', d: 1, t: 'tog', hint: "Kit's portrait by her HP bar: her top half, reacting when she takes damage." },
+    { k: 'portZoom', d: 1, min: .5, max: 3, step: .25, u: '×', hint: 'Its size: 1 is the size she is in the art (each pixel rounded to whole screen pixels).' },
+    { k: 'portFlashMs', d: 180, min: 0, max: 800, step: 10, u: 'ms', hint: 'The red flash when she takes damage.' },
+    { k: 'portFlash', d: .8, min: 0, max: 1, step: .05, u: '', hint: 'How red that flash gets.' },
+    { k: 'portHurtMs', d: 450, min: 0, max: 1500, step: 10, u: 'ms', hint: 'How long it shows her hurt pose after a hit.' },
+    { k: 'portShake', d: 2, min: 0, max: 6, step: 1, u: 'px', hint: 'How far it jolts on a hit, in art pixels.' },
+    { k: 'portLow', d: .33, min: 0, max: 1, step: .01, u: '', hint: 'Below this share of her HP it stays in the hurt pose and pulses red.' },
+    { k: 'portPulseMs', d: 900, min: 200, max: 3000, step: 50, u: 'ms', hint: 'One red pulse at low HP.' },
+    { k: 'portPulse', d: .45, min: 0, max: 1, step: .05, u: '', hint: 'How red that pulse gets.' },
+  ]},
   { h: 'Death', rows: [
     { k: 'youDiedOn', d: 1, t: 'tog', hint: 'When Kit falls, YOU DIED across the screen, after Elden Ring. The game moves on once it has held.' },
     { k: 'youDiedDelay', d: 600, min: 0, max: 3000, step: 50, u: 'ms', hint: 'From the fall to the banner starting to fade in.' },
