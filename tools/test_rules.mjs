@@ -7,6 +7,7 @@ const { ENEMIES } = await import('../content/enemies.js');
 const { copy, copyEntry, compatible } = await import('../src/combat/codes.js');
 const { STARTER } = await import('../content/kit.js');
 const { T } = await import('../src/tuning.js');
+const N = T.draftDeal;                                   // cards a Focus deals (Tuning: draftDeal)
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const C = (id, code = 'a') => copy(id, CARDS, { code });
 // card codes: picks go together if they're all the same card, or all share a code (* fills in)
@@ -22,7 +23,7 @@ ok(copy('steady_breath', CARDS).code === '*', 'wild cards are always *');
 // a fight
 const deck = Array.from({ length: 10 }, () => C('cleave'));
 const f = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .5 });
-ok(f.draft.open && f.draft.hand.filter(Boolean).length === 6, 'the fight opens on a draft of 6');
+ok(f.draft.open && f.draft.hand.filter(Boolean).length === N, `the fight opens on a draft of ${N}`);
 T.turnBanner = 0; T.enemyAtk = 0; T.enemyMove = 0;
 f.press('pick'); f.press('right'); f.press('pick'); f.press('go');
 ok(!f.draft.open && f.hand.filter(Boolean).length === 2, 'two of the same card go to the hand together');
@@ -140,7 +141,8 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
 {
   T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0;
   const deck = [C('lunge', 'b'), C('cleave', 'a'), C('sweep', 'a'), C('cannon', 'b'), C('cannon', 'd'), C('ember_bolt', 'c')];
-  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .99 });
+  const dd = T.draftDeal; T.draftDeal = deck.length;      // deal the whole deck, so every card here is in the draft
+  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, rand: () => .99 }); T.draftDeal = dd;
   const at = id => k.draft.hand.findIndex(c => c && c.id === id && !k.draft.sel.includes(k.draft.hand.indexOf(c)));
   const pick = i => { k.draft.cur = i; k.press('pick'); };
   pick(k.draft.hand.findIndex(c => c && c.id === 'cleave')); pick(k.draft.hand.findIndex(c => c && c.id === 'sweep'));
@@ -181,7 +183,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   const inHand = (k, id) => { k.press('go'); k.t(50); k.hand[0] = C(id); k.P.rec = 0; return 's0'; };
   // Pot of DeerG: picking it casts it; it leaves the draft for the discard and 2 more cards come in, so the row grows past 6
   let k = mk(); cast(k, 'pot_of_deerg');
-  ok(live(k) === 7 && k.draft.hand.length === 7 && !k.draft.sel.length && k.pile.discard === 1,
+  ok(live(k) === N + 1 && k.draft.hand.length === N + 1 && !k.draft.sel.length && k.pile.discard === 1,
     `Pot of DeerG casts: it goes to the discard and draws 2 (${live(k)} cards, ${k.draft.hand.length} places)`);
   k.press('pick'); k.press('go'); ok(!k.draft.open && !k.hand.some(c => c && c.id === 'pot_of_deerg'), 'a spell never reaches the hand');
   // Swordsman: draws sword cards from the deck, skipping the rest
@@ -189,7 +191,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   for (let i = 0; i < k.draft.hand.length; i++) k.draft.hand[i] = C('ember_bolt');
   cast(k, 'swordsman');
   const swords = k.draft.hand.filter(c => c && CARDS[c.id].sword).length;
-  ok(swords === 2 && live(k) === 7, `Swordsman draws 2 sword cards (${swords})`);
+  ok(swords === 2 && live(k) === N + 1, `Swordsman draws 2 sword cards (${swords})`);
   // Disgraceful Charity: you choose 2 to discard (Fight waits), then 2 are drawn
   k = mk(); cast(k, 'disgraceful_charity');
   ok(k.draft.discarding === 2, 'Disgraceful Charity asks for 2 discards');
@@ -234,12 +236,12 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   };
   const live = k => k.draft.hand.filter(Boolean).length;
   const cast = (k, id) => { k.draft.hand[0] = C(id); k.draft.cur = 0; k.press('pick'); };
-  let k = mk(); cast(k, 'pinwheel'); ok(live(k) === 12 && k.draft.hand.length === 12, `Pinwheel draws 7 (${live(k)} in the draft)`);
+  let k = mk(); cast(k, 'pinwheel'); ok(live(k) === N + 6 && k.draft.hand.length === N + 6, `Pinwheel draws 7 (${live(k)} in the draft)`);
   // Bull Market: 1 now, 1 more in the next draft (on top of the usual deal)
-  k = mk(); cast(k, 'bull_market'); ok(live(k) === 6, 'Bull Market draws 1 now');
+  k = mk(); cast(k, 'bull_market'); ok(live(k) === N, 'Bull Market draws 1 now');
   for (let i = 0; i < k.draft.hand.length; i++) k.draft.hand[i] = null;
   k.press('go'); k.t(T.boutMs + 100); k.press('focus'); k.t(T.focusMs + 100); k.release('focus');
-  ok(k.draft.open && live(k) === 7, `and 1 more in the next draft (${live(k)})`);
+  ok(k.draft.open && live(k) === N + 1, `and 1 more in the next draft (${live(k)})`);
   // Neuter: every non-spell in the draw pile goes to the discard; spells stay
   k = mk([...Array.from({ length: 6 }, () => C('lunge')), ...Array.from({ length: 6 }, () => C('cleave')), C('pinwheel'), C('pot_of_deerg')]);
   const pile0 = k.pile.draw, disc0 = k.pile.discard; cast(k, 'neuter');
