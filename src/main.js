@@ -270,9 +270,9 @@ RACK_ACTIONS.testYouDied = () => died.play();
 const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);
 const koZoom = p => rig.zoom(p.clone().setY(.45), T.koZoom, T.koZoomIn, T.koZoomHold, T.koZoomOut);
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); } else impact.fire(null); };
-const koImpact = () => ({ ms: T.koImpactMs, slow: T.koSlow, slowMs: T.koSlowMs, rampMs: T.koRampMs });   // a final blow's impact
+const koImpact = () => ({ ms: T.koImpactMs, flickMs: T.koFlickMs, slow: T.koSlow, slowMs: T.koSlowMs, rampMs: T.koRampMs });   // a final blow's impact
 /* Kit's fall: a long impact on her, time nearly stopped, and the camera closing in on her until the rewind starts */
-const fallImpact = () => { impact.fire(kitSprite.root.position, { ms: T.fallImpactMs, slow: T.fallSlow, slowMs: T.fallSlowMs, rampMs: T.fallRampMs });
+const fallImpact = () => { impact.fire(kitSprite.root.position, { ms: T.fallImpactMs, flickMs: T.fallFlickMs, slow: T.fallSlow, slowMs: T.fallSlowMs, rampMs: T.fallRampMs });
   if (T.fallZoom > 0) rig.zoom(kitSprite.root.position.clone().setY(.45), T.fallZoom, T.fallZoomMs, Infinity, T.fallZoomOut); };
 RACK_ACTIONS.testFallImpact = () => { if (!(fight && inFight())) return; fallImpact(); setTimeout(() => rig.release(T.fallZoomOut), 3500); };
 RACK_ACTIONS.testKoImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); } else impact.fire(null, koImpact()); };

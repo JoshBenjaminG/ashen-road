@@ -7,14 +7,14 @@
    CSS invert on the game's canvas. The lines are a 480 x 270 pixel layer over the picture. The slow-down is a scale
    main.js applies to the world's clock. Tuning -> Impact frames has every number.
    createImpact({ stageEl, canvas, camera, scene, fighters }) -> { fire(worldPos, o), update(realDt), paint(), scale, style, active, stop() }
-   o overrides the frames and the slow-down for one impact: { ms, slow, slowMs, rampMs } (a final blow uses the Death rows) */
+   o overrides the frames and the slow-down for one impact: { ms, flickMs, slow, slowMs, rampMs } (the final blows use their own rows) */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { W as GW, H as GH } from './pipeline.js';
 import { SPRITE_ZOOM } from './sprite.js';
 
 let W = 480, H = 270;                                // the art grid's size, taken when an impact starts
-const FLICK = () => Math.max(17, T.impactFlickMs);    // how long each flash holds before the flicker swaps (Tuning: impactFlickMs)
+// how long each flash holds before the flicker swaps: impactFlickMs, or this impact's own (koFlickMs, fallFlickMs)
 const FILTER = { ink: 'grayscale(1) contrast(3)', negative: 'grayscale(1) contrast(3) invert(1)', red: '' };
 const GROUND = { ink: 0xffffff, negative: 0xffffff, red: 0xb3141c };   // the negative is the ink, inverted
 export const IMPACT_STYLES = ['ink', 'negative', 'red'];
@@ -24,6 +24,7 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
   canvas.after(layer);                              // over the picture, under the HUD
   const g = layer.getContext('2d'); g.imageSmoothingEnabled = false;
   let cur = null;                                    // this impact's own numbers, when fire() was given them
+  const FLICK = () => Math.max(17, cur && cur.flickMs != null ? cur.flickMs : T.impactFlickMs);
   let frameT = 0, slowT = 0, flickT = 0, phase = 0, at = { x: W / 2, y: H / 2 }, style = null, saved = null;
   let src = null, spokes = [];                       // the point it follows (a fighter's live position) and its lines, fixed per impact
   const CHEST = 24;                                  // art pixels above a fighter's feet: where the lines burst from
