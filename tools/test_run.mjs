@@ -90,22 +90,22 @@ for (const choice of [0, 1, 2]) {
 }
 
 // the grid: 6 columns of 3 tiles between the start and the boss, any tile of the next column open from any tile
-{ let step = 0, fogged = null;
+{ let step = 0, fogged = null, mix = null;
   const { r, seen } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'map') {
-      if (step === 0) { T.mapFog = 1; fogged = r.view().map.map(row => row.every(n => n.state === 'fog')); T.mapFog = 0; }
+      if (step === 0) { mix = r.run.map.rows.slice(1, -1).flat().map(n => n.type); T.mapFog = 1; fogged = r.view().map.map(row => row.every(n => n.state === 'fog')); T.mapFog = 0; }
       if (step++ < 2) { const here = r.run.map.rows.flat().find(n => n.id === r.run.node), to = r.run.map.rows[here.row + 1][2]; to.type = 'fight'; return p.onEnter(to.id); }
       return;
     }
     if (name === 'reward') return p.onPick(null);
   }, { mapStyle: 'grid' });
   r.newRun();
-  const rows = r.run.map.rows, tiles = rows.slice(1, -1).flat();
+  const rows = r.run.map.rows;
   ok(r.run.map.style === 'grid' && rows.length === GRID_ROWS && rows[0][0].type === 'oath' && rows[GRID_ROWS - 1][0].type === 'boss', 'the grid runs from the start to the boss');
   ok(rows.slice(1, -1).length === GRID_COLS && rows.slice(1, -1).every(c => c.length === 3 && c.map(n => n.lane).join() === '0,1,2'), 'the grid is 6 columns of 3 tiles');
   ok(rows.slice(0, -1).every((c, k) => c.every(n => n.next.length === rows[k + 1].length && rows[k + 1].every(m => n.next.includes(m.id)))), 'every tile leads to every tile of the next column');
-  ok(['shop', 'elite', 'camp'].every(t => tiles.some(n => n.type === t)), 'a grid act has a pedlar, an elite and a campfire');
+  ok(mix && ['shop', 'elite', 'camp'].every(t => mix.includes(t)), 'a grid act has a pedlar, an elite and a campfire');
   ok(r.run.floor === 3 && seen.filter(s => s.startsWith('fight:')).length === 2, `two columns crossed on the grid (floor ${r.run.floor})`);
   ok(fogged && fogged.join() === 'false,false,false,true,true,true,true,false', `the fog hides columns 3 to 6 from the start, never the boss (${fogged})`);
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
