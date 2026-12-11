@@ -82,7 +82,7 @@ conscript: {
 - `node tools/fairness.mjs` checks every attack against Battle Network movement (a 250 ms reaction, then the step timings) and fails on any that can't be stepped out of, deflected, guarded or rolled through.
 
 ### Enemy looks (`VARIANTS[id]`, in `content/variants.js`)
-`{ name, scale, swap: { role: '#rrggbb', ... }, aura?: { color, light, rate, trail? } }`. Every enemy is Kit's sheet recoloured: `swap` keys are her palette roles (`assets/kit.json` > `palette`); roles left out keep her colour. `scale` is a whole number, so pixels stay square. `aura`: embers (`rate`) and a coloured light (`light`) that follow the fighter; `trail: true` adds after-images. Every enemy in `ENEMIES` needs a variant.
+`{ name, scale, swap: { role: '#rrggbb', ... }, aura?: { color, light, rate, trail? } }`. Every enemy is Kit's sheet recoloured: `swap` keys are her palette roles (`assets/kit.json` > `palette`); roles left out keep her colour, except `hairAccent` (Kit's orange tips), which falls back to the variant's `hairDark`. `scale` is a whole number, so pixels stay square. `aura`: embers (`rate`) and a coloured light (`light`) that follow the fighter; `trail: true` adds after-images. Every enemy in `ENEMIES` needs a variant.
 
 ### Events and sites (`EVENTS[id]`, `SITES`, in `content/events.js`)
 An event with `rare: true` only shows behind a treasure door (a `door` map node); every other event only shows at an ordinary ?.

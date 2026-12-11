@@ -224,7 +224,8 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 **Kit, the Stray** (Brawler): 200 HP, 3 flasks. Attributes: Vigor 10, Resolve 9, Might 14, Kindling 8, Grace 13, Devotion 10. Perk, Light Feet: the dodge is ready 150 ms sooner. Starter deck, with fixed codes: Cleave A, Cleave A, Cleave B, Pommel Strike A, Pommel Strike `*`, Closing Step B, Closing Step F, Lunge A, Sweeping Arc B, Sweeping Arc C, plus the Ember Locket. (Light Feet does nothing while dodge is off.) Her sprite comes from `tools/sprites/src/kit_sheet.png`, at 1×.
 
 **Enemies** keep their names, HP, timing and attack lists from today. Their look is Kit's sprite, facing left, made distinct by:
-- **A palette swap:** her art uses 16 colours, so hair, jacket, skirt and skin can each be recoloured cleanly.
+- **A palette swap:** her art uses 17 colours, so hair, jacket, skirt and skin can each be recoloured cleanly.
+- **Kit's look:** white hair with orange tips (her inner ears and the end of her tail) and a tail half as long as the sheet draws it. The cutter (`tools/kit_sprite.py`, `restyle`) does this when it cuts the sheet, so the sheet itself is unchanged; `RESTYLE = False` gives the look as drawn. The orange is its own role, `hairAccent`; an enemy that doesn't set it takes its own `hairDark` there.
 - **Size:** whole-number scales, so their pixels stay square: normal enemies and the elite 1×, the boss 2×.
 - **Light and effects:** a coloured rim light, plus an ember aura or a smoke trail for the elite and the boss.
 
