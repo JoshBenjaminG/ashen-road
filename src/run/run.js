@@ -13,6 +13,8 @@ export const NROWS = ROW_TYPES.length;
 export const GRID_COLS = 6, GRID_ROWS = GRID_COLS + 2;
 export const GRID_TYPES = (() => { const w = {}, mid = ROW_TYPES.slice(1, -1);
   for (const r of mid) for (const [k, v] of Object.entries(r)) w[k] = (w[k] || 0) + v / mid.length; return w; })();
+export const GRID_NO_ELITE = 2;
+export const GRID_EARLY_TYPES = Object.fromEntries(Object.entries(GRID_TYPES).filter(([k]) => k !== 'elite'));
 export const MAP_STYLES = ['grid', 'road'];
 export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 
@@ -38,11 +40,11 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function genGrid() {
     let id = 0; const node = (row, lane, type) => ({ id: 'n' + id++, row, lane, type, next: [] });
     const rows = [[node(0, 1, 'oath')]];
-    for (let c = 1; c <= GRID_COLS; c++) rows.push([0, 1, 2].map(l => node(c, l, wpick(GRID_TYPES))));
+    for (let c = 1; c <= GRID_COLS; c++) rows.push([0, 1, 2].map(l => node(c, l, wpick(c <= GRID_NO_ELITE ? GRID_EARLY_TYPES : GRID_TYPES))));
     rows.push([node(GRID_ROWS - 1, 1, 'boss')]);
     for (let r = 0; r < rows.length - 1; r++) for (const n of rows[r]) n.next = rows[r + 1].map(m => m.id);
     const tiles = rows.slice(1, -1).flat();
-    for (const t of ['shop', 'elite', 'camp']) if (!tiles.some(n => n.type === t)) { const c = tiles.filter(n => !['shop', 'elite', 'camp'].includes(n.type)); if (c.length) rnd(c).type = t; }
+    for (const t of ['shop', 'elite', 'camp']) if (!tiles.some(n => n.type === t)) { const c = tiles.filter(n => !['shop', 'elite', 'camp'].includes(n.type) && (t !== 'elite' || n.row > GRID_NO_ELITE)); if (c.length) rnd(c).type = t; }
     return { rows, style: 'grid' };
   }
   function genRoad() {

@@ -1,5 +1,5 @@
 const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
-const { createRunner, NROWS, GRID_ROWS, GRID_COLS } = await import('../src/run/run.js');
+const { createRunner, NROWS, GRID_ROWS, GRID_COLS, GRID_NO_ELITE } = await import('../src/run/run.js');
 const { T } = await import('../src/tuning.js');
 const C = await import('../content/cards.js'), E = await import('../content/enemies.js'), V = await import('../content/events.js'), K = await import('../content/kit.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
@@ -99,6 +99,14 @@ for (const choice of [0, 1, 2]) {
   ok(r.run.floor === 3 && seen.filter(s => s.startsWith('fight:')).length === 2, `two columns crossed on the grid (floor ${r.run.floor})`);
   ok(fogged && fogged.join() === 'false,false,false,true,true,true,true,false', `the fog hides columns 3 to 6 from the start, never the boss (${fogged})`);
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
+}
+{ let early = 0, none = 0;
+  for (let k = 0; k < 400; k++) {
+    const r = createRunner({ ui: { show(name, p) { if (name === 'oath') p.onConfirm(null); }, overlay() {}, close() {}, lab() {} }, startFight() {}, content: base, mapStyle: 'grid' }); r.newRun();
+    const R = r.run.map.rows; early += R.slice(1, GRID_NO_ELITE + 1).flat().filter(n => n.type === 'elite').length; if (!R.flat().some(n => n.type === 'elite')) none++;
+  }
+  ok(early === 0, `no elites in the grid's first ${GRID_NO_ELITE} columns (found ${early} in 400 maps)`);
+  ok(none === 0, `every grid act still has an elite, later on (${none} of 400 had none)`);
 }
 { let step = 0;
   const ui = { show(name, p) { if (name === 'oath') return p.onConfirm(null); if (name === 'map' && !step++) { const t = r.run.map.rows[1][1]; t.type = 'fight'; p.onEnter(t.id); } if (name === 'reward') p.onPick(null); }, overlay() {}, close() {}, lab() {} };
