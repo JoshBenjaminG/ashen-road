@@ -1,5 +1,3 @@
-/* Live tuning: every number the build uses, with a rack to change it while playing. Values are saved in this browser.
-   T is the live table; other modules read T.<key> every frame, so a change takes effect at once. */
 const KEY = 'ashenHD.tuning.v1';
 
 export const GROUPS = [
@@ -286,37 +284,29 @@ export const GROUPS = [
 ];
 
 export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t !== 'btn').map(r => [r.k, r.d])));
-/* what the rack's buttons do (rows with t: 'btn'); main.js fills it in */
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
-/* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
 const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'], 6: ['camPitch', 'camDist', 'camFov'], 7: ['rainVol'], 8: ['rainVol'], 9: ['portZoom'], 10: ['drawStagger', 'drawMs'], 11: ['portZoom', 'hudHpShare'], 12: ['portZoom'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
   Object.assign(T, saved); localStorage.setItem(KEY + '.reset', String(Math.max(0, ...Object.keys(RESET).map(Number))));
 } catch (e) {}
-/* only what differs from the defaults is saved, so a changed default reaches every browser that hasn't moved that slider */
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k, v]) => DEF[k] !== v)))); } catch (e) {} };
-/* the settings that differ from the defaults, as JSON: what Copy puts on the clipboard */
 export const tuningText = () => JSON.stringify(Object.fromEntries(Object.entries(T).filter(([k, v]) => k in DEF && DEF[k] !== v)));
-/* Paste: everything back to its default, then the pasted values (unknown names and non-numbers are skipped).
-   Returns how many it took, or -1 if the text isn't a JSON object */
 export function applyTuning(text) {
   let o; try { o = JSON.parse(text); } catch (e) { return -1; }
   if (!o || typeof o !== 'object' || Array.isArray(o)) return -1;
   const got = Object.entries(o).filter(([k, v]) => k in DEF && typeof DEF[k] === 'number' && typeof v === 'number' && isFinite(v));
   Object.assign(T, DEF, Object.fromEntries(got)); save(); return got.length;
 }
-/* set one value and save it (Settings uses this for sound, volume and rumble) */
 export function setT(k, v) { T[k] = v; save(); }
 
-/* builds the rack into el: one slider per row, grouped, with Reset */
 export function buildRack(el) {
   const fmt = (r, v) => (Math.abs(v) >= 100 || Number.isInteger(r.step) ? Math.round(v) : (+v).toFixed(2)) + (r.u ? ' ' + r.u : '');
   el.innerHTML = '';
   for (const g of GROUPS) {
-    const det = document.createElement('details');                  // every group starts closed
+    const det = document.createElement('details');
     const sum = document.createElement('summary'); sum.textContent = g.h; det.append(sum);
     for (const r of g.rows) {
       const row = document.createElement('label'); row.className = 'rk';
@@ -338,8 +328,6 @@ export function buildRack(el) {
     }
     el.append(det);
   }
-  // Copy and Paste: the changed settings as JSON, to send someone or keep. Where the clipboard is blocked (an embedded
-  // page can be), a box opens instead: Copy fills it, selected, to copy by hand; Paste takes what's pasted into it
   const io = document.createElement('div'); io.className = 'rk-io';
   const copyB = document.createElement('button'), pasteB = document.createElement('button');
   copyB.type = pasteB.type = 'button'; copyB.textContent = 'Copy'; pasteB.textContent = 'Paste';
@@ -360,7 +348,6 @@ export function buildRack(el) {
   io.append(copyB, pasteB); el.append(io, box);
   const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset all';
   reset.addEventListener('click', () => { Object.assign(T, DEF); save(); buildRack(el); });
-  // a way out of anything stuck: the page loads again, to the main menu; the Tuning and saved runs stay
   const restart = document.createElement('button'); restart.type = 'button'; restart.textContent = 'Restart the game';
   restart.title = 'Load the game again from the start (the main menu). Your Tuning and saved runs stay.';
   restart.addEventListener('click', () => location.reload());

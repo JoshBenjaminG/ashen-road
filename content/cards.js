@@ -1,5 +1,3 @@
-// Cards, fusions, the bonus pool and relics. This is the source: edit it by hand (fields: CONTRACT.md, "Cards").
-// Icons live in content/icons.js, keyed by the same ids.
 export { CARD_ICONS, RELIC_ICONS } from './icons.js';
 
 export const CARDS = {
@@ -612,7 +610,6 @@ export const CARDS = {
     calm: false,
     up: { dmg: 150 },
   },
-  // ---- shots, waves and panel tricks (after Battle Network) ----
   cannon: {
     id: "cannon",
     n: "Cannon",
@@ -1144,7 +1141,6 @@ export const CARDS = {
     calm: false,
     up: { unplayable: false, cost: 0, exhaust: true, text: "Exhaust. Scrape it off." },
   },
-  // ---- spells: picking one in the draft casts it at once; it goes to the discard, never to the hand ----
   pot_of_deerg: {
     id: "pot_of_deerg",
     n: "Pot of DeerG",
@@ -1288,7 +1284,6 @@ export const CARDS = {
     text: "Spell, picked and played. The next card you play works, then leaves your deck for good.",
     rarity: "uncommon",
   },
-  // ---- played from the hand in the fight ----
   self_destruct: {
     id: "self_destruct",
     n: "Self-Destruct Button",

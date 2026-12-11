@@ -1,5 +1,3 @@
-/* Sound effects, synthesised: short tones and filtered noise; plus a few recorded clips (CLIPS, in assets/sfx/), loaded
-   once the audio context starts. The audio context starts on the first key or click. */
 import { T } from './tuning.js';
 import { RETRO, CARD, FOLEY } from './sfxbank.js';
 
@@ -11,16 +9,12 @@ function ctx() {
 }
 ['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); loadBank(FOLEY, 'assets/sfx/card_foley/'); }, { once: true }));
 
-// ---- recorded clips ----------------------------------------------------------------------------------------------
-export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };   // rain: the rainy stages' weather, looped (crossfaded end into start)   // the tape rewinding after a fall; the menu's fires crackling (a minute, looped seamlessly)
+export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };
 const clips = {};
 function loadClips() {
   const a = ctx(); if (!a) return;
   for (const [k, url] of Object.entries(CLIPS)) if (!clips[k]) clips[k] = fetch(url).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (clips[k] = buf)).catch(() => (clips[k] = null));
 }
-/* a clip looping for as long as it's wanted, at a level that glides: set(level) 0..1 (times vol and the master volume),
-   update(dt) each frame. It starts when it's first wanted (and loaded), and stops once it has faded to nothing. The
-   loop skips a few ms at each end, where an mp3 pads, so it runs seamlessly */
 export function createLoop(name, glideMs = 700) {
   let src = null, g = null, level = 0, want = 0;
   return {
@@ -41,7 +35,6 @@ export function createLoop(name, glideMs = 700) {
     },
   };
 }
-// ---- the retro pack (assets/sfx/retro/; src/sfxbank.js lists it): one-shots, a random variant each time ------------
 const retroBuf = {}, lastVariant = {};
 function loadBank(bank, base) {
   const a = ctx(); if (!a) return;
@@ -51,7 +44,6 @@ function loadBank(bank, base) {
   }
 }
 function loadRetro() { loadBank(RETRO, 'assets/sfx/retro/'); }
-/* play one of an event's variants (never the same one twice running) at gain; false if none has loaded yet */
 function playBank(bank, base, event, gain) {
   const files = bank[event]; if (!files || !files.length) return false;
   const a = ctx(); if (!a) return false; if (!T.sound) return true;
@@ -61,19 +53,14 @@ function playBank(bank, base, event, gain) {
   const s = a.createBufferSource(), g = a.createGain(); s.buffer = retroBuf[base + f]; g.gain.value = gain;
   s.connect(g); g.connect(master); s.start(); return true;
 }
-/* the retro pack, at vol times its level (T.retroVol) and the master volume. Returns false if the event has no sounds or
-   none has loaded yet (so a caller can fall back) */
 export function retro(event, vol = 1) { return playBank(RETRO, 'assets/sfx/retro/', event, vol * T.retroVol * T.volume); }
-/* the card-handling sounds, very quiet: vol times cardVol and the master volume */
 export function cardSfx(event, vol = 1) {
   const g = vol * T.cardVol * T.volume;
-  if (T.cardFoley && FOLEY[event]) return FOLEY[event].length ? playBank(FOLEY, 'assets/sfx/card_foley/', event, g * T.cardFoleyVol) || playBank(CARD, 'assets/sfx/card/', event, g) : true;   // the recorded Foley in the draft
+  if (T.cardFoley && FOLEY[event]) return FOLEY[event].length ? playBank(FOLEY, 'assets/sfx/card_foley/', event, g * T.cardFoleyVol) || playBank(CARD, 'assets/sfx/card/', event, g) : true;
   return playBank(CARD, 'assets/sfx/card/', event, g);
 }
 export const hasRetro = event => !!(RETRO[event] && RETRO[event].length);
 
-/* play a clip stretched (sped up or slowed, pitch with it, like tape) to last about ms; vol on top of the master volume.
-   Returns { stop() } (a quick fade), or null if it isn't loaded yet or sound is off */
 export function playClip(name, ms, vol = 1) {
   const a = ctx(), buf = clips[name]; if (!a || !T.sound || !buf || !buf.duration) return null;
   const rate = Math.max(.6, Math.min(2.5, buf.duration * 1000 / Math.max(1, ms))), t = a.currentTime, end = t + ms / 1000;
@@ -131,12 +118,12 @@ export const SFX = {
   open: () => { tone(330, .15, 'triangle', .05, 1.5); tone(495, .2, 'triangle', .04, 1.4, .08); },
   go: () => { tone(392, .1, 'square', .04); tone(587, .16, 'square', .04, 1, .09); },
   fuse: () => { tone(880, .1, 'triangle', .06, 1.5); noise(.08, .06, 3000); },
-  spell: () => { tone(523, .12, 'triangle', .05, 1.5); tone(784, .16, 'triangle', .045, 1.4, .08); tone(1047, .2, 'sine', .03, 1.2, .16); },   // a spell cast in the draft
+  spell: () => { tone(523, .12, 'triangle', .05, 1.5); tone(784, .16, 'triangle', .045, 1.4, .08); tone(1047, .2, 'sine', .03, 1.2, .16); },
   blink: () => tone(1200, .08, 'sine', .04, .4),
   lob: () => tone(300, .3, 'triangle', .03, 2.2),
   boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },
   open2: () => tone(1320, .05, 'square', .05, 1.2),
   phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
-  ignite: () => { const v = T.sconceVol; noise(.45, .1 * v, 420); noise(.18, .05 * v, 1800, .02); tone(68, .5, 'sine', .07 * v, .7); },          // a sconce catching
-  talk: (f = 560) => tone(f * (.94 + Math.random() * .12), .03, 'square', .012, .92),                          // a cutscene's words typing out
+  ignite: () => { const v = T.sconceVol; noise(.45, .1 * v, 420); noise(.18, .05 * v, 1800, .02); tone(68, .5, 'sine', .07 * v, .7); },
+  talk: (f = 560) => tone(f * (.94 + Math.random() * .12), .03, 'square', .012, .92),
 };

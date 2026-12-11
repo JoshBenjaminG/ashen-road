@@ -1,26 +1,15 @@
-/* One fight, as rules: no drawing. The renderer reads the state and the events this emits.
-   Time runs in fixed steps (update(dt)). Hitstop freezes the fight; the Focus draft and the TURN banner pause it.
-   Charging Focus slows the whole fight (timeScale) until it stops, and the stop is the draft.
-
-   Player: moves with Battle Network timing, plays cards from a 5-slot hand, guards (hold) and deflects (press just
-   before impact), dodges, drinks flasks (the flask button) and charges Focus (hold the Focus button) to open the draft.
-   Enemy: telegraphs attacks on the player's tiles, steps around its side, breaks when its posture fills.
-   See SPEC.md section 3 for every rule and number. */
 import { cardTiles } from './shapes.js';
 import { T } from '../tuning.js';
 import { createMover } from './movement.js';
 import { compatible, copy, WILD } from './codes.js';
 
-export const STRIKE = { slash: 55, thrust: 60, cast: 95 };          // when a card's blow lands, ms into its animation
-/* each card animation's frame times (ms), in the order of Kit's kick, palm and rising-strike cells; the last three
-   are recovery, which gives way at once to moving, guarding, dodging, drinking or Focus */
+export const STRIKE = { slash: 55, thrust: 60, cast: 95 };
 export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 25, 50, 70, 70, 55, 55, 60], cast: [30, 30, 35, 50, 70, 55, 55, 60] };
 export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
-/* flaskCap: charges the flask holds; flaskNow: charges left (null = full). enemyHpMult / enemyDmgMult: elites and ascension */
 export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false }) {
-  const ev = [];                                     // events for the renderer, drained each frame
+  const ev = [];
   const emit = (k, o = {}) => ev.push({ ...o, k });
   const mod = k => mods[k] || 0;
   const multOf = k => (mods[k] == null ? 1 : mods[k]);
@@ -31,45 +20,38 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   };
   const def = id => { if (!id) return null; const c = cards[id.id]; if (!c) return null; return id.up && c.up ? { ...c, ...c.up } : c; };
 
-  // ---- the board's panels: cracks, holes, fire (enemy attacks leave them on Kit's side; Crack breaks one anywhere) ----
   const PAN = [0, 1, 2, 3, 4, 5].map(() => [null, null, null]);
   const panAt = (c, r) => (c >= 0 && c < 6 && r >= 0 && r < 3 ? PAN[c][r] : null);
   const isHole = (c, r) => { const p = panAt(c, r); return !!(p && p.k === 'hole'); };
 
-  // ---- player -------------------------------------------------------------------------------------------------
   const P = { hp: hp ?? 200, max: maxHp ?? 200, rec: 0, inv: 0, guard: 0, guardT: 0, block: false, pst: 0, pt: 0, lastPress: -9e9,
     post: 0, pzT: 0, gbrk: 0, bstun: 0, dead: false, act: null, deflT: -9e9, home: null, sx: 1, sy: 1, ghostT: 0 };
-  // ---- enemy --------------------------------------------------------------------------------------------------
   const ehp = Math.round(enemyDef.hp * enemyHpMult);
   const E = { def: enemyDef, c: 4, r: 1, x: 4, y: 1, fx: 4, fy: 1, mt: 1, hp: ehp, max: ehp, dmgMult: enemyDmgMult, post: 0, postT: 0,
     broken: 0, brokenMax: 1, dead: false, charge: 0, cT0: 0, atk: null, swing: 0, swT0: 0, home: null, p2: false,
     moveCd: 1200, atkCd: enemyDef.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0 };
-  /* the treasure door (Battle Network's chest): on Kit's side, off her start, in her back two columns. It blocks its
-     tile; the enemy's attacks hit it, and it breaks after T.doorHits. If it stands when the fight is won, the map opens a way */
   const door = withDoor ? (() => { const t = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2]]; const [c, r] = t[rand() * t.length | 0]; const hp = Math.max(1, T.doorHits); return { c, r, hp, max: hp }; })() : null;
   const doorAt = (c, r) => door && door.hp > 0 && door.c === c && door.r === r;
   const occupied = (c, r) => (!E.dead && E.c === c && E.r === r) || doorAt(c, r);
-  // the columns Kit may stand on: [0, 3] while Panel Steal holds the enemy's front column; the enemy keeps the rest
   const PCOL = [0, 2]; let stealT = 0;
-  let lostT = 0;                                     // ms left on an enemy's steal of Kit's front column (she's down to [0, 1])
+  let lostT = 0;
   const front = () => PCOL[1], efront = () => PCOL[1] + 1;
   const mover = createMover(1, 1, PCOL, (c, r) => c <= PCOL[1] && !isHole(c, r) && !occupied(c, r));
   Object.defineProperty(P, 'c', { get: () => mover.c }); Object.defineProperty(P, 'r', { get: () => mover.r });
 
-  // ---- cards ----------------------------------------------------------------------------------------------------
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let draw = shuffle(deck), discard = [], exhausted = [];
   const hand = [null, null, null, null, null]; let sel = 0;
-  const draft = { open: false, hand: [], sel: [], cur: 0, src: -1, msg: '', discarding: 0, thenDraw: 0 };   // discarding: picks left to throw away (Disgraceful Charity)
+  const draft = { open: false, hand: [], sel: [], cur: 0, src: -1, msg: '', discarding: 0, thenDraw: 0 };
   let energy = Math.min(5, 3 + mod('energyStart'));
-  const buf = [];                                    // cards pressed while busy, played if free within T.buffer
+  const buf = [];
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
-  let dimT = 0, dimMs = 0, dimA = null;               // a dim attack holding time still: ms left, its length, the attack
-  let aiOn = true;                                   // false: the enemy only attacks when told to (attack(a): the Attack Lab)
-  let nextDraw = 0, silenceNext = false; const removed = [];   // Bull Market's cards for the next draft; Silencer: armed, and the uids it took out of the deck
-  let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;   // focusP: the charge, 0..1 (-1: none)
+  let dimT = 0, dimMs = 0, dimA = null;
+  let aiOn = true;
+  let nextDraw = 0, silenceNext = false; const removed = [];
+  let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
   const warns = [], later = [];
   const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, t0: 0 };
@@ -79,7 +61,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     return draw.pop();
   }
 
-  // ---- damage, posture ------------------------------------------------------------------------------------------
   function addPosture(v) {
     if (E.broken > 0 || E.dead) return;
     E.post = Math.min(100, E.post + v * (E.def.postureMult || 1)); E.postT = 0;
@@ -117,7 +98,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (P.dead || d <= 0) return; stats.taken += Math.min(d, P.hp); P.hp -= d; emit('burn', { dmg: d }); if (T.hitCancel) cancelFocus();
     if (P.hp <= 0) { P.hp = 0; P.dead = true; emit('fallen'); emit('banner', { text: 'Fallen' }); over = { won: false }; overT = 0; }
   }
-  function selfHurt(d) {                            // Self-Destruct Button: straight off Kit's HP, no guard, no i-frames
+  function selfHurt(d) {
     if (P.dead || d <= 0) return; stats.taken += Math.min(d, P.hp); P.hp -= d; emit('hurt', { dmg: d }); if (T.hitCancel) cancelFocus();
     if (P.hp <= 0) { P.hp = 0; P.dead = true; warns.length = 0; later.length = 0; emit('fallen'); emit('banner', { text: 'Fallen' }); over = { won: false }; overT = 0; }
   }
@@ -137,7 +118,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (P.post >= 100 && !P.dead) { P.post = 100; P.gbrk = T.gbreakMs; P.block = false; P.pst = 0; P.rec = Math.max(P.rec, T.gbreakMs); emit('pbreak'); emit('banner', { text: 'Your posture broke' }); }
   }
 
-  // ---- panels -----------------------------------------------------------------------------------------------------
   function stepOff(c, r) { const p = panAt(c, r); if (p && p.k === 'crack') { PAN[c][r] = { k: 'hole', t: T.holeMs, t0: T.holeMs }; emit('panel', { c, r, k: 'hole' }); } }
   function leavePanels(tiles, lv) {
     if (!T.hazards || !lv) return;
@@ -145,15 +125,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (c < 0 || c > 2) continue; const here = P.c === c && P.r === r;
       if (lv.k === 'fire') { PAN[c][r] = { k: 'fire', t: lv.ms || 2500, t0: lv.ms || 2500, tick: 0 }; emit('panel', { c, r, k: 'fire' }); continue; }
       let broken = 0; for (let x = 0; x < 3; x++) for (const q of PAN[x]) if (q && (q.k === 'hole' || q.k === 'crack')) broken++;
-      if (broken >= 4) continue;                       // never more than four: always somewhere to stand
+      if (broken >= 4) continue;
       const k = here || lv.k === 'crack' ? 'crack' : 'hole', ms = k === 'crack' ? T.crackMs : (lv.ms || T.holeMs);
       PAN[c][r] = { k, t: ms, t0: ms }; emit('panel', { c, r, k });
     }
   }
 
-  // Panel steals move the border between the halves. Kit's Panel Steal takes the enemy's front column for ms; an enemy's
-  // steal (an attack's steal) takes hers. Either one first wins back a column the other side holds. Whoever is left
-  // standing on the wrong side steps back onto their own
   function setCols() {
     const was = PCOL[1]; PCOL[1] = 2 + (stealT > 0 ? 1 : 0) - (lostT > 0 ? 1 : 0);
     if (PCOL[1] === was) return;
@@ -168,25 +145,19 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   function steal(ms) { if (lostT > 0) lostT = 0; else stealT = Math.max(stealT, ms); setCols(); }
   function endSteal() { stealT = 0; setCols(); }
   function enemySteal(ms) { if (stealT > 0) stealT = 0; else lostT = Math.max(lostT, ms); setCols(); }
-  // an enemy's Tear and Hurl: it tears up a panel on its side (the one in front of it, or the one it stands on, which
-  // cracks) and throws it down Kit's row when the attack lands
   function rip(a) {
     const ahead = E.c - 1 >= efront() && !panAt(E.c - 1, E.r) ? E.c - 1 : null, c = ahead ?? E.c, k = ahead != null ? 'hole' : 'crack';
     if (panAt(c, E.r) && ahead == null) return null;
     const ms = a.rip || 5000; PAN[c][E.r] = { k, t: ms, t0: ms }; emit('panel', { c, r: E.r, k }); return c;
   }
-  // an enemy stepping off a cracked panel leaves a hole, as Kit does on hers
   function eStepOff(c, r) { const p = panAt(c, r); if (p && p.k === 'crack') { PAN[c][r] = { k: 'hole', t: T.holeMs, t0: T.holeMs }; emit('panel', { c, r, k: 'hole' }); } }
-  // back from a blink strike or a dash (onto her side as it is now)
   function goHome() {
     const h = P.home; if (!h) return; P.home = null; if (P.dead) return;
     const c = Math.min(h.c, PCOL[1]); emit('blink', { who: 'p', from: [P.c, P.r], to: [c, h.r] }); mover.place(c, h.r);
   }
 
-  // ---- the player's actions ---------------------------------------------------------------------------------------
   const canAct = () => P.rec <= 0 && !mover.mv && !P.dead && !over;
-  function cancelFocus() { if (focusP < 0) return; focusP = -1; focusHeld = false; emit('focusLost'); }   // press it again to charge again
-  /* how fast the fight runs while Focus charges: 1 down to 0 at full charge, where time stops and the draft opens */
+  function cancelFocus() { if (focusP < 0) return; focusP = -1; focusHeld = false; emit('focusLost'); }
   const timeScale = () => focusP > 0 ? Math.pow(Math.max(0, 1 - focusP), T.focusCurve) : 1;
   const onTiles = (tiles, c, r) => tiles.some(([x, y]) => x === c && y === r);
 
@@ -194,16 +165,16 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const i = slot == null ? sel : slot, cp = hand[i], c = def(cp);
     if (!c) { emit('nope', { slot: i }); return; }
     if (c.unplayable) { emit('nope', { slot: i }); emit('banner', { text: c.n + ' cannot be played' }); return; }
-    if (c.spell && !c.silence) { emit('nope', { slot: i }); return; }   // spells cast in the draft, never in the fight (Silencer is the exception)
-    if (c.reverse && !E.last) { emit('nope', { slot: i }); return; }    // Reversal Cannon: nothing to fire back yet
+    if (c.spell && !c.silence) { emit('nope', { slot: i }); return; }
+    if (c.reverse && !E.last) { emit('nope', { slot: i }); return; }
     const cost = T.energyOn ? c.cost || 0 : 0;
     if (energy < cost) { emit('nope', { slot: i }); emit('banner', { text: 'Not enough energy' }); return; }
     energy -= cost; cancelFocus(); stats.cards++;
-    const silenced = silenceNext; silenceNext = false;  // a Silencer played before this: this card works, then leaves the deck
+    const silenced = silenceNext; silenceNext = false;
     P.rec = T.recovery; P.act = { k: c.anim || 'slash', t0: gt, card: c };
     const blink = P.block && (c.anim === 'slash' || c.anim === 'thrust') && c.dmg > 0 && !E.dead && P.r === E.r && E.c - 1 !== P.c;
-    let from = null;                                 // where a dash set out from: its blow is worked out from there
-    if (c.shape === 'dash') {                        // down the row to the end (or just short of the enemy there), then home
+    let from = null;
+    if (c.shape === 'dash') {
       from = { c: P.c, r: P.r }; const home = P.home || from, to = !E.dead && E.r === P.r && E.c === 5 ? 4 : 5;
       emit('blink', { who: 'p', from: [P.c, P.r], to: [to, P.r], dash: true }); mover.place(to, P.r); P.home = home;
       P.rec = Math.max(P.rec, T.dashMs + 60); later.push({ at: gt + T.dashMs, fn: goHome });
@@ -226,11 +197,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (c.guard) { P.guard = Math.min(.95, c.guard); P.guardT = c.guardMs || 1500; emit('ward'); }
     if (c.heal) { const hv = Math.min(c.heal, P.max - P.hp); P.hp += hv; emit('heal', { v: hv }); }
     if (c.steal) steal(c.steal);
-    if (c.selfDmg) {                                 // Self-Destruct Button: Kit takes hers first; if she falls, that's the fight
+    if (c.selfDmg) {
       selfHurt(c.selfDmg); if (P.dead || E.dead) return;
       emit('burst', { card: c, tiles: [[E.c, E.r]] }); hitEnemy(c.dmg); return;
     }
-    if (c.reverse) {                                 // Reversal Cannon: the enemy's last attack, mirrored onto its side, at its damage
+    if (c.reverse) {
       const t = E.last.tiles.map(([x, y]) => [5 - x, y]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
       emit('burst', { card: c, tiles: t });
       if (!E.dead && onTiles(t, E.c, E.r)) hitEnemy(Math.round(E.last.dmg * c.reverse)); else emit('whiff');
@@ -242,16 +213,16 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     for (let h = 0; h < hits; h++) { const go = () => cardHit(c, tiles, c0, r0); if (h === 0 && !lead) go(); else later.push({ at: gt + lead + MULTI_MS * h, fn: go }); }
   }
   function cardHit(c, tiles, c0, r0) {
-    if (c.shape === 'wave') {                        // along the ground a panel at a time: it hits the enemy on the panel it reaches
-      let done = false;                              // a hole stops it
+    if (c.shape === 'wave') {
+      let done = false;
       for (let k = c0 + 1; k < 6; k++) later.push({ at: gt + (k - c0 - 1) * T.waveMs, fn: () => {
         if (done) return; if (isHole(k, r0)) { done = true; return; }
         emit('wave', { card: c, c: k, r: r0 });
-        if (c.breaks && k >= efront() && !panAt(k, r0)) { PAN[k][r0] = { k: 'crack', t: c.breaks, t0: c.breaks }; emit('panel', { c: k, r: r0, k: 'crack' }); }   // Fault Line
+        if (c.breaks && k >= efront() && !panAt(k, r0)) { PAN[k][r0] = { k: 'crack', t: c.breaks, t0: c.breaks }; emit('panel', { c: k, r: r0, k: 'crack' }); }
         if (!E.dead && E.c === k && E.r === r0) { done = true; resolve(true, c); } else if (k === 5) emit('whiff'); } });
       return;
     }
-    if (c.shape === 'crack') {                       // tear up the panel ahead (a hole for a while) and throw it along the row
+    if (c.shape === 'crack') {
       const fc = c0 + 1; if (fc > 5 || isHole(fc, r0)) { emit('whiff'); return; }
       const under = !E.dead && E.c === fc && E.r === r0, k = under ? 'crack' : 'hole', ms = c.hole || 4000;
       PAN[fc][r0] = { k, t: ms, t0: ms }; emit('panel', { c: fc, r: r0, k });
@@ -276,11 +247,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (P.gbrk > 0 || P.dead || over) { emit('fail'); return; }
     if (FL.drinkT >= 0) { emit('fail'); return; }
     cancelFocus(); P.block = true;
-    if (gt - P.lastPress >= T.parryWhiff) { P.pst = 1; P.pt = eff.parryWin(); }     // mashing opens no window
+    if (gt - P.lastPress >= T.parryWhiff) { P.pst = 1; P.pt = eff.parryWin(); }
     P.lastPress = gt; emit('raise');
   }
   function dodge() {
-    if (!T.dodgeOn) return;                          // dodge is switched off for now (Tuning -> Dodge)
+    if (!T.dodgeOn) return;
     if (dodgeCd > 0 || P.rec > 0 || P.dead || over || FL.drinkT >= 0) return;
     cancelFocus(); dodgeT = T.dodgeIf; dodgeCd = eff.dodgeCd(); emit('dodge');
   }
@@ -288,54 +259,50 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (FL.drinkT >= 0 || focusP >= 0 || P.dead || over) return;
     if (P.block) { emit('fail'); return; }
     if (FL.n <= 0) { emit('fail'); emit('banner', { text: 'No flasks left' }); return; }
-    if (T.punish && E.def.punish && !E.dead && E.broken <= 0 && !warns.length) E.atkCd = Math.min(E.atkCd, E.def.punish);   // it saw you raise the flask
+    if (T.punish && E.def.punish && !E.dead && E.broken <= 0 && !warns.length) E.atkCd = Math.min(E.atkCd, E.def.punish);
     FL.n--; FL.drinkT = 0; FL.healed = false; stats.flasks++; emit('drink');
   }
 
-  // ---- the draft (Focus) --------------------------------------------------------------------------------------------
   const room = () => hand.filter(x => !x).length;
   function openDraft() {
     draft.open = true; focusHeld = false; focusP = -1; buf.length = 0;
     const n = eff.dealt(); while (draft.hand.length < n) draft.hand.push(null);
     for (let i = 0; i < n; i++) if (!draft.hand[i]) draft.hand[i] = drawCard();
-    for (let i = draft.hand.length - 1; i >= n; i--) if (!draft.hand[i]) draft.hand.splice(i, 1);   // a row grown by a spell shrinks back as it empties
-    if (nextDraw) { dealIn(drawN(nextDraw)); nextDraw = 0; }   // Bull Market's card from last draft
+    for (let i = draft.hand.length - 1; i >= n; i--) if (!draft.hand[i]) draft.hand.splice(i, 1);
+    if (nextDraw) { dealIn(drawN(nextDraw)); nextDraw = 0; }
     draft.discarding = 0; draft.thenDraw = 0;
     draft.sel = []; draft.src = -1; draft.msg = ''; draft.cur = Math.max(0, draft.hand.findIndex(x => x));
     emit('draftOpen');
   }
   const picked = () => draft.sel.map(i => draft.hand[i]);
-  /* put cards into the draft: the empty places first, then new places at the end (the row grows) */
   function dealIn(cps) { for (const cp of cps) { const k = draft.hand.indexOf(null); if (k >= 0) draft.hand[k] = cp; else draft.hand.push(cp); } }
   function drawN(n) { const out = []; for (let k = 0; k < n; k++) { const cp = drawCard(); if (!cp) break; out.push(cp); } return out; }
-  function drawSwords(n) {                           // Swordsman: sword cards from the draw pile, then the discard
+  function drawSwords(n) {
     const out = [];
     for (const pile of [draw, discard]) for (let k = 0; k < pile.length && out.length < n; ) { if (def(pile[k]) && def(pile[k]).sword) out.push(pile.splice(k, 1)[0]); else k++; }
     return out;
   }
-  /* take a card out of the draft (cast or discarded): its place empties, and picks and a marked fusion that pointed at it let go */
   function takeOut(i) { const cp = draft.hand[i]; draft.hand[i] = null; draft.sel = draft.sel.filter(k => k !== i); if (draft.src === i) draft.src = -1; discard.push(...(cp.parts || [cp])); return cp; }
   function castSpell(i) {
     const cp = draft.hand[i], c = def(cp); takeOut(i); draft.msg = ''; emit('spell', { id: c.id, at: i });
     if (c.discard) { const left = draft.hand.filter(Boolean).length; draft.discarding = Math.min(c.discard, left); draft.thenDraw = c.draw || 0; if (!draft.discarding) finishDiscard(); else draft.msg = `Discard ${draft.discarding}`; return; }
     if (c.draw) dealIn(drawN(c.draw));
     if (c.drawSword) dealIn(drawSwords(c.drawSword));
-    if (c.drawNext) nextDraw += c.drawNext;           // Bull Market: more in the next draft
-    if (c.purge) {                                    // Neuter: the draw pile's non-spells go to the discard (for this fight; a reshuffle brings them back)
+    if (c.drawNext) nextDraw += c.drawNext;
+    if (c.purge) {
       for (let k = draw.length - 1; k >= 0; k--) if (!(def(draw[k]) && def(draw[k]).spell)) discard.push(draw.splice(k, 1)[0]);
     }
-    // c.limit (Ultimate Limiter) only does something in versus, which solo runs don't have
     draft.cur = Math.max(0, draft.hand.findIndex(x => x));
   }
   function finishDiscard() { draft.discarding = 0; draft.msg = ''; dealIn(drawN(draft.thenDraw)); draft.thenDraw = 0; draft.cur = Math.max(0, draft.hand.findIndex(x => x)); }
   function draftPick(i = draft.cur) {
     const cp = draft.hand[i]; if (!cp) return;
-    if (draft.discarding > 0) {                      // Disgraceful Charity: these picks are thrown away
+    if (draft.discarding > 0) {
       takeOut(i); emit('discard', { at: i }); draft.discarding--;
       if (draft.discarding > 0 && draft.hand.some(x => x)) draft.msg = `Discard ${draft.discarding}`; else finishDiscard();
       return;
     }
-    if (def(cp) && def(cp).spell && !def(cp).silence) { castSpell(i); return; }   // Silencer is picked and played like any card
+    if (def(cp) && def(cp).spell && !def(cp).silence) { castSpell(i); return; }
     const k = draft.sel.indexOf(i);
     if (k >= 0) { draft.sel.splice(k, 1); emit('select', { on: false }); return; }
     if (draft.sel.length >= room()) { emit('fail'); draft.msg = 'Your hand is full'; return; }
@@ -350,12 +317,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (draft.src === i) { draft.src = -1; emit('select', { on: false }); return; }
     const a = draft.hand[draft.src], r = fusionOf(a, cp);
     if (!r) { emit('fail'); draft.msg = `${def(a).n} and ${def(cp).n} don't combine`; return; }
-    const f = { ...copy(r, cards), up: a.up || cp.up, code: WILD, parts: [...(a.parts || [a]), ...(cp.parts || [cp])] };   // fused cards are wild
+    const f = { ...copy(r, cards), up: a.up || cp.up, code: WILD, parts: [...(a.parts || [a]), ...(cp.parts || [cp])] };
     const at = draft.src; draft.hand[at] = f; draft.hand[i] = null;
     draft.sel = draft.sel.filter(k => k !== at && k !== i); draft.cur = at; draft.src = -1; emit('fuse', { at });
   }
   function draftConfirm() {
-    if (draft.discarding > 0) { emit('fail'); return; }   // finish discarding first
+    if (draft.discarding > 0) { emit('fail'); return; }
     const chosen = picked();
     draft.sel.forEach(i => { draft.hand[i] = null; });
     let k = 0; for (let i = 0; i < 5 && k < chosen.length; i++) if (!hand[i]) hand[i] = chosen[k++];
@@ -366,7 +333,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function draftMove(d) { const n = draft.hand.length; draft.cur = (draft.cur + d + n) % n; draft.msg = ''; }
 
-  // ---- the enemy ----------------------------------------------------------------------------------------------------
   function pickAttack() {
     let list = [...(E.def.attacks || []), ...(E.p2 && E.def.phase2 ? E.def.phase2.attacks || [] : [])];
     const al = list.filter(a => !a.aligned || P.r === E.r); if (al.length) list = al;
@@ -376,7 +342,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function patTiles(a) {
     const pc = P.c, pr = P.r, F = front(), inb = ([c, r]) => c >= 0 && c <= F && r >= 0 && r < 3, p = a.pattern || 'target';
-    const line = r => Array.from({ length: F + 1 }, (_, c) => [c, r]);   // Kit's columns: one more while she holds a stolen one
+    const line = r => Array.from({ length: F + 1 }, (_, c) => [c, r]);
     if (a.tiles) return a.tiles.filter(inb);
     switch (p) {
       case 'target': case 'blink': return [[pc, pr]];
@@ -396,23 +362,23 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const enemyBusy = () => later.some(l => l.enemy);
   function enemyAttack(a, rep = 0, seeked = false, dimmed = false) {
     a = a || pickAttack(); if (!a) return;
-    if (a.seek && T.seek && !rep && !seeked && E.r !== P.r) {   // row attacks and shockwaves step into your row first
+    if (a.seek && T.seek && !rep && !seeked && E.r !== P.r) {
       const ms = (E.def.move && E.def.move.ms) || 140; E.fx = E.x; E.fy = E.y; E.r = P.r; E.mt = 0; emit('enemyStep');
       later.push({ at: gt + ms + 60, enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, 0, true); } });
       return;
     }
-    if (a.dim && T.dimOn && !rep && !dimmed) {         // a dim attack: the screen dims and time stops while the enemy winds up (Battle Network)
+    if (a.dim && T.dimOn && !rep && !dimmed) {
       dimT = dimMs = Math.max(100, a.dimMs || T.dimMs); dimA = a; E.atk = a; emit('dim', { atk: a, ms: dimMs }); return;
     }
     const dur = rep ? Math.max(420, Math.round(a.windup * .6)) : a.windup, dmg = Math.round(a.dmg * T.enemyDmg * (E.dmgMult || 1));
     const base = { parryable: a.parryable !== false, guardable: a.guard !== false, atk: a, rep, dmg };
-    if (a.pattern === 'wave') {                        // a shockwave runs down the row panel by panel, front to back
+    if (a.pattern === 'wave') {
       const row = a.row === 'player' ? P.r : E.r, tr = a.travel || 220;
       for (let k = 0; k <= front(); k++) warns.push({ ...base, tiles: [[front() - k, row]], t: 0, dur: dur + k * tr, sub: k > 0, wave: true });
     } else warns.push({ ...base, tiles: patTiles(a), t: 0, dur });
-    if (!rep) E.last = { tiles: warns.filter(w => w.atk === a && !w.rep).flatMap(w => w.tiles), dmg, name: a.name || a.id };   // for Reversal Cannon
+    if (!rep) E.last = { tiles: warns.filter(w => w.atk === a && !w.rep).flatMap(w => w.tiles), dmg, name: a.name || a.id };
     E.charge = dur; E.cT0 = gt; E.atk = a; emit('warn', { atk: a });
-    if (a.rip && !rep) E.ripC = rip(a);                // Tear and Hurl: the panel comes up as the telegraph starts
+    if (a.rip && !rep) E.ripC = rip(a);
   }
   function enemyLand(w) {
     const a = w.atk; E.atk = a; E.swing = Math.max(390, (a && a.recovery) || 0); E.swT0 = gt;
@@ -423,14 +389,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     }
     emit('land', { tiles: w.tiles, atk: a }); leavePanels(w.tiles, a && a.leave);
     if (a && a.rip) { const hit = !P.dead && P.r === E.r; emit('shot', { r: E.r, c0: E.ripC ?? E.c, c1: hit ? P.c : -1, kind: 'slab', foe: true }); E.ripC = null; }
-    if (a && a.steal && !E.dead) enemySteal(a.steal);   // Seize the Gate: Kit's front column is the enemy's for a while
+    if (a && a.steal && !E.dead) enemySteal(a.steal);
     if (a && a.repeat && w.rep < a.repeat.n && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.repeat.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, w.rep + 1); } });
     else if (a && a.then && !w.wave && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } });
   }
 
-  // ---- input --------------------------------------------------------------------------------------------------------
-  /* actions: 'use' (selected card), 's0'..'s4' (a slot), 'prev', 'next', 'guard', 'dodge', 'flask', 'focus', and in the draft
-     'left', 'right', 'pick', 'combine', 'go'. release(a) for 'guard' and 'focus'. */
   function press(a) {
     if (over) return;
     if (draft.open) {
@@ -450,23 +413,19 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function release(a) {
     if (a === 'guard') P.block = false;
-    if (a === 'focus') focusHeld = false;          // let go early: time speeds back up (T.focusDrainMs)
+    if (a === 'focus') focusHeld = false;
   }
 
-  // ---- time ---------------------------------------------------------------------------------------------------------
-  /* dirPressed / dirHeld: movement input this tick (from input.js) */
   function update(dt, dirPressed = [], dirHeld = null) {
     if (draft.open) return;
     if (over) { overT += dt; return; }
-    if (dimT > 0) {                                    // a dim attack: everything holds still; then it goes on as usual
+    if (dimT > 0) {
       dimT -= dt; if (dimT > 0) return;
       dimT = 0; const a = dimA; dimA = null; emit('dimEnd');
       if (a && !E.dead && !P.dead) enemyAttack(a, 0, true, true); return;
     }
     if (stop > 0) { stop = Math.max(0, stop - dt); return; }
     if (intro > 0) { intro = Math.max(0, intro - dt); return; }
-    // Focus: hold its button once the bout is old enough. The charge runs in real time and slows everything else, Kit too,
-    // until time stops and the draft opens; let go early and it drains away, and time speeds back up
     if (focusHeld && focusP < 0) {
       if (boutT >= eff.boutMs() && FL.drinkT < 0 && P.pst !== 1) { focusP = 0; emit('focusStart'); }
       else if (!nrWarned) { nrWarned = true; if (boutT < eff.boutMs()) emit('banner', { text: 'Focus not ready' }); }
@@ -475,7 +434,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (focusHeld) { focusP += dt / T.focusMs; if (focusP >= 1) { openDraft(); return; } }
       else { focusP = T.focusDrainMs > 0 ? focusP - dt / T.focusDrainMs : -1; if (focusP <= 0) focusP = -1; }
     }
-    dt *= timeScale();                               // from here on, the fight's own time
+    dt *= timeScale();
     gt += dt; boutT += dt;
     dodgeT = Math.max(0, dodgeT - dt); dodgeCd = Math.max(0, dodgeCd - dt);
 
@@ -485,7 +444,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (FL.drinkT >= T.drinkMs) FL.drinkT = -1;
     }
 
-    // movement: Battle Network steps, slowed while drinking
     const slow = FL.drinkT >= 0 ? T.slowMult : 1;
     const free = P.rec <= 0 && !P.block && P.gbrk <= 0 && !P.dead;
     mover.update(dt / slow, free ? dirPressed : [], free ? dirHeld : null);
@@ -494,17 +452,14 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     P.rec = Math.max(0, P.rec - dt); P.inv = Math.max(0, P.inv - dt);
     if (stealT > 0) { stealT -= dt; if (stealT <= 0) endSteal(); }
     if (lostT > 0) { lostT -= dt; if (lostT <= 0) { lostT = 0; setCols(); } }
-    if (E.home && E.home.c < efront()) E.home.c = efront();          // a blink's way home never lands on a stolen column
+    if (E.home && E.home.c < efront()) E.home.c = efront();
     if (P.guardT > 0) { P.guardT -= dt; if (P.guardT <= 0) { P.guardT = 0; P.guard = 0; } }
-    // due follow-ups: take the list first, because one can clear others (a KO empties the queue, a posture break drops the
-    // enemy's); a follow-up removed that way doesn't run
     for (const l of later.filter(l => gt >= l.at)) { const k = later.indexOf(l); if (k < 0) continue; later.splice(k, 1); l.fn(); }
     if (P.pst === 1) { P.pt -= dt; if (P.pt <= 0) { P.pst = 0; P.pt = 0; } }
     if (P.bstun > 0) { P.bstun -= dt; if (P.bstun <= 0) { P.bstun = 0; if (E.swing > 0 && !P.dead) emit('open'); } }
     if (P.gbrk > 0) { P.gbrk -= dt; if (P.gbrk <= 0) { P.gbrk = 0; P.post = 0; } }
     else if (P.post > 0) { P.pzT += dt; if (P.pzT > 600) P.post = Math.max(0, P.post - dt * T.postRegen / 1000); }
 
-    // cards pressed while busy
     while (buf.length) {
       if (canAct()) { const a = buf.shift(); useCard(a.slot); continue; }
       if (gt - buf[0].t > T.buffer) { buf.shift(); continue; }
@@ -512,7 +467,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     }
     if (T.energyOn) energy = Math.min(5, energy + dt / (T.regen * 1000 * multOf('regenMult')));
 
-    // the enemy
     const ED = E.def, gapM = T.atkGap / 1900 * (E.p2 && ED.phase2 ? ED.phase2.gapMult || 1 : 1);
     if (!E.dead && !P.dead) {
       if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
@@ -527,7 +481,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
           if (o.length) { const [c, r] = o[rand() * o.length | 0]; eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
         }
       }
-      if (T.enemyAtk && aiOn && E.broken <= 0) {        // aiOn: the Attack Lab can stop the enemy picking its own
+      if (T.enemyAtk && aiOn && E.broken <= 0) {
         E.atkCd -= dt;
         if (E.atkCd <= 0 && !E.home && !warns.length && !enemyBusy()) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM; enemyAttack(); }
       }
@@ -537,7 +491,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     else { E.postT += dt; if (E.postT > 1500) E.post = Math.max(0, E.post - dt * .012); }
     E.charge = Math.max(0, E.charge - dt); E.swing = Math.max(0, E.swing - dt); E.flash = Math.max(0, E.flash - dt / 110); E.kb = Math.max(0, E.kb - dt / 160);
 
-    // telegraphs land
     for (let i = warns.length - 1; i >= 0; i--) {
       const w = warns[i]; w.t += dt; if (w.t < w.dur) continue;
       warns.splice(i, 1);
@@ -552,7 +505,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       else { emit('land', { tiles: w.tiles, atk: w.atk, sub: true }); leavePanels(w.tiles, w.atk && w.atk.leave);
         const a = w.atk; if (a && a.then && !warns.some(x => x.wave) && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } }); }
     }
-    // panels: timers and burning
     for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {
       const q = PAN[c][r]; if (!q) continue; q.t -= dt;
       if (q.k === 'fire' && P.c === c && P.r === r && !P.dead && dodgeT <= 0) { q.tick -= dt; if (q.tick <= 0) { q.tick = 500; burnPlayer(T.fireTick); } }
@@ -560,7 +512,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     }
   }
 
-  // the fight opens on the draft
   openDraft();
 
   return {
@@ -569,15 +520,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get focus() { return focusP; }, get timeScale() { return timeScale(); }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
     get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
-    get stolen() { return stealT; },               // ms left on a Panel Steal (0: none)
-    get lost() { return lostT; },                  // ms left on an enemy's steal of Kit's front column (0: none)
-    get border() { return PCOL[1] + 1; },          // the enemy's first column: 3, or 4 / 2 while a column is stolen
+    get stolen() { return stealT; },
+    get lost() { return lostT; },
+    get border() { return PCOL[1] + 1; },
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
-    /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null }; },
     get door() { return door; },
-    /* the Attack Lab: the enemy does this attack now (an attack in ENEMIES' format), if it's free to; ai turns its own
-       picking on or off. busy: something of its own is still telegraphed or under way */
     attack(a) { if (over || draft.open || E.dead || E.broken > 0 || P.dead || !a) return false; enemyAttack(a); return true; },
     get ai() { return aiOn; }, set ai(v) { aiOn = !!v; },
     get busy() { return dimT > 0 || warns.length > 0 || enemyBusy() || !!E.home || later.some(l => l.enemy); },
@@ -585,7 +533,6 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
-    /* testing: end the fight at once */
     devEnd(win) { if (over) return; draft.open = false; if (win) { E.broken = 0; hitEnemy(E.hp); } else { P.inv = 0; P.block = false; P.pst = 0; hurtPlayer(Math.max(1, P.hp)); } },
   };
 }

@@ -1,7 +1,3 @@
-/* YOU DIED, after Elden Ring: when Kit falls, a dark band fades in across the middle of the screen with the words in red
-   capitals, which slowly grow while it holds. The fight's end waits for it (main.js asks hold()), then the next screen
-   comes and it goes. Tuning -> Death has its numbers and a Try it button.
-   createYouDied({ stageEl, sfx }) -> { play(), update(realDt), stop(), active, hold } */
 import { T } from '../tuning.js';
 
 export function createYouDied({ stageEl, sfx = {} }) {
@@ -21,7 +17,6 @@ export function createYouDied({ stageEl, sfx = {} }) {
 
   return {
     play() { t = 0; out = -1; sounded = false; root.hidden = false; paint(0, 0); },
-    // it fades out quickly (the next screen is coming); stop(true) drops it at once
     stop(now) { if (t < 0) return; if (now) { t = -1; root.hidden = true; } else if (out < 0) out = 0; },
     update(dt) {
       if (t < 0) return;
@@ -29,12 +24,11 @@ export function createYouDied({ stageEl, sfx = {} }) {
       const s = Math.max(0, t - T.youDiedDelay);
       if (s > 0 && !sounded) { sounded = true; sfx.died && sfx.died(); }
       const a = ease(Math.min(1, s / Math.max(1, T.youDiedFade))), grow = Math.min(1, s / Math.max(1, T.youDiedFade + T.youDiedHold));
-      if (out < 0 && s >= T.youDiedFade + T.youDiedHold) out = 0;   // held its time: it goes by itself (Try it on the menu too)
+      if (out < 0 && s >= T.youDiedFade + T.youDiedHold) out = 0;
       if (out >= 0) { out += dt; const k = 1 - Math.min(1, out / 350); paint(a * k, grow); if (k <= 0) { t = -1; root.hidden = true; } return; }
       paint(a, grow);
     },
     get active() { return t >= 0; },
-    // how long the fight's end should wait after the fall before moving on (0 when it's off)
     get hold() { return T.youDiedOn ? T.youDiedDelay + T.youDiedFade + T.youDiedHold : 0; },
   };
 }

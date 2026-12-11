@@ -1,5 +1,3 @@
-/* Draws a fight in the 3D scene: Kit's and the enemy's animation, telegraphs on the flagstones, panel hazards, card
-   and impact effects, afterimages. It only reads the fight's state and reacts to its events; it never changes them. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { tileX, tileZ } from '../combat/grid.js';
@@ -7,9 +5,8 @@ import { SEQ } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
 import { retro, cardSfx } from '../audio.js';
 
-const TOP = .125;                                     // the flagstones' top surface
+const TOP = .125;
 
-// ---- effect textures (white; tinted by material colour) ---------------------------------------------------------
 const tex = (c, mip = false) => { const t = texture(c, { wrap: false, mip }); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
 const T_FRAME = tex(paint(52, 52, (x, y) => { const e = Math.min(x, y, 51 - x, 51 - y), corner = (x < 9 || x > 42) && (y < 9 || y > 42);
   return e < 2 || (corner && e < 4) ? [255, 255, 255, 255] : e < 4 && bayer(x, y) > .5 ? [255, 255, 255, 160] : [0, 0, 0, 0]; }));
@@ -28,24 +25,20 @@ const addMat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transpa
 
 export function createFightView({ scene, stage, air, rig, sheet, kitSprite, input, sfx }) {
   let foeSprite = null, foeLook = {}, auraT = 0, trailT = 0;
-  /* a dim attack's shade: a full-screen dark layer drawn after the world and before the fighters (they're moved to the
-     late, transparent pass while it shows), so everything dims but them */
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
     uniforms: { a: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: 'uniform float a; void main(){ gl_FragColor = vec4(0.02, 0.01, 0.03, a); }' }));
   shade.frustumCulled = false; shade.renderOrder = 900; shade.visible = false; scene.add(shade);
   let dimA = 0, lit = false;
-  function lift(on) {                                // the fighters over the shade, or back to the usual pass
+  function lift(on) {
     if (on === lit) return; lit = on;
     for (const s of [kitSprite, foeSprite]) if (s) { s.card.renderOrder = on ? 950 : 0; s.mat.transparent = on; s.mat.needsUpdate = true; }
   }
   const A = sheet.meta.anims;
-  const fx = [];                                     // transient effects: { obj, t, dur, step(u, obj) }
-  /* a burning panel glows; otherwise a slab keeps its stage's own glow (the neon city's seams) */
+  const fx = [];
   const heat = (m, on) => { if (!m || !m.emissive) return; if (m.userData.em0 == null) m.userData.em0 = m.emissive.getHex(); m.emissive.setHex(on ? 0x3a1206 : m.userData.em0); };
   const flat = (w, h, map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color)); m.rotation.x = -Math.PI / 2; return m; };
 
-  // ---- telegraph and hazard layers on the panels (telegraphs land on Kit's side; Crack can break a panel anywhere) ---
   const cells = [];
   for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {
     const slab = stage.tiles.find(t => t.userData.c === c && t.userData.r === r);
@@ -67,7 +60,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   let flashI = 0;
   const lightUp = (x, y, z, color, i) => { flash.position.set(x, y, z); flash.color.set(color); flashI = Math.max(flashI, i); };
 
-  // ---- afterimages -----------------------------------------------------------------------------------------------
   const ghosts = [];
   function ghost(sprite, color = 0x4f7c82, alpha = .7) {
     if (!T.ghosts) return;
@@ -77,7 +69,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     ghosts.push({ m, a: alpha });
   }
 
-  // ---- effects ---------------------------------------------------------------------------------------------------
   const billboard = (map, color, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color));
   function effect(obj, dur, step) { scene.add(obj); fx.push({ obj, t: 0, dur, step }); }
   const tilePos = (c, r, y = .45) => new THREE.Vector3(tileX(c), y, tileZ(r));
@@ -112,11 +103,10 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       lightUp(p.x, .7, p.z, 0xff7a2a, 6);
     }
   }
-  /* a shot along the row: a ball (Cannon), a pellet (each of the Gatling's), or a torn-up panel (Crack) */
   function shot(r, c0, c1, color, kind) {
     const x0 = tileX(c0) + (kind === 'slab' ? 0 : .3), x1 = c1 >= 6 ? tileX(5) + 1.5 : c1 < 0 ? tileX(0) - 1.5 : tileX(c1), z = tileZ(r), dur = Math.max(70, Math.abs(x1 - x0) * 26);
     let m;
-    if (kind === 'slab') { if (color === 0xffffff) color = 0xb89a7a;   // an enemy's thrown panel: stone
+    if (kind === 'slab') { if (color === 0xffffff) color = 0xb89a7a;
       m = new THREE.Mesh(new THREE.BoxGeometry(.5, .08, .5), new THREE.MeshLambertMaterial({ color, emissive: color, emissiveIntensity: .25 })); }
     else m = billboard(T_ORB, color, kind === 'pellet' ? .12 : .22, kind === 'pellet' ? .12 : .22);
     const a = new THREE.Vector3(x0, kind === 'slab' ? .2 : .45, z), b = new THREE.Vector3(x1, .45, z);
@@ -125,13 +115,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       if (Math.random() < .6) air.spark(o.position.x, o.position.y, o.position.z, kind === 'slab' ? 0xb8a48c : color, 1, { spread: .15, life: 160, grav: kind === 'slab' ? 1 : 0 }); });
     if (kind !== 'slab') { popFlash(new THREE.Vector3(x0, .45, z), 0xfff0c0, .3, 80); lightUp(x0, .6, z, color, 2); }
   }
-  /* Sonic Wave crossing a panel: a ring on the ground, a puff, a rising streak */
   function wavePanel(c, r, color) {
     const p = tilePos(c, r, .3); ring(new THREE.Vector3(p.x, TOP + .02, p.z), color, 260, .9); air.puff(p.x, p.z, 6);
     const m = billboard(T_STREAK, color, .9, .26); m.position.set(p.x, .25, p.z);
     effect(m, 200, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(Math.PI / 2); o.position.y = .2 + u * .3; o.scale.set(.6 + u * .4, 1, 1); o.material.opacity = 1 - u; });
   }
-  /* Wood Strike: stakes burst up out of each panel */
   function spikes(tiles, color) {
     for (const [c, r] of tiles) {
       const p = tilePos(c, r, 0);
@@ -153,7 +141,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     effect(m, dur, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.setScalar(1 + u * 1.5); o.material.opacity = 1 - u; });
   }
 
-  // ---- reacting to the fight's events ---------------------------------------------------------------------------
   const kitPos = f => tilePos(f.P.c, f.P.r, .45), foePos = f => new THREE.Vector3(tileX(f.E.x), .5, tileZ(f.E.y));
   let foeFlash = 0, kitSquash = 0;
   function onEvent(e, f) {
@@ -163,7 +150,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'pland': ghost(kitSprite, 0x4f7c82, .55); air.puff(tileX(e.c), tileZ(e.r), 6); kitSquash = 1; break;
       case 'pbump': sfx.bump(); rig.shake(.15); input.rumble(0, .35, 60); break;
       case 'cardStep': ghost(kitSprite); sfx.step(); break;
-      case 'card': sfx.use(); cardSfx('card_play', T.cardPlayVol); input.rumble(.25, 0, 40); break;   // the card flicked out, under its attack
+      case 'card': sfx.use(); cardSfx('card_play', T.cardPlayVol); input.rumble(.25, 0, 40); break;
       case 'slashFx': slashFx(e.tiles, col, e.kind); break;
       case 'beam': beam(e.r, e.c0, e.c1, col); break;
       case 'lob': lob(e.from, e.to, col); sfx.lob(); break;
@@ -172,7 +159,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'wave': wavePanel(e.c, e.r, col); sfx.wave(); rig.shake(.08); break;
       case 'spike': spikes(e.tiles, col); sfx.boom(); rig.shake(.2); break;
       case 'steal': stage.setBorder(e.border ?? (e.on ? 4 : 3));
-        if (e.border === 2) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(2), TOP + .02, tileZ(r)), 0xff5a3a, 360, 1); sfx.steal(); }   // an enemy took Kit's column
+        if (e.border === 2) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(2), TOP + .02, tileZ(r)), 0xff5a3a, 360, 1); sfx.steal(); }
         if (e.on) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(3), TOP + .02, tileZ(r)), 0x5ad0ff, 360, 1); sfx.steal(); } break;
       case 'panel': if (e.k) retro(e.k === 'hole' ? 'panel_break_hole' : e.k === 'fire' ? 'panel_ignite' : 'panel_crack', .8);
         if (e.c >= 3 && e.k) { const p = tilePos(e.c, e.r, .2); air.puff(p.x, p.z, 10); air.spark(p.x, .2, p.z, 0xb8a48c, 10, { up: 1.2, spread: 1, life: 400 }); } break;
@@ -188,9 +175,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'dodge': sfx.dodge(); ghost(kitSprite, 0xc8f2e6, .8); break;
       case 'ward': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x9fc6d6, 400, 1); sfx.raise(); break;
       case 'heal': air.spark(kp.x, .3, kp.z, 0xb9e07a, 14, { up: 1.2, spread: .5, life: 600, grav: -.5 }); sfx.heal(); break;
-      case 'break': if (T.breakFlash > 0) { popFlash(ep, 0xe0bf62, 1.2 * T.breakFlash, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9 * T.breakFlash); } rig.shake(.8);   // the camera: main.js, the break zoom sfx.break(); input.rumble(1, .6, 260); break;
+      case 'break': if (T.breakFlash > 0) { popFlash(ep, 0xe0bf62, 1.2 * T.breakFlash, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9 * T.breakFlash); } rig.shake(.8);
       case 'pbreak': rig.shake(.6); sfx.pbreak(); input.rumble(1, .8, 240); break;
-      case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.shake(1);   // the camera: main.js, the KO zoom sfx.ko(); input.rumble(1, 1, 320); break;
+      case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.shake(1);
       case 'fallen': rig.shake(.8); break;
       case 'warn': sfx.warn(); break;
       case 'land': for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {};
@@ -208,23 +195,22 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'bout': sfx.go(); cardSfx('cards_to_hand', .7); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': if (!cardSfx('card_fuse', .9)) sfx.fuse(); break;
       case 'spell': sfx.spell(); cardSfx('spell_cast_paper', .7); break;
-      case 'dim': sfx.phase(); input.rumble(.4, .2, 160); break;   // a dim attack: time stops
+      case 'dim': sfx.phase(); input.rumble(.4, .2, 160); break;
       case 'dimEnd': retro('dim_lifts'); break;
-      case 'doorHit': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .55, p.z, 0x7a5236, 10, { up: 1.2, spread: .9, life: 420 }); air.puff(p.x, p.z, 4); sfx.guard(); break; }   // the door takes a hit
+      case 'doorHit': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .55, p.z, 0x7a5236, 10, { up: 1.2, spread: .9, life: 420 }); air.puff(p.x, p.z, 4); sfx.guard(); break; }
       case 'doorBreak': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .6, p.z, 0x5e3d2a, 26, { up: 2, spread: 1.6, life: 700 }); air.spark(p.x, .5, p.z, 0xe0bf62, 8, { up: 1.6, spread: 1.2, life: 600 });
-        air.puff(p.x, p.z, 10); ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xe0bf62, 360, 1); sfx.break(); break; }   // and breaks: splinters and a little gold
-      case 'silence': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x8a93a8, 420, 1); sfx.raise(); break;   // Silencer armed
-      case 'silenced': ghost(kitSprite, 0x8a93a8, .7); sfx.fizzle(); break;   // the card it took leaves the deck
+        air.puff(p.x, p.z, 10); ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xe0bf62, 360, 1); sfx.break(); break; }
+      case 'silence': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x8a93a8, 420, 1); sfx.raise(); break;
+      case 'silenced': ghost(kitSprite, 0x8a93a8, .7); sfx.fizzle(); break;
       case 'discard': if (!cardSfx('card_discard', .7)) sfx.whiff(); break;
       case 'reshuffle': cardSfx('deck_shuffle', .8); break;
       case 'select': if (!cardSfx(e.on === false ? 'card_unpick' : 'card_pick', e.on === false ? .55 : .65)) sfx.select(); break;
-      case 'raise': if (!(f.draft.open && cardSfx('card_pick', .65))) sfx.raise(); break;   // in the draft: a card marked to fuse
-      case 'fail': case 'nope': if (!(f.draft.open && cardSfx('card_refuse', .7))) sfx.fail(); break;   // in the draft: cards that don't go together
+      case 'raise': if (!(f.draft.open && cardSfx('card_pick', .65))) sfx.raise(); break;
+      case 'fail': case 'nope': if (!(f.draft.open && cardSfx('card_refuse', .7))) sfx.fail(); break;
       case 'phase2': rig.push(ep); rig.shake(.4); sfx.phase(); break;
     }
   }
 
-  // ---- animation: which of Kit's cells to show ------------------------------------------------------------------
   const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells };
   function seqFrame(kind, since) {
     const s = SEQ[kind], cs = ANIM_CELLS[kind]; let t = 0;
@@ -255,47 +241,40 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
     return { cell, lift, dx, dz };
   }
-  /* an enemy attack's look: melee slashes use the spin kick, thrusts the palm strike, ranged attacks the rising strike.
-     wind: the anticipation frame held through the telegraph; from: where the strike starts in the cells */
   const ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
   function foeFrame(f, time) {
     const E = f.E, gt = f.gt; let cell = idleCell(time, 400), shake = 0;
     if (E.dead) cell = A.kneel.cells[0];
     else if (E.broken > 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
-    else if (f.dim && f.dim.atk) { const L = ATTACK_LOOK(f.dim.atk), u = Math.min(.999, 1 - f.dim.t / f.dim.ms);   // a dim attack: its whole move, played through the dim
+    else if (f.dim && f.dim.atk) { const L = ATTACK_LOOK(f.dim.atk), u = Math.min(.999, 1 - f.dim.t / f.dim.ms);
       cell = L.cs[Math.min(L.cs.length - 1, Math.floor(u * L.cs.length))]; }
     else if (E.swing > 0 && E.atk) { const L = ATTACK_LOOK(E.atk), u = Math.min(.999, (gt - E.swT0) / 390);
       cell = L.cs[Math.min(L.cs.length - 1, L.from + Math.floor(u * (L.cs.length - L.from)))]; }
     else if (E.charge > 0 && E.atk) { const L = ATTACK_LOOK(E.atk); cell = L.cs[L.wind];
-      shake = E.charge < 160 ? ((gt / 40 | 0) % 2 ? .02 : -.02) : 0; }        // a tremble just before it lands
+      shake = E.charge < 160 ? ((gt / 40 | 0) % 2 ? .02 : -.02) : 0; }
     else if (E.kb > .5) cell = A.hurt.cells[0];
     else if (E.mt < 1) cell = A.step.cells[E.mt < .5 ? 0 : 1];
     return { cell, shake };
   }
 
-  // ---- per frame ---------------------------------------------------------------------------------------------------
   function update(f, dt, time) {
-    // Kit
     const kf = kitFrame(f, time);
     kitSprite.setFrame(kf.cell); kitSprite.lift = kf.lift;
     kitSprite.root.position.set(tileX(f.P.c) + kf.dx, 0, tileZ(f.P.r) + kf.dz);
     if (f.mover.bump > 0) { const k = Math.sin(f.mover.bump / 120 * Math.PI) * .07; kitSprite.root.position.x += f.mover.bumpDir[0] * k; kitSprite.root.position.z += f.mover.bumpDir[1] * k; }
     kitSquash = Math.max(0, kitSquash - dt / 120);
-    // a dim attack: the world darkens (the fighters stay lit) while time holds, and lightens after
     const want = f.dim && T.dimOn ? T.dimDark : 0, fade = Math.max(1, T.dimFadeMs);
     dimA = want > dimA ? Math.min(want, dimA + dt / fade * Math.max(want, .01)) : Math.max(want, dimA - dt / fade * Math.max(T.dimDark, .01));
     shade.material.uniforms.a.value = dimA; shade.visible = dimA > .001; lift(shade.visible);
     const sq = T.squash ? kitSquash : 0; kitSprite.pivot.scale.set(1 + sq * .12, 1 - sq * .1, 1);
     kitSprite.root.visible = !(f.P.inv > 0 && f.P.inv < 560 && (time / 60 | 0) % 2) && !(f.dodging && (time / 40 | 0) % 2);
     kitSprite.mat.emissiveIntensity = T.spriteGlow + (f.P.gbrk > 0 ? .4 : 0);
-    // the enemy
     const ff = foeFrame(f, time);
     foeSprite.setFrame(ff.cell);
     foeSprite.root.position.set(tileX(f.E.x) + ff.shake, 0, tileZ(f.E.y));
     foeFlash = Math.max(0, foeFlash - dt / 110);
     foeSprite.mat.emissive.setRGB(1, 1 - foeFlash * .1, 1 - foeFlash * .3);
     foeSprite.mat.emissiveIntensity = T.spriteGlow + foeFlash * 1.6 + (f.E.charge > 0 && f.E.charge < 160 ? .5 : 0);
-    // the elite's and the boss's aura: embers rising off them, a light that follows, and the boss's burning trail
     const aura = foeLook.aura;
     if (aura && !f.E.dead) {
       const ex = tileX(f.E.x), ez = tileZ(f.E.y), sc = foeLook.scale || 1;
@@ -303,7 +282,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       auraLight.color.set(aura.color); auraLight.position.set(ex, .7 * sc, ez + .2); auraLight.intensity = aura.light * (1 + Math.sin(time * .02) * .15) * (f.E.broken > 0 ? .4 : 1);
       if (aura.trail && f.E.mt < 1) { trailT += dt; if (trailT > 40) { trailT = 0; ghost(foeSprite, 0xff5a2a, .6); } }
     } else auraLight.intensity = 0;
-    // telegraphs: each panel shows the strongest warning on it
     const W = new Map();
     for (const w of f.warns) for (const [c, r] of w.tiles) { const k = c * 3 + r, u = w.t / w.dur, cur = W.get(k); if (!cur || u > cur.u) W.set(k, { u, w }); }
     for (const cl of cells) {
@@ -316,7 +294,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
         cl.fill.material.color.setHex(col).multiplyScalar(.3 + hit.u * .7);
         cl.fill.scale.setScalar(Math.max(.05, hit.u));
       }
-      // hazards
       const p = f.panAt(cl.c, cl.r), k = p && p.k;
       cl.crack.visible = k === 'crack';
       const hole = k === 'hole'; cl.slab.visible = !hole;
@@ -327,7 +304,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     if (fires.length) { const x = fires.reduce((s, cl) => s + tileX(cl.c), 0) / fires.length, z = fires.reduce((s, cl) => s + tileZ(cl.r), 0) / fires.length;
       fireLight.position.set(x, .6, z); fireLight.intensity = (2 + fires.length * 1.2) * (1 + Math.sin(time * .03) * .2); } else fireLight.intensity = 0;
     flashI = Math.max(0, flashI - dt * .035); flash.intensity = flashI;
-    // effects and afterimages
     for (let i = fx.length - 1; i >= 0; i--) { const e = fx[i]; e.t += dt; const u = Math.min(1, e.t / e.dur); e.step(u, e.obj);
       if (e.t >= e.dur) { scene.remove(e.obj); e.obj.material.dispose(); fx.splice(i, 1); } }
     for (let i = ghosts.length - 1; i >= 0; i--) { const g = ghosts[i]; g.a -= dt / 150; g.m.material.opacity = Math.max(0, g.a);
@@ -340,10 +316,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     stage.setBorder(3);
     fireLight.intensity = auraLight.intensity = flash.intensity = flashI = 0;
   }
-  /* a new enemy for a new fight: its sprite and its look (variants.js) */
   function setFoe(sprite, look) { foeSprite = sprite; foeLook = look || {}; auraT = 0; }
-  /* stand both fighters on their starting tiles, idle: a new fight's first frame, and while its opening clash plays
-     (the fight, and so update(), waits for the clash) */
   function place(f) {
     kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(A.idle.cells[0]); kitSprite.lift = 0;
     if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(A.idle.cells[0]); }

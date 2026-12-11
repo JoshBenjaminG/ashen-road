@@ -1,6 +1,3 @@
-/* Enemy looks: every enemy is Kit, recoloured and resized. Keys are her palette roles (assets/kit.json > palette);
-   roles left out keep her own colour. scale stays a whole number so her pixels stay square. aura: embers and a
-   coloured light that follow the fighter (the elite and the boss). Names, HP and attacks are in content/enemies.js. */
 export const VARIANTS = {
   conscript: { name: 'Hollow Conscript', scale: 1, swap: {
     hair: '#8f8a86', hairDark: '#5f5a58', hairDeep: '#3c3837', cloth: '#3a2a22', clothLight: '#6e4b35',

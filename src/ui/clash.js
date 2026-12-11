@@ -1,15 +1,9 @@
-/* The fight's opening clash, after Pokemon Platinum's trainer intros: the screen dims, a band sweeps across, and Kit and
-   her opponent come in large from either side. Both attack, or one attacks and the other guards (at random, or as
-   Tuning says); they meet in the middle, freeze in a flash and a spark for a moment, and the fight starts.
-   The fighters are frames of Kit's sheet (the enemy recoloured and facing left), outlined and scaled up with hard
-   pixels. The fight holds still while it plays; any confirm or Esc skips it. Tuning -> Fight intro has its numbers.
-   createClash({ stageEl, sheet, variants, sfx }) -> { play(enemyId, { stage, onEnd }), update(realDt), skip(), active } */
 import { T } from '../tuning.js';
 import { recolour } from '../render/sprite.js';
 
-const CW = 120, CH = 62, AX = 60, AY = 58;           // every frame is drawn into this box, its anchor (the feet) at AX, AY
+const CW = 120, CH = 62, AX = 60, AY = 58;
 const BAND = { neon: ['#24103a', '#ff3aa8', '#3ad6ff'], japan: ['#3a1410', '#e0782a', '#f0c850'], castle: ['#141c2e', '#9fb4d8', '#e8eef6'], ashroad: ['#2a1a14', '#e0bf62', '#ff8a2a'] };
-const MODES = ['both', 'kit', 'foe'];               // who attacks: both, Kit (the enemy guards), the enemy (Kit guards)
+const MODES = ['both', 'kit', 'foe'];
 
 export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   const root = document.createElement('div'); root.className = 'clash'; root.hidden = true;
@@ -17,7 +11,6 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   stageEl.append(root);
   const kitEl = root.querySelector('.kit'), foeEl = root.querySelector('.foe'), bandEl = root.querySelector('.clash-band'), sparkEl = root.querySelector('.clash-spark'), flashEl = root.querySelector('.clash-flash');
 
-  // ---- frames: a cell of the sheet in its look, outlined (dark, then light), feet on the box's anchor -------------------
   const sheets = {}, cache = {};
   function frame(look, cell, flip) {
     const key = look + '/' + cell + '/' + flip; if (cache[key]) return cache[key];
@@ -35,8 +28,7 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   const anims = sheet.meta.anims;
   const cells = name => (anims[name] || anims.idle).cells;
 
-  // ---- the play ------------------------------------------------------------------------------------------------------------
-  let on = null;                                     // { t, plan, ... } while playing
+  let on = null;
   function play(enemyId, { stage = 'ashroad', onEnd } = {}) {
     const m = T.clashMode | 0, mode = m >= 1 && m <= 3 ? MODES[m - 1] : MODES[Math.random() * 3 | 0];
     const move = () => (Math.random() < .5 ? 'kick' : 'palm');
@@ -49,12 +41,11 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
     stageEl.classList.add('in-clash');
     pose(0); void root.offsetWidth;
   }
-  /* where each fighter stands (% across) and which frame it shows, t ms in (at clashSpeed 1) */
   const ENTER = 240, READY = 420, LUNGE = 220;
   function pose(t) {
     const o = on, hit = READY + LUNGE, attack = who => o.mode === 'both' || o.mode === who;
     const place = (el, who) => {
-      const side = who === 'kit' ? -1 : 1, start = 50 + side * 28, meet = 50 + side * (o.mode === 'both' ? 13 : 10.5);   // where they meet: a kick's reach apart (two kicks, or a kick and a guard)
+      const side = who === 'kit' ? -1 : 1, start = 50 + side * 28, meet = 50 + side * (o.mode === 'both' ? 13 : 10.5);
       let x = start, cell;
       const seq = cells(attack(who) ? (who === 'kit' ? o.kitMove : o.foeMove) : 'guard'), strike = Math.min(4, seq.length - 1);
       if (t < ENTER) { const u = t / ENTER; x = 50 + side * (28 + 40 * (1 - u) * (1 - u)); cell = cells('step')[(t / 70 | 0) % cells('step').length]; }
@@ -70,20 +61,19 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   function update(dt) {
     const o = on; if (!o) return;
     o.t += dt * Math.max(.2, T.clashSpeed);
-    // the band's streaks: racing by, then slowing to a drift at the collision (eased over a quarter second)
     const fast = 1 / .45, slow = fast * Math.max(0, T.clashBandSlow), k = o.hit ? Math.min(1, (o.since || 0) / 250) : 0;
     o.bp = ((o.bp || 0) + dt / 1000 * (fast + (slow - fast) * (1 - (1 - k) * (1 - k)))) % 1;
     root.style.setProperty('--bp', o.bp.toFixed(4));
     const hitAt = READY + LUNGE, out = hitAt + T.clashFreeze * Math.max(.2, T.clashSpeed), end = out + 300;
     if (o.t > 30) root.classList.add('on');
     if (o.t < hitAt) pose(o.t);
-    else if (!o.hit) {                                 // contact: the frame freezes in a flash and a spark
+    else if (!o.hit) {
       o.hit = true; pose(hitAt); root.classList.add('hit');
-      sparkEl.className = T.clashSpark ? 'clash-spark go ' + o.mode : 'clash-spark';   // the blue starburst at contact: off for now (clashSpark)
+      sparkEl.className = T.clashSpark ? 'clash-spark go ' + o.mode : 'clash-spark';
       flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
       if (o.mode === 'both') { sfx.crit && sfx.crit(); } else { sfx.deflect && sfx.deflect(); }
     }
-    if (o.hit) {                                       // from the collision to the end: the shake, fading out
+    if (o.hit) {
       o.since = (o.since || 0) + dt; o.jit = (o.jit || 0) - dt;
       if (o.jit <= 0) { o.jit = 35; const a = shakeNow() * 1.4;
         root.style.setProperty('--sx', ((Math.random() - .5) * 2 * a).toFixed(2) + 'cqh'); root.style.setProperty('--sy', ((Math.random() - .5) * 2 * a).toFixed(2) + 'cqh'); }
@@ -91,7 +81,6 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
     if (o.t >= out && !root.classList.contains('out')) root.classList.add('out');
     if (o.t >= end) finish();
   }
-  /* the shake: full at the collision, fading away (eased) to nothing as the intro ends */
   const span = () => T.clashFreeze * Math.max(.2, T.clashSpeed) + 300;
   const shakeNow = () => { if (!on || !on.hit) return 0; const u = Math.min(1, Math.max(0, (on.t - (READY + LUNGE)) / span()));
     return Math.max(0, T.clashShake) * .55 * (1 - u) * (1 - u); };
@@ -103,7 +92,6 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
     play, update,
     skip() { if (on) finish(); },
     get active() { return !!on; },
-    /* how hard the camera should shake now (0 before the contact) */
     get shake() { return shakeNow(); },
     state: () => on && { t: on.t, mode: on.mode, hit: on.hit },
   };

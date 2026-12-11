@@ -1,13 +1,9 @@
-// The run's rules, headless: every choice of every event, the pedlar, the campfire's three choices, a reward, the
-// map's shape, Attune, the bloodstain, Ascension and abandoning a run. A stub stands in for the screens and answers each one the simplest way.
-// usage: node tools/test_run.mjs
 const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
 const { createRunner, NROWS } = await import('../src/run/run.js');
 const C = await import('../content/cards.js'), E = await import('../content/enemies.js'), V = await import('../content/events.js'), K = await import('../content/kit.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const base = { CARDS: C.CARDS, RELICS: C.RELICS, EVENTS: V.EVENTS, SITES: V.SITES, ENEMIES: E.ENEMIES, ENCOUNTERS: E.ENCOUNTERS, KIT: K.KIT, STARTER: K.STARTER, BONUS_POOL: C.BONUS_POOL, ATTRIBUTES: K.ATTRIBUTES, attrMods: K.attrMods };
 
-/* a runner whose screens answer themselves; `plan` decides what to do on each screen */
 function rig(content, plan, { lose = false } = {}) {
   const seen = [], fights = [];
   const run1 = (name, p) => { seen.push(name); try { plan(name, p, seen); } catch (e) { fails++; console.log('FAIL thrown on', name, e.message); } };
@@ -17,7 +13,6 @@ function rig(content, plan, { lose = false } = {}) {
   return { r, seen, fights };
 }
 
-// every event, every choice
 for (const [id, ev] of Object.entries(V.EVENTS)) ev.choices.forEach((ch, ci) => {
   let done = false;
   const { r, seen } = rig({ ...base, EVENTS: { [id]: ev } }, (name, p) => {
@@ -31,13 +26,11 @@ for (const [id, ev] of Object.entries(V.EVENTS)) ev.choices.forEach((ch, ci) => 
     if (name === 'reward') return p.onPick(null);
   });
   r.newRun();
-  // the choice ran: we got its result screen and moved on to the map (or a fight first)
   ok(seen.includes('eventResult'), `${id} / ${ch.label}: no result screen (${seen.join(' > ')})`);
   ok(seen.filter(s => s === 'map').length >= 2, `${id} / ${ch.label}: never got back to the map (${seen.join(' > ')})`);
   ok(r.run && r.run.hp >= 1 && r.run.hp <= r.run.maxHp, `${id} / ${ch.label}: HP out of range ${r.run && r.run.hp}`);
 });
 
-// the pedlar: buy what we can afford, remove a card, leave
 { let step = 0;
   const { r, seen } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(null);
@@ -51,14 +44,13 @@ for (const [id, ev] of Object.entries(V.EVENTS)) ev.choices.forEach((ch, ci) => 
   ok(r.run.gold < 999, 'pedlar: gold should be spent');
 }
 
-// the campfire: rest, smith, dig
 for (const choice of [0, 1, 2]) {
   let step = 0;
   const { r, seen } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'map') { if (!step++) { const n = r.run.map.rows[1][0]; n.type = 'camp'; r.run.hp = 50; p.onEnter(n.id); } return; }
     if (name === 'event' && p.site === 'camp' && p.event.choices.length === 3) return p.onChoose(choice);
-    if (name === 'event' && p.site === 'camp') return p.onChoose(0);   // move on
+    if (name === 'event' && p.site === 'camp') return p.onChoose(0);
     if (name === 'cardPick') { const k = p.deck.findIndex(c => !p.filter || p.filter(c)); return p.onPick(k); }
     if (name === 'reward') return p.onPick({ type: 'card', card: p.cards[0] });
     if (name === 'eventResult') return p.onContinue();
@@ -70,7 +62,6 @@ for (const choice of [0, 1, 2]) {
   ok(seen.filter(s => s === 'map').length >= 2, `campfire ${choice}: should end back on the map (${seen.join(' > ')})`);
 }
 
-// a fight's reward, and the map's shape
 { let step = 0;
   const { r, seen } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(p.bonus[0]);
@@ -88,7 +79,6 @@ for (const choice of [0, 1, 2]) {
   ok(rows.slice(0, -1).flat().every(n => n.next.length > 0), 'every node leads somewhere');
 }
 
-// Attune at a campfire: one point into Vigor raises max HP by 10; the rest stay unspent
 { let step = 0, hp0 = 0;
   const { r, seen } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(null);
@@ -105,7 +95,6 @@ for (const choice of [0, 1, 2]) {
   ok(r.run.points === 1 + 1, `attune: 1 point left, plus the floor's level-up: ${r.run.points}`);
 }
 
-// the bloodstain: die with gold, and the next run marks a node on that row; clearing it gives the gold back
 { for (const k of Object.keys(mem)) delete mem[k];
   const { r } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(null);
@@ -126,12 +115,10 @@ for (const choice of [0, 1, 2]) {
   ok(marked && marked.stain === 0, 'bloodstain: the node should be cleared');
   ok(r2.run.gold >= gold0 + 77 + 25, `bloodstain: the 77 gold should come back on top of the fight's: ${gold0} -> ${r2.run.gold}`);
   ok(mem['ashenHD.bloodstain.v1'] == null, 'bloodstain: once taken back it is gone');
-  // dying again with no gold leaves nothing behind
   const { r: r3 } = rig(base, (name, p) => { if (name === 'oath') return p.onConfirm(null); if (name === 'map' && r3.run.floor === 0) { r3.run.gold = 0; p.onEnter(r3.run.map.rows[1][0].id); } }, { lose: true });
   r3.newRun(); ok(mem['ashenHD.bloodstain.v1'] == null, 'bloodstain: dying with no gold leaves no stain');
 }
 
-// Ascension: a win at the top tier unlocks the next one, and the tiers' effects reach the fights and the flasks
 { for (const k of Object.keys(mem)) delete mem[k];
   const winRun = () => { const { r, seen } = rig(base, (name, p) => {
       if (name === 'oath') return p.onConfirm(null);
@@ -148,7 +135,7 @@ for (const choice of [0, 1, 2]) {
   ok(w.r.ascState().max === 1 && w.r.ascState().pick === 1, `ascension: winning at 0 should unlock tier 1: ${JSON.stringify(w.r.ascState())}`);
   mem['ashenHD.asc.v1'] = JSON.stringify({ max: 5, pick: 5 });
   let f5 = null, ascShown = null; const { r: r5, fights } = rig(base, (name, p) => {
-    if (name === 'ascension') { ascShown = p; return p.onPick(p.pick); }   // New Run asks which tier, once any is unlocked
+    if (name === 'ascension') { ascShown = p; return p.onPick(p.pick); }
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'map' && r5.run.floor === 0) { const n = r5.run.map.rows[1][0]; return p.onEnter(n.id); }
     if (name === 'reward') return p.onPick(null);
@@ -161,14 +148,12 @@ for (const choice of [0, 1, 2]) {
   const a = w.r.ascState(); ok(a.max === 5, 'ascension: never above 5');
 }
 
-// abandoning from the pause menu files the run as abandoned
 { for (const k of Object.keys(mem)) delete mem[k];
   const { r, seen } = rig(base, (name, p) => { if (name === 'oath') return p.onConfirm(null); });
   r.newRun(); r.abandon();
   const h = JSON.parse(mem['ashenHD.history.v1'] || '[]');
   ok(h[0] && h[0].result === 'abandoned' && seen.includes('summary') && !r.run, `abandon: should file the run and show the summary (${h[0] && h[0].result})`);
 }
-// Silencer: the uids a fight reports as removed leave the run's deck for good
 {
   let removeUid = null, fought = false;
   const mem2 = []; const ui = { show(name, p) { mem2.push(name);
@@ -180,8 +165,6 @@ for (const choice of [0, 1, 2]) {
   const r = createRunner({ ui, startFight, content: base }); const n0 = (r.newRun(), r.run.deck.length);
   ok(removeUid != null && !r.run.deck.some(c => c.uid === removeUid), `Silencer: a removed card leaves the run's deck (${n0} cards before, ${r.run.deck.length} after)`);
 }
-// the treasure door: a fight that keeps it opens a rare ? beside the current node, joined from here and leading on;
-// entering it shows one of the rare events (and the rare events never show at an ordinary ?)
 {
   let phase = 0, here = null, doorNode = null, evShown = null; const T0 = (await import('../src/tuning.js')).T; const dc = T0.doorChance; T0.doorChance = 1;
   const ui = { show(name, p) {

@@ -1,9 +1,3 @@
-/* When scenes play. The game calls cue(trigger, arg, then) at its trigger points (run.js and main.js; the list is TRIGGERS
-   in script.js). Every scene on that trigger whose argument matches and whose conditions pass is queued, and then() runs
-   after the last one ends; with nothing to play, then() runs at once. pump() starts the next queued scene when the screen
-   is clear (no wipe, no menu opening). A fight is paused while a scene plays.
-   The scenes come from content/scenes.js, or from the Director's draft (saved in this browser) once you've edited them.
-   What has played (for once and once per run) and the flags scenes set are saved in this browser too. */
 import { T } from '../tuning.js';
 import { parse, write, fileText } from './script.js';
 
@@ -41,7 +35,7 @@ export function createCues({ player, CAST, SCRIPT, ctx = () => ({}), onStart = (
   }
 
   const queue = [];
-  let fired = new Set();                               // low_hp scenes already cued this fight
+  let fired = new Set();
   function cue(on, arg, then) {
     if (!T.scenesOn || !on) { if (then) then(); return false; }
     const c = ctx(), list = book.scenes.filter(sc => matches(sc, on, arg) && passes(sc, c));
@@ -64,7 +58,6 @@ export function createCues({ player, CAST, SCRIPT, ctx = () => ({}), onStart = (
     get busy() { return player.active || queue.length > 0; },
     get book() { return book; },
     get seen() { return seen; },
-    /* fights: fight_start when one begins; low_hp as Kit's HP falls */
     fightStart(enemyId) { fired = new Set(); cue('fight_start', enemyId); },
     fightTick(f, enemyId) {
       if (!T.scenesOn || !f || f.over || player.active || queue.length) return;
@@ -73,10 +66,8 @@ export function createCues({ player, CAST, SCRIPT, ctx = () => ({}), onStart = (
         fired.add(sc.id); if (passes(sc, c)) queue.push({ sc, then: null, real: true });
       }
     },
-    /* the Director: play any scene now, from any beat, without marking it played or setting flags */
     preview(sc, from = 0) { queue.length = 0; player.stop(); queue.push({ sc, from, then: null, real: false }); },
-    /* the Director's edits: saved as a draft in this browser, and used by the game at once */
-    setBook(cast, scenes) {                           // the same as content/scenes.js: no draft
+    setBook(cast, scenes) {
       const script = write(scenes, cast), same = script === write(parse(SCRIPT, CAST).scenes, CAST) && JSON.stringify(cast) === JSON.stringify(CAST);
       store(DRAFT_KEY, same ? null : { cast, script, at: Date.now() }); readBook();
     },
