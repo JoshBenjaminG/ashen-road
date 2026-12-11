@@ -1,7 +1,7 @@
 /* Sound effects, synthesised: short tones and filtered noise; plus a few recorded clips (CLIPS, in assets/sfx/), loaded
    once the audio context starts. The audio context starts on the first key or click. */
 import { T } from './tuning.js';
-import { RETRO } from './sfxbank.js';
+import { RETRO, CARD } from './sfxbank.js';
 
 let ac = null, master = null;
 function ctx() {
@@ -9,7 +9,7 @@ function ctx() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); }, { once: true }));
+['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); }, { once: true }));
 
 // ---- recorded clips ----------------------------------------------------------------------------------------------
 export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };   // rain: the rainy stages' weather, looped (crossfaded end into start)   // the tape rewinding after a fall; the menu's fires crackling (a minute, looped seamlessly)
@@ -43,24 +43,29 @@ export function createLoop(name, glideMs = 700) {
 }
 // ---- the retro pack (assets/sfx/retro/; src/sfxbank.js lists it): one-shots, a random variant each time ------------
 const retroBuf = {}, lastVariant = {};
-function loadRetro() {
+function loadBank(bank, base) {
   const a = ctx(); if (!a) return;
-  for (const files of Object.values(RETRO)) for (const f of files) if (!(f in retroBuf)) {
-    retroBuf[f] = undefined;
-    fetch('assets/sfx/retro/' + f + '.wav').then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (retroBuf[f] = buf)).catch(() => (retroBuf[f] = null));
+  for (const files of Object.values(bank)) for (const f of files) { const key = base + f; if (key in retroBuf) continue;
+    retroBuf[key] = undefined;
+    fetch(key + '.wav').then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (retroBuf[key] = buf)).catch(() => (retroBuf[key] = null));
   }
 }
-/* play one of an event's variants (never the same one twice running), at vol times the pack's level (T.retroVol) and the
-   master volume. Returns false if the event has no sounds or none has loaded yet (so a caller can fall back) */
-export function retro(event, vol = 1) {
-  const files = RETRO[event]; if (!files || !files.length) return false;
+function loadRetro() { loadBank(RETRO, 'assets/sfx/retro/'); }
+/* play one of an event's variants (never the same one twice running) at gain; false if none has loaded yet */
+function playBank(bank, base, event, gain) {
+  const files = bank[event]; if (!files || !files.length) return false;
   const a = ctx(); if (!a) return false; if (!T.sound) return true;
-  const ready = files.filter(f => retroBuf[f]); if (!ready.length) { loadRetro(); return false; }
-  const pool = ready.length > 1 ? ready.filter(f => f !== lastVariant[event]) : ready, f = pool[Math.random() * pool.length | 0];
-  lastVariant[event] = f;
-  const s = a.createBufferSource(), g = a.createGain(); s.buffer = retroBuf[f]; g.gain.value = vol * T.retroVol * T.volume;
+  const ready = files.filter(f => retroBuf[base + f]); if (!ready.length) { loadBank(bank, base); return false; }
+  const pool = ready.length > 1 ? ready.filter(f => f !== lastVariant[base + event]) : ready, f = pool[Math.random() * pool.length | 0];
+  lastVariant[base + event] = f;
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = retroBuf[base + f]; g.gain.value = gain;
   s.connect(g); g.connect(master); s.start(); return true;
 }
+/* the retro pack, at vol times its level (T.retroVol) and the master volume. Returns false if the event has no sounds or
+   none has loaded yet (so a caller can fall back) */
+export function retro(event, vol = 1) { return playBank(RETRO, 'assets/sfx/retro/', event, vol * T.retroVol * T.volume); }
+/* the card-handling sounds, very quiet: vol times cardVol and the master volume */
+export function cardSfx(event, vol = 1) { return playBank(CARD, 'assets/sfx/card/', event, vol * T.cardVol * T.volume); }
 export const hasRetro = event => !!(RETRO[event] && RETRO[event].length);
 
 /* play a clip stretched (sped up or slowed, pitch with it, like tape) to last about ms; vol on top of the master volume.

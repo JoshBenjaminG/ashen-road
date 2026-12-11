@@ -122,9 +122,11 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .dh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .dh h2{margin:0;font:700 clamp(15px,4.4cqh,28px)/1 "Pixelify Sans",monospace;color:var(--gold)}
 .dinfo{margin:0;font:400 clamp(10px,2.3cqh,14px)/1.3 Inter,sans-serif;color:var(--muted)}.dinfo b{color:var(--mint);font-weight:500}.dinfo .warn{color:#ff9a7a}
-.draft{--rowh:clamp(110px,33cqh,240px);--ch:min(var(--rowh),calc((84cqw - (var(--cols,5) - 1) * 1.6cqw) / var(--cols,5) * 1.25))}.draft.two{--rowh:clamp(90px,26cqh,190px)}
-.dcards{display:grid;grid-template-columns:repeat(var(--cols,5),auto);justify-content:center;align-items:center;gap:2.4cqh 1.6cqw;perspective:900px}
-.dc{cursor:pointer;height:var(--ch);aspect-ratio:4/5;transition:transform .1s}.dc .card{height:100%;padding-top:16px}
+.draft{--ch:clamp(120px,36cqh,260px)}
+.dcards{display:flex;justify-content:center;align-items:center;perspective:900px;padding-top:4cqh}
+.dc{position:relative;flex:none;cursor:pointer;height:var(--ch);aspect-ratio:4/5;margin-left:var(--ov,0px);z-index:var(--z,1);transform:translateY(var(--fy,0px)) rotate(var(--fr,0deg));transform-origin:50% 160%;transition:transform .14s ease-out}.dc:first-child{margin-left:0}
+.dc.cur{z-index:60;transform:translateY(calc(var(--ch) * -1 * var(--lift,.1))) rotate(0deg) scale(var(--grow,1.12))}.dc .card{box-shadow:-3px 0 8px rgba(0,0,0,.55)}
+.draft.go-focus .dc.cur{z-index:var(--z,1);transform:translateY(var(--fy,0px)) rotate(var(--fr,0deg))}.dc .card{height:100%;padding-top:16px}
 .dc .card .ic img{width:44px;height:44px}.dc .card .nm{font-size:clamp(11px,2.4cqh,15px);margin-top:4px}.dc .card .big{font-size:clamp(15px,3.6cqh,24px);margin:2px 0}.dc .card .tx{align-self:start}
 .dc.cur .card{outline:2px solid var(--mint);outline-offset:2px}.dc.picked .card{transform:translateY(-6%);border-color:var(--gold);box-shadow:0 0 0 1px var(--gold),0 6px 14px #000}
 .dc.src .card{box-shadow:0 0 0 2px var(--ember)}

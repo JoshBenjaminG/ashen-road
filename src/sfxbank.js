@@ -60,3 +60,21 @@ export const RETRO = {
   card_cast: ["player/card_cast_01", "player/card_cast_02", "player/card_cast_03", "player/card_cast_04"],
   card_shot: ["player/card_shot_01", "player/card_shot_02", "player/card_shot_03", "player/card_shot_04", "player/card_shot_05"],
 };
+
+/* The card-handling sounds (assets/sfx/card/, from Ashen_Road_Card_Handling_SFX.zip: see its README and manifest.csv):
+   dry cardstock, felt and wood, played very quietly (audio.js: cardSfx(event), level cardVol). */
+export const CARD = {
+  card_draw: ["card_draw_01", "card_draw_02", "card_draw_03", "card_draw_04", "card_draw_05"],
+  card_land: ["card_land_01", "card_land_02", "card_land_03", "card_land_04", "card_land_05"],
+  card_flip: ["card_flip_01", "card_flip_02", "card_flip_03", "card_flip_04"],
+  card_hover: ["card_hover_01", "card_hover_02", "card_hover_03", "card_hover_04"],
+  card_pick: ["card_pick_01", "card_pick_02", "card_pick_03", "card_pick_04"],
+  card_unpick: ["card_unpick_01", "card_unpick_02", "card_unpick_03"],
+  card_refuse: ["card_refuse_01", "card_refuse_02"],
+  card_fuse: ["card_fuse_01", "card_fuse_02"],
+  cards_to_hand: ["cards_to_hand_01", "cards_to_hand_02", "cards_to_hand_03"],
+  card_play: ["card_play_01", "card_play_02", "card_play_03", "card_play_04", "card_play_05"],
+  card_discard: ["card_discard_01", "card_discard_02", "card_discard_03"],
+  deck_shuffle: ["deck_shuffle_01", "deck_shuffle_02"],
+  spell_cast_paper: ["spell_cast_paper_01", "spell_cast_paper_02", "spell_cast_paper_03"],
+};
