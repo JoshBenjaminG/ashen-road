@@ -100,6 +100,16 @@ for (const choice of [0, 1, 2]) {
   ok(fogged && fogged.join() === 'false,false,false,true,true,true,true,false', `the fog hides columns 3 to 6 from the start, never the boss (${fogged})`);
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
 }
+{ let menuP = null, done = false;
+  const { r, seen } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map' && !done) { done = true; return p.onMenu(); }
+    if (name === 'menu' && done) menuP = p;
+  }, { mapStyle: 'grid' });
+  r.newRun();
+  ok(menuP && menuP.saved && seen.slice(-2).join() === 'map,menu', `the grid map's Main menu goes to the menu with the run saved (${seen.slice(-3)})`);
+  if (menuP) { menuP.onContinue(); ok(seen[seen.length - 1] === 'map' && r.run.floor === 0, 'Continue from the menu comes back to the map where it was'); }
+}
 { let early = 0, none = 0;
   for (let k = 0; k < 400; k++) {
     const r = createRunner({ ui: { show(name, p) { if (name === 'oath') p.onConfirm(null); }, overlay() {}, close() {}, lab() {} }, startFight() {}, content: base, mapStyle: 'grid' }); r.newRun();

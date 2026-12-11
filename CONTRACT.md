@@ -153,6 +153,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `push(name, props)` and `pop()`: overlays `choices` (the pause menu and confirmations), `deck`, `mapView`, `relics`, `attune`, `settings`, `cardInfo`.
 - `input(action)`: `up`, `down`, `left`, `right`, `confirm`, `back`, `esc`, `info`.
 - `openInfo(cardCopy)` and `setHooks({ deck, map, relics, level })` (the top bar's buttons).
+- The `map` screen's props: `view`, `levelUp`, `notice`, `nrows`, `onEnter(id)`, and `onMenu()` (the grid map's Main menu button; the run is already saved on the map).
 - The `map` screen with `view.mapStyle === 'grid'` draws `.gridmap`: one `.gnode` button per tile and the boss, with `data-gc` (column, the boss 6) and `data-gr` (row); main.js pins them over the board each frame. `mapView` on the grid draws the grid flat. Also exported: `gridFlat(mapView rows, chibiURL)`, the flat grid's HTML (the map viewer and the fight's peek).
 
 ### The grid map's 3D side (`src/render/gridmap.js`, `src/render/chibi.js`)

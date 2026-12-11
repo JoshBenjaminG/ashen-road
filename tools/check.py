@@ -225,6 +225,13 @@ with sync_playwright() as p:
             if n != 19: return f'the grid map should have 18 tiles and the boss, got {n}'
             if ev("document.querySelectorAll('.scr .gnode[data-f]').length") != 3: return 'from the start, the 3 tiles of column 1 should be open'
             shot('map_grid')
+            if not ev("!!document.querySelector('.scr .gmenu [data-a=menu]')"): return 'the grid map should have a Main menu button'
+            click('.gmenu [data-a=menu]')
+            try: pg.wait_for_function("__hd.screens.current === 'menu' && !!document.querySelector('.scr [data-a=continue]')", timeout=5000)
+            except Exception: return f"Main menu on the grid map should go to the menu with Continue, got {ev('__hd.screens.current')}"
+            click('[data-a=continue]')
+            try: pg.wait_for_function("__hd.screens.current === 'map' && __hd.gridmap.active && __hd.runner.run.floor === 0", timeout=5000)
+            except Exception: return f"Continue should come back to the grid map, got {ev('__hd.screens.current')}"
             ev('__hd.runner.shortRoad()')
         seen, stages = [], []
         for _ in range(140):
