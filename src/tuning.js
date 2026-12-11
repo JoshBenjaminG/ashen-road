@@ -205,7 +205,9 @@ export const GROUPS = [
     { k: 'atkGap', d: 1900, min: 500, max: 5000, step: 50, u: 'ms', hint: 'Scales the time between attacks (1900 = as authored).' },
     { k: 'enemyMove', d: 1, t: 'tog' }, { k: 'enemyAtk', d: 1, t: 'tog' }, { k: 'seek', d: 1, t: 'tog' }, { k: 'punish', d: 1, t: 'tog' },
     { k: 'hazards', d: 1, t: 'tog' },
-    { k: 'holeMs', d: 5000, min: 500, max: 20000, step: 250, u: 'ms' }, { k: 'crackMs', d: 9000, min: 500, max: 20000, step: 250, u: 'ms' },
+    { k: 'panelHits', d: 5, min: 1, max: 20, step: 1, u: 'hits', hint: 'Hits a panel takes to drop one state: healthy to cracked, then cracked to a hole. Any attack that lands on a panel hits it, Kit\'s or the enemy\'s. Holes last the rest of the fight.' },
+    { k: 'panelCrackBonus', d: 2, min: 0, max: 20, step: 1, u: 'hits', hint: 'Extra hits from attacks and cards that crack panels (Fault Line, enemy attacks that leave cracks).' },
+    { k: 'panelHoleBonus', d: 4, min: 0, max: 20, step: 1, u: 'hits', hint: 'Extra hits from attacks and cards that break panels (Crack, enemy attacks that leave holes, Seize the Gate).' },
     { k: 'fireTick', d: 6, min: 0, max: 30, step: 1, u: 'HP' },
   ]},
   { h: 'Road: gold, pedlar, campfire', rows: [
