@@ -109,6 +109,15 @@ export const GROUPS = [
     { k: 'drawAfterClash', d: 350, min: 0, max: 1500, step: 25, u: 'ms', hint: 'After the opening clash, a beat before the cards are dealt, so its hit stands on its own.' },
     { k: 'drawTilt', d: 12, min: 0, max: 45, step: 1, u: '°', hint: 'How tilted a card leaves the deck, straightening as it lands.' },
   ]},
+  { h: 'HUD', rows: [
+    { k: 'hudBarW', d: 26, min: 10, max: 50, step: 1, u: '%', hint: "How far Kit's health and Focus run out of her portrait, as a share of the screen's width." },
+    { k: 'hudCut', d: .85, min: 0, max: 2, step: .05, u: '', hint: 'The diagonal cut at their end: how far the bottom is cut back, as a share of the bars\' height.' },
+    { k: 'hudHpShare', d: 1.25, min: .5, max: 3, step: .05, u: '×', hint: 'How thick the health bar is against the Focus gauge under it.' },
+    { k: 'hudGhostMs', d: 450, min: 0, max: 2000, step: 50, u: 'ms', hint: 'After a hit, how long the health lost lingers (pale) before it drains away.' },
+    { k: 'hudGhostDrain', d: .8, min: .1, max: 4, step: .1, u: '/s', hint: 'How fast it drains, in whole bars a second.' },
+    { k: 'hudNumbers', d: 0, t: 'tog', hint: 'Show her HP as numbers on the bar.' },
+    { k: 'hudFlasks', d: 0, t: 'tog', hint: 'Show the flasks under the bars (hidden for now).' },
+  ]},
   { h: 'HP portrait', rows: [
     { k: 'portOn', d: 1, t: 'tog', hint: "Kit's portrait by her HP bar: her chest up, reacting when she takes damage." },
     { k: 'portZoom', d: 1.25, min: .5, max: 4, step: .25, u: '×', hint: 'How far it zooms in on her: 1 is the size she is in the art (each pixel rounded to whole screen pixels).' },

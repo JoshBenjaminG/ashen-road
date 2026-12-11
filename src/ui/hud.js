@@ -29,9 +29,9 @@ export function cardHTML(cp, c, icons) {
 export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) {
   const root = el('div', 'hud'); stageEl.append(root);
   root.innerHTML = `
-    <div class="hud-kit"><div class="port"><canvas></canvas></div><div class="kit-col"><div class="who">Kit</div>
-      <div class="bar hp"><i></i><span></span></div>
-      <div class="row"><div class="flasks"></div><div class="focus" title="Focus: hold the Focus button once it fills"><i></i><span>FOCUS</span></div></div></div></div>
+    <div class="hud-kit"><div class="port"><canvas></canvas></div>
+      <div class="kbars"><div class="kin"><div class="khp"><b></b><i></i><span></span></div><div class="kfoc" title="Focus: hold the Focus button once it fills"><i></i></div></div></div>
+      <div class="flasks"></div></div>
     <div class="hud-foe"><div class="who"></div><div class="bar ehp"><i></i><em class="p2mark"></em><span></span></div></div>
     <div class="post kit"><i></i></div><div class="post foe"><i></i></div>
     <div class="over-card"></div>
@@ -45,7 +45,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       <div class="dfoot"><button type="button" class="dgo">Fight</button></div>
     </div>`;
   const $ = s => root.querySelector(s);
-  const hp = $('.hp i'), hpT = $('.hp span'), fl = $('.flasks'), foc = $('.focus i'), focBox = $('.focus');
+  const hp = $('.khp i'), hpGhost = $('.khp b'), hpT = $('.khp span'), fl = $('.flasks'), foc = $('.kfoc i'), focBox = $('.kfoc'), kitBox = $('.hud-kit'), kbars = $('.kbars');
+  let ghost = 1, ghostWait = 0;   // the chunk a hit took, lingering pale behind the health before it drains
   const ehp = $('.ehp i'), ehpT = $('.ehp span'), ename = $('.hud-foe .who'), p2m = $('.p2mark');
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
   /* the cards over Kit's head, after Battle Network's chips: each a square tile about the size of her head (a bevelled
@@ -216,7 +217,14 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     // numbers and banners from the fight's events are handled in onEvent; here the steady parts
     const P = f.P, E = f.E;
     drawPortrait(f, dt);
-    hp.style.width = (P.hp / P.max * 100) + '%'; hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
+    /* Kit's health and Focus run out of her portrait, ending in one diagonal cut (the HUD rows) */
+    const v = Math.max(0, P.hp / P.max);
+    if (v >= ghost) { ghost = v; ghostWait = T.hudGhostMs; } else if ((ghostWait -= dt) <= 0) ghost = Math.max(v, ghost - T.hudGhostDrain * dt / 1000);
+    hp.style.width = (v * 100) + '%'; hpGhost.style.width = (ghost * 100) + '%';
+    hpT.hidden = !T.hudNumbers; if (T.hudNumbers) hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
+    kitBox.classList.toggle('low', !P.dead && v < T.portLow); fl.hidden = !T.hudFlasks;
+    kbars.style.setProperty('--cut', (kbars.offsetHeight * T.hudCut).toFixed(1) + 'px'); kbars.style.setProperty('--bw', T.hudBarW + 'cqw');
+    kbars.style.setProperty('--hpshare', T.hudHpShare + 'fr'); kitBox.style.setProperty('--pulse', T.portPulseMs + 'ms');
     const flKey = f.FL.n + '|' + (f.FL.drinkT >= 0);
     if (flKey !== lastFl) { lastFl = flKey; fl.innerHTML = Array.from({ length: Math.max(f.FL.n, 0) }, () => '<i></i>').join('') || '<span>no flasks</span>'; fl.classList.toggle('drinking', f.FL.drinkT >= 0); }
     const ready = Math.min(1, f.boutT / f.boutMs);
