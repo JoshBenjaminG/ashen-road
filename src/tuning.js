@@ -93,8 +93,8 @@ export const GROUPS = [
     { k: 'draftBlur', d: 1, min: 0, max: 4, step: .25, u: 'px', hint: 'How much the fight blurs behind the draft, in art pixels.' },
     { k: 'draftDim', d: .25, min: 0, max: .8, step: .05, u: '', hint: 'How much the fight darkens behind the draft.' },
     { k: 'drawAnim', d: 1, t: 'tog', hint: 'Deal the cards in from the deck each turn (GSAP).' },
-    { k: 'drawMs', d: 420, min: 80, max: 1500, step: 10, u: 'ms', hint: 'How long one card takes to fly from the deck to its place.' },
-    { k: 'drawStagger', d: 80, min: 0, max: 400, step: 5, u: 'ms', hint: 'The gap between one card leaving the deck and the next.' },
+    { k: 'drawMs', d: 480, min: 80, max: 1500, step: 10, u: 'ms', hint: 'How long one card takes to fly from the deck to its place.' },
+    { k: 'drawStagger', d: 240, min: 0, max: 800, step: 10, u: 'ms', hint: 'The gap between one card leaving the deck and the next.' },
     { k: 'fanOverlap', d: .18, min: 0, max: .7, step: .01, u: '', hint: 'How much each card in the draft overlaps the one before it, as a share of its width (more when they would run off the screen).' },
     { k: 'fanAngle', d: 2, min: 0, max: 10, step: .25, u: '°', hint: 'How much each card turns from the middle of the fan.' },
     { k: 'fanArc', d: .012, min: 0, max: .08, step: .002, u: '', hint: 'How far the outer cards drop, for the arc (share of a card\'s height, growing outward).' },
@@ -278,7 +278,7 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 /* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
-const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'], 6: ['camPitch', 'camDist', 'camFov'], 7: ['rainVol'], 8: ['rainVol'], 9: ['portZoom'] };
+const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'], 6: ['camPitch', 'camDist', 'camFov'], 7: ['rainVol'], 8: ['rainVol'], 9: ['portZoom'], 10: ['drawStagger', 'drawMs'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
