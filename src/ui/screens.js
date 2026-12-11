@@ -24,10 +24,24 @@ function pix(name, cls = '') {
     r += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1"${ch === 'o' ? ' class="p2"' : ''}/>`; x = x2; } });
   return `<svg class="pix ${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
 }
-const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
+const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant', fog: 'Hidden' };
+const gcol = n => n.row - 1, grow = n => (n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))));
+const nodeLabel = n => `${n.name || NODE_NAME[n.type] || n.type}${n.stain ? `, your bloodstain: ${n.stain} gold` : ''}`;
+export function gridFlat(rows, chibi) {
+  const all = rows.flat(), at = (c, r) => all.find(n => gcol(n) === c && grow(n) === r);
+  let h = '';
+  for (let c = -1; c <= 6; c++) for (let r = 0; r < 3; r++) {
+    const n = at(c, r), board = c >= 0 && c < 6;
+    if (!board && r !== 1) continue;
+    const st = n ? n.state : 'none', here = st === 'here', ty = n ? n.type : 'none';
+    const icon = here ? `<img class="ghead" src="${chibi}" alt="Kit">` : n && ty !== 'oath' && ty !== 'fog' ? pix(ty, 'nico') : '';
+    h += `<div class="gcell${board ? ' slab' : ''} t-${ty} s-${st}" style="grid-column:${c + 2};grid-row:${r + 1}" ${n ? `aria-label="${esc(here ? 'Kit is here' : nodeLabel(n))}"` : ''}>${icon}${st === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}${n && n.stain ? `<span class="nstain">${pix('stain')}</span>` : ''}</div>`;
+  }
+  return `<div class="gridflat">${h}</div>`;
+}
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
-export function createScreens({ stageEl, content, kitPortrait, demo, sound = () => {} }) {
+export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '', sound = () => {} }) {
   const { CARDS, RELICS, CARD_ICONS, RELIC_ICONS } = content;
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
   const relicHTML = (id, extra = '') => { const r = RELICS[id] || { n: id, text: '' };
@@ -102,7 +116,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, sound = () 
     for (const el of all) { if (el === L.focusEl) continue; const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
       const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy, across = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
       if (along <= 4) continue; const d = along + across * 2.2; if (d < bd) { bd = d; best = el; } }
-    if (best) { sound(best.closest('.roadview') ? 'move_node' : 'cursor_move'); focus(L, best); }
+    if (best) { sound(best.closest('.roadview') || best.matches('.gnode') ? 'move_node' : 'cursor_move'); focus(L, best); }
   }
   function input(a) {
     const L = top(); if (L.el.hidden) return false;
@@ -201,6 +215,18 @@ export function createScreens({ stageEl, content, kitPortrait, demo, sound = () 
       step1();
     },
     map(p, L) {
+      const lvl = p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : '';
+      if (p.view.mapStyle === 'grid') {
+        const all = p.view.map.flat(), here = all.find(n => n.state === 'here');
+        const tiles = all.filter(n => n.type !== 'oath').map(n => { const live = n.state === 'current';
+          return `<button type="button" class="node gnode t-${n.type} s-${n.state}" data-gc="${gcol(n)}" data-gr="${grow(n)}" ${live ? `data-f data-id="${n.id}"` : 'tabindex="-1"'} aria-label="${esc(n.state === 'here' ? 'Kit is here' : nodeLabel(n))}">
+            <span class="dia" aria-hidden="true"></span>${n.state === 'here' || n.type === 'fog' ? '' : pix(n.type, 'nico')}${n.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
+            ${n.stain && n.state !== 'fog' ? `<span class="nstain" title="Your bloodstain: ${n.stain} gold">${pix('stain')}</span>` : ''}</button>`; }).join('');
+        L.mount(`${bar(p.view)}<div class="gridmap">${tiles}</div><div class="gridfoot">${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}${lvl}</div>`,
+          { focusSel: `.gnode[data-f][data-gr="${here ? grow(here) : 1}"]` });
+        L.on('.gnode[data-id]', el => p.onEnter(el.dataset.id));
+        return;
+      }
       L.mount(`${bar(p.view)}<div class="mapfull">${road(p.view.map, true)}${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}
         ${p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : ''}</div>`);
       L.on('.node[data-id]', el => p.onEnter(el.dataset.id)); panRoad(L);
@@ -288,6 +314,10 @@ export function createScreens({ stageEl, content, kitPortrait, demo, sound = () 
       draw();
     },
     mapView(p, L) {
+      if (p.view.mapStyle === 'grid') {
+        L.mount(`<div class="panel gridview"><h2>The road</h2>${gridFlat(p.view.map, chibi)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+        L.on('[data-a=back]', () => p.onBack()); return;
+      }
       L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack }); panRoad(L);
       L.on('[data-a=back]', () => p.onBack());
     },

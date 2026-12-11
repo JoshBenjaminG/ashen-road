@@ -15,7 +15,9 @@ import { doorSheet } from './render/door.js';
 import { tileX, tileZ } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
-import { createScreens } from './ui/screens.js';
+import { createScreens, gridFlat } from './ui/screens.js';
+import { createGridMap, tileOfNode } from './render/gridmap.js';
+import { chibiURL } from './render/chibi.js';
 import { createCardDemo } from './ui/carddemo.js';
 import { createWipe } from './ui/wipe.js';
 import { createTitleFire } from './ui/titlefire.js';
@@ -60,6 +62,7 @@ const lookOf = id => { if (id === 'kit' || id === 'shadow' || !VARIANTS[id]) ret
   const v = VARIANTS[id], s = SHEETS[v.sheet] || baseSheet; return { sheet: s, swap: v.swap || null, left: s.meta.faces === 'left' }; };
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 const doorSprite = new Sprite(doorSheet()); stage.scene.add(doorSprite.root); doorSprite.root.visible = false;
+const gridmap = createGridMap({ scene: stage.scene, air, palette: sheet.meta.palette }), chibi = chibiURL(sheet.meta.palette);
 const clash = createClash({ stageEl, lookOf, variants: VARIANTS, sfx: SFX });
 const died = createYouDied({ stageEl, sfx: SFX });
 const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
@@ -89,13 +92,18 @@ function menuShown() {
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
 const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
-const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), sound: (e, v) => retro(e, v) });
+const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), chibi, sound: (e, v) => retro(e, v) });
+const peekEl = document.createElement('div'); peekEl.className = 'gpeek'; peekEl.hidden = true; stageEl.append(peekEl);
+function peek(on) {
+  const v = on && runner.run && runner.view(); peekEl.hidden = !(v && v.map);
+  if (!peekEl.hidden) peekEl.innerHTML = `<div class="pk"><span>The road</span><span>${v.act + 1} / ${v.acts}</span></div>${gridFlat(v.map, chibi)}`;
+}
 
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let wasCamp = false;
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind, gridmap };
 window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop; window.__hd.hud = hud;
 
 function setMode(m) {
@@ -103,7 +111,8 @@ function setMode(m) {
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';
-  if (inFight) screens.hide(); else view.reset();
+  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else view.reset();
+  peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight;
 }
@@ -127,14 +136,31 @@ const cues = createCues({ player, CAST, SCRIPT,
 window.__hd.scenes = { player, cues };
 
 let labBack = null;
+let mapStyle = 'grid'; try { const k = localStorage.getItem('ashenHD.mapStyle'); if (k === 'grid' || k === 'road') mapStyle = k; } catch (e) {}
+function gridFor(name, p, snap) {
+  if (name === 'map' && p.view && p.view.mapStyle === 'grid') {
+    const here = p.view.map.flat().find(n => n.state === 'here');
+    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position);
+  } else { if (gridmap.active) gridmap.leave(); rig.top(false, true); }
+}
+function gridProps(p) {
+  if (!(p.view && p.view.mapStyle === 'grid')) return p;
+  const go = p.onEnter;
+  return { ...p, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n || n.state !== 'current') return;
+    if (!gridmap.active) return go(id);
+    if (gridmap.hop(tileOfNode(n), () => go(id))) stageEl.querySelector(`.scr .gnode[data-id="${id}"]`)?.classList.add('to'); } };
+}
 runner = createRunner({
   content,
   cue: (on, arg, then) => cues.cue(on, arg, then),
+  mapStyle: () => mapStyle,
   ui: {
     show(name, p) {
       const cur = screens.current, leaving = mode !== 'screen' || (cur === 'map' && name !== 'map') || (cur === 'menu' && name === 'oath')
         || (MENU_SCENE.has(name) && cur && !MENU_SCENE.has(cur));
-      goes(() => { setMode('screen'); screens.show(name, p); if (name === 'menu') menuShown(); }, leaving);
+      const snap = leaving || mode !== 'screen' || !cur || MENU_SCENE.has(cur);
+      if (name === 'map') p = gridProps(p);
+      goes(() => { setMode('screen'); screens.show(name, p); if (name === 'menu') menuShown(); gridFor(name, p, snap); }, leaving);
     },
     lab(back) { labBack = back; goes(() => startLab(), true); },
     overlay(name, p) { screens.push(name, p); },
@@ -165,6 +191,9 @@ let labStage = ACTS[0].stage; try { const k = localStorage.getItem('ashenHD.stag
 stageSel.value = labStage;
 stageSel.addEventListener('change', () => { labStage = stageSel.value; try { localStorage.setItem('ashenHD.stage', labStage); } catch (e) {} stageSel.blur(); if (mode === 'lab') useStage(labStage); });
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
+const mapSel = document.getElementById('mapSel'); mapSel.value = mapStyle;
+mapSel.addEventListener('change', () => { mapStyle = mapSel.value === 'road' ? 'road' : 'grid'; try { localStorage.setItem('ashenHD.mapStyle', mapStyle); } catch (e) {} mapSel.blur(); });
+window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
   setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null);
@@ -182,6 +211,7 @@ function openDeck() {
 }
 function openMap() {
   const v = runner.run && runner.view(); if (!v || !v.map) return;
+  if (inFight() && v.mapStyle === 'grid') { while (screens.overlay) screens.pop(); return peek(peekEl.hidden); }
   if (screens.overlay === 'mapView') return screens.pop();
   screens.push('mapView', { view: v, floor: v.floor });
 }
@@ -415,9 +445,12 @@ function frame(now) {
   else {
     doorSprite.root.visible = false;
     kitSprite.setFrame(IA.cells[Math.floor(time / IA.ms) % IA.cells.length]); kitSprite.root.position.set(-1.5, 0, 0);
-    kitSprite.lift = 0; kitSprite.root.visible = true; kitSprite.pivot.scale.set(1, 1, 1);
+    const ks = gridmap.active ? gridmap.kitScale : 1;
+    kitSprite.lift = 0; kitSprite.root.visible = ks > 0; kitSprite.pivot.scale.set(ks, ks, 1);
   }
   kitSprite.update(rig.camera, pitch);
+  if (gridmap.active) { rig.camera.updateMatrixWorld(); gridmap.update(dt, time, rig.camera);
+    if (mode === 'screen' && screens.current === 'map') gridmap.layout(stageEl.querySelector('.scr:not(.ovl)'), canvas, rig.camera, rig.topAmount); }
   impact.paint();
   pipe.render(stage.scene, rig.camera, rig.focusDist(), fs < 1 ? { ...stage.post, satMul: 1 - T.focusGrey * (1 - fs) } : stage.post);
   fpsTick(now);

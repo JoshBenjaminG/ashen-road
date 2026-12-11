@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Untitled Project</title>
-<meta name="claude:search" content="A playable fight from Untitled Project, rebuilt in an HD-2D style: a pixel-art fighter on a 3 by 6 Battle Network style grid in a 3D ash road at dusk, playing cards, guarding, deflecting, dodging and drinking flasks against a telegraphing enemy, with a poker-hand card draft. Keyboard or controller; a tuning panel adjusts every number. Similar to Octopath Traveler's diorama look and Mega Man Battle Network's grid combat.">
+<meta name="claude:search" content="A playable roguelike deckbuilder run drawn in an HD-2D style: a pixel-art swordswoman on a 3 by 6 Battle Network style grid across three 3D stages, playing cards, guarding and deflecting against telegraphing enemies, with a card draft that fuses cards sharing a letter code. Between floors the camera rises over the board and a little head hops from tile to tile as the map. Similar to Octopath Traveler's diorama look, Mega Man Battle Network's grid combat and Slay the Spire's runs.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
 <style>
@@ -243,6 +243,30 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .node.t-boss{width:calc(var(--ns)*1.3);height:calc(var(--ns)*1.3)}.scr .node.t-door{color:var(--gold)}.node.t-door .dia{border-color:#a8842e}.node.t-door.s-current .dia{border-color:var(--gold);box-shadow:0 0 10px #e0bf6255}.scr .node.t-boss.s-locked{color:#6e3a34}
 .nmark{position:absolute;right:-6%;bottom:-6%;width:34%;padding:2px;background:#0b090e;border:1px solid #5c4a33;color:#a88a4a}
 .nstain{position:absolute;left:-8%;top:-8%;width:34%;color:#c8302c}
+.scr:has(> .gridmap){background:radial-gradient(120% 95% at 50% 52%,rgba(6,5,8,0) 55%,rgba(6,5,8,.5))}
+.gridmap{position:absolute;inset:0;pointer-events:none;--gs:60px;opacity:0}
+.scr .gnode{left:-999px;top:-999px;width:calc(var(--gs)*.84);height:calc(var(--gs)*.84);pointer-events:auto}
+.gnode .dia{inset:5%;transform:none;background:rgba(12,9,14,.3);border:2px solid rgba(70,58,54,.75)}
+.gnode .nico{width:44%;filter:drop-shadow(0 1px 0 #0b090e) drop-shadow(0 0 2px #0b090e)}
+.scr .gnode.s-locked{color:#8a8088}.gnode.s-locked .dia{background:rgba(12,9,14,.45)}
+.gnode.s-current .dia{background:rgba(42,29,18,.5)}
+.gnode.s-here .dia,.gnode.s-here .dia::after{background:none;border-color:transparent;box-shadow:none}
+.gnode.s-done .dia{background:rgba(26,21,19,.35)}
+.gnode.s-fog .dia{background:rgba(8,7,10,.8);border-color:rgba(40,34,40,.85)}
+.gnode.s-passed{opacity:.45}.gnode.to .nico,.gnode.to .nstain{opacity:0;transition:opacity .2s}.gnode.to .dia{border-color:transparent;background:none;transition:all .2s}
+.scr .gnode.t-boss{width:calc(var(--gs)*1.1);height:calc(var(--gs)*1.1)}.scr .gnode.t-boss.s-locked{color:#c0504a}
+.gnode .nmark{right:2%;bottom:2%;width:30%}.gnode .nstain{left:2%;top:2%;width:30%}
+.gridfoot{position:absolute;left:0;right:0;bottom:4cqh;display:grid;justify-items:center;gap:1cqh;pointer-events:none}.gridfoot .lvlup{position:static;justify-items:center}
+.gridview{width:min(760px,92cqw)}
+.gridflat{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:1.5cqh 0}
+.gcell{position:relative;aspect-ratio:1;display:grid;place-items:center;color:#6d6570}
+.gcell.slab{background:#1a1519;border:1px solid #2e262c}
+.gcell .nico{width:46%}.gcell .ghead{width:64%;image-rendering:pixelated}
+.gcell.s-current{color:var(--gold);border-color:#a88a4a}.gcell.s-done{color:#8a7350}.gcell.s-passed{opacity:.4}.gcell.s-fog{background:#0c0a0e}
+.gcell.t-elite{color:#d0703c}.gcell.t-boss{color:#c0504a}.gcell.t-door{color:var(--gold)}
+.gcell .nmark{right:4%;bottom:4%;width:28%;padding:1px}.gcell .nstain{left:4%;top:4%;width:28%}
+.gpeek{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:4;width:min(380px,36%);padding:6px 8px 8px;background:rgba(10,8,12,.84);border:1px solid #3a3030;pointer-events:none;font:12px "Pixelify Sans",monospace;color:var(--muted)}
+.gpeek[hidden]{display:none}.gpeek .gridflat{gap:2px;margin:4px 0 0}.gpeek .pk{display:flex;justify-content:space-between}
 .mnote{margin:0 0 2cqh;text-align:center;color:var(--gold);font-size:13px}
 .lvlup{position:absolute;right:20px;top:18px;display:grid;justify-items:end;animation:lv 2.4s ease-out forwards}.lvlup b{font:700 22px "Pixelify Sans",monospace;color:var(--mint)}.lvlup span{font-size:12px;color:var(--muted)}
 @keyframes lv{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:.0}}
@@ -425,7 +449,7 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 <body>
 <main class="wrap">
   <header>
-    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label><button type="button" id="labBtn" aria-controls="atklab" aria-pressed="false">Attack Lab</button></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards<span class="newtag">NEW</span></button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
+    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label><label title="Which map new runs and acts get: the grid (the board from overhead) or the old branching road">Map <select id="mapSel" aria-label="Map"><option value="grid">Grid</option><option value="road">Road</option></select></label><button type="button" id="labBtn" aria-controls="atklab" aria-pressed="false">Attack Lab</button></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards<span class="newtag">NEW</span></button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>
   </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div></div>
   <div id="hand" aria-label="Your hand"></div>

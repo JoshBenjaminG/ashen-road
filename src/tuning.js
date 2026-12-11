@@ -220,6 +220,12 @@ export const GROUPS = [
     { k: 'mapStep', d: .5, min: .1, max: 2, step: .05, u: 'screens', hint: 'How far one wheel notch pans the map.' },
     { k: 'mapEase', d: 140, min: 0, max: 600, step: 10, u: 'ms', hint: 'How smoothly the map glides to where it was panned. 0: at once.' },
     { k: 'mapStick', d: 1.2, min: .2, max: 4, step: .1, u: 'screens/s', hint: "A pad's sticks pan the map this fast at full tilt (the d-pad picks the node)." },
+    { k: 'mapFog', d: 0, t: 'tog', hint: 'The grid map\'s fog of war: tiles three or more columns ahead of yours are hidden. The boss always shows.' },
+    { k: 'mapPitch', d: 89, min: 45, max: 89.5, step: .5, u: '°', hint: 'The grid map: how straight down the camera looks at the board. 90 would be straight down.' },
+    { k: 'mapFit', d: 1.12, min: .8, max: 1.8, step: .02, u: '×', hint: 'The grid map: room around the board, the start and the boss. Higher is further out.' },
+    { k: 'mapCamMs', d: 650, min: 0, max: 2000, step: 25, u: 'ms', hint: 'The grid map: how long the camera takes to rise overhead after a floor.' },
+    { k: 'mapHopMs', d: 420, min: 100, max: 1200, step: 20, u: 'ms', hint: 'The grid map: the head\'s hop to the tile you picked, before the floor starts.' },
+    { k: 'chibiSize', d: .62, min: .3, max: 1.2, step: .02, u: 'tiles', hint: 'The grid map: the size of Kit\'s head on the board.' },
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
   { h: 'Treasure door', rows: [

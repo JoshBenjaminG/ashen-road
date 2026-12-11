@@ -133,22 +133,30 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `events`: an array the fight pushes to and the view and HUD drain each frame. Each is `{ k, ... }`; `k` is one of: `banner`, `beam`, `blink`, `bout`, `break`, `burn`, `burst`, `card`, `cardStep`, `chip`, `deflect`, `discard` (a card thrown away in the draft), `dodge`, `draftOpen`, `drink`, `enemyStep`, `evade`, `fail`, `fallen`, `focusLost`, `focusStart`, `fuse`, `guard`, `heal`, `hit`, `hurt`, `ko`, `land`, `lob`, `nope`, `num`, `open`, `p`, `panel`, `pbreak`, `phase2`, `raise`, `reshuffle` (the discard pile shuffled back into the draw pile), `select` (`{ on }`: a draft card picked, or let go), `shot` (`{ r, c0, c1, kind: 'ball' | 'pellet' | 'slab' }`), `slashFx`, `spell` (`{ id, at }`: a spell cast in the draft), `spike`, `steal` (`{ on, border }`: `on` while Kit holds a stolen column; `border` the enemy's first column), `ward`, `warn`, `wave` (`{ c, r }`), `whiff`.
 - State to read (never write): `P` (Kit), `E` (the enemy), `hand`, `draft`, `warns`, `FL` (flasks), `stats`, `PAN` (panels, `PAN[c][r]` for all six columns: `null` or `{ k: 'crack' | 'hole' | 'fire', t, t0 }`), and the getters `sel`, `gt`, `focus` (the Focus charge 0..1, or -1), `timeScale` (how fast the fight runs while Focus charges: 1 down to 0; the view slows the stage and sprites by it too), `over`, `dodging`, `pile`, `stolen` (ms left on a Panel Steal, 0 for none), `lost` (ms left on an enemy's steal of Kit's front column), `border` (the enemy's first column: 3, 4 or 2), ...
 - `attack(a)`: the enemy does attack `a` (ENEMIES' attack format) now, if it's free to (false if not). `ai`: get or set whether the enemy picks its own attacks (the Attack Lab turns it off). `busy`: something of the enemy's is still telegraphed or under way.
-- `result()`: `{ won, hp, flasks, stats, enemyName, removed, door }`, what the run carries away; `removed` is the uids Silencer took out of the deck; `door` is `null` (none), `'alive'` or `'broken'`. A won fight with `door: 'alive'` adds a map node `{ type: 'door', door: true }` in the current row beside the current node, with the current node's `next`, and puts it first in the current node's `next`.
+- `result()`: `{ won, hp, flasks, stats, enemyName, removed, door }`, what the run carries away; `removed` is the uids Silencer took out of the deck; `door` is `null` (none), `'alive'` or `'broken'`. A won fight with `door: 'alive'` adds a map node `{ type: 'door', door: true }` in the current row beside the current node, with the current node's `next`, and puts it first in the current node's `next`. On the grid map it instead turns a random tile of the next column into the door (its `type` becomes `'door'`, `door: true`); fights in the grid's last column never have a door.
 - `devEnd(win)`: end at once (testing).
 - Also exported: `SEQ` and `STRIKE` (card animation timings), `LOB_MS`, `MULTI_MS`.
 
 ### The run (`src/run/run.js`)
-`createRunner({ ui, startFight, content, rand, cue })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors).
+`createRunner({ ui, startFight, content, rand, cue, mapStyle })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors and draws the map again).
+- `mapStyle`: `'grid'` (the default) or `'road'`, or a function returning one; read each time a map is made (a new run, the next act, a dev jump). `run.map` is `{ rows, style }`; a saved map with no `style` is the road.
+- **The grid map** (`style: 'grid'`): `rows` has `GRID_ROWS` (8) rows: row 0 is the start (`type: 'oath'`, lane 1), rows 1–6 are the board's columns 0–5 with three nodes each (`lane` 0, 1, 2 is the board row, far to near), and row 7 is the boss (lane 1). Every node's `next` is every node of the next row. Tiles are drawn from `GRID_TYPES` (the road's weights averaged over its middle rows), except rows 1 to `GRID_NO_ELITE` (2), which use `GRID_EARLY_TYPES` (the same without `elite`); each act gets at least one `shop`, `elite` and `camp`, the elite past those rows. Exported too: `GRID_COLS`, `GRID_ROWS`, `GRID_TYPES`, `GRID_NO_ELITE`, `GRID_EARLY_TYPES`, `MAP_STYLES`, and `NROWS` (the road's 11).
+- `mapView()` nodes have `state`: `here`, `done`, `current` (pickable), `passed`, `locked`, or on the grid with `T.mapFog` on, `fog` (a locked tile 3 or more rows past Kit's; it comes as `{ id, row, lane, type: 'fog', next, state: 'fog' }`, nothing else shown). The boss is never fogged.
 - `ui.show(name, props)` shows a base screen; `ui.overlay(name, props)` and `ui.close()` open and close an overlay (Attune); `ui.lab(back)` opens the Testing Grounds; `ui.settings()` opens Settings.
 - `startFight(opts, onEnd)`: `opts` holds `enemyId`, `deck`, `mods`, `hp`, `maxHp`, `flaskCap`, `flaskNow`, `enemyHpMult` and `enemyDmgMult`; call `onEnd(fight.result())` when it's over.
-- `view()`: what the top bar shows (HP, flasks, gold, level, points, relics, deck, attributes, Ascension, the map).
+- `view()`: what the top bar shows (HP, flasks, gold, level, points, relics, deck, attributes, Ascension, the map), and `mapStyle` (`'grid'` or `'road'`).
+- Floors per act are the map's row count: 11 on the road, 8 on the grid. A history record's `floors` and `floorsCleared` count them.
 
 ### Screens (`src/ui/screens.js`)
-`createScreens({ stageEl, content, kitPortrait, demo, sound })` returns (`sound(event, vol = 1)` plays one of the retro pack's events; the screens call it for cursor moves, confirms, backs, overlays opening and the like):
+`createScreens({ stageEl, content, kitPortrait, demo, chibi, sound })` (`chibi`: the head's image URL, for the grid drawn flat) returns (`sound(event, vol = 1)` plays one of the retro pack's events; the screens call it for cursor moves, confirms, backs, overlays opening and the like):
 - `show(name, props)`: base screens `menu`, `history`, `ascension`, `oath`, `map`, `reward`, `event`, `eventResult`, `cardPick`, `shop`, `summary`.
 - `push(name, props)` and `pop()`: overlays `choices` (the pause menu and confirmations), `deck`, `mapView`, `relics`, `attune`, `settings`, `cardInfo`.
 - `input(action)`: `up`, `down`, `left`, `right`, `confirm`, `back`, `esc`, `info`.
 - `openInfo(cardCopy)` and `setHooks({ deck, map, relics, level })` (the top bar's buttons).
+- The `map` screen with `view.mapStyle === 'grid'` draws `.gridmap`: one `.gnode` button per tile and the boss, with `data-gc` (column, the boss 6) and `data-gr` (row); main.js pins them over the board each frame. `mapView` on the grid draws the grid flat. Also exported: `gridFlat(mapView rows, chibiURL)`, the flat grid's HTML (the map viewer and the fight's peek).
+
+### The grid map's 3D side (`src/render/gridmap.js`, `src/render/chibi.js`)
+`createGridMap({ scene, air, palette })` returns `{ enter(tile, instant, kitPos), leave(), hop(tile, done), update(dt, time, camera), layout(layerEl, canvas, camera, te), active, busy, kitScale }`. A tile is `{ c, r }` (the start is `c: -1`, the boss `c: 6`); `tileOfNode(node)` gives a map node's. `hop` returns false while one is under way; `done` runs once the head has landed. The camera rig's `top(on, instant)` and `topAmount` (0..1) rise overhead and back. `chibi.js`: `chibiCanvas(palette)` and `chibiURL(palette)`, the placeholder head (18×16) in Kit's palette roles.
 - Getters: `current` (the base screen), `overlay` (the top overlay), `focused`.
 
 ### Input (`src/input.js`)
@@ -233,13 +241,14 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 |---|---|
 | `ashenHD.run.v1` | the run in progress, for Continue |
 | `ashenHD.history.v1` | finished runs, newest first; each has `floorsCleared` and `floors` across all its acts, and `act` (where it ended, from 0) |
-| `ashenHD.bloodstain.v1` | `{ act, row, gold }` from the last death with gold, until it's taken back or replaced; it waits in the same act and row |
+| `ashenHD.bloodstain.v1` | `{ act, row, rows, gold }` from the last death with gold, until it's taken back or replaced; it waits in the same act and row (`rows`: that map's rows per act). On the grid it marks a tile of that column, never the boss |
 | `ashenHD.asc.v1` | `{ max, pick }`: Ascension tiers unlocked, and the one chosen |
 | `ashenHD.controls.v1` | the control bindings |
 | `ashenHD.tuning.v1` | tuning rack values that differ from the defaults (so a changed default reaches every browser that hasn't moved that slider) |
 | `ashenHD.tuning.v1.reset` | which of `RESET`'s one-time resets (in `src/tuning.js`) this browser has had: each drops its settings' saved values once, so new defaults chosen for everyone take effect |
 | `ashenHD.foe` | the Testing Grounds' opponent |
 | `ashenHD.stage` | the Testing Grounds' stage |
+| `ashenHD.mapStyle` | the Testing Grounds' Map: `'grid'` (default) or `'road'`, for new runs and acts |
 | `ashenHD.scenes.draft.v1` | `{ cast, script, at }`: the Scene Director's edits, which the game plays instead of `content/scenes.js` until they're discarded |
 | `ashenHD.scenes.seen.v1` | `{ once: { id: true }, flags: { name: true }, run: { id, played } }`: scenes played (for once and once per run) and the flags scenes set |
 
