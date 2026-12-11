@@ -51,7 +51,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 3. If you changed something visual, take a screenshot and actually look at it. `tools/check.py` saves its screenshots in `qa/`.
 
 ## Files that are generated
-- Don't hand-edit `assets/kit.png` or `assets/kit.json`. They're cut from `tools/src/kit_sheet.png` by `python3 tools/kit_sprite.py`; edit the sheet or the cutter and regenerate.
+- Don't hand-edit the sprites, `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow Sentry) and `assets/foe_base.*` (the frames the palette-swapped enemies share). `python3 tools/kit_sprite.py` builds all three: Kit from `tools/src/kit/`, the Sentry from `tools/src/sentry/`, and the enemy base from `tools/src/kit_sheet.png` (Kit's old art). Edit the source or the tool and regenerate.
 - On a merge conflict in a generated file, resolve the source and regenerate. Never merge the output by hand.
 - Everything in `content/` is hand-written source. `content/icons.js` is long base64 lines, so avoid touching it beyond adding or replacing an icon.
 

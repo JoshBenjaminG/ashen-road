@@ -53,10 +53,14 @@ document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidd
 const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
 writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend(legendEl, input.controls));
 
-const sheet = await loadSheet('assets/kit');
+const sheet = await loadSheet('assets/kit'), baseSheet = await loadSheet('assets/foe_base');
+const SHEETS = { kit: sheet, foe_base: baseSheet };
+for (const v of Object.values(VARIANTS)) if (v.sheet && !SHEETS[v.sheet]) SHEETS[v.sheet] = await loadSheet('assets/' + v.sheet);
+const lookOf = id => { if (id === 'kit' || id === 'shadow' || !VARIANTS[id]) return { sheet, swap: null, left: false };
+  const v = VARIANTS[id], s = SHEETS[v.sheet] || baseSheet; return { sheet: s, swap: v.swap || null, left: s.meta.faces === 'left' }; };
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 const doorSprite = new Sprite(doorSheet()); stage.scene.add(doorSprite.root); doorSprite.root.visible = false;
-const clash = createClash({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
+const clash = createClash({ stageEl, lookOf, variants: VARIANTS, sfx: SFX });
 const died = createYouDied({ stageEl, sfx: SFX });
 const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
@@ -83,10 +87,10 @@ function menuShown() {
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
 const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
-const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet), sound: (e, v) => retro(e, v) });
+const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), sound: (e, v) => retro(e, v) });
 
 const sprites = {};
-const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
+const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
 let wasCamp = false;
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind };
@@ -113,7 +117,7 @@ function beginFight(enemyId, opts, onEnd) {
 }
 const goes = (fn, on) => (on && T.wipeMs > 0 ? (retro('screen_wipe', .7), wipe.run(fn, T.wipeMs)) : fn());
 
-const player = createPlayer({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
+const player = createPlayer({ stageEl, lookOf, variants: VARIANTS, sfx: SFX });
 let runner = null, director = null;
 const cues = createCues({ player, CAST, SCRIPT,
   ctx: () => ({ runId: runner && runner.run && runner.run.id, asc: runner && runner.run ? runner.run.asc || 0 : 0, runsFinished: runner ? runner.history().length : 0 }),
@@ -145,7 +149,7 @@ runner = createRunner({
 });
 window.__hd.runner = runner;
 
-const ORDER = ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant'];
+const ORDER = [...new Set([...ENCOUNTERS.normal, ...(ENCOUNTERS.elite || []), ...(ENCOUNTERS.boss || []), ...Object.keys(ENEMIES)])];
 const foeSel = document.getElementById('foeSel');
 foeSel.innerHTML = ORDER.map(id => `<option value="${id}">${ENEMIES[id].tier === 'boss' ? 'Boss: ' : ENEMIES[id].tier === 'elite' ? 'Elite: ' : ''}${ENEMIES[id].name}</option>`).join('');
 let labFoe = 'conscript';

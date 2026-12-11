@@ -6,7 +6,7 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const SLOT = { left: [21, 37], right: [79, 63], center: [50, 50] };
 const MOVE_MS = 280;
 
-export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
+export function createPlayer({ stageEl, lookOf, variants = {}, sfx = {} }) {
   const root = document.createElement('div'); root.className = 'cut'; root.hidden = true;
   root.innerHTML = '<div class="cut-dim"></div><div class="cut-cast"></div><div class="cut-bars"><i></i><i></i></div><div class="cut-talk"></div><div class="cut-flash"></div><div class="cut-skip">Esc · skip</div>';
   stageEl.append(root);
@@ -17,11 +17,11 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
   const sheets = {}, cuts = {};
   function cutout(look, pose) {
     const key = look + '/' + pose; if (cuts[key]) return cuts[key];
-    const shadow = look === 'shadow', v = variants[look];
-    const src = sheets[look] || (sheets[look] = recolour(sheet, v ? v.swap : null));
+    const shadow = look === 'shadow', L = lookOf(look), sheet = L.sheet;
+    const src = sheets[look] || (sheets[look] = recolour(sheet, L.swap));
     const an = sheet.meta.anims[pose] || sheet.meta.anims.idle, f = sheet.meta.frames[an.cells[Math.min(an.cells.length - 1, 1)] ?? an.cells[0]];
     const P = 3, w = f.w + P * 2, h = f.h + P * 2, c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'); g.drawImage(src, f.x, f.y, f.w, f.h, P, P, f.w, f.h);
+    const g = c.getContext('2d'); if (L.left) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(src, f.x, f.y, f.w, f.h, P, P, f.w, f.h); g.setTransform(1, 0, 0, 1, 0, 0);
     const img = g.getImageData(0, 0, w, h), d = img.data, a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]);
     const ring = (test, rgb) => { const mark = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!a(x, y) && test(x, y)) mark.push(y * w + x);
       for (const k of mark) { d[k * 4] = rgb[0]; d[k * 4 + 1] = rgb[1]; d[k * 4 + 2] = rgb[2]; d[k * 4 + 3] = 255; } };

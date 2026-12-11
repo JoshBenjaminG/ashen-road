@@ -5,7 +5,7 @@ const CW = 120, CH = 62, AX = 60, AY = 58;
 const BAND = { neon: ['#24103a', '#ff3aa8', '#3ad6ff'], japan: ['#3a1410', '#e0782a', '#f0c850'], castle: ['#141c2e', '#9fb4d8', '#e8eef6'], ashroad: ['#2a1a14', '#e0bf62', '#ff8a2a'] };
 const MODES = ['both', 'kit', 'foe'];
 
-export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
+export function createClash({ stageEl, lookOf, variants = {}, sfx = {} }) {
   const root = document.createElement('div'); root.className = 'clash'; root.hidden = true;
   root.innerHTML = '<div class="clash-dim"></div><div class="clash-band"><i></i></div><img class="clash-f kit" alt=""><img class="clash-f foe" alt=""><div class="clash-spark"></div><div class="clash-flash"></div>';
   stageEl.append(root);
@@ -14,7 +14,8 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   const sheets = {}, cache = {};
   function frame(look, cell, flip) {
     const key = look + '/' + cell + '/' + flip; if (cache[key]) return cache[key];
-    const src = sheets[look] || (sheets[look] = recolour(sheet, look === 'kit' ? null : (variants[look] || {}).swap));
+    const L = lookOf(look), sheet = L.sheet; if (L.left) flip = !flip;
+    const src = sheets[look] || (sheets[look] = recolour(sheet, L.swap));
     const f = sheet.meta.frames[cell], c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const g = c.getContext('2d'), ax = flip ? f.w - f.ax : f.ax;
     g.save(); if (flip) { g.translate(CW, 0); g.scale(-1, 1); }
@@ -25,8 +26,7 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
     ring([11, 9, 14]); ring([244, 239, 228]); g.putImageData(img, 0, 0);
     return (cache[key] = c.toDataURL());
   }
-  const anims = sheet.meta.anims;
-  const cells = name => (anims[name] || anims.idle).cells;
+  const cellsOf = (look, name) => { const anims = lookOf(look).sheet.meta.anims; return (anims[name] || anims.idle).cells; };
 
   let on = null;
   function play(enemyId, { stage = 'ashroad', onEnd } = {}) {
@@ -45,6 +45,7 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
   function pose(t) {
     const o = on, hit = READY + LUNGE, attack = who => o.mode === 'both' || o.mode === who;
     const place = (el, who) => {
+      const look = who === 'kit' ? 'kit' : o.enemyId, cells = name => cellsOf(look, name);
       const side = who === 'kit' ? -1 : 1, start = 50 + side * 28, meet = 50 + side * (o.mode === 'both' ? 13 : 10.5);
       let x = start, cell;
       const seq = cells(attack(who) ? (who === 'kit' ? o.kitMove : o.foeMove) : 'guard'), strike = Math.min(4, seq.length - 1);
@@ -53,7 +54,7 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
       else if (t < hit) { const u = (t - READY) / LUNGE; x = attack(who) || o.mode === 'both' ? start + (meet - start) * (u * u) : start + (meet - start) * u; cell = attack(who) ? seq[Math.min(strike, Math.floor(u * (strike + 1)))] : cells('guard')[0]; }
       else { x = meet; cell = attack(who) ? seq[strike] : cells('guard')[0]; }
       el.style.setProperty('--x', x + '%');
-      const src = frame(who === 'kit' ? 'kit' : o.enemyId, cell, who !== 'kit'); if (el.getAttribute('src') !== src) el.src = src;
+      const src = frame(look, cell, who !== 'kit'); if (el.getAttribute('src') !== src) el.src = src;
     };
     place(kitEl, 'kit'); place(foeEl, 'foe');
     foeEl.classList.toggle('big', o.big);
