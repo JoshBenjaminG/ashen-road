@@ -51,11 +51,12 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 3. If you changed something visual, take a screenshot and actually look at it. `tools/check.py` saves its screenshots in `qa/`.
 
 ## Files that are generated
-- Don't hand-edit `assets/kit.png` or `assets/kit.json`. They're cut from `tools/src/kit_sheet.png` by `python3 tools/kit_sprite.py`; edit the sheet or the cutter and regenerate.
+- Don't hand-edit the sprites, `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow Sentry) and `assets/foe_base.*` (the frames the palette-swapped enemies share). `python3 tools/kit_sprite.py` builds all three: Kit from `tools/src/kit/`, the Sentry from `tools/src/sentry/`, and the enemy base from `tools/src/kit_sheet.png` (Kit's old art). Edit the source or the tool and regenerate.
 - On a merge conflict in a generated file, resolve the source and regenerate. Never merge the output by hand.
 - Everything in `content/` is hand-written source. `content/icons.js` is long base64 lines, so avoid touching it beyond adding or replacing an icon.
 
 ## Code conventions
+- **No comments in code.** Josh has banned them: no comments in JS, CSS, HTML or Python (`lib/`'s third-party files excepted), docstrings included. Don't add any. If a comment seems critically necessary, ask your person first, Josh or Mason; either of them can approve one, and only then add it.
 - Plain browser JS (ES modules) with no build step. Outside libraries are fine: keep a pinned copy in `lib/` and load it with the importmap or a script tag (not from a CDN), so the game still runs offline. No network calls; fonts from Google Fonts are the one exception and need fallbacks.
 - The fight (`src/combat/`) knows nothing about drawing: it takes inputs, steps at 60 Hz and emits events, so its rules can be tested headless. Keep it that way.
 - `src/combat/fight.js` is one big file, so keep edits there focused. Tell your collaborator when you're working in it, to avoid parallel edits.

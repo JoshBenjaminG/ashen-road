@@ -1,5 +1,3 @@
-// Enemies, their attacks, and the encounter pools each kind of floor draws from. This is the source: edit it by
-// hand (fields: CONTRACT.md, "Enemies"). Every enemy looks like Kit in a palette from content/variants.js.
 
 export const ENEMIES = {
   conscript: {
@@ -86,6 +84,45 @@ export const ENEMIES = {
         },
       ],
     },
+  },
+  sentry: {
+    id: "sentry",
+    name: "Hollow Sentry",
+    hp: 300,
+    tier: "normal",
+    move: { every: [1700, 2900], ms: 180 },
+    gap: [1600, 2400],
+    postureMult: 0.9,
+    breakMs: 2000,
+    punish: 650,
+    attacks: [
+      {
+        id: "sentry_cut",
+        name: "Sentry's Cut",
+        w: 3,
+        pattern: "target",
+        windup: 620,
+        dmg: 24,
+        parryable: true,
+        kind: "physical",
+        range: "melee",
+        fx: "slash",
+      },
+      {
+        id: "advancing_cut",
+        name: "Advancing Cut",
+        w: 2,
+        pattern: "wave",
+        seek: true,
+        travel: 240,
+        windup: 680,
+        dmg: 20,
+        parryable: true,
+        kind: "physical",
+        range: "melee",
+        fx: "slash",
+      },
+    ],
   },
   gravepicker: {
     id: "gravepicker",
@@ -776,4 +813,4 @@ export const ENEMIES = {
   },
 };
 
-export const ENCOUNTERS = { normal: ["conscript", "gravepicker", "keybearer", "sapper", "lancer"], elite: ["captain"], boss: ["revenant"] };
+export const ENCOUNTERS = { normal: ["conscript", "gravepicker", "keybearer", "sapper", "lancer", "sentry"], elite: ["captain"], boss: ["revenant"] };

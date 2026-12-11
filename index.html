@@ -8,8 +8,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;500&family=Cormorant+Garamond:wght@500&display=swap" rel="stylesheet">
 <style>
-/* VOICE grim, quiet; IDEA a lit diorama seen through a dark frame; PICTURE the stage itself;
-   COLOUR ink and ash with ember and tarnished gold; TYPE Pixelify Sans headings, Inter body; LAYOUT stage first, rack beside */
 :root{color-scheme:dark;--ink:#0b090e;--panel:#16131a;--line:#2c2630;--text:#ece6d8;--muted:#a39a8c;--gold:#e0bf62;--ember:#ff8a2a;--mint:#c8f2e6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--ink);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
@@ -31,10 +29,8 @@ button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
 .legend{grid-column:1;margin:0;color:var(--muted);font-size:13px;line-height:1.9}
 #hand{grid-column:1}
 kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--panel);border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:1px 6px}
-/* full screen (Alt+Enter, the Full screen button, or Settings): the stage and the hand alone, as large as fits, on black */
 .wrap:fullscreen{max-width:none;width:100vw;height:100vh;margin:0;padding:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:0;background:#000}
 .wrap:fullscreen > header,.wrap:fullscreen > .legend{display:none}
-/* full screen: the picture fills the screen edge to edge, whatever its shape (the renderer frames the camera for it) */
 .wrap:fullscreen .stage{flex:1 1 auto;width:100vw;height:auto;min-height:0;aspect-ratio:auto;border:0;border-radius:0}
 .wrap:fullscreen #hand{flex:none;max-width:min(640px,60vw);padding:8px 0;margin:0 auto}
 .wrap:fullscreen #rack:not([hidden]){position:fixed;right:1vw;top:1vh;max-height:96vh;z-index:60}
@@ -57,11 +53,9 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 #rack button{margin-top:10px;width:100%}
 .rk-io{display:flex;gap:8px}.rk-io button{flex:1}
 .rk-box{display:block;width:100%;height:72px;margin-top:8px;resize:vertical;background:var(--bg,#0e0c10);color:var(--text);border:1px solid var(--line);border-radius:3px;font:12px ui-monospace,monospace}.rk-box[hidden]{display:none}
-/* ---- fight HUD (over the stage) ---- */
 .impact{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none}.impact[hidden]{display:none}
 .hud{position:absolute;inset:0;pointer-events:none;font-family:"Pixelify Sans",ui-monospace,monospace;container-type:size}
 .hud-kit{position:absolute;left:2.2%;top:3.5%;display:flex;align-items:stretch;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
-/* health and Focus out of the portrait, cut on a diagonal: smooth, high-resolution, not pixel art */
 .kbars{width:var(--bw,26cqw);padding:2px 2px 2px 0;background:linear-gradient(#5a4a30,#1a1410);clip-path:polygon(0 0,100% 0,calc(100% - var(--cut,40px)) 100%,0 100%)}
 .kin{height:100%;display:grid;grid-template-rows:var(--hpshare,1.25fr) 1fr;gap:2px;background:#0b090c;clip-path:polygon(0 0,100% 0,calc(100% - var(--cut,40px)) 100%,0 100%)}
 .khp,.kfoc{position:relative;overflow:hidden}.khp{background:linear-gradient(#24121a,#160a10)}.kfoc{background:linear-gradient(#101716,#0a0f0e)}
@@ -86,7 +80,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .focus span{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(8px,1.5cqh,11px);color:#8fb8ad;letter-spacing:.08em}
 .focus.ready{border-color:#c8f2e6}.focus.ready i{background:#5fa898}.focus.ready span{color:#eafff8}
 .focus.charging i{background:#c8f2e6}.focus.charging span{color:#0b1a16}
-/* the enemy's health: top right, mirroring Kit's (same thickness, the diagonal cut on its left end), draining toward the corner */
 .hud-foe{position:absolute;right:2.2%;top:3.5%;filter:drop-shadow(0 3px 8px rgba(0,0,0,.7))}
 .fbar{width:var(--bw,26cqw);height:var(--fh,20px);padding:2px 0 2px 2px;background:linear-gradient(#5a4a30,#1a1410);clip-path:polygon(0 0,100% 0,100% 100%,var(--cut,16px) 100%)}
 .fin{position:relative;height:100%;overflow:hidden;background:linear-gradient(#24121a,#160a10);clip-path:polygon(0 0,100% 0,100% 100%,var(--cut,16px) 100%)}
@@ -98,7 +91,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .p2mark{position:absolute;top:0;bottom:0;width:2px;background:#e0bf62;box-shadow:0 0 4px #e0bf62}
 .post{position:absolute;left:0;top:0;width:clamp(30px,8cqh,54px);height:5px;margin:-2px 0 0 calc(clamp(30px,8cqh,54px)/-2);background:#231d26;border:1px solid #0b090e}
 .post i{display:block;height:100%;background:#d9a843}.post.broken i{background:#e0402c;animation:blink .18s steps(2) infinite}@keyframes blink{50%{background:#e6bb55}}
-/* the cards over Kit's head (hud.js): square tiles stacked up and to the right, --px is one art pixel on the page */
 .over-card{position:absolute;left:0;top:0;--px:2px}
 .over-card img{position:absolute;left:calc(var(--px) * (-9 + var(--i) * 2));top:calc(var(--px) * (-18 - var(--i) * 2));width:calc(var(--px) * 18);height:calc(var(--px) * 18);image-rendering:pixelated}
 .card-name{position:absolute;left:2.2cqw;bottom:2.6cqh;font:700 clamp(12px,3.4cqh,26px)/1 "Pixelify Sans",monospace;color:#f4f2ec;letter-spacing:.02em;text-shadow:0 2px 0 #000,2px 0 0 #000,-2px 0 0 #000,0 -2px 0 #000,0 0 8px #000}
@@ -112,7 +104,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .turn{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:linear-gradient(transparent 38%,rgba(8,6,10,.55) 45% 55%,transparent 62%);opacity:0;transition:opacity .15s}
 .turn.on{opacity:1}.turn b{font:700 clamp(22px,8cqh,58px)/1 "Pixelify Sans",monospace;color:var(--gold);letter-spacing:.04em;text-shadow:0 3px 0 #000}
 .turn span{margin-top:6px;font-size:clamp(11px,2.6cqh,18px);color:var(--mint)}
-/* ---- cards ---- */
 .card{--c:#e0bf62;position:relative;display:grid;grid-template-rows:auto auto auto;align-content:center;justify-items:center;gap:3px;height:100%;padding:12px 4px 6px;background:linear-gradient(#211b24,#151116);border:1px solid #4a3d33;border-top:3px solid var(--c);border-radius:3px;color:var(--text);font-family:"Pixelify Sans",monospace;text-align:center}
 .card.empty{border:1px dashed #3a3030;background:none}.card.gone{border:1px dashed #2c2630;background:none;opacity:.5}
 .card .ic img{width:22px;height:22px;image-rendering:pixelated;display:block}
@@ -122,13 +113,11 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .card.r-curse{--c:#8a6fb8;filter:saturate(.6)}
 .tag{position:absolute;left:3px;top:2px;font:700 11px/1 "Pixelify Sans",monospace;color:#e8e2d6;background:#0b090e;border:1px solid #3a3030;padding:1px 3px;border-radius:2px}
 .tag.red{color:#ff6a5a}.tag.wild{color:#c8f2e6}
-/* ---- hand row (under the stage) ---- */
 #hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:640px;width:100%;margin:0 auto}
 #hand .slot{position:relative;height:112px;padding:0;background:none;border:0;cursor:pointer}
 #hand .slot .k{position:absolute;right:5px;top:3px;z-index:1;font:500 10px "Pixelify Sans",monospace;color:#7a7068}
 #hand .slot.sel .card{outline:2px solid var(--mint);outline-offset:2px;transform:translateY(-4px)}
 #hand .slot.nope .card{animation:nope .2s}@keyframes nope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
-/* ---- the draft ---- */
 .draft{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3.5cqh;background:radial-gradient(ellipse at 50% 50%,transparent 30%,rgba(8,6,10,calc(var(--ddim,.25) * 1.6)) 100%)}
 .stage.drafting #stage{filter:blur(var(--dblur,2px)) brightness(calc(1 - var(--ddim,.25)))}#stage{transition:filter .2s}
 .ddeck{position:absolute;left:5cqw;bottom:7cqh;width:calc(var(--dk) * .8);height:var(--dk);--dk:clamp(56px,17cqh,120px);opacity:.95}.ddeck i{position:absolute;inset:0;border-radius:3px}
@@ -154,7 +143,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .dfoot button{min-height:38px}.dgo{background:#3a2a14;border-color:var(--gold);color:var(--gold)}
 .dgo.cur{outline:2px solid var(--mint);outline-offset:2px;color:#ffe3a1}.draft.go-focus .dc.cur .card{outline:none}
 .dkeys{margin:0;font:400 11px/1.3 Inter,sans-serif;color:#7a7068}
-/* ---- screens (over the stage) ---- */
 .scr{position:absolute;inset:0;z-index:5;display:grid;place-items:center;padding:3.5% 4%;background:radial-gradient(120% 90% at 50% 45%,rgba(10,8,12,.25),rgba(6,5,8,.78));font-family:Inter,sans-serif;container-type:size;overflow:hidden}
 .scr[hidden],.hud[hidden],#hand[hidden]{display:none}
 .scr button{font:inherit;color:var(--text);background:none;border:0;padding:0;cursor:pointer;text-align:left}
@@ -168,20 +156,16 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .foot{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
 .foot button,.aside button{min-height:40px;padding:0 16px!important;border:1px solid var(--line)!important;border-radius:3px;background:var(--panel)!important;font:500 14px Inter,sans-serif}
 .foot .go{border-color:var(--gold)!important;color:var(--gold)!important;background:#2a2010!important}
-/* run bar */
 .rbar{position:absolute;left:2%;right:2%;top:2.5%;display:flex;align-items:center;gap:clamp(8px,1.6cqw,16px);font:500 clamp(11px,2.4cqh,14px) "Pixelify Sans",monospace;color:var(--text);text-shadow:0 1px 0 #000}
 .hpb{position:relative;width:clamp(90px,22cqw,200px);height:clamp(12px,2.6cqh,16px);background:#120e14;border:1px solid #4a3d33}.hpb i{position:absolute;inset:0 auto 0 0;background:linear-gradient(#d24a3a,#86262a)}
 .hpb em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal;font-size:.9em}
 .flk{display:flex;gap:3px}.flk i{width:8px;height:12px;border:1px solid #000;border-radius:2px 2px 3px 3px;background:#3a3030}.flk i.on{background:linear-gradient(#ffd27a 0 35%,#e6bb55 35% 70%,#9a6a20 70%)}
 .gold{color:var(--gold)}.lvl b{color:var(--mint)}.rel{display:flex;gap:3px;margin-left:auto}.rel img{width:18px;height:18px;image-rendering:pixelated}.dk{color:var(--muted)}
-/* menu */
 .menu{display:grid;justify-items:center;gap:clamp(14px,5cqh,40px);text-align:center}
 .menu h1{margin:0;font:700 clamp(30px,13cqh,96px)/.95 "Pixelify Sans",monospace;color:transparent;background:linear-gradient(180deg,#fff3cc 0%,#ffd47a 34%,#ff9a3c 66%,#c8481c 100%);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 9px rgba(255,120,40,.55)) drop-shadow(0 3px 0 #000);animation:emberpulse 2.6s steps(8) infinite}
 @keyframes emberpulse{0%,100%{filter:drop-shadow(0 0 9px rgba(255,120,40,.5)) drop-shadow(0 3px 0 #000)}50%{filter:drop-shadow(0 0 14px rgba(255,130,40,.75)) drop-shadow(0 3px 0 #000)}}
-/* the opening (ui/menuintro.js): dark, then the title white and blurred, then sharp and burning, then the items */
 .scr:has(> .menu){background:linear-gradient(90deg,rgba(3,3,6,.55),rgba(3,3,6,.1) 45%,rgba(0,0,0,0) 70%);place-items:stretch}
-/* the main menu, as in the original: a column on the left, the title over the night sky, the road running off to the right */
-.scr > .menu{justify-items:start;align-content:space-between;height:100%;text-align:left;padding:6cqh 0 7cqh 3cqw;gap:clamp(12px,4.5cqh,34px)}   /* title at the top, items near the bottom */
+.scr > .menu{justify-items:start;align-content:space-between;height:100%;text-align:left;padding:6cqh 0 7cqh 3cqw;gap:clamp(12px,4.5cqh,34px)}
 .scr > .menu .title{display:grid;justify-items:start}.scr > .menu .title h1{transform-origin:0 60%}
 .scr > .menu nav{min-width:min(300px,36cqw)}
 .tfire{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;z-index:2}
@@ -195,12 +179,10 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 @keyframes titlelock{0%{transform:scale(1.04);filter:brightness(2.4) drop-shadow(0 0 22px #fff3d6) drop-shadow(0 3px 0 #000)}35%{transform:scale(1)}100%{filter:drop-shadow(0 0 9px rgba(255,120,40,.55)) drop-shadow(0 3px 0 #000)}}
 .scr:has(> .menu.ph-lock:not(.is-skip))::after{content:"";position:absolute;inset:0;z-index:3;background:#fff3dc;pointer-events:none;animation:tflash .36s steps(4) forwards}
 @keyframes tflash{0%{opacity:.55}100%{opacity:0}}
-/* the items snap in with the title: no fade, no slide */
 .menu nav{display:grid;gap:6px;min-width:min(320px,70cqw)}
 .menu nav button{display:flex;align-items:center;gap:12px;padding:6px 8px;font:500 clamp(15px,3.6cqh,22px) "Pixelify Sans",monospace;color:#b5aa9c;background:none;border:0}
 .menu nav button.is-focus{outline:none;color:var(--gold)}
-/* the menu's sconces: dark iron until their item is active, then a pixel flame (the road's flame strip) and a warm glow */
-.msc{position:relative;flex:none;width:clamp(14px,3.2cqh,22px);aspect-ratio:1;display:grid}   /* just the iron: it centres on the item's text, the flame rises above it */
+.msc{position:relative;flex:none;width:clamp(14px,3.2cqh,22px);aspect-ratio:1;display:grid}
 .msc .iron{width:100%;color:#3a3034}.msc .iron .p2{fill:#0b090e}
 .msc .fl{position:absolute;left:50%;bottom:92%;width:80%;aspect-ratio:2/3;transform:translateX(-50%) scale(0);transform-origin:50% 100%;
   background:var(--flame) 0 0/400% 100% no-repeat;image-rendering:pixelated;animation:flick .36s steps(4) infinite}
@@ -213,7 +195,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 @keyframes catch{0%{transform:translateX(-50%) scale(.2)}60%{transform:translateX(-50%) scale(1.25)}100%{transform:translateX(-50%) scale(1)}}
 .menu nav .mt{display:block}
 .menu nav button small{display:block;font:400 12px Inter,sans-serif;color:var(--muted)}.menu nav button[disabled]{opacity:.35;cursor:default}
-/* cards and picks on screens */
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,40%),1fr));gap:12px;justify-items:center}
 .pick{width:100%;max-width:170px;aspect-ratio:4/5;position:relative}.pick .card{height:100%;padding-top:16px}.pick .card .ic img{width:40px;height:40px}
 .pick .card .nm{font-size:14px}.pick .card .big{font-size:20px}
@@ -230,7 +211,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .cbase{max-height:58cqh;overflow:auto;padding-right:4px}.cbase h3{margin:10px 0 4px;font:700 13px/1 "Pixelify Sans",monospace;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}.cbase .deckgrid{max-height:none;overflow:visible}
 .cardbase .tag{font-size:9px;letter-spacing:.04em}
 .preview .pv{display:flex;gap:12px;align-items:center;justify-content:center}.preview .pv>.card{width:130px;height:180px}.preview span{color:var(--gold);font-size:22px}
-/* oath */
 .asc{width:min(100%,520px)}.ascs{display:flex;flex-direction:column;gap:6px}.ascs button{text-align:left}.ascd{min-height:2.6em}
 .oath{flex-direction:row;gap:clamp(14px,4cqw,40px);align-items:center}
 .oath .portrait{height:clamp(140px,48cqh,260px);image-rendering:pixelated;filter:drop-shadow(0 6px 0 rgba(0,0,0,.6))}
@@ -239,9 +219,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .perk{display:grid;gap:2px;padding:8px 10px;border-left:3px solid var(--gold);background:rgba(224,191,98,.07)}.perk b{font:500 15px "Pixelify Sans",monospace;color:var(--gold)}.perk span{font-size:13px}
 .attrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px;font-size:13px;color:var(--muted)}.attrs b{color:var(--text)}.attrs b.hi{color:#b9e07a}.attrs b.lo{color:#ff9a7a}
 .blurb{margin:0;font-size:13px;color:#cfc6b8}
-/* map */
 @keyframes pulse{50%{box-shadow:0 0 12px rgba(255,138,42,.55)}}
-/* the map, as in the original build: full width, diamond nodes with pixel icons, dotted paths, names on the choices */
 .mapfull{position:relative;align-self:stretch;justify-self:stretch;display:flex;flex-direction:column;width:100%;height:100%;padding-top:4cqh}
 .mapfull .foot{justify-content:center}
 .roadview{position:relative;flex:1;min-height:0;margin:0 3%;overflow-x:hidden;overflow-y:hidden;scrollbar-width:none;--ns:clamp(20px,min(10cqh,5.6cqw),54px)}.roadview::-webkit-scrollbar{display:none}.roadview.pan-l{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%);mask-image:linear-gradient(90deg,transparent,#000 4%)}.roadview.pan-r{-webkit-mask-image:linear-gradient(270deg,transparent,#000 4%);mask-image:linear-gradient(270deg,transparent,#000 4%)}.roadview.pan-l.pan-r{-webkit-mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent);mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
@@ -264,7 +242,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .node.t-boss{width:calc(var(--ns)*1.3);height:calc(var(--ns)*1.3)}.scr .node.t-door{color:var(--gold)}.node.t-door .dia{border-color:#a8842e}.node.t-door.s-current .dia{border-color:var(--gold);box-shadow:0 0 10px #e0bf6255}.scr .node.t-boss.s-locked{color:#6e3a34}
 .nmark{position:absolute;right:-6%;bottom:-6%;width:34%;padding:2px;background:#0b090e;border:1px solid #5c4a33;color:#a88a4a}
 .nstain{position:absolute;left:-8%;top:-8%;width:34%;color:#c8302c}
-/* the grid map: the board from overhead is the map; each tile's icon is pinned over it every frame (src/render/gridmap.js) */
 .scr:has(> .gridmap){background:radial-gradient(120% 95% at 50% 52%,rgba(6,5,8,0) 55%,rgba(6,5,8,.5))}
 .gridmap{position:absolute;inset:0;pointer-events:none;--gs:60px;opacity:0}
 .scr .gnode{left:-999px;top:-999px;width:calc(var(--gs)*.84);height:calc(var(--gs)*.84);pointer-events:auto}
@@ -279,7 +256,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .scr .gnode.t-boss{width:calc(var(--gs)*1.1);height:calc(var(--gs)*1.1)}.scr .gnode.t-boss.s-locked{color:#c0504a}
 .gnode .nmark{right:2%;bottom:2%;width:30%}.gnode .nstain{left:2%;top:2%;width:30%}
 .gridfoot{position:absolute;left:0;right:0;bottom:4cqh;display:grid;justify-items:center;gap:1cqh;pointer-events:none}.gridfoot .lvlup{position:static;justify-items:center}
-/* the grid drawn flat: the map viewer, and the peek in a fight (M), which doesn't stop the fight */
 .gridview{width:min(760px,92cqw)}
 .gridflat{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:1.5cqh 0}
 .gcell{position:relative;aspect-ratio:1;display:grid;place-items:center;color:#6d6570}
@@ -290,11 +266,9 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .gcell .nmark{right:4%;bottom:4%;width:28%;padding:1px}.gcell .nstain{left:4%;top:4%;width:28%}
 .gpeek{position:absolute;left:50%;top:3%;transform:translateX(-50%);z-index:4;width:min(380px,36%);padding:6px 8px 8px;background:rgba(10,8,12,.84);border:1px solid #3a3030;pointer-events:none;font:12px "Pixelify Sans",monospace;color:var(--muted)}
 .gpeek[hidden]{display:none}.gpeek .gridflat{gap:2px;margin:4px 0 0}.gpeek .pk{display:flex;justify-content:space-between}
-
 .mnote{margin:0 0 2cqh;text-align:center;color:var(--gold);font-size:13px}
 .lvlup{position:absolute;right:20px;top:18px;display:grid;justify-items:end;animation:lv 2.4s ease-out forwards}.lvlup b{font:700 22px "Pixelify Sans",monospace;color:var(--mint)}.lvlup span{font-size:12px;color:var(--muted)}
 @keyframes lv{0%{opacity:0;transform:translateY(8px)}12%{opacity:1;transform:none}80%{opacity:1}100%{opacity:.0}}
-/* events */
 .event .body p{margin:0 0 .7em;line-height:1.55;font-size:clamp(13px,2.7cqh,16px);color:#ddd5c6;max-width:68ch}
 .choices{display:grid;gap:6px}.choice{display:grid!important;gap:2px;padding:9px 14px!important;border-left:3px solid var(--line)!important;background:rgba(30,24,32,.7)!important}
 .choice b{font:500 clamp(14px,3cqh,17px) "Pixelify Sans",monospace}.choice span{font-size:12px;color:var(--muted)}.choice em{font-size:12px;color:#ff9a7a;font-style:normal}
@@ -302,12 +276,10 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .aside{display:flex;justify-content:flex-end;border-top:1px dashed var(--line);padding-top:8px}.aside small{color:var(--mint);margin-left:6px}
 .mech{margin:0;color:var(--mint);font-size:14px}.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{padding:3px 8px;border:1px solid var(--line);border-radius:2px;font:500 12px "Pixelify Sans",monospace;color:var(--text)}
 .chip.add{border-color:#5a7a3a;color:#b9e07a}.chip.remove{border-color:#7a3a3a;color:#ff9a7a}.chip.upgrade{border-color:#8a6a2c;color:var(--gold)}.chip.relic{border-color:#8a6a2c;color:var(--gold)}
-/* history and summary */
 .hist{display:grid;gap:4px;max-height:60cqh;overflow:auto}.hrow{display:grid!important;grid-template-columns:1.6fr 1fr 1fr 2fr;gap:10px;padding:8px 10px!important;background:rgba(30,24,32,.6)!important;font-size:13px}
 .hrow b{font:500 14px "Pixelify Sans",monospace}.hrow.victory b{color:var(--gold)}.hrow.defeat b{color:#ff7a6a}
 .hlog{display:grid;gap:2px;padding:6px 10px;font-size:12px;color:#cfc6b8;max-height:34cqh;overflow:auto}.hlog b{color:var(--gold);margin-right:4px}.hlog em{color:var(--muted);font-style:normal}
 .summary.victory h2{color:var(--gold)}.summary.defeat h2{color:#ff7a6a}
-/* ---- stage 4b: overlays, the top bar's buttons, Attune, Settings, card info, the wipe ---- */
 .scr.ovl{background:rgba(6,5,8,.62)}
 .wipe{position:absolute;inset:0;width:100%;height:100%;z-index:50;pointer-events:none;image-rendering:pixelated}.wipe[hidden]{display:none}
 .rbar .tb{display:inline-flex;align-items:center;gap:3px;font:inherit!important;color:inherit;cursor:pointer;padding:1px 3px!important;border-radius:2px}
@@ -329,7 +301,6 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .cinfo{flex-direction:row;gap:18px;align-items:flex-start;width:min(100%,820px)}.ci-card{width:clamp(130px,22cqw,190px);aspect-ratio:5/7;flex:none}.ci-card .card{height:100%}
 .ci-side{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}.ci-demo{width:100%;max-width:480px;image-rendering:pixelated;border:1px solid #4a3d33;background:#100d13}
 .ci-txt{margin:0;color:#ddd5c6}.ci-facts{margin:0;color:var(--muted);font-size:13px}.ci-up{margin:0;color:var(--gold);font-size:13px}
-/* ---- cutscenes (src/scenes/player.js): over the stage, under the wipe. The World Ends with You: cutouts and bubbles ---- */
 .cut{position:absolute;inset:0;z-index:40;container-type:size;overflow:hidden;cursor:pointer;--dim:.45;font-family:"Pixelify Sans",ui-monospace,monospace;user-select:none}
 .cut[hidden]{display:none}
 .cut-dim{position:absolute;inset:0;background:rgba(5,4,7,var(--dim));opacity:0;transition:opacity .3s,background .4s}
@@ -386,9 +357,7 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 @keyframes shk{0%,100%{translate:0 0}20%{translate:calc(var(--amp,1px) * -3) calc(var(--amp,1px) * 2)}40%{translate:calc(var(--amp,1px) * 3) calc(var(--amp,1px) * -2)}60%{translate:calc(var(--amp,1px) * -2) calc(var(--amp,1px) * -1)}80%{translate:calc(var(--amp,1px) * 2) calc(var(--amp,1px) * 1)}}
 .stage.in-scene .hud{opacity:0;transition:opacity .25s}
 body.in-scene #hand{opacity:.35;pointer-events:none}
-/* ---- the fight's opening clash (src/ui/clash.js): the fighters large in a band, a strike, a freeze ---- */
-/* YOU DIED (src/ui/youdied.js): a dark band across the middle, red serif capitals that slowly grow */
-/* the rewind after a fall (src/ui/rewind.js): scanlines, tracking bands rolling up, a dark edge; the canvas gets the colour split */
+
 .rewind{position:absolute;inset:0;z-index:37;pointer-events:none;overflow:hidden}.rewind[hidden]{display:none}
 .rewind::after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 90px rgba(0,0,0,.65)}
 .rw-lines{position:absolute;inset:0;background:repeating-linear-gradient(180deg,rgba(0,0,0,.32) 0 1px,transparent 1px 3px)}
@@ -420,7 +389,6 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 .clash-flash{position:absolute;inset:0;background:#fff;opacity:0}.clash-flash.go{animation:cflash .3s steps(5) forwards}
 .stage.in-clash .hud{opacity:0}
 .wrap:has(.stage.in-clash) #hand{opacity:0;pointer-events:none}
-/* ---- the Scene Director (src/scenes/director.js), beside the stage ---- */
 #director{width:400px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px 12px 12px;grid-row:2/4;grid-column:2;font-size:13px}
 #director[hidden]{display:none}
 .wrap:has(#director:not([hidden])) #rack{display:none}

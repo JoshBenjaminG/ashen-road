@@ -1,18 +1,12 @@
-/* Plays a cutscene over the stage, in the manner of The World Ends with You: letterbox bars, the game dimmed behind,
-   character cutouts that slide in from the sides, and comic speech bubbles whose words type out. Confirm (or a click)
-   finishes the words, then moves on; Esc or Back skips the rest of the scene. Directions (>> wait, shake, flash, sfx,
-   enter, exit, dim, bars, flag) run as they come. The cutouts are Kit's sprite frames, recoloured per character and
-   outlined, until a character has art (CAST[id].art[expression]).
-   play(scene, cast, { from, onEnd, onFlag }) · input(action) · update(dt) · stop() · active · state() */
 import { T } from '../tuning.js';
 import { recolour } from '../render/sprite.js';
 import { POSES, NARRATOR, whoOf, tagOf } from './script.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const SLOT = { left: [21, 37], right: [79, 63], center: [50, 50] };   // where cutouts stand (% across): first, then second on a side
+const SLOT = { left: [21, 37], right: [79, 63], center: [50, 50] };
 const MOVE_MS = 280;
 
-export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
+export function createPlayer({ stageEl, lookOf, variants = {}, sfx = {} }) {
   const root = document.createElement('div'); root.className = 'cut'; root.hidden = true;
   root.innerHTML = '<div class="cut-dim"></div><div class="cut-cast"></div><div class="cut-bars"><i></i><i></i></div><div class="cut-talk"></div><div class="cut-flash"></div><div class="cut-skip">Esc · skip</div>';
   stageEl.append(root);
@@ -20,15 +14,14 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
   root.addEventListener('click', e => { e.stopPropagation(); input('confirm'); });
   root.addEventListener('contextmenu', e => e.preventDefault());
 
-  // ---- cutouts: a frame of Kit's sheet, recoloured, with a dark and a light outline, four times over -----------------------
   const sheets = {}, cuts = {};
   function cutout(look, pose) {
     const key = look + '/' + pose; if (cuts[key]) return cuts[key];
-    const shadow = look === 'shadow', v = variants[look];
-    const src = sheets[look] || (sheets[look] = recolour(sheet, v ? v.swap : null));
+    const shadow = look === 'shadow', L = lookOf(look), sheet = L.sheet;
+    const src = sheets[look] || (sheets[look] = recolour(sheet, L.swap));
     const an = sheet.meta.anims[pose] || sheet.meta.anims.idle, f = sheet.meta.frames[an.cells[Math.min(an.cells.length - 1, 1)] ?? an.cells[0]];
     const P = 3, w = f.w + P * 2, h = f.h + P * 2, c = document.createElement('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d'); g.drawImage(src, f.x, f.y, f.w, f.h, P, P, f.w, f.h);
+    const g = c.getContext('2d'); if (L.left) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(src, f.x, f.y, f.w, f.h, P, P, f.w, f.h); g.setTransform(1, 0, 0, 1, 0, 0);
     const img = g.getImageData(0, 0, w, h), d = img.data, a = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : d[(y * w + x) * 4 + 3]);
     const ring = (test, rgb) => { const mark = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!a(x, y) && test(x, y)) mark.push(y * w + x);
       for (const k of mark) { d[k * 4] = rgb[0]; d[k * 4 + 1] = rgb[1]; d[k * 4 + 2] = rgb[2]; d[k * 4 + 3] = 255; } };
@@ -46,10 +39,9 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
     if (c.art && !c.poses?.[e] && !POSES[e] && c.art.neutral) return c.art.neutral;
     return cutout(c.look || 'kit', (c.poses && c.poses[e]) || POSES[e] || 'idle'); };
 
-  // ---- state --------------------------------------------------------------------------------------------------------
   let sc = null, cast = {}, i = -1, opts = {}, typing = null, waitT = 0, waiting = false, ending = 0, onStage = {}, speaker = null, blipN = 0, closed = false;
   const who = name => whoOf(name, cast) || name;
-  function place() {                                   // stand everyone on their side, in the order they came on
+  function place() {
     const bySide = { left: [], right: [], center: [] };
     for (const [id, s] of Object.entries(onStage)) if (!s.leaving) bySide[s.side].push(id);
     for (const [side, ids] of Object.entries(bySide)) ids.forEach((id, k) => { const s = onStage[id], x = SLOT[side][Math.min(k, 1)];
@@ -68,7 +60,7 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
     if (s.side !== side) { s.el.classList.remove('from-left', 'from-right', 'from-below'); s.el.classList.add('from-' + (side === 'center' ? 'below' : side)); }
     s.side = side;
     const e = expr || s.expr || 'neutral';
-    if (e !== s.expr) {                                // a new face hops; the same picture under another name doesn't
+    if (e !== s.expr) {
       const img = s.el.querySelector('img'), src = srcFor(c, e), changed = img.getAttribute('src') !== src; img.src = src;
       if (changed && s.expr && !instant) { s.el.classList.remove('hop'); void s.el.offsetWidth; s.el.classList.add('hop'); } s.expr = e; }
     place();
@@ -85,9 +77,8 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
   const setDim = v => root.style.setProperty('--dim', String(Math.max(0, Math.min(1, v))));
   const setBars = on => root.classList.toggle('bars', !!on);
 
-  // ---- bubbles --------------------------------------------------------------------------------------------------------
   function bubble(b) {
-    talkEl.querySelectorAll('.bub, .cap').forEach(x => x.remove());   // the last line goes at once, so two bubbles never overlap
+    talkEl.querySelectorAll('.bub, .cap').forEach(x => x.remove());
     const el = document.createElement('div'), text = String(b.text || '');
     if (b.k === 'narrate') { el.className = 'cap'; el.innerHTML = '<p></p>'; }
     else {
@@ -107,8 +98,7 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
   }
   function finishText() { if (!typing || typing.done) return; typing.n = typing.text.length; typing.done = true; drawText(); }
 
-  // ---- the beats --------------------------------------------------------------------------------------------------------
-  function stage(b, instant) {                         // a beat's effect on who stands where, without words or waiting
+  function stage(b, instant) {
     if (b.k === 'line') enter(b.who, b.side, b.expr, b.enter || 'slide', instant);
     if (b.k !== 'do') return;
     const a = b.args || [];
@@ -167,12 +157,12 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
     stageEl.classList.add('in-scene'); document.body.classList.add('in-scene');
     requestAnimationFrame(() => root.classList.add('on'));
     const from = Math.max(0, Math.min(sc.beats.length, o.from | 0));
-    for (let k = 0; k < from; k++) stage(sc.beats[k], true);   // starting partway: everyone already where they'd be
+    for (let k = 0; k < from; k++) stage(sc.beats[k], true);
     i = from - 1; next();
   }
   function input(a) {
     if (!sc || ending) return;
-    if (a === 'esc' || a === 'back' || a === 'pause') {         // skip: the flags the rest of the scene sets are still set
+    if (a === 'esc' || a === 'back' || a === 'pause') {
       for (let k = i + 1; k < sc.beats.length; k++) { const b = sc.beats[k]; if (b.k === 'do' && (b.cmd === 'flag' || b.cmd === 'unflag')) stage(b, true); }
       return end();
     }
@@ -200,7 +190,6 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
   return {
     play, input, update, stop: () => { if (sc) close(); }, portrait: (c, expr) => srcFor(c || {}, expr),
     get active() { return !!sc; },
-    /* true once just after a scene closes: keys pressed as it faded out are dropped, not passed to the game */
     takeClosed() { const c = closed; closed = false; return c; },
     get scene() { return sc; },
     state: () => (sc ? { id: sc.id, beat: i, typing: !!(typing && !typing.done), waiting, onStage: Object.keys(onStage), speaker, ending: ending > 0 } : null),

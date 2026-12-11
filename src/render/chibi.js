@@ -1,9 +1,6 @@
-/* Kit on the grid map: a cute head, nothing else. A placeholder, drawn here as a pixel string in Kit's colours (her
-   white hair with its orange tips, blue eyes) until real art replaces it: swap CHIBI for a sheet, or keep the string.
-   chibiCanvas(palette) -> an 18×16 canvas; chibiURL(palette) -> the same as a data URL (the map viewer and the fight's peek) */
 const CHIBI = [
-  '......KKKKKK......',
-  '....KKHHHHHHKK....',
+  '..AA..KKKKKK......',
+  '..AAKKHHHHHHKK....',
   '...KHHHHHHHHHHK...',
   '..KHHHHHHHHHHHhK..',
   '.KHHHHHHHHHHHHHhK.',
@@ -13,14 +10,14 @@ const CHIBI = [
   'KHhSKKSSSSSSKKShdK',
   'KhSSKEESSSSKEESShK',
   'KhSSKGESSSSKGESShK',
-  'KASsSSSSSSSSSSsSAK',
-  '.KASSSSSKKSSSSSAK.',
-  '.KAKSSSSSSSSSSKAK.',
+  'KhSsSSSSSSSSSSsShK',
+  '.KhSSSSSKKSSSSShK.',
+  '.KhKSSSSSSSSSSKhK.',
   '..KK.KKSSSSKK.KK..',
   '......KKKKKK......',
 ];
 const ROLE = { K: 'outline', H: 'hair', h: 'hairDark', d: 'hairDeep', A: 'hairAccent', S: 'skin', s: 'skinShade', E: 'eye', G: 'glint' };
-const FALLBACK = { outline: '#141217', hair: '#efe9df', hairDark: '#bdb2a5', hairDeep: '#7f766c', hairAccent: '#d0662c', skin: '#f7d7b9', skinShade: '#d48885', eye: '#3a83b4', glint: '#ffffff' };
+const FALLBACK = { outline: '#27252e', hair: '#fffcf1', hairDark: '#d0d4e4', hairDeep: '#9295af', hairAccent: '#d0483e', skin: '#f7d7b9', skinShade: '#d48885', eye: '#3a83b4', glint: '#ffffff' };
 export const CHIBI_W = CHIBI[0].length, CHIBI_H = CHIBI.length;
 
 export function chibiCanvas(palette = {}) {

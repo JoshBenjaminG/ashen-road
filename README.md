@@ -61,7 +61,7 @@ qa/                 screenshots from the checks (git-ignored)
 
 ## Content
 `content/` is the source: edit it by hand, then run `node tools/validate.mjs`. The formats are in `CONTRACT.md`.
-- Every enemy is Kit in another palette and size (`content/variants.js`), so a new enemy needs a stats entry in `content/enemies.js` and a look in `content/variants.js`.
+- A new enemy needs a stats entry in `content/enemies.js` and a look in `content/variants.js`: either its own sprite (`sheet`, built by `tools/kit_sprite.py` from a folder in `tools/src/`, like the Hollow Sentry) or the enemy base, Kit's old art, in another palette and size.
 - Icons are small PNGs as data URIs in `content/icons.js`.
 
 ## Cutscenes
@@ -85,7 +85,7 @@ Kit (left, wary): You were somebody, once.
 - **Cutouts:** until a character has art, their cutout is a frame of Kit's sprite in their palette, outlined like a sticker, and each expression is a pose (wary is her guard, hurt her flinch). Give an expression an image path in the Cast tab to use real art.
 - In a fight, the fight holds still while a scene plays. Confirm (Enter, Space, A, or a click) finishes the words and moves on; Esc or B skips the scene. Tuning → Cutscenes turns them off, and sets the typing speed.
 
-One file is generated: `assets/kit.png` and `assets/kit.json`, by `python3 tools/kit_sprite.py` from Josh's sheet in `tools/src/kit_sheet.png`. Don't hand-edit them. The cutter needs `Pillow` and `numpy`.
+The sprites are generated: `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow Sentry) and `assets/foe_base.*` (the frames the palette-swapped enemies share), by `python3 tools/kit_sprite.py` from `tools/src/kit/`, `tools/src/sentry/` and `tools/src/kit_sheet.png`. Don't hand-edit them. The cutter needs `Pillow` and `numpy`.
 
 ## Tests
 - `python3 tools/check.py` is the check to run before a PR. It takes about two minutes and must end with `movement: ok`, `checks: ok` and `ERRORS []`.

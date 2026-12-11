@@ -1,10 +1,3 @@
-/* Every out-of-fight screen, as DOM over the live 3D stage (the ash road shows through, blurred and dimmed), plus the
-   overlays that open over anything: the pause menu, the deck and map viewers, relics, Attune, Settings and card info.
-   Screens never change the run: they call the callbacks they're given.
-   show(name, p) replaces the base screen and closes every overlay; push(name, p) opens an overlay on top (over a
-   screen or over a fight) and pop() closes it. Keyboard and pad move a focus ring spatially on the top layer:
-   input(action) with up down left right, confirm, back / esc, info (card info for the focused card). The mouse works
-   too: hover focuses, click presses, right-click a card for its info. */
 import { cardHTML } from './hud.js';
 import { DW, DH } from './carddemo.js';
 import { codeLabel } from '../combat/codes.js';
@@ -12,7 +5,6 @@ import { T } from '../tuning.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const paras = t => String(t || '').split('\n\n').map(p => `<p>${esc(p)}</p>`).join('');
-// the map's pixel icons (13×13; '#' is the icon's colour, 'o' the dark detail), drawn as crisp SVG
 const PIX = {
   sconce: ['#########', '.#ooooo#.', '..#####..', '....#....', '....#....', '.#######.', '....#....', '....#....', '...###...'],
   oath: [".....###.....", ".....#o#.....", ".....###.....", "......#......", "......#......", ".####ooo####.", "..##.#o#.##..", ".....#o#.....", ".....#o#.....", ".....#o#.....", ".....#o#.....", "......#......", "...#######..."],
@@ -33,11 +25,8 @@ function pix(name, cls = '') {
   return `<svg class="pix ${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
 }
 const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant', fog: 'Hidden' };
-/* a grid-map node's tile on the board: column (the start is -1, the boss 6) and row */
 const gcol = n => n.row - 1, grow = n => (n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))));
 const nodeLabel = n => `${n.name || NODE_NAME[n.type] || n.type}${n.stain ? `, your bloodstain: ${n.stain} gold` : ''}`;
-/* the grid map drawn flat, for the map viewer and the peek in a fight: the 6×3 board with the start and the boss beside it,
-   and Kit's head on her tile. No buttons: it's only to look at */
 export function gridFlat(rows, chibi) {
   const all = rows.flat(), at = (c, r) => all.find(n => gcol(n) === c && grow(n) === r);
   let h = '';
@@ -52,13 +41,17 @@ export function gridFlat(rows, chibi) {
 }
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
-export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '', sound = () => {} }) {   // sound(event): the retro pack (audio.js)
+<<<<<<< HEAD
+export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '', sound = () => {} }) {
+=======
+export function createScreens({ stageEl, content, kitPortrait, demo, sound = () => {} }) {
+>>>>>>> origin/main
   const { CARDS, RELICS, CARD_ICONS, RELIC_ICONS } = content;
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
   const relicHTML = (id, extra = '') => { const r = RELICS[id] || { n: id, text: '' };
     return `<div class="relic r-${esc(r.rarity)}"><img src="${RELIC_ICONS[id] || ''}" alt=""><div><b>${esc(r.n)}</b><span>${esc(r.text)}</span>${extra}</div></div>`; };
   let hooks = {};
-  const layers = [];                                   // [0] is the base screen; the rest are overlays
+  const layers = [];
 
   function makeLayer(cls) {
     const el = document.createElement('div'); el.className = cls; el.hidden = true; stageEl.append(el);
@@ -71,7 +64,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     };
     L.on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', e => {
       if (!x.disabled && !x.classList.contains('off')) { sound(clickSound(L, x)); fn(x, e); }
-      else if (L.name === 'shop' && x.matches('.ware')) sound('not_enough_gold');   // can't afford it
+      else if (L.name === 'shop' && x.matches('.ware')) sound('not_enough_gold');
     }));
     el.addEventListener('pointermove', e => { const x = e.target.closest('[data-f]'); if (x && x !== L.focusEl && !x.disabled) focus(L, x, false); });
     el.addEventListener('contextmenu', e => { const x = e.target.closest('[data-ci]') || e.target.closest('[data-f]')?.querySelector('[data-ci]'); if (x) { e.preventDefault(); openInfo(L.cards[+x.dataset.ci]); } });
@@ -81,7 +74,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
   const base = makeLayer('scr'); layers.push(base);
   const top = () => layers[layers.length - 1];
 
-  // ---- the run bar along the top of run screens: HP, flasks, gold, level, relics, and the map and deck viewers ------
   function bar(v) {
     if (!v) return '';
     const rel = id => RELICS[id] || {};
@@ -95,14 +87,13 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       <button type="button" class="tb dk" data-bar="deck" title="Your deck (Tab)">▤ ${v.deck.length}</button></div>`;
   }
 
-  /* which sound a button makes when chosen: its own (data-snd), or by screen and kind; most are a plain confirm */
   function clickSound(L, x) {
     const a = x.dataset.a, n = L.name;
     if (x.dataset.snd) return x.dataset.snd;
     if (a === 'back' || a === 'cancel') return 'back_cancel';
     if (n === 'map' && x.matches('.node')) return 'choose_node';
     if (n === 'reward') return a === 'relic' ? 'gain_relic' : a === 'skip' ? 'skip' : x.matches('.pick') ? 'pick_card' : 'confirm';
-    if (n === 'event' && x.matches('.choice')) { const ev = L.props.event;    // the campfire's three: rest, smith, dig
+    if (n === 'event' && x.matches('.choice')) { const ev = L.props.event;
       return ev && ev.id === 'campfire' && ev.choices.length === 3 ? ['rest_heal', 'smith_upgrade', 'dig'][+x.dataset.i] : 'choose_option'; }
     if (n === 'shop' && x.matches('.ware')) { const it = L.props.items[+x.dataset.i]; return it && it.kind === 'remove' ? 'remove_card' : 'buy'; }
     if (n === 'attune' && a === 'plus') return 'attune_point';
@@ -110,14 +101,13 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     return 'confirm';
   }
 
-  // ---- focus ------------------------------------------------------------------------------------------------------------
   const focusables = L => [...L.el.querySelectorAll('[data-f]:not([disabled]):not(.off)')];
-  function focus(L, el, scroll = true) {            // scroll: false for the pointer (what it's over is on screen already; scrolling would fight a pan)
+  function focus(L, el, scroll = true) {
     if (L.focusEl) L.focusEl.classList.remove('is-focus');
     L.focusEl = el || null; if (!el) return;
     el.classList.add('is-focus');
     const rv = el.closest?.('.roadview');
-    if (rv && rv._show) { if (scroll) rv._show(el); } else if (scroll) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });   // the map pans smoothly to a node
+    if (rv && rv._show) { if (scroll) rv._show(el); } else if (scroll) el.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     if (L.onFocus) L.onFocus(el);
     if (L.name === 'cardPick' && L.props.preview) renderPreview(L);
   }
@@ -143,9 +133,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
   }
   function openInfo(cp) { if (cp && def(cp)) push('cardInfo', { cp }); }
 
-  // ---- the road, drawn for the map screen and the map viewer ---------------------------------------------------------
-  /* the branching road, as in the original: rows left to right (the Oath at the left, the boss at the right), lanes
-     top to bottom; diamond nodes with pixel icons and dotted paths. No words: the icons say what each node is */
   function road(rows, pick) {
     const n = rows.length, all = rows.flat(), by = Object.fromEntries(all.map(x => [x.id, x]));
     const X = r => 4 + r / Math.max(1, n - 1) * 92, Y = l => 13 + l / 3 * 74, on = s => s === 'done' || s === 'here';
@@ -153,26 +140,21 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       const cls = on(a.state) && on(b.state) ? 'path' : a.state === 'here' && b.state === 'current' ? 'open' : a.state === 'passed' || b.state === 'passed' ? 'gone' : '';
       return `<line class="${cls}" x1="${X(a.row)}" y1="${Y(a.lane)}" x2="${X(b.row)}" y2="${Y(b.lane)}" vector-effect="non-scaling-stroke"/>`; })).join('');
     const nodes = all.map(x => {
-      const live = pick && x.state === 'current', name = x.name || NODE_NAME[x.type];   // icons only: the name is for screen readers
+      const live = pick && x.state === 'current', name = x.name || NODE_NAME[x.type];
       return `<button type="button" class="node t-${x.type} s-${x.state}" style="--x:${X(x.row)};--y:${Y(x.lane)}" ${live ? `data-f data-id="${x.id}"` : 'tabindex="-1"'} aria-label="${esc(name)}${x.stain ? `, your bloodstain: ${x.stain} gold` : ''}">
         <span class="dia" aria-hidden="true"></span>${pix(x.type, 'nico')}${x.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
         ${x.stain ? `<span class="nstain" title="Your bloodstain: ${x.stain} gold">${pix('stain')}</span>` : ''}</button>`; }).join('');
     return `<div class="roadview"><div class="road" style="width:${Math.max(1, T.mapWidth) * 100}%"><svg class="edges" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>${nodes}</div></div>`;
   }
-  /* the road is mapWidth times as wide as the screen: it opens on where you are, and the wheel pans it (up: on toward
-     the boss, down: back toward the Oath). Moving the focus to a node off screen pans to it */
   function panRoad(L) {
     const v = L.el.querySelector('.roadview'); if (!v) return;
     const at = v.querySelector('.node.s-here') || v.querySelector('.node.s-current');
     if (at) v.scrollLeft = Math.max(0, at.offsetLeft - v.clientWidth * .3);
-    // the edges fade where there's more road that way
     const edges = () => { const m = v.scrollWidth - v.clientWidth; v.classList.toggle('pan-l', v.scrollLeft > 2); v.classList.toggle('pan-r', v.scrollLeft < m - 2); };
     edges(); v.addEventListener('scroll', edges);
-    // the pan eases toward a target: the wheel moves the target mapStep screens a notch, a pad's sticks move it
-    // continuously (_nudge), and focusing a node off screen moves it just far enough to show the node (_show)
     const max = () => v.scrollWidth - v.clientWidth, clamp = x => Math.max(0, Math.min(max(), x));
     let pos = v.scrollLeft, target = pos, prev = performance.now();
-    let panSnd = 0; const panSound = () => { const n = performance.now(); if (n - panSnd > 320) { panSnd = n; sound('pan'); } };   // a paper slide, now and then
+    let panSnd = 0; const panSound = () => { const n = performance.now(); if (n - panSnd > 320) { panSnd = n; sound('pan'); } };
     v.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY) { const t0 = target; target = clamp(target + (e.deltaY < 0 ? 1 : -1) * v.clientWidth * T.mapStep); if (target !== t0) panSound(); } }, { passive: false });
     v._nudge = px => { const t0 = target; target = clamp(target + px); if (Math.abs(target - t0) > .5) panSound(); };
     v._show = el => { const m = v.clientWidth * .15, x = el.offsetLeft;
@@ -195,7 +177,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
       L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory());
       L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings());
-      // a small iron sconce beside each item: it lights while the item is active (hovered, or chosen with keys or a pad)
       L.el.querySelectorAll('.menu nav button').forEach(b => {
         const t = document.createElement('span'); t.className = 'mt'; t.append(...b.childNodes);
         b.innerHTML = `<span class="msc" aria-hidden="true"><i class="glow"></i><i class="fl"></i>${pix('sconce', 'iron')}</span>`; b.append(t);
@@ -209,7 +190,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); L.on('[data-a=back]', () => p.onBack());
     },
-    /* after New Run, once a tier is unlocked: which Ascension to play. The highlighted one says what it adds */
     ascension(p, L) {
       const rules = k => (k ? Array.from({ length: k }, (_, i) => ASC_TEXT[i + 1]).join(' ') : 'The road as it is.');
       L.mount(`<div class="panel asc"><h2>Ascension</h2>
@@ -240,7 +220,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
     map(p, L) {
       const lvl = p.levelUp ? `<div class="lvlup"><b>Level ${p.levelUp.to}</b><span>+${p.levelUp.pts} point${p.levelUp.pts === 1 ? '' : 's'} to spend at a campfire</span></div>` : '';
-      if (p.view.mapStyle === 'grid') {                // the grid map: the board itself is the map, seen from overhead; these are its tiles' icons
+      if (p.view.mapStyle === 'grid') {
         const all = p.view.map.flat(), here = all.find(n => n.state === 'here');
         const tiles = all.filter(n => n.type !== 'oath').map(n => { const live = n.state === 'current';
           return `<button type="button" class="node gnode t-${n.type} s-${n.state}" data-gc="${gcol(n)}" data-gr="${grow(n)}" ${live ? `data-f data-id="${n.id}"` : 'tabindex="-1"'} aria-label="${esc(n.state === 'here' ? 'Kit is here' : nodeLabel(n))}">
@@ -306,8 +286,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       L.on('[data-a=done]', () => p.onDone());
     },
 
-    // ---- overlays ---------------------------------------------------------------------------------------------------
-    /* a short list of choices: the pause menu, and confirmations */
     choices(p, L) {
       L.mount(`<div class="panel small"><h2>${esc(p.title)}</h2>${p.text ? `<p class="sub">${esc(p.text)}</p>` : ''}
         <div class="choices">${p.items.map((it, i) => `<button class="choice${it.danger ? ' danger' : ''}" data-f data-i="${i}"><b>${esc(it.label)}</b>${it.hint ? `<span>${esc(it.hint)}</span>` : ''}</button>`).join('')}</div></div>`,
@@ -321,8 +299,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('.pick', el => openInfo(p.deck[+el.dataset.i])); L.on('[data-a=back]', () => p.onBack());
     },
-    /* the Cardbase (the Cards button by Full screen): every card in the game, by rarity, each opening its card info.
-       The tag shows all of a card's codes. "Upgraded" shows them all upgraded */
     cardbase(p, L) {
       const ORDER = ['starter', 'common', 'uncommon', 'rare', 'fusion', 'curse', 'versus'];
       const NAME = { starter: 'Starter', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', fusion: 'Fusions', curse: 'Curses', versus: 'Versus only' };
@@ -354,7 +330,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { focusSel: p.focus ? `[data-id="${p.focus}"]` : null, onBack: p.onBack });
       L.on('[data-a=back]', () => p.onBack());
     },
-    /* Attune: spend level points on attributes. Points are only spent on Confirm; the screen holds the picks until then */
     attune(p, L) {
       const add = Object.fromEntries(p.attributes.map(a => [a.id, 0]));
       const left = () => p.points - Object.values(add).reduce((s, v) => s + v, 0);
@@ -373,7 +348,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       };
       draw();
     },
-    /* Settings: sound, music and rumble, and Controls: two keyboard / mouse and two pad bindings for every fight action */
     settings(p, L) {
       const C = p.controls, B = C.binds;
       const draw = (focusSel, msg) => {
@@ -397,7 +371,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         L.on('[data-a=reset]', () => { C.reset(); draw('[data-a=reset]', 'Controls reset to the defaults.'); });
         L.on('[data-a=fs]', () => p.fullscreen.toggle().then(ok => draw('[data-a=fs]', ok ? '' : 'Full screen isn\'t allowed here. Open the game in its own browser tab to use it.')));
         L.on('[data-a=back]', () => { C.cancelCapture(); p.onBack(); });
-        // leave a slot unbound: right-click it, or I / the pad's Y while it's focused
         const unbind = el => { const { act, kind } = el.dataset, sl = +el.dataset.slot;
           if (B[act][kind][sl] == null) return draw(`[data-act=${act}][data-kind=${kind}][data-slot="${sl}"]`, 'That slot is already unbound.');
           C.clear(act, kind, sl); draw(`[data-act=${act}][data-kind=${kind}][data-slot="${sl}"]`, 'Slot cleared: unbound.'); };
@@ -444,7 +417,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     const i = L.focusEl && L.focusEl.dataset.i != null ? +L.focusEl.dataset.i : -1, cp = L.props.deck[i];
     el.innerHTML = cp && (!L.props.filter || L.props.filter(cp)) ? `<div class="pv">${cardHTML(cp, def(cp), CARD_ICONS, { full: true })}<span>→</span>${cardHTML(L.props.preview(cp), def(L.props.preview(cp)), CARD_ICONS, { full: true })}</div>` : '';
   }
-  /* a screen or overlay just opened: the sounds that belong to its arrival */
   function onOpen(name, p, L) {
     const once = { deck: 'viewer_open', cardInfo: 'card_info_open', cardbase: 'cardbase_open', eventResult: 'result_reveal', reward: 'gain_gold' }[name];
     if (once) sound(once);
@@ -453,7 +425,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     if (name === 'map') {
       if (p.levelUp) setTimeout(() => sound('level_up'), 250);
       if (p.notice && /gold you left here/.test(p.notice)) sound('bloodstain_pickup');
-      if (L.el.querySelector('.node.t-door.s-current')) setTimeout(() => sound('door_node_appears'), 500);   // a treasure door kept: a way opened
+      if (L.el.querySelector('.node.t-door.s-current')) setTimeout(() => sound('door_node_appears'), 500);
     }
   }
   function closeLayer(L) { if (L.onClose) L.onClose(); L.onClose = null; }
@@ -476,7 +448,6 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     get current() { return base.el.hidden ? null : base.name; },
     get overlay() { return layers.length > 1 ? top().name : null; },
     get focused() { return top().focusEl; },
-    /* pan the map on screen (a pad's sticks): x in -1..1, for dt ms */
     panMap(x, dt) { const v = top().el.querySelector('.roadview'); if (v && v._nudge) v._nudge(x * v.clientWidth * T.mapStick * dt / 1000); },
   };
 }

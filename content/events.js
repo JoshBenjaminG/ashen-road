@@ -1,5 +1,3 @@
-// Events and the sites (pedlar, campfire) the road can hold. This is the source: edit it by hand
-// (fields: CONTRACT.md, "Events"). Every choice's ops are listed there too.
 
 export const EVENTS = {
   ember_keeper: {
@@ -237,7 +235,6 @@ export const EVENTS = {
       },
     ],
   },
-  // ---- rare: only behind a treasure door (rare: true) ----
   gilded_vault: {
     id: "gilded_vault",
     title: "The Gilded Vault",

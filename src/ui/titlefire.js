@@ -1,7 +1,3 @@
-/* The burning title: pixel flames that lick up from the top edge of the menu's title, and embers that drift off it,
-   on a canvas at the game's resolution (480×270) laid over the screen. attach(layer, h1) follows a newly drawn
-   menu; ignite(n) is the moment it catches (a burst of n tongues and a flare that settles); level(0..1) sets
-   how strongly it burns (0 while the title is still unlit). update(dt) runs it. */
 import { T } from '../tuning.js';
 
 const W = 480, H = 270, STEP = 60;
@@ -23,12 +19,12 @@ export function createTitleFire() {
     const cx = (tr.left - lr.left + tr.width / 2) * k, top = (tr.top - lr.top) * k, hh = tr.height * k;
     x.fillStyle = '#fff'; x.fillText(text, cx, top + (hh - (asc + desc)) / 2 + asc);
     const d = x.getImageData(0, 0, W, H).data, on = (xx, yy) => d[(yy * W + xx) * 4 + 3] > 110;
-    for (let xx = 0; xx < W; xx++) for (let yy = 1; yy < H - 1; yy++) if (on(xx, yy)) { tops.push([xx, yy]); break; }   // the top of each column of the letters
+    for (let xx = 0; xx < W; xx++) for (let yy = 1; yy < H - 1; yy++) if (on(xx, yy)) { tops.push([xx, yy]); break; }
   }
   const pick = () => tops[(Math.random() * tops.length) | 0];
   function tongue(big) {
     const [x, y] = pick();
-    const tall = .5 + .5 * T.titleFire;                // titleFire grows the flames as well as thickening them
+    const tall = .5 + .5 * T.titleFire;
     P.push({ k: 't', x, y, h: Math.max(1, Math.round((2 + Math.random() * (big ? 10 : 6)) * tall)), w: (r => (r < .3 ? 3 : r < .75 ? 2 : 1))(Math.random()), t: 0, life: 3 + (Math.random() * (big ? 7 : 5) | 0) });
   }
   function ember(big) {
@@ -47,13 +43,13 @@ export function createTitleFire() {
       const q = P[i]; q.t++;
       if (q.t > q.life) { P.splice(i, 1); continue; }
       const a = q.t / q.life;
-      if (q.k === 't') {                               // a flame column: rises, thins, goes out; its tip sways
+      if (q.k === 't') {
         const h = Math.max(1, Math.round(q.h * (a < .5 ? 1 : 2 * (1 - a)))), lift = Math.round(a * 2), sway = (q.t + q.x) % 3 === 0 ? (q.x & 1 ? 1 : -1) : 0;
-        for (let j = 0; j < h; j++) {                  // wide at the base, tapering to a point
+        for (let j = 0; j < h; j++) {
           const w = Math.max(1, Math.round(q.w * (1 - j / h) + .4));
           g.fillStyle = FL[Math.min(4, Math.floor(j / h * 3 + a * 2))]; g.fillRect(q.x - (w >> 1) + (j >= h - 2 ? sway : 0), q.y - 1 - lift - j, w, 1);
         }
-      } else {                                         // an ember: drifts up, sways, cools
+      } else {
         q.x += q.vx + Math.sin((q.t + q.y) * .5) * .25; q.y += q.vy;
         g.fillStyle = FL[Math.min(4, 1 + Math.floor(a * 4))]; g.fillRect(Math.round(q.x), Math.round(q.y), 1, 1);
       }
@@ -73,8 +69,8 @@ export function createTitleFire() {
       if (!layer) return;
       if (!h1 || !h1.isConnected) return this.detach();
       clock += dt;
-      if (clock - measured > 600) measure();            // the window may have been resized
-      acc += dt;                                        // a slow frame catches up (up to 4 steps), so the fire burns the same on any machine
+      if (clock - measured > 600) measure();
+      acc += dt;
       for (let n = 0; acc >= STEP && n < 4; n++) { acc -= STEP; stepOnce(); }
       acc = Math.min(acc, STEP);
     },

@@ -1,5 +1,3 @@
-/* Air: embers rising from the braziers and the ash fields, ash flakes drifting down, and dust puffs when a fighter
-   lands. Particles are square points a whole buffer pixel or two wide, so they read as pixel art. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { PIX } from './pipeline.js';
@@ -8,8 +6,6 @@ const VERT = `uniform float uPix; attribute float aSize; attribute vec3 aColor; 
 void main(){ vC = aColor; vA = aAlpha; gl_PointSize = aSize * uPix; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FRAG = `varying vec3 vC; varying float vA; void main(){ if (vA <= .01) discard; gl_FragColor = vec4(vC * vA, vA); }`;
 
-/* what falls: the ash road's ash, snow, autumn leaves, cherry petals, rain (drawn as streaks). count scales the flakes, embers the
-   embers; ambient: embers rise from anywhere on the ground, not only from the stage's fires */
 export const WEATHER = {
   ash: { colors: [0x8a8280, 0x5e585a, 0xb0a8a4], fall: [.12, .32], sway: .15, alpha: .55, big: .15, count: 1, embers: 1, ambient: true },
   snow: { colors: [0xe8ecf4, 0xd8e0ec, 0xffffff], fall: [.35, .7], sway: .3, alpha: .95, big: .7, count: 9, embers: .5, ambient: false },
@@ -18,8 +14,6 @@ export const WEATHER = {
   rain: { colors: [0x9fb8e0, 0x7f98c8, 0xc8d8f0], fall: [9, 12], sway: 0, alpha: .4, big: 0, count: 1.4, embers: 0, ambient: false, streak: true },
 };
 
-/* a leaf, 8 x 8, in four poses for tumbling: face on, turned, edge on, and its back (darker). Grey shades with alpha;
-   the leaf's own colour multiplies them */
 const LEAF = [
   ['...#....', '.#.#.#..', '.##m##..', '#######.', '.#####..', '..###...', '...s....', '........'],
   ['...#....', '..###...', '..#m#...', '.#####..', '..###...', '..###...', '...s....', '........'],
@@ -54,23 +48,17 @@ function pool(n, additive) {
   return { pts, g, pos, col, size, alpha, n, p: Array.from({ length: n }, () => ({ life: 0 })) };
 }
 
-/* opts.ambient: embers that rise from the ash anywhere, not only from braziers (default on). opts.area: where ash falls
-   and ambient embers start, { x: width, z0, z1 }. braziers is read live, so a list that grows lights embers as it grows. */
-/* opts.ashCount: how many flakes are falling, read every frame (default: the Air rack's ash); opts.ashMax: the most there can be.
-   opts.top: how high flakes start */
 export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0: -12, z1: 5 }, emberMult = 1, emberSpread = .3, ashCount = () => T.ash, ashMax = 800, top = 7 } = {}) {
   const E = pool(500, true), A = pool(ashMax, false), D = pool(160, false), S = pool(300, true);
   scene.add(E.pts, A.pts, D.pts, S.pts);
-  const lin = c => new THREE.Color(c);               // colours in linear space (the scene is linear)
+  const lin = c => new THREE.Color(c);
   const EMBER = [lin(0xff8a2a), lin(0xec6418), lin(0xffc46a)];
   let W = null, ASH = null, fresh = false;
-  // rain: streaks, one line segment a drop
   const RN = Math.min(ashMax, 3000), rPos = new Float32Array(RN * 6), rg = new THREE.BufferGeometry();
   rg.setAttribute('position', new THREE.BufferAttribute(rPos, 3)); rg.setDrawRange(0, 0);
   const rainM = new THREE.LineBasicMaterial({ color: 0x9fb8e0, transparent: true, opacity: .4, depthWrite: false });
   const rain = new THREE.LineSegments(rg, rainM); rain.frustumCulled = false; scene.add(rain);
   const drops = Array.from({ length: RN }, () => ({ x: 0, y: -1, z: 0, v: 0 }));
-  // leaves: pixel sprites that tumble through four poses as they fall
   const LN = Math.min(ashMax, 800), lPos = new Float32Array(LN * 3), lCol = new Float32Array(LN * 3), lFrame = new Float32Array(LN), lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.BufferAttribute(lPos, 3)); lg.setAttribute('aColor', new THREE.BufferAttribute(lCol, 3)); lg.setAttribute('aFrame', new THREE.BufferAttribute(lFrame, 1));
   lg.setDrawRange(0, 0);
@@ -81,7 +69,7 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
     W = { ...(WEATHER[w.kind] || WEATHER.ash), ...w }; ASH = W.colors.map(lin);
     if (w.ambient == null && !w.kind) W.ambient = ambient;
     rainM.color.set(W.colors[0]); rainM.opacity = W.alpha;
-    fresh = true; for (const d of drops) { d.y = -1; d.v = 0; } for (const l of leaves) { l.y = -1; l.v = 0; }        // the old weather goes at once; the new one fills the sky
+    fresh = true; for (const d of drops) { d.y = -1; d.v = 0; } for (const l of leaves) { l.y = -1; l.v = 0; }
   }
   setWeather({ ambient });
 
@@ -101,7 +89,7 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
   };
   A.p.forEach(q => spawnAsh(q, true));
 
-  function puff(x, z, n = 8) {                      // dust when a fighter lands
+  function puff(x, z, n = 8) {
     let k = 0;
     for (const q of D.p) { if (q.life > 0) continue; if (k++ >= n) break;
       const a = Math.random() * Math.PI * 2, v = .5 + Math.random() * .8;
@@ -109,7 +97,6 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
         life: 260 + Math.random() * 200, max: 460, c: ASH[Math.random() * 3 | 0], s: 1, ph: 0 }); }
   }
 
-  /* a burst of glowing sparks: hits, deflects, heals. opts: { up, spread, life, grav, size } */
   function spark(x, y, z, color, n = 10, o = {}) {
     const c = lin(color); let k = 0;
     for (const q of S.p) { if (q.life > 0) continue; if (k++ >= n) break;
@@ -155,7 +142,7 @@ export function createAir(scene, braziers, { ambient = true, area = { x: 30, z0:
       const l = leaves[i];
       if (l.y < 0) { l.x = (Math.random() - .5) * area.x; l.y = top * (l.v ? 1 : Math.random()); l.z = area.z0 + Math.random() * (area.z1 - area.z0);
         l.v = W.fall[0] + Math.random() * (W.fall[1] - W.fall[0]); l.ph = Math.random() * 6; l.spin = 2 + Math.random() * 4; l.c = ASH[Math.random() * ASH.length | 0]; }
-      const flut = Math.sin(time * .0021 * l.spin + l.ph);   // a leaf drifts side to side and slows as it turns flat
+      const flut = Math.sin(time * .0021 * l.spin + l.ph);
       l.y -= l.v * (.7 + .5 * Math.abs(flut)) * s; l.x += (T.wind * .5 + flut * W.sway) * s; l.z += Math.cos(time * .0013 + l.ph) * W.sway * .3 * s;
       lPos[i * 3] = l.x; lPos[i * 3 + 1] = l.y; lPos[i * 3 + 2] = l.z;
       lCol[i * 3] = l.c.r; lCol[i * 3 + 1] = l.c.g; lCol[i * 3 + 2] = l.c.b;

@@ -1,7 +1,3 @@
-/* The ash road: the first stage. A cracked road through grey ash fields at dusk, the 3x6 board laid into it as worn
-   flagstones, dead trees, a waystone, two braziers, broken columns, distant ruins and mountains against the sky.
-   Everything near the board is real geometry with pixel textures; the far layers are painted silhouettes. One of the
-   stages src/stage/stage.js swaps around the board (the format is in envkit.js); kept as an extra beside the acts'. */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { COLS, ROWS, tileX, tileZ, side } from '../combat/grid.js';
@@ -12,12 +8,11 @@ import { fire, updateFires } from './envkit.js';
 const lambert = (map, extra = {}) => new THREE.MeshLambertMaterial({ map, ...extra });
 
 export function ashRoad({ flameTex }) {
-  const scene = new THREE.Group();                   // the stage's own things (the board is shared)
+  const scene = new THREE.Group();
   const fog = new THREE.FogExp2(0x4a3e52, .055);
   const rand = P.rng(42);
-  const anim = [];                                   // per-frame updaters for flames and lights
+  const anim = [];
 
-  // ---- light ---------------------------------------------------------------
   const hemi = new THREE.HemisphereLight(0x6a5f8c, 0x2a1f26, T.sky); scene.add(hemi);
   const moon = new THREE.DirectionalLight(0xb9c6ea, T.moon);
   moon.position.set(-7, 10, -9); moon.target.position.set(0, 0, 0);
@@ -25,9 +20,8 @@ export function ashRoad({ flameTex }) {
   Object.assign(moon.shadow.camera, { left: -9, right: 9, top: 7, bottom: -7, near: 1, far: 40 });
   moon.shadow.bias = -.0006; moon.shadow.normalBias = .02;
   scene.add(moon, moon.target);
-  const ember = new THREE.DirectionalLight(0xff7a40, .35); ember.position.set(8, 2, -12); scene.add(ember);   // the horizon's glow
+  const ember = new THREE.DirectionalLight(0xff7a40, .35); ember.position.set(8, 2, -12); scene.add(ember);
 
-  // ---- sky and far layers --------------------------------------------------
   const backdrop = (tex, w, h, x, y, z, opts = {}) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: !!opts.alpha, alphaTest: opts.alpha ? .5 : 0, fog: !!opts.fog, depthWrite: !opts.alpha }));
     m.position.set(x, y, z); scene.add(m); return m;
@@ -36,7 +30,6 @@ export function ashRoad({ flameTex }) {
   backdrop(P.texture(P.skyline('mountains', 21), { wrap: false, mip: false }), 120, 11, 0, 3.5, -42, { alpha: true });
   backdrop(P.texture(P.skyline('ruins', 22), { wrap: false, mip: false }), 56, 5.5, -3, 2.3, -23, { alpha: true, fog: true });
 
-  // ---- ground and road -----------------------------------------------------
   const ashTex = P.texture(P.ash(), { repeat: [70, 38] });
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(70, 38), lambert(ashTex));
   ground.rotation.x = -Math.PI / 2; ground.position.set(0, -.02, -5); ground.receiveShadow = true; scene.add(ground);
@@ -44,30 +37,26 @@ export function ashRoad({ flameTex }) {
   const roadM = new THREE.Mesh(new THREE.PlaneGeometry(40, 4.6), lambert(roadTex));
   roadM.rotation.x = -Math.PI / 2; roadM.position.set(0, -.005, .1); roadM.receiveShadow = true; scene.add(roadM);
 
-  // ---- the board's look: flagstones, cool on the player's side, rust on the enemy's; a seam of tarnished gold
   const sideMats = { player: lambert(P.texture(P.flagSides('player'))), enemy: lambert(P.texture(P.flagSides('enemy'))) };
   const tileMat = (seed, s) => lambert(P.texture(P.flagstone(seed, s), { wrap: false }));
   const seamMat = new THREE.MeshLambertMaterial({ color: 0x6e5626, emissive: 0x1a1004 });
 
-  // ---- props ---------------------------------------------------------------
   const barkM = lambert(P.texture(P.bark(), { repeat: [1, 2] }), { flatShading: true });
   const stoneM = lambert(P.texture(P.stone(), { repeat: [1, 1] }), { flatShading: true });
   const deadTree = (x, z, h, seed, lean = 0) => { const g = makeDeadTree(barkM, h, seed, lean); g.position.set(x, 0, z); scene.add(g); return g; };
   deadTree(-4.7, -3.3, 3.4, 1, .05); deadTree(5.1, -4.6, 4.2, 2, -.08); deadTree(-7.5, -8.5, 5, 3); deadTree(8.8, -10, 4.6, 4, .1);
-  deadTree(-3.6, 3.4, 2.6, 5, -.12);                  // a foreground tree at the left edge, out of focus: depth for the diorama
+  deadTree(-3.6, 3.4, 2.6, 5, -.12);
 
   const waystone = new THREE.Mesh(new THREE.BoxGeometry(.5, 1.3, .32), stoneM);
   waystone.position.set(-3.9, .6, -2.7); waystone.rotation.set(.06, .4, -.12); waystone.castShadow = waystone.receiveShadow = true; scene.add(waystone);
   const rune = new THREE.Mesh(new THREE.PlaneGeometry(.12, .3), new THREE.MeshBasicMaterial({ color: 0xff8a2a, fog: false }));
   rune.position.set(0, .15, .165); waystone.add(rune);
 
-  // broken columns and an arch behind the road
   const column = (x, z, h, rx = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.55, h, .55), stoneM); m.position.set(x, h / 2, z); m.rotation.set(rx, rand(), 0); m.castShadow = m.receiveShadow = true; scene.add(m); return m; };
   column(-2.6, -8.5, 2.2); column(-1.2, -8.8, .9); column(2.8, -9.5, 3.1); column(4.4, -9.5, 3.1, 0); column(-6.5, -12, 2.8); column(7.5, -13, 1.6);
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(2.3, .45, .6), stoneM); lintel.position.set(3.6, 3.3, -9.5); lintel.rotation.z = -.04; lintel.castShadow = true; scene.add(lintel);
   const fallen = new THREE.Mesh(new THREE.BoxGeometry(.5, 2.2, .5), stoneM); fallen.position.set(.6, .25, -6.2); fallen.rotation.set(0, .3, Math.PI / 2); fallen.castShadow = fallen.receiveShadow = true; scene.add(fallen);
 
-  // rubble along the road's edges and in the ash
   const rockG = new THREE.IcosahedronGeometry(1, 0);
   for (let k = 0; k < 70; k++) {
     const front = k < 22, x = (rand() - .5) * (front ? 16 : 30), z = front ? 2.5 + rand() * 2.5 : -2.6 - rand() * 9;
@@ -77,7 +66,6 @@ export function ashRoad({ flameTex }) {
     m.castShadow = m.receiveShadow = true; scene.add(m);
   }
 
-  // ---- braziers ----------------------------------------------------------------------------------------------
   const metal = new THREE.MeshLambertMaterial({ color: 0x2a2224, flatShading: true });
   const braziers = [];
   const brazier = (x, z, seed) => {
@@ -92,7 +80,6 @@ export function ashRoad({ flameTex }) {
   };
   brazier(-3.4, -1.75, 1); brazier(3.4, -1.75, 2);
 
-  // ---- per frame -------------------------------------------------------------------------------------------
   function update(dt, time, camera) { hemi.intensity = T.sky; moon.intensity = T.moon; updateFires(braziers, time, camera); }
 
   return { group: scene, fog, tileMat, sideMat: s => sideMats[s], seamMat, emitters: braziers,

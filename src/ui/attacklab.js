@@ -1,8 +1,3 @@
-/* The Attack Lab: the Testing Grounds' enemy workbench. Build an attack (what kind, which of Kit's tiles it hits, its
-   wind-up, how many hits and the time between them, damage, recovery, whether it can be deflected or guarded, what it
-   leaves on the panels), then have the enemy do it once or over and over. "Copy as data" gives the attack in
-   content/enemies.js's format, ready to paste into an enemy's attacks. What you build is kept in this browser.
-   createAttackLab({ el, sfx }) -> { open, close, toggle, isOpen, attack(), update(fight, realDt) } */
 
 const KEY = 'ashenHD.attackLab.v1';
 const DEFAULTS = {
@@ -24,7 +19,6 @@ export function createAttackLab({ el, sfx = {} }) {
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
   let since = 0, note = '';
 
-  /* the attack, in ENEMIES' format */
   function attack() {
     const a = { id: 'lab_attack', name: 'Lab attack', w: 1, windup: s.windup, dmg: s.dmg, parryable: s.parryable, kind: 'physical', range: s.range, fx: s.fx, recovery: s.recovery };
     if (s.type === 'wave') { a.pattern = 'wave'; a.travel = s.travel; if (s.row === 'player') a.row = 'player'; }
@@ -98,7 +92,6 @@ export function createAttackLab({ el, sfx = {} }) {
     open() { el.hidden = false; }, close() { el.hidden = true; want = false; },
     toggle() { el.hidden = !el.hidden; if (el.hidden) want = false; },
     attack,
-    /* each frame in the Testing Grounds: the enemy's own picking on or off, "Attack now", and the loop */
     update(fight, dt) {
       if (!fight) return;
       const labOn = !el.hidden;
