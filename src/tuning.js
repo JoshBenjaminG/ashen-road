@@ -104,6 +104,7 @@ export const GROUPS = [
     { k: 'cardDealVol', d: 1.8, min: 0, max: 4, step: .1, u: '×', hint: 'The deal: each card drawn and landing (on top of cardVol; a little louder than the rest).' },
     { k: 'cardHoverVol', d: .35, min: 0, max: 2, step: .05, u: '×', hint: 'Moving across the cards (on top of cardVol).' },
     { k: 'cardPlayVol', d: .5, min: 0, max: 2, step: .05, u: '×', hint: 'A card flicked out in the fight, under its attack (on top of cardVol).' },
+    { k: 'drawAfterClash', d: 350, min: 0, max: 1500, step: 25, u: 'ms', hint: 'After the opening clash, a beat before the cards are dealt, so its hit stands on its own.' },
     { k: 'drawTilt', d: 12, min: 0, max: 45, step: 1, u: '°', hint: 'How tilted a card leaves the deck, straightening as it lands.' },
   ]},
   { h: 'HP portrait', rows: [

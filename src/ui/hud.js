@@ -160,7 +160,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
      keeps its element while it stays in the draft (keyed by uid), so moving the cursor only changes classes; a card new
      to the draft is dealt from the deck at the bottom left with GSAP: it flies to its place, turning face up */
   const dEls = new Map(), deckEl = $('.ddeck');
-  let lastComp = '', dFight = null, lastCur = -1, fanW = 0;
+  let lastComp = '', dFight = null, lastCur = -1, fanW = 0, draftHold = 0;
   function dealt(els) {
     if (!T.drawAnim || !els.length) return;
     const dr = deckEl.getBoundingClientRect(), dx0 = dr.left + dr.width / 2, dy0 = dr.top + dr.height / 2;
@@ -184,7 +184,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       e.style.setProperty('--fr', (c * T.fanAngle).toFixed(2) + 'deg'); e.style.setProperty('--fy', (c * c * T.fanArc * ch).toFixed(1) + 'px'); e.style.setProperty('--z', i + 1); });
     draftEl.style.setProperty('--lift', T.fanLift); draftEl.style.setProperty('--grow', T.fanGrow);
   }
-  function drawDraft(f) {
+  function drawDraft(f, dt) {
+    if (draftHold > 0) { draftHold -= dt; if (f.draft.open) { draftEl.hidden = true; stageEl.classList.remove('drafting'); return; } }   // a beat after the opening clash before the deal
     const d = f.draft;
     if (f !== dFight) { dFight = f; dEls.clear(); lastComp = ''; }   // a new fight: every card in its first draft is dealt
     stageEl.classList.toggle('drafting', d.open && T.draftBlur + T.draftDim > 0);
@@ -231,7 +232,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     // just over her head: her feet on the page, up by her height in art pixels (48) and a little (so it holds at any zoom)
     const oc = toStage(tileX(P.c), .12, tileZ(P.r)); place(overCard, oc[0], oc[1] - 50 * oc[2]); overCard.style.setProperty('--px', oc[2] + 'px');
     overCard.hidden = cardName.hidden = f.draft.open || P.dead;
-    drawHand(f); drawDraft(f);
+    drawHand(f); drawDraft(f, dt);
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
     const showTurn = f.intro > 0;
     turn.classList.toggle('on', showTurn);
@@ -257,5 +258,5 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     }
   }
   let foeScale = 1;
-  return { update, onEvent, setPress(fn) { press = fn; }, say, setFoeScale(s) { foeScale = s; }, draftGo, get draftGoFocused() { return goFocus; } };
+  return { update, onEvent, setPress(fn) { press = fn; }, say, setFoeScale(s) { foeScale = s; }, draftGo, get draftGoFocused() { return goFocus; }, holdDraft(ms) { draftHold = ms; } };
 }

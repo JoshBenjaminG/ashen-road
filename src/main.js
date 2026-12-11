@@ -71,6 +71,7 @@ const died = createYouDied({ stageEl, sfx: SFX });
 const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
 const hud = createHud({ stageEl, handEl, canvas, pipe, rig, icons: CARD_ICONS, sheet });
+let clashWas = false;
 const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
 document.documentElement.style.setProperty('--flame', `url(${flameStrip().toDataURL()})`);   // the sconce flame, for the menu's sconces
@@ -367,6 +368,7 @@ function frame(now) {
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);   // the run's screens stand on its act's stage
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   player.update(dt);
+  if (clash.active) clashWas = true; else if (clashWas) { clashWas = false; hud.holdDraft(T.drawAfterClash); }   // the clash's hit stands alone, then the cards are dealt
   const live = fight && inFight(), paused = live && (!!screens.overlay || player.active || clash.active);
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight);
     if (!(T.youDiedOn && e.k === 'banner' && e.text === 'Fallen')) hud.onEvent(e, fight);   // YOU DIED takes the place of the small Fallen
