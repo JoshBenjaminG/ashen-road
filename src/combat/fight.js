@@ -27,7 +27,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const eff = {
     parryWin: () => T.parryWin + mod('parryWin'), boutMs: () => Math.max(1000, T.boutMs + mod('boutMs')),
     dodgeCd: () => Math.max(50, T.dodgeCd + mod('dodgeCd')), flaskHeal: () => T.flaskHeal + mod('flaskHeal'),
-    postGain: () => T.postGain + mod('postGain'), dealt: () => Math.max(3, Math.min(8, 6 + mod('dealt'))),
+    postGain: () => T.postGain + mod('postGain'), dealt: () => Math.max(1, Math.min(8, T.draftDeal + mod('dealt'))),
   };
   const def = id => { if (!id) return null; const c = cards[id.id]; if (!c) return null; return id.up && c.up ? { ...c, ...c.up } : c; };
 

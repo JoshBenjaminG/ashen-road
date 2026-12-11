@@ -88,6 +88,7 @@ export const GROUPS = [
     { k: 'testFallImpact', t: 'btn', label: "Try Kit's fall", hint: "Kit's fall impact and zoom now, in a fight (the camera pulls back after a few seconds)." },
   ]},
   { h: 'Card draft', rows: [
+    { k: 'draftDeal', d: 5, min: 1, max: 8, step: 1, u: '', hint: 'Cards each Focus deals into the draft (relics like Seer\'s Lens add to it).' },
     { k: 'draftBlur', d: 1, min: 0, max: 4, step: .25, u: 'px', hint: 'How much the fight blurs behind the draft, in art pixels.' },
     { k: 'draftDim', d: .25, min: 0, max: .8, step: .05, u: '', hint: 'How much the fight darkens behind the draft.' },
     { k: 'drawAnim', d: 1, t: 'tog', hint: 'Deal the cards in from the deck each turn (GSAP).' },
