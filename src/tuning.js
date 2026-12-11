@@ -148,6 +148,7 @@ export const GROUPS = [
     { k: 'portFlashMs', d: 180, min: 0, max: 800, step: 10, u: 'ms', hint: 'The red flash when she takes damage.' },
     { k: 'portFlash', d: .8, min: 0, max: 1, step: .05, u: '', hint: 'How red that flash gets.' },
     { k: 'portHurtMs', d: 450, min: 0, max: 1500, step: 10, u: 'ms', hint: 'How long it shows her hurt pose after a hit.' },
+    { k: 'portDrop', d: 0, min: 0, max: 4, step: 1, u: 'px', hint: 'How far her head dips in the portrait while she is hurt (0: it stays where it is).' },
     { k: 'portShake', d: 2, min: 0, max: 6, step: 1, u: 'px', hint: 'How far it jolts on a hit, in art pixels.' },
     { k: 'portLow', d: .33, min: 0, max: 1, step: .01, u: '', hint: 'Below this share of her HP it stays in the hurt pose and pulses red.' },
     { k: 'portPulseMs', d: 900, min: 200, max: 3000, step: 50, u: 'ms', hint: 'One red pulse at low HP.' },

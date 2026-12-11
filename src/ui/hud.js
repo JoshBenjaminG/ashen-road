@@ -108,6 +108,29 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   const PW = 24, PH = 11, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
   const faceAt = {}, hexRGB = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
   const EYES = [sheet && sheet.meta.palette.eye, sheet && sheet.meta.palette.glint].filter(Boolean).map(hexRGB);
+  const pixAt = {};
+  function pix(cell) {
+    if (pixAt[cell]) return pixAt[cell];
+    const fr = sheet.meta.frames[cell], s = document.createElement('canvas'); s.width = fr.w; s.height = fr.h;
+    const g = s.getContext('2d'); g.drawImage(sheet.img, fr.x, fr.y, fr.w, fr.h, 0, 0, fr.w, fr.h);
+    return (pixAt[cell] = { w: fr.w, h: fr.h, d: g.getImageData(0, 0, fr.w, fr.h).data });
+  }
+  function headMatch(cell) {
+    const ref = sheet.meta.anims.idle.cells[0], rf = faceOf(ref); if (!rf.eyes) return null;
+    const A = pix(ref), B = pix(cell), fx = Math.round(rf.x), fy = Math.round(rf.y);
+    const px = (P, x, y) => (x < 0 || y < 0 || x >= P.w || y >= P.h ? -1 : (y * P.w + x) * 4);
+    let best = Infinity, bx = 0, by = 0;
+    for (let ty = 0; ty < Math.min(B.h, 26); ty++) for (let tx = 0; tx < B.w; tx++) {
+      let cost = 0;
+      for (let dy = -8; dy <= 4 && cost < best; dy++) for (let dx = -8; dx <= 7; dx++) {
+        const i = px(A, fx + dx, fy + dy), j = px(B, tx + dx, ty + dy), a = i >= 0 && A.d[i + 3] > 0, b = j >= 0 && B.d[j + 3] > 0;
+        if (a && b) { const r = A.d[i] - B.d[j], g = A.d[i + 1] - B.d[j + 1], u = A.d[i + 2] - B.d[j + 2]; cost += (r * r + g * g + u * u) / 65025; }
+        else if (a !== b) cost += 3;
+      }
+      if (cost < best) { best = cost; bx = tx; by = ty; }
+    }
+    return { x: bx, y: by };
+  }
   function faceOf(cell) {
     if (faceAt[cell]) return faceAt[cell];
     const fr = sheet.meta.frames[cell], R = Math.min(fr.h, 18), s = document.createElement('canvas'); s.width = fr.w; s.height = R;
@@ -118,7 +141,9 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       if (EYES.some(c => c[0] === d[p] && c[1] === d[p + 1] && c[2] === d[p + 2])) { ex += x; ey += y; en++; } }
     for (let y = top + 2; y < Math.min(R, top + 8); y++) { let lo = -1, hi = -1; for (let x = 0; x < fr.w; x++) if (d[at(x, y) + 3]) { if (lo < 0) lo = x; hi = x; } if (lo >= 0) { sum += (lo + hi) / 2; n++; } }
     const hx = n ? sum / n : fr.ax;
-    return (faceAt[cell] = en ? { x: (hx + ex / en) / 2, y: ey / en } : { x: hx, y: top + 8 });
+    if (en) return (faceAt[cell] = { x: (hx + ex / en) / 2, y: ey / en, eyes: true });
+    faceAt[cell] = { x: hx, y: top + 8 };
+    return (faceAt[cell] = headMatch(cell) || faceAt[cell]);
   }
   pc.width = PW; pc.height = PH;
   let portHit = 1e9, portFlashT = 1e9, portClock = 0, portK = 0, portKey = '';
@@ -134,7 +159,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     const cell = hurting ? hurtC[Math.min(hurtC.length - 1, Math.floor(portHit / Math.max(1, T.portHurtMs) * hurtC.length))]
       : low ? hurtC[hurtC.length - 1] : idle.cells[Math.floor(portClock / (idle.ms || 120)) % idle.cells.length];
     const jolt = hurting ? T.portShake * (1 - portHit / Math.max(1, T.portHurtMs)) : 0;
-    const dx = Math.round(jolt) * (Math.floor(portHit / 45) % 2 ? 1 : -1), dy = hurting || low ? 1 : 0;
+    const dx = Math.round(jolt) * (Math.floor(portHit / 45) % 2 ? 1 : -1), dy = hurting || low ? Math.round(T.portDrop) : 0;
     let red = portFlashT < T.portFlashMs ? T.portFlash * (1 - portFlashT / T.portFlashMs) : 0;
     if (low) red = Math.max(red, T.portPulse * (.5 - .5 * Math.cos(portClock / Math.max(50, T.portPulseMs) * Math.PI * 2)));
     port.style.setProperty('--red', red.toFixed(3)); port.classList.toggle('low', low);
