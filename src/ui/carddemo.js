@@ -17,15 +17,15 @@ function digits(g, s, x, y, col) {
 }
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 
-export function createCardDemo(sheet) {
-  const A = sheet.meta.anims, F = sheet.meta.frames;
-  const kitImg = recolour(sheet, null), foeImg = recolour(sheet, VARIANTS.conscript.swap);
+export function createCardDemo(sheet, foeSheet = sheet) {
+  const A = sheet.meta.anims, F = sheet.meta.frames, FA = foeSheet.meta.anims, FF = foeSheet.meta.frames;
+  const kitImg = recolour(sheet, null), foeImg = recolour(foeSheet, VARIANTS.conscript.swap);
   const CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells };
   let raf = 0, cv = null, g = null, card = null, plan = null, t0 = 0;
   const tc = document.createElement('canvas'), tg = tc.getContext('2d');
 
-  function sprite(img, cell, x, y, flip, tint) {
-    const f = F[cell]; if (!f) return;
+  function sprite(img, cell, x, y, flip, tint, frames = F) {
+    const f = frames[cell]; if (!f) return;
     const ax = flip ? f.w - f.ax : f.ax, dx = Math.round(x - ax), dy = Math.round(y - f.ay);
     let src = img, sx = f.x, sy = f.y;
     if (tint) {
@@ -83,11 +83,11 @@ export function createCardDemo(sheet) {
     const [fc, fr] = P.foe;
     let hitNow = false; for (let h = 0; h < hits; h++) { const at = strike + MULTI_MS * h; if (t >= at && t < at + 160) hitNow = true; }
     const landed = c.dmg && P.tiles.some(([a, b]) => a === fc && b === fr);
-    let fcell = A.idle.cells[Math.floor((t + 300) / A.idle.ms) % A.idle.cells.length], fdx = 0;
-    if (landed && hitNow) { fcell = A.hurt.cells[0]; fdx = 2; }
+    let fcell = FA.idle.cells[Math.floor((t + 300) / FA.idle.ms) % FA.idle.cells.length], fdx = 0;
+    if (landed && hitNow) { fcell = FA.hurt.cells[0]; fdx = 2; }
     const swing = c.guard && !c.dmg ? start + 700 : -1;
-    if (swing > 0 && t >= swing && t < swing + 500) { const k = cellAt(SEQ.thrust, A.palm.cells, t - swing); if (k != null) fcell = k; }
-    sprite(foeImg, fcell, tx(fc) + fdx, ty(fr), true, landed && hitNow && t < strike + 70 + MULTI_MS * (hits - 1) ? 'rgba(255,255,255,.85)' : null);
+    if (swing > 0 && t >= swing && t < swing + 500) { const k = cellAt(SEQ.thrust, FA.palm.cells, t - swing); if (k != null) fcell = k; }
+    sprite(foeImg, fcell, tx(fc) + fdx, ty(fr), true, landed && hitNow && t < strike + 70 + MULTI_MS * (hits - 1) ? 'rgba(255,255,255,.85)' : null, FF);
     const col = c.c || '#e0bf62';
     if (c.dmg && (c.shape === 'row' || c.fx === 'beam')) for (let h = 0; h < hits; h++) {
       const at = strike + MULTI_MS * h; if (t < at || t > at + 110) continue;

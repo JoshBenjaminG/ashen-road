@@ -1,0 +1,87 @@
+{
+  "name": "Hollow Sentry",
+  "facing": "left",
+  "scale": 1,
+  "sheets": [
+    {
+      "file": "Sentry-Standard.png",
+      "cell": [
+        64,
+        64
+      ],
+      "pivot": [
+        32,
+        60
+      ],
+      "columns": 8,
+      "rows": [
+        {
+          "pose": "idle",
+          "loop": true,
+          "ms": 800
+        },
+        {
+          "pose": "step",
+          "loop": true,
+          "ms": 400
+        },
+        {
+          "pose": "guard",
+          "loop": true,
+          "ms": 800
+        },
+        {
+          "pose": "hit",
+          "loop": false,
+          "ms": 240
+        },
+        {
+          "pose": "fall",
+          "loop": false,
+          "ms": 800,
+          "holdLast": true
+        }
+      ]
+    },
+    {
+      "file": "Sentry-Attack.png",
+      "cell": [
+        80,
+        64
+      ],
+      "pivot": [
+        40,
+        60
+      ],
+      "columns": 8,
+      "rows": [
+        {
+          "pose": "slash",
+          "loop": false,
+          "ms": 480,
+          "impactFrame": 4
+        }
+      ]
+    },
+    {
+      "file": "Sentry-Ash.png",
+      "cell": [
+        64,
+        64
+      ],
+      "pivot": [
+        32,
+        60
+      ],
+      "columns": 16,
+      "rows": [
+        {
+          "pose": "ash",
+          "loop": false,
+          "ms": 800,
+          "holdLast": true
+        }
+      ]
+    }
+  ]
+}

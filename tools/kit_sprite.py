@@ -137,16 +137,83 @@ def build():
     atlas = np.zeros((H, ATLAS_W, 4), np.uint8)
     for crop, x, y in placed: atlas[y:y + crop.shape[0], x:x + crop.shape[1]] = crop
     os.makedirs(OUT, exist_ok=True)
-    Image.fromarray(atlas, 'RGBA').save(os.path.join(OUT, 'kit.png'), optimize=True)
+    Image.fromarray(atlas, 'RGBA').save(os.path.join(OUT, 'foe_base.png'), optimize=True)
     meta = dict(source='tools/src/kit_sheet.png (cut by tools/kit_sprite.py; do not hand-edit)',
                 atlas=dict(w=ATLAS_W, h=H), frames=frames, palette=PALETTE, anims=ANIMS,
                 height=int(max(f['ay'] for f in (frames[c] for c in ANIMS['idle']['cells']))))
-    with open(os.path.join(OUT, 'kit.json'), 'w') as f: json.dump(meta, f, separators=(',', ':'))
-    print('wrote assets/kit.png', (ATLAS_W, H), len(frames), 'frames; idle height', meta['height'], 'px')
+    with open(os.path.join(OUT, 'foe_base.json'), 'w') as f: json.dump(meta, f, separators=(',', ':'))
+    print('wrote assets/foe_base.png', (ATLAS_W, H), len(frames), 'frames; idle height', meta['height'], 'px')
     if '--preview' in sys.argv:
         bg = np.zeros_like(atlas); bg[...] = (46, 42, 56, 255)
         p = Image.fromarray(bg, 'RGBA'); p.alpha_composite(Image.fromarray(atlas, 'RGBA'))
         p.resize((p.width*2, p.height*2), Image.NEAREST).save('/tmp/kit_atlas.png')
 
+CELLS = {
+    'kit': dict(spec='tools/src/kit/Kit.json', palette={'eye': '#3a83b4', 'glint': '#ffffff'}, anims={
+        'idle':    {'rows': [('idle', range(8))], 'ms': 100, 'loop': True},
+        'step':    {'rows': [('move', [1, 4, 6])]},
+        'kick':    {'rows': [('cast', [2, 3, 4, 5, 5, 6, 6, 7, 7])], 'hit': 2},
+        'palm':    {'rows': [('kick', [2, 3, 4, 5, 5, 6, 7, 7])], 'hit': 2},
+        'rising':  {'rows': [('rise', [1, 2, 3, 4, 5, 6, 7, 7])], 'hit': 3},
+        'guard':   {'rows': [('guard', range(8))], 'ms': 100, 'loop': True},
+        'deflect': {'rows': [('parry', [2, 4])]},
+        'hurt':    {'rows': [('hit', [2, 3])]},
+        'kneel':   {'rows': [('hit', [4, 5])], 'ms': 220, 'loop': True},
+        'move':    {'rows': [('move', range(8))], 'ms': 50},
+        'dash':    {'rows': [('dash', range(8))], 'ms': 50},
+    }),
+    'sentry': dict(spec='tools/src/sentry/Sentry.json', palette={}, faces='left', anims={
+        'idle':    {'rows': [('idle', range(8))], 'ms': 100, 'loop': True},
+        'step':    {'rows': [('step', [1, 3, 5])]},
+        'kick':    {'rows': [('slash', range(8))], 'hit': 4},
+        'palm':    {'rows': [('slash', range(8))], 'hit': 4},
+        'rising':  {'rows': [('slash', range(8))], 'hit': 4},
+        'guard':   {'rows': [('guard', range(8))], 'ms': 100, 'loop': True},
+        'deflect': {'rows': [('guard', [2, 4])]},
+        'hurt':    {'rows': [('hit', [1, 4])]},
+        'kneel':   {'rows': [('hit', [4, 5])], 'ms': 220, 'loop': True},
+        'death':   {'rows': [('ash', range(16))], 'ms': 50},
+        'fall':    {'rows': [('fall', range(8))], 'ms': 100},
+    }),
+}
+
+def assemble(name):
+    c = CELLS[name]; spec = json.load(open(os.path.join(ROOT, c['spec']))); base = os.path.dirname(os.path.join(ROOT, c['spec']))
+    cells, where = [], {}
+    for sh in spec['sheets']:
+        cw, ch = sh.get('cell') or (sh['width'], sh['height']); px, py = sh['pivot']
+        im = np.array(Image.open(os.path.join(base, sh['file'])).convert('RGBA'))
+        for r, row in enumerate(sh['rows']):
+            pose = row['pose'] if isinstance(row, dict) else row
+            n = im.shape[1] // cw
+            where[pose] = len(cells)
+            for k in range(n): cells.append((im[r * ch:(r + 1) * ch, k * cw:(k + 1) * cw], px, py))
+    frames, placed, x, y, rowh = [], [], 1, 1, 0
+    for a, px, py in cells:
+        on = a[..., 3] > 0
+        if on.any():
+            ys, xs = np.where(on); y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        else: y0, y1, x0, x1 = py - 1, py, px, px + 1
+        crop = a[y0:y1, x0:x1]; h, w = crop.shape[:2]
+        if x + w + 1 > ATLAS_W: x, y, rowh = 1, y + rowh + 1, 0
+        placed.append((crop, x, y)); frames.append(dict(x=int(x), y=int(y), w=int(w), h=int(h), ax=float(px - x0), ay=float(py - y0)))
+        x += w + 1; rowh = max(rowh, h)
+    H = 1
+    while H < y + rowh + 1: H *= 2
+    atlas = np.zeros((H, ATLAS_W, 4), np.uint8)
+    for crop, x, y in placed: atlas[y:y + crop.shape[0], x:x + crop.shape[1]] = crop
+    anims = {}
+    for k, v in c['anims'].items():
+        an = {kk: vv for kk, vv in v.items() if kk != 'rows'}
+        an['cells'] = [where[pose] + i for pose, idx in v['rows'] for i in idx]
+        anims[k] = an
+    Image.fromarray(atlas, 'RGBA').save(os.path.join(OUT, name + '.png'))
+    meta = dict(source=c['spec'] + ' (assembled by tools/kit_sprite.py; do not hand-edit)', atlas=dict(w=ATLAS_W, h=H),
+                frames=frames, palette=c['palette'], anims=anims, faces=c.get('faces', 'right'),
+                height=int(max(frames[i]['ay'] for i in anims['idle']['cells'])))
+    with open(os.path.join(OUT, name + '.json'), 'w') as f: json.dump(meta, f, separators=(',', ':'))
+    print('wrote assets/%s.png' % name, (ATLAS_W, H), len(frames), 'frames; idle height', meta['height'], 'px')
+
 if __name__ == '__main__':
     build()
+    for name in CELLS: assemble(name)

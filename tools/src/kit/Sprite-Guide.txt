@@ -1,0 +1,28 @@
+KIT   /   48 px class
+Transparent PNG, nearest-neighbor, no padding between cells, 8 frames per row.
+Read left to right. Coordinates start at zero in the upper left.
+Foot pivot is the CENTER on the line just below row 59. Rows 60–63 are clear.
+Display 1:1 at 480 × 270. Idle silhouette height is 47–50 pixels.
+
+Kit-Standard.png    512 × 384    64 × 64 cells    pivot (32, 60)
+0   Idle       800 ms loop
+1   Move       140 ms per panel in the prototype, or loop for sustained running
+2   Guard      800 ms loop
+3   Parry      210 ms once
+4   Hit        190 ms once, hold frame 4 for stagger
+5   Dash       400 ms once
+
+Kit-Attacks.png     640 × 192    80 × 64 cells    pivot (40, 60)
+0   Cast       descending slash
+1   Rise       rising slash
+2   Kick       side kick without trail
+Play attacks once over 320 ms. Use frame 4 as a visual contact cue.
+The motion preview plays all rows at a common 10 fps for inspection.
+
+Reference-based revision
+The pixel poses are adapted from the supplied character sheet. Standard rows
+use the original stance, with a custom sword, white hair, belt and scarf.
+Movement is a short panel transition. Some action rows reuse poses.
+kit.js contains editable indexed frames. To regenerate them from the source
+pose data, run node tailor.cjs, then node sprites.cjs. Direct edits to kit.js
+are overwritten by tailor.cjs. Only use sprites.cjs if editing kit.js directly.
