@@ -24,12 +24,12 @@ export function cardHTML(cp, c, icons) {
     <div class="big">${esc(big)}</div></div>`;   // name, icon, damage and rank/suit only: card info (I, Y, right-click) has the rest
 }
 
-export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
+export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) {
   const root = el('div', 'hud'); stageEl.append(root);
   root.innerHTML = `
-    <div class="hud-kit"><div class="who">Kit</div>
+    <div class="hud-kit"><div class="port"><canvas></canvas></div><div class="kit-col"><div class="who">Kit</div>
       <div class="bar hp"><i></i><span></span></div>
-      <div class="row"><div class="flasks"></div><div class="focus" title="Focus: hold the Focus button once it fills"><i></i><span>FOCUS</span></div></div></div>
+      <div class="row"><div class="flasks"></div><div class="focus" title="Focus: hold the Focus button once it fills"><i></i><span>FOCUS</span></div></div></div></div>
     <div class="hud-foe"><div class="who"></div><div class="bar ehp"><i></i><em class="p2mark"></em><span></span></div></div>
     <div class="post kit"><i></i></div><div class="post foe"><i></i></div>
     <div class="over-card"></div>
@@ -108,6 +108,33 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function say(text, big) { banner.textContent = text; banner.className = 'banner on' + (big ? ' big' : ''); bannerT = big ? 2000 : 1100; }
 
   let lastHand = '', lastDraft = '', lastFl = '';
+  /* Kit's portrait by her HP bar: her top half from the sprite sheet, hard pixels at a whole number of screen pixels
+     each. Damage flashes it red and plays her hurt pose with a jolt; below portLow of her HP it holds the hurt pose and
+     pulses red */
+  const PW = 36, PH = 30, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
+  pc.width = PW; pc.height = PH;
+  let portHit = 1e9, portFlashT = 1e9, portClock = 0, portK = 0, portKey = '';
+  function portHurt() { portHit = 0; portFlashT = 0; }
+  function drawPortrait(f, dt) {
+    port.hidden = !T.portOn || !sheet; if (port.hidden) return;
+    const k = Math.max(1, Math.round(stageEl.clientHeight / H * T.portZoom));   // screen pixels per sprite pixel
+    if (k !== portK) { portK = k; pc.style.width = PW * k + 'px'; pc.style.height = PH * k + 'px'; }
+    portHit += dt; portFlashT += dt; portClock += dt;
+    const P = f.P, A = sheet.meta.anims, hurtC = A.hurt.cells, idle = A.idle;
+    const low = P.dead || P.hp / P.max < T.portLow, hurting = portHit < T.portHurtMs;
+    const cell = hurting ? hurtC[Math.min(hurtC.length - 1, Math.floor(portHit / Math.max(1, T.portHurtMs) * hurtC.length))]
+      : low ? hurtC[hurtC.length - 1] : idle.cells[Math.floor(portClock / (idle.ms || 120)) % idle.cells.length];
+    const jolt = hurting ? T.portShake * (1 - portHit / Math.max(1, T.portHurtMs)) : 0;
+    const dx = Math.round(jolt) * (Math.floor(portHit / 45) % 2 ? 1 : -1), dy = hurting || low ? 2 : 0;
+    let red = portFlashT < T.portFlashMs ? T.portFlash * (1 - portFlashT / T.portFlashMs) : 0;
+    if (low) red = Math.max(red, T.portPulse * (.5 - .5 * Math.cos(portClock / Math.max(50, T.portPulseMs) * Math.PI * 2)));
+    port.style.setProperty('--red', red.toFixed(3)); port.classList.toggle('low', low);
+    const key = cell + '|' + dx + '|' + dy + '|' + red.toFixed(2); if (key === portKey) return; portKey = key;
+    const fr = sheet.meta.frames[cell];
+    pg.clearRect(0, 0, PW, PH);
+    pg.drawImage(sheet.img, fr.x, fr.y, fr.w, fr.h, Math.round(PW / 2 - fr.ax + 2) + dx, 2 + dy, fr.w, fr.h);   // her head near the top, whatever the pose
+    if (red > 0) { pg.globalCompositeOperation = 'source-atop'; pg.fillStyle = `rgba(255,44,32,${red})`; pg.fillRect(0, 0, PW, PH); pg.globalCompositeOperation = 'source-over'; }
+  }
   function drawHand(f) {
     const key = f.hand.map(c => c ? c.uid + (c.up ? '+' : '') : '-').join(',') + '|' + f.sel;
     if (key === lastHand) return; lastHand = key;
@@ -130,6 +157,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
   function update(f, dt, time) {
     // numbers and banners from the fight's events are handled in onEvent; here the steady parts
     const P = f.P, E = f.E;
+    drawPortrait(f, dt);
     hp.style.width = (P.hp / P.max * 100) + '%'; hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
     const flKey = f.FL.n + '|' + (f.FL.drinkT >= 0);
     if (flKey !== lastFl) { lastFl = flKey; fl.innerHTML = Array.from({ length: Math.max(f.FL.n, 0) }, () => '<i></i>').join('') || '<span>no flasks</span>'; fl.classList.toggle('drinking', f.FL.drinkT >= 0); }
@@ -158,9 +186,9 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons }) {
     const P = f.P, E = f.E, kx = tileX(P.c), kz = tileZ(P.r), ex = tileX(E.x), ez = tileZ(E.y);
     switch (e.k) {
       case 'hit': num(ex, .25 + .7 * foeScale, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
-      case 'hurt': num(kx, .95, kz, e.dmg, 'hurt'); break;
-      case 'chip': num(kx - .2, .75, kz, e.dmg, 'chip'); break;
-      case 'burn': num(kx + .15, .9, kz, e.dmg, 'burn'); break;
+      case 'hurt': num(kx, .95, kz, e.dmg, 'hurt'); portHurt(); break;
+      case 'chip': num(kx - .2, .75, kz, e.dmg, 'chip'); portHurt(); break;
+      case 'burn': num(kx + .15, .9, kz, e.dmg, 'burn'); portHurt(); break;
       case 'guard': num(kx + .25, 1, kz, 'GUARD', 'guard'); break;
       case 'deflect': num(kx + .25, 1.05, kz, 'DEFLECT', 'deflect'); break;
       case 'evade': num(kx, 1, kz, 'EVADE', 'calm'); break;
