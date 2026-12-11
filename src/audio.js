@@ -7,7 +7,56 @@ function ctx() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); loadBank(FOLEY, 'assets/sfx/card_foley/'); }, { once: true }));
+['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); loadBank(FOLEY, 'assets/sfx/card_foley/'); for (const u of songs.keys()) loadSong(u); }, { once: true }));
+
+const songs = new Map();
+function loadSong(url) {
+  const a = ctx(); if (!a || songs.get(url) !== undefined) return;
+  songs.set(url, false);
+  fetch(url).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => songs.set(url, buf)).catch(() => songs.set(url, null));
+}
+export function createTrack(url, o) {
+  if (!songs.has(url)) songs.set(url, undefined);
+  if (ac) loadSong(url);
+  let cur = null, state = null, pend = null;
+  const span = buf => { const e = Math.min(o.end(), buf.duration), s = Math.max(0, Math.min(o.start(), e - .5)); return [s, e]; };
+  const vol = () => (T.sound ? o.vol() : 0);
+  const fade = (n, ms) => { if (!n) return; const t = ac.currentTime, k = Math.max(.01, ms / 1000);
+    n.g.gain.cancelScheduledValues(t); n.g.gain.setValueAtTime(n.g.gain.value, t); n.g.gain.linearRampToValueAtTime(0, t + k);
+    try { n.src.stop(t + k + .05); } catch (e) {} };
+  function begin(from, loop) {
+    const buf = songs.get(url), [s, e] = span(buf), src = ac.createBufferSource(), g = ac.createGain();
+    src.buffer = buf; src.loop = loop; src.loopStart = s; src.loopEnd = e;
+    g.gain.value = vol(); src.connect(g); g.connect(master);
+    const n = { src, g, at: ac.currentTime, from, loop };
+    src.onended = () => { if (cur === n) { cur = null; state = null; } };
+    src.start(ac.currentTime, from); return n;
+  }
+  const ready = () => { const b = songs.get(url); return !!(ac && b && b.duration); };
+  return {
+    play() { if (!ac) ctx(); loadSong(url); fade(cur, 200); cur = null; state = 'loop'; pend = 0; },
+    seek(t) { if (state !== 'loop') return; fade(cur, 30); cur = null; pend = Math.max(0, t); },
+    outro(ms = 600) {
+      if (state !== 'loop') return;
+      if (!cur) { pend = null; state = null; return; }
+      const b = songs.get(url), [, e] = span(b); fade(cur, ms); cur = begin(e, false); state = 'outro';
+    },
+    stop(ms = 600) { fade(cur, ms); cur = null; state = null; pend = null; },
+    get state() { return state; },
+    get at() {
+      if (!cur || !ac) return null;
+      let p = cur.from + ac.currentTime - cur.at;
+      if (cur.loop) { const s = cur.src.loopStart, e = cur.src.loopEnd; if (p > e) p = s + (p - s) % (e - s); }
+      return +p.toFixed(3);
+    },
+    update() {
+      if (pend !== null && state === 'loop' && ready()) { cur = begin(pend, true); pend = null; }
+      if (!cur) return;
+      if (cur.loop) { const [s, e] = span(cur.src.buffer); cur.src.loopStart = s; cur.src.loopEnd = e; }
+      cur.g.gain.setTargetAtTime(vol(), ac.currentTime, .05);
+    },
+  };
+}
 
 export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };
 const clips = {};

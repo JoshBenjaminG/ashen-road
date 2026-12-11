@@ -206,6 +206,11 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - Volume is `T.music` × the master `T.volume` (where .5 is normal). Nothing plays with Sound off.
 - The menu plays `menu` while the night road is showing.
 
+### Battle music (`createTrack` in `src/audio.js`)
+- `createTrack(url, { start, end, vol })` plays one file through Web Audio, so its loop is seamless. `start()` and `end()` give the loop's points in seconds and `vol()` its volume; all three are read live.
+- It returns `play()` (from 0: the build-up once, then `start`–`end` on a loop), `outro(ms)` (the loop fades out over `ms` while the file plays on from `end` to its last note), `stop(ms)`, `seek(t)`, `update()` each frame, and `state` (`'loop'`, `'outro'` or null) and `at` (seconds into the file).
+- `src/main.js` plays `assets/music/before-you-were-born.mp3` from each fight's start (and in the lab with `battleInLab`), plays its ending on a win, fades it out on a loss, and stops the loop if you leave the fight. The ending carries on over the reward screen. Loop points, fades and volume (`T.battleVol` × the music volume) are in the rack under Battle music.
+
 ### Cutscenes (`src/scenes/`)
 - `script.js`, no DOM: `parse(text, cast)` gives `{ scenes, problems }`; a scene is `{ id, title, on, arg, when: [{ k, ... }], notes, beats }` and a beat `{ k: 'line', who, side?, expr?, style?, enter?, text, note? }`, `{ k: 'narrate', text, note? }` or `{ k: 'do', cmd, args, note? }`. `write(scenes, cast)` turns them back into text, `fileText(cast, scenes)` into the whole of `content/scenes.js`, and `check(scenes, cast, known)` lists problems. Also `TRIGGERS`, `CONDITIONS`, `DIRECTIONS`, `POSES`.
 - `player.js`: `createPlayer({ stageEl, sheet, variants, sfx })` returns `play(scene, cast, { from, onEnd, onFlag })`, `input(action)` (`confirm`, or `esc`/`back` to skip), `update(dt)`, `stop()`, `active`, `scene`, `state()`, `portrait(castEntry, expression)`.

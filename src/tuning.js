@@ -27,6 +27,17 @@ export const GROUPS = [
     { k: 'pauseSndVol', d: .4, min: 0, max: 2, step: .05, u: '×', hint: 'The pause menu opening and closing, on top of the retro pack level.' },
     { k: 'musicFade', d: 1400, min: 0, max: 5000, step: 100, u: 'ms', hint: 'Music fading in, and out when you leave the menu.' },
   ]},
+  { h: 'Battle music', rows: [
+    { k: 'battleMusic', d: 1, t: 'tog', hint: 'Fights play Before You Were Born: the build-up once, then the middle on a loop, and the ending when you win.' },
+    { k: 'battleVol', d: .9, min: 0, max: 2, step: .05, u: '×', hint: 'The battle music, on top of the Music volume.' },
+    { k: 'battleLoopStart', d: 20.1156, min: 0, max: 60, step: .001, u: 's', hint: 'Where the loop jumps back to: the end of the build-up.' },
+    { k: 'battleLoopEnd', d: 123.3547, min: 60, max: 143, step: .001, u: 's', hint: 'Where the loop jumps back from, and where the ending starts.' },
+    { k: 'battleOutroFade', d: 600, min: 0, max: 3000, step: 50, u: 'ms', hint: 'On a win, the loop fades out over this while the ending comes in.' },
+    { k: 'battleFallFade', d: 1500, min: 0, max: 5000, step: 100, u: 'ms', hint: 'When Kit falls, the music fades out over this.' },
+    { k: 'battleInLab', d: 1, t: 'tog', hint: 'Play the battle music in the lab too.' },
+    { k: 'battleTestEnd', t: 'btn', label: 'Hear the loop seam', hint: 'In a fight: jump to 4 s before the loop end, to hear it jump back.' },
+    { k: 'battleTestOutro', t: 'btn', label: 'Hear the ending', hint: 'In a fight: play the ending now, as if you had won.' },
+  ]},
   { h: 'Fight intro', rows: [
     { k: 'clashOn', d: 1, t: 'tog', hint: 'Each fight opens with a clash: the screen dims, both fighters come in large, strike, and freeze in a flash.' },
     { k: 'clashLab', d: 1, t: 'tog', hint: 'In the Testing Grounds too (each restart).' },
