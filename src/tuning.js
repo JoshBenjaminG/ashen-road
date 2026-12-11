@@ -87,6 +87,14 @@ export const GROUPS = [
     { k: 'fallZoomOut', d: 900, min: 50, max: 3000, step: 50, u: 'ms', hint: "Kit's fall: how long the camera takes to pull back out when the rewind starts." },
     { k: 'testFallImpact', t: 'btn', label: "Try Kit's fall", hint: "Kit's fall impact and zoom now, in a fight (the camera pulls back after a few seconds)." },
   ]},
+  { h: 'Card draft', rows: [
+    { k: 'draftBlur', d: 1, min: 0, max: 4, step: .25, u: 'px', hint: 'How much the fight blurs behind the draft, in art pixels.' },
+    { k: 'draftDim', d: .25, min: 0, max: .8, step: .05, u: '', hint: 'How much the fight darkens behind the draft.' },
+    { k: 'drawAnim', d: 1, t: 'tog', hint: 'Deal the cards in from the deck each turn (GSAP).' },
+    { k: 'drawMs', d: 420, min: 80, max: 1500, step: 10, u: 'ms', hint: 'How long one card takes to fly from the deck to its place.' },
+    { k: 'drawStagger', d: 80, min: 0, max: 400, step: 5, u: 'ms', hint: 'The gap between one card leaving the deck and the next.' },
+    { k: 'drawTilt', d: 12, min: 0, max: 45, step: 1, u: '°', hint: 'How tilted a card leaves the deck, straightening as it lands.' },
+  ]},
   { h: 'HP portrait', rows: [
     { k: 'portOn', d: 1, t: 'tog', hint: "Kit's portrait by her HP bar: her chest up, reacting when she takes damage." },
     { k: 'portZoom', d: 1.25, min: .5, max: 4, step: .25, u: '×', hint: 'How far it zooms in on her: 1 is the size she is in the art (each pixel rounded to whole screen pixels).' },
