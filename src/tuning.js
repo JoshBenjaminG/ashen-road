@@ -157,6 +157,7 @@ export const GROUPS = [
     { k: 'camFov', d: 34, min: 15, max: 60, step: 1, u: '°' },
     { k: 'camLift', d: .3, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
     { k: 'camSway', d: .5, min: 0, max: 2, step: .1, u: '', hint: 'A slow drift, so the diorama breathes.' },
+    { k: 'zoomPixelSnap', d: 0, t: 'tog', hint: 'Off: sprites grow smoothly with a camera zoom. On: in whole-pixel steps (crisper pixels, but the growth steps).' },
     { k: 'pushAmt', d: .3, min: 0, max: .6, step: .02, u: '', hint: 'How far a push-in closes on its target (P to test).' },
     { k: 'pushMs', d: 700, min: 200, max: 2000, step: 50, u: 'ms' },
     { k: 'shake', d: 1, min: 0, max: 3, step: .1, u: '×' },
