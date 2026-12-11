@@ -66,6 +66,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
+  let dimT = 0, dimMs = 0, dimA = null;               // a dim attack holding time still: ms left, its length, the attack
   let aiOn = true;                                   // false: the enemy only attacks when told to (attack(a): the Attack Lab)
   let nextDraw = 0, silenceNext = false; const removed = [];   // Bull Market's cards for the next draft; Silencer: armed, and the uids it took out of the deck
   let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;   // focusP: the charge, 0..1 (-1: none)
@@ -393,12 +394,15 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     return [[pc, pr]];
   }
   const enemyBusy = () => later.some(l => l.enemy);
-  function enemyAttack(a, rep = 0, seeked = false) {
+  function enemyAttack(a, rep = 0, seeked = false, dimmed = false) {
     a = a || pickAttack(); if (!a) return;
     if (a.seek && T.seek && !rep && !seeked && E.r !== P.r) {   // row attacks and shockwaves step into your row first
       const ms = (E.def.move && E.def.move.ms) || 140; E.fx = E.x; E.fy = E.y; E.r = P.r; E.mt = 0; emit('enemyStep');
       later.push({ at: gt + ms + 60, enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, 0, true); } });
       return;
+    }
+    if (a.dim && T.dimOn && !rep && !dimmed) {         // a dim attack: the screen dims and time stops while the enemy winds up (Battle Network)
+      dimT = dimMs = Math.max(100, a.dimMs || T.dimMs); dimA = a; E.atk = a; emit('dim', { atk: a, ms: dimMs }); return;
     }
     const dur = rep ? Math.max(420, Math.round(a.windup * .6)) : a.windup, dmg = Math.round(a.dmg * T.enemyDmg * (E.dmgMult || 1));
     const base = { parryable: a.parryable !== false, guardable: a.guard !== false, atk: a, rep, dmg };
@@ -454,6 +458,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   function update(dt, dirPressed = [], dirHeld = null) {
     if (draft.open) return;
     if (over) { overT += dt; return; }
+    if (dimT > 0) {                                    // a dim attack: everything holds still; then it goes on as usual
+      dimT -= dt; if (dimT > 0) return;
+      dimT = 0; const a = dimA; dimA = null; emit('dimEnd');
+      if (a && !E.dead && !P.dead) enemyAttack(a, 0, true, true); return;
+    }
     if (stop > 0) { stop = Math.max(0, stop - dt); return; }
     if (intro > 0) { intro = Math.max(0, intro - dt); return; }
     // Focus: hold its button once the bout is old enough. The charge runs in real time and slows everything else, Kit too,
@@ -571,7 +580,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
        picking on or off. busy: something of its own is still telegraphed or under way */
     attack(a) { if (over || draft.open || E.dead || E.broken > 0 || P.dead || !a) return false; enemyAttack(a); return true; },
     get ai() { return aiOn; }, set ai(v) { aiOn = !!v; },
-    get busy() { return warns.length > 0 || enemyBusy() || !!E.home || later.some(l => l.enemy); },
+    get busy() { return dimT > 0 || warns.length > 0 || enemyBusy() || !!E.home || later.some(l => l.enemy); },
+    get dim() { return dimT > 0 ? { t: dimT, ms: dimMs, atk: dimA } : null; },
     get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,

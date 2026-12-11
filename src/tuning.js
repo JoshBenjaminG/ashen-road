@@ -38,6 +38,12 @@ export const GROUPS = [
     { k: 'clashSpeed', d: 1, min: .3, max: 2, step: .05, u: '×', hint: 'How fast the whole clash plays (2 is twice as fast).' },
     { k: 'testClash', t: 'btn', label: 'Try it', hint: 'Play the clash now, over the fight going on.' },
   ]},
+  { h: 'Dim attacks', rows: [
+    { k: 'dimOn', d: 1, t: 'tog', hint: "Attacks marked dim (Battle Network's big ones): the screen dims and time stops while the enemy plays its attack, then it goes on." },
+    { k: 'dimMs', d: 900, min: 100, max: 4000, step: 50, u: 'ms', hint: 'How long the dim holds, for an attack that does not set its own (dimMs).' },
+    { k: 'dimDark', d: .65, min: 0, max: 1, step: .05, u: '', hint: 'How dark the world gets. The fighters stay lit.' },
+    { k: 'dimFadeMs', d: 140, min: 0, max: 1000, step: 10, u: 'ms', hint: 'How long the dim takes to fall and to lift.' },
+  ]},
   { h: 'Impact frames', rows: [
     { k: 'impactOn', d: 1, t: 'tog', hint: 'Impact frames at big moments: a few frames of stark ink, then a brief slow-down. Flashes: turn off if that bothers you.' },
     { k: 'impactBreak', d: 1, t: 'tog', hint: 'When you break the enemy\'s posture.' },

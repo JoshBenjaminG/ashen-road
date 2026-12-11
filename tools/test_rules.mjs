@@ -272,4 +272,15 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   k.mover.place(d.c, d.r === 2 ? 1 : d.r + 1); k.t(30); const away = d.r < k.P.r ? 'up' : 'down'; k.t(200, [away]); k.t(300);
   ok(k.P.c === d.c && k.P.r === d.r, 'once broken, its tile is free again');
 }
+// a dim attack: time holds (nothing telegraphed, the clock still) for its dimMs, then it's telegraphed as usual
+{
+  T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.dimOn = 1;
+  const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 12 }, () => C('cleave')), enemyDef: ENEMIES.conscript, rand: () => .5 });
+  k.press('pick'); k.press('go'); const t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); }; t(50);
+  const a = { id: 'x', name: 'X', w: 1, pattern: 'target', windup: 500, dmg: 10, dim: true, dimMs: 800 };
+  ok(k.attack(a) && k.dim && k.busy, 'a dim attack starts by dimming');
+  const g0 = k.gt; t(400); ok(k.dim && k.gt === g0 && !k.warns.length, `while dim, time holds (clock ${g0} -> ${k.gt}) and nothing is telegraphed yet`);
+  t(450); ok(!k.dim && k.warns.length === 1, 'when the dim lifts, the attack is telegraphed as usual');
+  T.dimOn = 0; t(1200); ok(k.attack(a) && !k.dim && k.warns.length === 1, 'with dimOn off, a dim attack is an ordinary one'); T.dimOn = 1;
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);
