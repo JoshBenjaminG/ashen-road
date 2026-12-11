@@ -44,6 +44,9 @@ export const GROUPS = [
     { k: 'battleFallFade', d: 1500, min: 0, max: 5000, step: 100, u: 'ms', hint: 'When Kit falls, the music fades out over this.' },
     { k: 'draftDuck', d: .6, min: 0, max: 1, step: .05, u: '×', hint: 'Fight music plays at this share of its volume while you draft cards (1: no change).' },
     { k: 'battleInLab', d: 1, t: 'tog', hint: 'Play fight music in the lab too.' },
+    { k: 'musicVisit', t: 'pick', label: 'Hear a song where it plays…', hint: 'Takes you where the song plays: the menu, the map, a campfire, the shop, an event, or a fight that plays it. Starts a test run if none is going.', opts: [
+      ['menu', 'Ashen Road: main menu'], ['map', 'A Road Without End: map'], ['camp', 'Stay a Little Longer: campfire'], ['pedlar', 'The Ash Pedlar: shop'],
+      ['event', 'Beneath the Water: event'], ['neon', 'Neon Requiem: neon city fight'], ['elite', 'Against the Odds: elite fight'], ['battle', 'Before You Were Born: Feudal Japan fight']] },
     { k: 'musicTestEnd', t: 'btn', label: 'Hear the loop seam', hint: 'Jump to 4 s before the playing song loops, to hear it jump back.' },
     { k: 'musicTestOutro', t: 'btn', label: 'Hear the ending', hint: "Play the playing song's ending now." },
   ]},
@@ -334,6 +337,12 @@ export function buildRack(el) {
       if (r.t === 'btn') {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'rkbtn'; b.textContent = r.label || r.k; if (r.hint) b.title = r.hint;
         b.addEventListener('click', () => RACK_ACTIONS[r.k]?.()); det.append(b); continue;
+      }
+      if (r.t === 'pick') {
+        const sel = document.createElement('select'); sel.className = 'rksel'; if (r.hint) sel.title = r.hint;
+        sel.innerHTML = `<option value="">${r.label}</option>` + r.opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+        sel.addEventListener('change', () => { const v = sel.value; sel.value = ''; sel.blur(); if (v) RACK_ACTIONS[r.k]?.(v); });
+        det.append(sel); continue;
       }
       if (r.t === 'tog') {
         row.classList.add('tog');

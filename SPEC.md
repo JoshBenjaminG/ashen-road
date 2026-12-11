@@ -178,7 +178,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Music:** every song has an opening that plays once, a middle that loops seamlessly for as long as you stay, and a composed ending.
   - **Fights:** elites play Against the Odds, fights in the neon city (its boss too) play Neon Requiem, and the rest play Before You Were Born (piano; its loop is 0:20.12–2:03.35). A win fades the loop into the song's ending, which carries over the victory and the reward screen. A loss fades it out under the rewind. The music dips while you draft.
   - **The road:** the map plays A Road Without End, the campfire Stay a Little Longer, the pedlar The Ash Pedlar, and events and treasure doors Beneath the Water. Moving on fades one song out as the next begins.
-  - Each song has its own volume in the rack, under Music.
+  - Each song has its own volume in the rack, under Music. The rack's song picker takes you where a song plays (the menu, the map, a campfire, the shop, an event, or a fight that plays it), starting a test run if none is going.
 - **Rewards** after each won fight: one of 3 cards or a relic, or skip.
 - **Gold:** you start with 60, and each fight pays 35 ± 5 (none from the boss). It's shown in the top bar.
 - **The pedlar:** 3 cards, 1 relic and one card removal. Prices: common 45, uncommon 70, rare 110, relic 130, removal 60.

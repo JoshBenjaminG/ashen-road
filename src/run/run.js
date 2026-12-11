@@ -391,18 +391,33 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState,
     shortRoad() { if (!run) return; run.short = true; shorten(); },
     devJump(k) {
-      if (!run) {
-        run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: STARTER.deck.map(e => copyEntry(e, CARDS, { rand })), relics: [], gold: T.goldStart,
-          level: 1, points: 0, attrs: { ...KIT.attrs }, flasks: KIT.flasks - 3, flaskNow: null, floor: 0, node: null, path: [], map: null,
-          choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null, act: 0 };
-        if (STARTER.relic) gainRelic(STARTER.relic);
-      }
-      run.act = Math.max(0, Math.min(ACTS.length - 1, k)); run.map = genMap(); placeStain(); if (run.short) shorten();
-      run.floor = 0; run.node = run.map.rows[0][0].id; run.path = [run.node]; run.floorsCleared = 1; run.after = null; run.stock = null;
+      devRun(); devAct(k);
       log('act', actOf().name, '(Jumped here for testing.)'); map();
+    },
+    devVisit(type, act) {
+      devRun(); if (act != null && act !== (run.act || 0)) devAct(act);
+      run.after = null; run.stock = null;
+      if (type === 'map') return map();
+      const rows = run.map.rows;
+      let n = rows.slice(1, -1).flat().find(x => x.type === type);
+      if (!n) { n = rows[1][0]; n.type = type; }
+      run.node = n.id; run.floor = n.row; run.choosing = false; if (!run.path.includes(n.id)) run.path.push(n.id); save();
+      enterNode(n);
     },
     acts: ACTS,
   };
+  function devRun() {
+    if (run) return;
+    run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: STARTER.deck.map(e => copyEntry(e, CARDS, { rand })), relics: [], gold: T.goldStart,
+      level: 1, points: 0, attrs: { ...KIT.attrs }, flasks: KIT.flasks - 3, flaskNow: null, floor: 0, node: null, path: [], map: null,
+      choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null, act: 0 };
+    if (STARTER.relic) gainRelic(STARTER.relic);
+    devAct(0);
+  }
+  function devAct(k) {
+    run.act = Math.max(0, Math.min(ACTS.length - 1, k)); run.map = genMap(); placeStain(); if (run.short) shorten();
+    run.floor = 0; run.node = run.map.rows[0][0].id; run.path = [run.node]; run.floorsCleared = 1; run.after = null; run.stock = null;
+  }
   function shorten() { const R = run.map.rows, boss = R[R.length - 1][0].id, ty = ['fight', 'shop', 'event', 'camp']; let prev = R[0][0];
       ty.forEach((t, k) => { const n = R[k + 1][0]; n.type = t; prev.next = [n.id]; prev = n; }); prev.next = [boss]; run.map.rows.forEach((row, r) => { if (r > 0 && r < 5) row.splice(1); }); R.slice(5, -1).forEach(row => row.length = 0); }
 }

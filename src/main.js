@@ -253,6 +253,11 @@ RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || 
 RACK_ACTIONS.testYouDied = () => died.play();
 RACK_ACTIONS.musicTestEnd = () => { const t = TRACKS[music.current]; if (t) music.seek((typeof t.loop === 'function' ? t.loop() : t.loop)[1] - 4); };
 RACK_ACTIONS.musicTestOutro = () => music.outro(T.outroFade);
+RACK_ACTIONS.musicVisit = song => {
+  while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop();
+  const go = { map: ['map'], camp: ['camp'], pedlar: ['shop'], event: ['event'], neon: ['fight', 0], elite: ['elite'], battle: ['fight', 1] }[song];
+  if (song === 'menu') runner.menu(); else if (go) runner.devVisit(...go);
+};
 const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);
 const koZoom = p => rig.zoom(p.clone().setY(.45), T.koZoom, T.koZoomIn, T.koZoomHold, T.koZoomOut);
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); } else impact.fire(null); };
