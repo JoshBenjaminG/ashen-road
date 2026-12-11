@@ -120,7 +120,7 @@ export const GROUPS = [
   ]},
   { h: 'HP portrait', rows: [
     { k: 'portOn', d: 1, t: 'tog', hint: "Kit's portrait by her HP bar: her chest up, reacting when she takes damage." },
-    { k: 'portZoom', d: 1, min: .5, max: 4, step: .25, u: '×', hint: 'How far it zooms in on her: 1 is the size she is in the art (each pixel rounded to whole screen pixels).' },
+    { k: 'portZoom', d: 1.25, min: .5, max: 4, step: .25, u: '×', hint: 'How far it zooms in on her: 1 is the size she is in the art (each pixel rounded to whole screen pixels).' },
     { k: 'portFlashMs', d: 180, min: 0, max: 800, step: 10, u: 'ms', hint: 'The red flash when she takes damage.' },
     { k: 'portFlash', d: .8, min: 0, max: 1, step: .05, u: '', hint: 'How red that flash gets.' },
     { k: 'portHurtMs', d: 450, min: 0, max: 1500, step: 10, u: 'ms', hint: 'How long it shows her hurt pose after a hit.' },
@@ -287,7 +287,7 @@ export const DEF = Object.fromEntries(GROUPS.flatMap(g => g.rows.filter(r => r.t
 export const RACK_ACTIONS = {};
 export const T = { ...DEF };
 /* RESET: settings whose saved values are dropped once in every browser, when their defaults were chosen for everyone */
-const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'], 6: ['camPitch', 'camDist', 'camFov'], 7: ['rainVol'], 8: ['rainVol'], 9: ['portZoom'], 10: ['drawStagger', 'drawMs'], 11: ['portZoom', 'hudHpShare'] };
+const RESET = { 1: ['titleFire', 'menuSnow'], 2: ['clashFreeze'], 3: ['clashShake'], 4: ['clashFreeze', 'clashBandSlow'], 5: ['camPitch', 'camDist', 'camLift'], 6: ['camPitch', 'camDist', 'camFov'], 7: ['rainVol'], 8: ['rainVol'], 9: ['portZoom'], 10: ['drawStagger', 'drawMs'], 11: ['portZoom', 'hudHpShare'], 12: ['portZoom'] };
 try {
   const saved = JSON.parse(localStorage.getItem(KEY) || '{}'), done = +(localStorage.getItem(KEY + '.reset') || 0);
   for (const [n, keys] of Object.entries(RESET)) if (+n > done) for (const k of keys) delete saved[k];
