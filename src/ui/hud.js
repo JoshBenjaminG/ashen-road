@@ -181,7 +181,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       gsap.killTweensOf(fl);
       gsap.fromTo(fl, { x: dx0 - (r.left + r.width / 2), y: dy0 - (r.top + r.height / 2), rotationY: 180, rotation: -T.drawTilt, scale: dr.height / Math.max(1, r.height) },
         { x: 0, y: 0, rotationY: 0, rotation: 0, scale: 1, duration: T.drawMs / 1000, delay: k * T.drawStagger / 1000, ease: 'power3.out', clearProps: 'transform' });
-      gsap.delayedCall(k * T.drawStagger / 1000, () => cardSfx('card_draw', T.cardDealVol));                        // off the deck
+      gsap.delayedCall(k * T.drawStagger / 1000, () => cardSfx('card_pick', T.cardDealVol));                        // off the deck: the same sound as picking a card
       gsap.delayedCall((k * T.drawStagger + T.drawMs * .55) / 1000, () => cardSfx('card_land', T.cardDealVol * .85));   // settling into its place (power3.out is mostly there by then)
     });
   }
