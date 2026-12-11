@@ -143,6 +143,7 @@ export const GROUPS = [
     { k: 'priceCommon', d: 45, min: 0, max: 300, step: 5, u: 'g' }, { k: 'priceUncommon', d: 70, min: 0, max: 300, step: 5, u: 'g' },
     { k: 'priceRare', d: 110, min: 0, max: 400, step: 5, u: 'g' }, { k: 'priceRelic', d: 130, min: 0, max: 400, step: 5, u: 'g' },
     { k: 'priceRemove', d: 60, min: 0, max: 300, step: 5, u: 'g' },
+    { k: 'campFireVol', d: .35, min: 0, max: 2, step: .05, u: '×', hint: 'The campfire crackling while you are at one (it catches with the torch sound as you arrive).' },
     { k: 'restPct', d: 30, min: 0, max: 100, step: 5, u: '%', hint: 'Resting heals this share of max HP and refills the flasks.' },
     { k: 'digRelic', d: 35, min: 0, max: 100, step: 5, u: '%', hint: 'Chance that digging finds a relic; otherwise a pick of three cards.' },
     { k: 'pointsPerLevel', d: 1, min: 0, max: 5, step: 1, u: '', hint: 'Attribute points per floor finished.' },

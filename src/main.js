@@ -75,7 +75,7 @@ const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
 document.documentElement.style.setProperty('--flame', `url(${flameStrip().toDataURL()})`);   // the sconce flame, for the menu's sconces
 // the main menu's scene: the night road, its burning title and its opening (once per page load)
-const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX }), menuFire = createLoop('fire');
+const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX }), menuFire = createLoop('fire'), campFire = createLoop('fire');   // the fires' crackle: the menu's sconces, and the campfire
 let introSeen = false;
 const music = createMusic();
 const MENU_SCENE = new Set(['menu', 'history']);
@@ -99,9 +99,10 @@ const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: c
 // ---- enemies and their looks ---------------------------------------------------------------------------------------
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { flip: true, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
+let wasCamp = false;                                // were we at a campfire last frame (its torch catches once, on arrival)
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind };
-window.__hd.menuFire = menuFire;
+window.__hd.menuFire = menuFire; window.__hd.campFire = campFire;
 
 function setMode(m) {
   if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); rig.release(1); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
@@ -395,6 +396,11 @@ function frame(now) {
   music.update(dt);
   // the fires crackling on the menu: from the first sconce, louder from the second, fading whenever you leave the menu
   menuFire.set(onNight && intro.lit >= 1 ? (intro.lit >= 2 ? T.fireRise : 1) : 0); menuFire.update(dt, T.fireVol);
+  // the campfire: the torch catches as you arrive, then it crackles for as long as you're there
+  const rr = runner.run, here = rr && !rr.choosing && rr.map && rr.map.rows.flat().find(n => n.id === rr.node);
+  const atCamp = mode === 'screen' && !!here && here.type === 'camp';
+  if (atCamp && !wasCamp) SFX.ignite?.(); wasCamp = atCamp;
+  campFire.set(atCamp ? 1 : 0); campFire.update(dt, T.campFireVol);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);
     pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange }); fpsTick(now);
