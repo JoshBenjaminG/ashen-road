@@ -116,6 +116,7 @@ export const GROUPS = [
     { k: 'hudGhostMs', d: 450, min: 0, max: 2000, step: 50, u: 'ms', hint: 'After a hit, how long the health lost lingers (pale) before it drains away.' },
     { k: 'hudGhostDrain', d: .8, min: .1, max: 4, step: .1, u: '/s', hint: 'How fast it drains, in whole bars a second.' },
     { k: 'hudNumbers', d: 0, t: 'tog', hint: 'Show her HP as numbers on the bar.' },
+    { k: 'hudFoeName', d: 0, t: 'tog', hint: "Show the enemy's name under its health (Boss · and Elite · too)." },
     { k: 'hudFlasks', d: 0, t: 'tog', hint: 'Show the flasks under the bars (hidden for now).' },
   ]},
   { h: 'HP portrait', rows: [
