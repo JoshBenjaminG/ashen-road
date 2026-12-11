@@ -46,6 +46,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     </div>`;
   const $ = s => root.querySelector(s);
   const hp = $('.khp i'), hpGhost = $('.khp b'), hpT = $('.khp span'), fl = $('.flasks'), foc = $('.kfoc i'), focBox = $('.kfoc'), kitBox = $('.hud-kit'), kbars = $('.kbars');
+  const kin = $('.kin'), khp = $('.khp');
   let ghost = 1, ghostWait = 0;   // the chunk a hit took, lingering pale behind the health before it drains
   const ehp = $('.ehp i'), ehpT = $('.ehp span'), ename = $('.hud-foe .who'), p2m = $('.p2mark');
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
@@ -116,7 +117,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   /* Kit's portrait by her HP bar: her chest up from the sprite sheet, her face kept centred whatever the pose, hard
      pixels at a whole number of screen pixels each. Damage flashes it red and plays her hurt pose with a jolt; below
      portLow of her HP it holds the hurt pose and pulses red */
-  const PW = 26, PH = 22, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
+  const PW = 22, PH = 18, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
   const faceX = {};                                       // per frame: the middle of her head (rows 2-7), from the sheet's pixels
   function faceOf(cell) {
     if (faceX[cell] != null) return faceX[cell];
@@ -220,7 +221,12 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     /* Kit's health and Focus run out of her portrait, ending in one diagonal cut (the HUD rows) */
     const v = Math.max(0, P.hp / P.max);
     if (v >= ghost) { ghost = v; ghostWait = T.hudGhostMs; } else if ((ghostWait -= dt) <= 0) ghost = Math.max(v, ghost - T.hudGhostDrain * dt / 1000);
-    hp.style.width = (v * 100) + '%'; hpGhost.style.width = (ghost * 100) + '%';
+    /* every fill keeps the diagonal: its right end is cut at the same slope as the bars' end, so a full bar meets the cut
+       exactly. Health's top edge reaches the full width; the Focus gauge sits lower, where the cut has come in further */
+    const BH = kin.offsetHeight || 1, h1 = khp.offsetHeight, h2 = focBox.offsetHeight, gap = BH - h1 - h2, BW = khp.offsetWidth;
+    const slope = (parseFloat(kbars.style.getPropertyValue('--cut')) || 0) / BH, fw = BW - slope * (h1 + gap);
+    khp.style.setProperty('--s', (slope * h1).toFixed(1) + 'px'); focBox.style.setProperty('--s', (slope * h2).toFixed(1) + 'px');
+    hp.style.width = (v * BW).toFixed(1) + 'px'; hpGhost.style.width = (ghost * BW).toFixed(1) + 'px';
     hpT.hidden = !T.hudNumbers; if (T.hudNumbers) hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
     kitBox.classList.toggle('low', !P.dead && v < T.portLow); fl.hidden = !T.hudFlasks;
     kbars.style.setProperty('--cut', (kbars.offsetHeight * T.hudCut).toFixed(1) + 'px'); kbars.style.setProperty('--bw', T.hudBarW + 'cqw');
@@ -228,7 +234,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     const flKey = f.FL.n + '|' + (f.FL.drinkT >= 0);
     if (flKey !== lastFl) { lastFl = flKey; fl.innerHTML = Array.from({ length: Math.max(f.FL.n, 0) }, () => '<i></i>').join('') || '<span>no flasks</span>'; fl.classList.toggle('drinking', f.FL.drinkT >= 0); }
     const ready = Math.min(1, f.boutT / f.boutMs);
-    foc.style.width = (f.focus >= 0 ? f.focus * 100 : ready * 100) + '%';
+    foc.style.width = ((f.focus >= 0 ? f.focus : ready) * fw).toFixed(1) + 'px';
     focBox.classList.toggle('ready', ready >= 1); focBox.classList.toggle('charging', f.focus >= 0);
     ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + E.def.name + (E.p2 ? ' · enraged' : '');
     root.classList.toggle('boss', E.def.tier === 'boss'); ehp.style.width = (E.hp / E.max * 100) + '%'; ehpT.textContent = Math.ceil(E.hp);
