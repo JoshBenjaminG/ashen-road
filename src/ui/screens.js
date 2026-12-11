@@ -33,9 +33,9 @@ export function gridFlat(rows, chibi) {
   for (let c = -1; c <= 6; c++) for (let r = 0; r < 3; r++) {
     const n = at(c, r), board = c >= 0 && c < 6;
     if (!board && r !== 1) continue;
-    const st = n ? n.state : 'none', here = st === 'here', ty = n ? n.type : 'none';
-    const icon = here ? `<img class="ghead" src="${chibi}" alt="Kit">` : n && ty !== 'oath' && ty !== 'fog' ? pix(ty, 'nico') : '';
-    h += `<div class="gcell${board ? ' slab' : ''} t-${ty} s-${st}" style="grid-column:${c + 2};grid-row:${r + 1}" ${n ? `aria-label="${esc(here ? 'Kit is here' : nodeLabel(n))}"` : ''}>${icon}${st === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}${n && n.stain ? `<span class="nstain">${pix('stain')}</span>` : ''}</div>`;
+    const st = n ? n.state : 'none', here = st === 'here', ty = n ? n.type : 'none', fl = n && n.floor;
+    const icon = here ? `<img class="ghead" src="${chibi}" alt="Kit">` : n && ty !== 'oath' && ty !== 'fog' && fl !== 'hole' ? pix(ty, 'nico') : '';
+    h += `<div class="gcell${board ? ' slab' : ''} t-${ty} s-${st}${fl ? ' f-' + fl : ''}" style="grid-column:${c + 2};grid-row:${r + 1}" ${n ? `aria-label="${esc(here ? 'Kit is here' : nodeLabel(n))}"` : ''}>${icon}${st === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}${n && n.stain ? `<span class="nstain">${pix('stain')}</span>` : ''}</div>`;
   }
   return `<div class="gridflat">${h}</div>`;
 }
@@ -219,7 +219,8 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       if (p.view.mapStyle === 'grid') {
         const all = p.view.map.flat(), here = all.find(n => n.state === 'here');
         const tiles = all.filter(n => n.type !== 'oath').map(n => { const live = n.state === 'current';
-          return `<button type="button" class="node gnode t-${n.type} s-${n.state}" data-gc="${gcol(n)}" data-gr="${grow(n)}" ${live ? `data-f data-id="${n.id}"` : 'tabindex="-1"'} aria-label="${esc(n.state === 'here' ? 'Kit is here' : nodeLabel(n))}">
+          if (n.floor === 'hole' && n.state !== 'here') return `<span class="gnode f-hole" data-gc="${gcol(n)}" data-gr="${grow(n)}" aria-label="${esc(nodeLabel(n))}, destroyed"></span>`;
+          return `<button type="button" class="node gnode t-${n.type} s-${n.state}${n.floor ? ' f-' + n.floor : ''}" data-gc="${gcol(n)}" data-gr="${grow(n)}" ${live ? `data-f data-id="${n.id}"` : 'tabindex="-1"'} aria-label="${esc(n.state === 'here' ? 'Kit is here' : nodeLabel(n))}">
             <span class="dia" aria-hidden="true"></span>${n.state === 'here' || n.type === 'fog' ? '' : pix(n.type, 'nico')}${n.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
             ${n.stain && n.state !== 'fog' ? `<span class="nstain" title="Your bloodstain: ${n.stain} gold">${pix('stain')}</span>` : ''}</button>`; }).join('');
         L.mount(`${bar(p.view)}<div class="gridmap">${tiles}</div><div class="gridfoot">${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}${lvl}</div><div class="foot gmenu"><button type="button" data-f data-a="menu">Main menu</button></div>`,

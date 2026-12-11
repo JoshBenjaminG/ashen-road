@@ -323,5 +323,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(A.idle.cells[0]); kitSprite.lift = 0;
     if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(foeSprite.sheet.meta.anims.idle.cells[0]); foeDeadAt = -1; foeSprite.shadow.visible = true; }
   }
-  return { update, reset, onEvent, setFoe, place };
+  function showBoard(board) {
+    for (const cl of cells) { const h = board ? (board[cl.c] || [])[cl.r] || 0 : 0;
+      cl.crack.visible = h >= T.panelHits && h < 2 * T.panelHits; cl.slab.visible = h < 2 * T.panelHits; }
+  }
+  return { update, reset, onEvent, setFoe, place, showBoard };
 }

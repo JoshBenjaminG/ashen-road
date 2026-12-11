@@ -140,7 +140,7 @@ let mapStyle = 'grid'; try { const k = localStorage.getItem('ashenHD.mapStyle');
 function gridFor(name, p, snap) {
   if (name === 'map' && p.view && p.view.mapStyle === 'grid') {
     const here = p.view.map.flat().find(n => n.state === 'here');
-    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position);
+    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position); view.showBoard(p.view.board);
   } else { if (gridmap.active) gridmap.leave(); rig.top(false, true); }
 }
 function gridProps(p) {
