@@ -25,7 +25,30 @@ export const GROUPS = [
     { k: 'rainVol', d: .075, min: 0, max: 2, step: .025, u: '×', hint: 'The rain on rainy stages (the neon city), under the master Volume.' },
     { k: 'retroVol', d: .6, min: 0, max: 2, step: .05, u: '×', hint: 'The retro sound pack (menus, map, rewards, panels, evading...), under the master Volume.' },
     { k: 'pauseSndVol', d: .4, min: 0, max: 2, step: .05, u: '×', hint: 'The pause menu opening and closing, on top of the retro pack level.' },
-    { k: 'musicFade', d: 1400, min: 0, max: 5000, step: 100, u: 'ms', hint: 'Music fading in, and out when you leave the menu.' },
+    { k: 'musicFade', d: 1400, min: 0, max: 5000, step: 100, u: 'ms', hint: 'One song fading out as the next one starts.' },
+  ]},
+  { h: 'Music', rows: [
+    { k: 'battleMusic', d: 1, t: 'tog', hint: 'Fights have music: Against the Odds for elites, Neon Requiem in the neon city, Before You Were Born everywhere else.' },
+    { k: 'sceneMusic', d: 1, t: 'tog', hint: 'The road has music: A Road Without End on the map, Stay a Little Longer at the campfire, The Ash Pedlar in the shop, Beneath the Water at events.' },
+    { k: 'volMenu', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'Ashen Road, on the main menu. Each song is on top of the Music volume.' },
+    { k: 'volMap', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'A Road Without End, on the map.' },
+    { k: 'volCamp', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'Stay a Little Longer, at the campfire.' },
+    { k: 'volPedlar', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'The Ash Pedlar, in the shop.' },
+    { k: 'volEvent', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'Beneath the Water, at events and treasure doors.' },
+    { k: 'volNeon', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'Neon Requiem, in fights in the neon city.' },
+    { k: 'volElite', d: 1, min: 0, max: 2, step: .05, u: '×', hint: 'Against the Odds, in elite fights.' },
+    { k: 'volBattle', d: .75, min: 0, max: 2, step: .05, u: '×', hint: 'Before You Were Born, in the other fights. It is mastered louder than the rest, so .75 matches them.' },
+    { k: 'battleLoopStart', d: 20.1156, min: 0, max: 60, step: .001, u: 's', hint: 'Before You Were Born: where its loop jumps back to, the end of the build-up. The other songs loop where their composer marked.' },
+    { k: 'battleLoopEnd', d: 123.3547, min: 60, max: 143, step: .001, u: 's', hint: 'Before You Were Born: where its loop jumps back from, and where its ending starts.' },
+    { k: 'outroFade', d: 600, min: 0, max: 3000, step: 50, u: 'ms', hint: "Winning a fight, or leaving the main menu for the Oath: the loop fades out over this while the song's ending comes in." },
+    { k: 'battleFallFade', d: 1500, min: 0, max: 5000, step: 100, u: 'ms', hint: 'When Kit falls, the music fades out over this.' },
+    { k: 'draftDuck', d: .6, min: 0, max: 1, step: .05, u: '×', hint: 'Fight music plays at this share of its volume while you draft cards (1: no change).' },
+    { k: 'battleInLab', d: 1, t: 'tog', hint: 'Play fight music in the lab too.' },
+    { k: 'musicVisit', t: 'pick', label: 'Hear a song where it plays…', hint: 'Takes you where the song plays: the menu, the map, a campfire, the shop, an event, or a fight that plays it. Starts a test run if none is going.', opts: [
+      ['menu', 'Ashen Road: main menu'], ['map', 'A Road Without End: map'], ['camp', 'Stay a Little Longer: campfire'], ['pedlar', 'The Ash Pedlar: shop'],
+      ['event', 'Beneath the Water: event'], ['neon', 'Neon Requiem: neon city fight'], ['elite', 'Against the Odds: elite fight'], ['battle', 'Before You Were Born: Feudal Japan fight']] },
+    { k: 'musicTestEnd', t: 'btn', label: 'Hear the loop seam', hint: 'Jump to 4 s before the playing song loops, to hear it jump back.' },
+    { k: 'musicTestOutro', t: 'btn', label: 'Hear the ending', hint: "Play the playing song's ending now." },
   ]},
   { h: 'Fight intro', rows: [
     { k: 'clashOn', d: 1, t: 'tog', hint: 'Each fight opens with a clash: the screen dims, both fighters come in large, strike, and freeze in a flash.' },
@@ -320,6 +343,12 @@ export function buildRack(el) {
       if (r.t === 'btn') {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'rkbtn'; b.textContent = r.label || r.k; if (r.hint) b.title = r.hint;
         b.addEventListener('click', () => RACK_ACTIONS[r.k]?.()); det.append(b); continue;
+      }
+      if (r.t === 'pick') {
+        const sel = document.createElement('select'); sel.className = 'rksel'; if (r.hint) sel.title = r.hint;
+        sel.innerHTML = `<option value="">${r.label}</option>` + r.opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+        sel.addEventListener('change', () => { const v = sel.value; sel.value = ''; sel.blur(); if (v) RACK_ACTIONS[r.k]?.(v); });
+        det.append(sel); continue;
       }
       if (r.t === 'tog') {
         row.classList.add('tog');

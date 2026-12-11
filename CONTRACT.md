@@ -187,7 +187,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `createAir(...).setWeather(w)` changes what falls; `main.js` calls it when the stage changes. A slab's top material keeps its stage's own glow (`emissive`); the fight view adds a burning panel's on top and puts it back.
 
 ### Acts (`ACTS`, in `content/acts.js`)
-`{ id, name, stage, boss, bossHp? }`, in order. Dev: `runner.devJump(k)` goes to the start of act `k` (from 0), starting a run with the starter deck if none is going; with `T.devMap` on, every node is a choice and `enter` accepts any node. `stage` is a key of `STAGES`; `boss` an enemy id; `bossHp` multiplies the boss's HP (for an elite standing in as a boss). Enemies have `1 + act × actHpStep` the HP and `1 + act × actDmgStep` the damage (act counted from 0). The validator checks every stage and boss exists.
+`{ id, name, stage, boss, bossHp? }`, in order. Dev: `runner.devJump(k)` goes to the start of act `k` (from 0), starting a run with the starter deck if none is going. `runner.devVisit(type, act?)` enters a node of `type` (`map`, `camp`, `shop`, `event`, `fight`, `elite`) in the current run, or in act `act` if given (which starts that act afresh); with `T.devMap` on, every node is a choice and `enter` accepts any node. `stage` is a key of `STAGES`; `boss` an enemy id; `bossHp` multiplies the boss's HP (for an elite standing in as a boss). Enemies have `1 + act × actHpStep` the HP and `1 + act × actDmgStep` the damage (act counted from 0). The validator checks every stage and boss exists.
 
 ### The menu's scene and opening
 - `buildNightRoad()` (`src/stage/nightroad.js`) returns:
@@ -206,13 +206,16 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `createAir(scene, braziers, { ambient, area, emberMult, emberSpread })` (`src/render/particles.js`) reads `braziers` live, so embers start as sconces light.
 
 ### Music (`src/music.js`)
-- `TRACKS` maps a track's name to its file in `assets/music/`.
+- Every song is one file in `assets/music/` with three parts: an opening that plays once, a middle that loops, and an ending. `TRACKS[name]` is `{ url, loop: [start, end] (seconds, or a function returning them), vol }`; `vol` names the song's volume row in `T`. The composed songs' loop points are their composer's frames ÷ 48000; Before You Were Born's come from `T.battleLoopStart` and `T.battleLoopEnd`.
+- Songs play through Web Audio (`musicOut`, `loadSong`, `songBuf` and `dropSong` in `src/audio.js`), so the jump from loop end to loop start is sample-exact. Decoded songs are large, so only the three most recent stay in memory; a song loads when it's first asked for and starts as soon as it's ready.
 - `createMusic()` returns:
-  - `play(name, { now, from })` and `stop()`, with fades of `T.musicFade` ms; a change of track fades the old one out first. `now` starts it at full volume, and `from` sets the seconds into the track. `cut()` silences it at once.
-  - `update(dt)`
-  - `want`, `current`, `blocked` (the browser hasn't allowed sound yet) and `state`
-- Volume is `T.music` × the master `T.volume` (where .5 is normal). Nothing plays with Sound off.
-- The menu plays `menu` while the night road is showing.
+  - `play(name, { from, fadeMs, now, out })`: starts `name` from `from` s (default 0), fading in over `fadeMs` (default none), while the previous song fades out over `out` (default `T.musicFade`). Asking again for the song already wanted does nothing.
+  - `outro(ms)`: the loop fades out over `ms` while the song plays on from its loop end to its last note.
+  - `stop(ms)`, `cut()` (silence at once), `seek(t)`, `duck(k)` and `update(dt)`.
+  - `want`, `current`, `mode` (`'loop'` or `'outro'`), `at` (seconds into the file), `level`, `blocked` (the browser hasn't allowed sound yet) and `state`.
+- Volume is `T.music` × the master `T.volume` (where .5 is normal) × the song's own row. Nothing plays with Sound off.
+- `src/main.js` picks the song each frame: `menu` on the night road (the opening's timing is in Main menu), its ending on the Oath; in fights `elite` on an elite node (in the lab: an elite enemy), `neon` on the neon stage, otherwise `battle`, with the ending on a win and a fade on a loss; `map` on the map, `pedlar` in the shop, `camp` at a campfire, `event` at events and treasure doors. Other screens keep whatever is playing, so a fight's ending carries over its reward screen. Fight music ducks to `T.draftDuck` while you draft.
+- The rack's Music group has a song picker (`musicVisit`): each song takes you where it plays, via `runner.menu()` or `runner.devVisit` (Neon Requiem: a neon fight; Before You Were Born: a Feudal Japan fight; Against the Odds: an elite fight).
 
 ### Cutscenes (`src/scenes/`)
 - `script.js`, no DOM: `parse(text, cast)` gives `{ scenes, problems }`; a scene is `{ id, title, on, arg, when: [{ k, ... }], notes, beats }` and a beat `{ k: 'line', who, side?, expr?, style?, enter?, text, note? }`, `{ k: 'narrate', text, note? }` or `{ k: 'do', cmd, args, note? }`. `write(scenes, cast)` turns them back into text, `fileText(cast, scenes)` into the whole of `content/scenes.js`, and `check(scenes, cast, known)` lists problems. Also `TRIGGERS`, `CONDITIONS`, `DIRECTIONS`, `POSES`.
@@ -227,7 +230,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - For testing only: the game itself never sets them.
 
 ### Tuning (`src/tuning.js`)
-- `GROUPS`: `[{ h, rows: [{ k, d, min, max, step, u, hint, t? }] }]`, every tunable number with its default `d`. `t: 'tog'` makes a toggle. `t: 'btn'` makes a button (with a `label`) that runs `RACK_ACTIONS[k]`, which `main.js` fills in.
+- `GROUPS`: `[{ h, rows: [{ k, d, min, max, step, u, hint, t? }] }]`, every tunable number with its default `d`. `t: 'tog'` makes a toggle. `t: 'btn'` makes a button (with a `label`) that runs `RACK_ACTIONS[k]`, which `main.js` fills in. `t: 'pick'` makes a dropdown (its `label` as the prompt, `opts: [[value, text], ...]`) that calls `RACK_ACTIONS[k](value)` and then returns to the prompt.
 - `T` is the live table, which modules read every frame; `DEF` holds the defaults; `setT(k, v)` sets and saves one value.
 - The rack (the backquote key, or the Tuning button) edits them live. Every group starts closed.
 - `tuningText()` is the settings that differ from `DEF`, as JSON (the rack's Copy). `applyTuning(text)` (Paste) sets everything back to `DEF`, then the pasted numbers for names it knows. It returns how many it took, or -1 when the text isn't a JSON object. When the clipboard is blocked, Copy and Paste open a box in the rack instead.

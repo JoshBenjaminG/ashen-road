@@ -9,6 +9,16 @@ function ctx() {
 }
 ['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); loadBank(CARD, 'assets/sfx/card/'); loadBank(FOLEY, 'assets/sfx/card_foley/'); }, { once: true }));
 
+const songs = new Map();
+export function musicOut() { const a = ctx(); return a ? { ac: a, out: master } : null; }
+export function loadSong(url) {
+  const a = ctx(); if (!a || songs.has(url)) return;
+  songs.set(url, false);
+  fetch(url).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => songs.set(url, buf)).catch(() => songs.set(url, null));
+}
+export function songBuf(url) { const b = songs.get(url); return b && b.duration ? b : null; }
+export function dropSong(url) { if (songs.get(url)) songs.delete(url); }
+
 export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };
 const clips = {};
 function loadClips() {

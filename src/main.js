@@ -28,7 +28,7 @@ import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
 import { SFX, playClip, createLoop, retro } from './audio.js';
-import { createMusic } from './music.js';
+import { createMusic, TRACKS } from './music.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { ACTS } from '../content/acts.js';
@@ -75,6 +75,8 @@ document.documentElement.style.setProperty('--flame', `url(${flameStrip().toData
 const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX }), menuFire = createLoop('fire'), campFire = createLoop('fire'), rainLoop = createLoop('rain', 1200);
 let introSeen = false;
 const music = createMusic();
+let musicFor = null, musicEnd = false;
+const ROAD_SCREENS = new Set(['event', 'eventResult', 'cardPick']);
 const MENU_SCENE = new Set(['menu', 'history']);
 function menuShown() {
   const layer = stageEl.querySelector('.scr:not(.ovl)'), el = layer && layer.querySelector('.menu'); if (!el) return;
@@ -279,6 +281,13 @@ hud.setPress(press);
 for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop(); runner.devJump(k); };
 RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || labFoe, { stage: stage.env }); };
 RACK_ACTIONS.testYouDied = () => died.play();
+RACK_ACTIONS.musicTestEnd = () => { const t = TRACKS[music.current]; if (t) music.seek((typeof t.loop === 'function' ? t.loop() : t.loop)[1] - 4); };
+RACK_ACTIONS.musicTestOutro = () => music.outro(T.outroFade);
+RACK_ACTIONS.musicVisit = song => {
+  while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop();
+  const go = { map: ['map'], camp: ['camp'], pedlar: ['shop'], event: ['event'], neon: ['fight', 0], elite: ['elite'], battle: ['fight', 1] }[song];
+  if (song === 'menu') runner.menu(); else if (go) runner.devVisit(...go);
+};
 const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);
 const koZoom = p => rig.zoom(p.clone().setY(.45), T.koZoom, T.koZoomIn, T.koZoomHold, T.koZoomOut);
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); } else impact.fire(null); };
@@ -383,16 +392,34 @@ function frame(now) {
   const onNight = mode === 'screen' && (MENU_SCENE.has(screens.current) || !screens.current);
   const opening = intro.active; intro.update(dt); fire.update(dt);
   if ((muteBtn.textContent === 'Mute') !== !!T.sound) showMute();
-  if (!onNight) music.stop();
-  else if (intro.active) {
-    const at = intro.lockAt - T.musicLead;
-    if (intro.time >= at) music.play('menu', { from: T.musicFrom + Math.max(0, -at) / 1000, fadeMs: Math.max(1, intro.lockAt - intro.time) });
+  const rr = runner.run, here = rr && !rr.choosing && rr.map && rr.map.rows.flat().find(n => n.id === rr.node);
+  if (onNight) {
+    if (intro.active) {
+      const at = intro.lockAt - T.musicLead;
+      if (intro.time >= at) music.play('menu', { from: T.musicFrom + Math.max(0, -at) / 1000, fadeMs: Math.max(1, intro.lockAt - intro.time) });
+    }
+    else music.play('menu', opening ? { now: true, from: T.musicFrom + T.musicLead / 1000 } : { from: T.musicFrom });
+  } else if (fight && inFight()) {
+    if (!T.battleMusic || (mode === 'lab' && !T.battleInLab)) { if (music.want || music.mode === 'loop') music.stop(); musicFor = null; }
+    else if (musicFor !== fight) {
+      musicFor = fight; musicEnd = false;
+      const foe = ENEMIES[fightFoe], node = rr && rr.map && rr.map.rows.flat().find(n => n.id === rr.node);
+      const kind = mode === 'fight' ? node && node.type : foe && foe.tier;
+      music.play(kind === 'elite' ? 'elite' : stage.env === 'neon' ? 'neon' : 'battle');
+    }
+    else if (fight.over && !musicEnd) { musicEnd = true; if (fight.result().won) music.outro(T.outroFade); else music.stop(T.battleFallFade); }
+  } else if (mode === 'screen') {
+    musicFor = null;
+    const sc = screens.current, site = here && here.type;
+    const song = sc === 'map' ? 'map' : sc === 'shop' ? 'pedlar' : sc === 'reward' && site === 'camp' ? 'camp' : !ROAD_SCREENS.has(sc) ? null
+      : site === 'camp' ? 'camp' : site === 'event' || site === 'door' ? 'event' : null;
+    if (sc === 'oath') { if (music.current === 'menu' && music.mode === 'loop') music.outro(T.outroFade); }
+    else if (song && T.sceneMusic) music.play(song);
+    else if (song && ['map', 'camp', 'pedlar', 'event'].includes(music.current)) music.stop();
   }
-  else music.play('menu', opening ? { now: true, from: T.musicFrom + T.musicLead / 1000 } : { from: T.musicFrom });
-  music.duck(onNight && screens.overlay === 'settings' ? T.settingsDuck : 1);
+  music.duck(onNight && screens.overlay === 'settings' ? T.settingsDuck : fight && inFight() && fight.draft.open ? T.draftDuck : 1);
   music.update(dt);
   menuFire.set(onNight && intro.lit >= 1 ? (intro.lit >= 2 ? T.fireRise : 1) : 0); menuFire.update(dt, T.fireVol);
-  const rr = runner.run, here = rr && !rr.choosing && rr.map && rr.map.rows.flat().find(n => n.id === rr.node);
   const atCamp = mode === 'screen' && !!here && here.type === 'camp';
   if (atCamp && !wasCamp) SFX.ignite?.(); wasCamp = atCamp;
   campFire.set(atCamp ? 1 : 0); campFire.update(dt, T.campFireVol);

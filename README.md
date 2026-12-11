@@ -52,7 +52,7 @@ src/stage/          the stages: stage.js swaps them around the board; neoncity, 
 src/tuning.js       every tunable number, and the rack
 src/input.js        keyboard, mouse and pad, the bindings
 content/            the game's data: cards, icons, relics, enemies, events and sites, Kit, the enemies' looks, cutscenes
-assets/             Kit's sprite sheet (generated), and music/ (the menu's song: a test track for now)
+assets/             Kit's sprite sheet (generated), and music/ (the soundtrack: one MP3 per song, each with an opening, a loop and an ending)
 tools/              the checks and tests, and the sprite cutter
 SPEC.md             the design: every system, its rules and numbers
 CONTRACT.md         every data format, module API and saved key
