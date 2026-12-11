@@ -87,7 +87,7 @@ export function createPlayer({ stageEl, sheet, variants = {}, sfx = {} }) {
 
   // ---- bubbles --------------------------------------------------------------------------------------------------------
   function bubble(b) {
-    talkEl.querySelectorAll('.bub, .cap').forEach(x => { x.classList.add('gone'); setTimeout(() => x.remove(), 200); });
+    talkEl.querySelectorAll('.bub, .cap').forEach(x => x.remove());   // the last line goes at once, so two bubbles never overlap
     const el = document.createElement('div'), text = String(b.text || '');
     if (b.k === 'narrate') { el.className = 'cap'; el.innerHTML = '<p></p>'; }
     else {
