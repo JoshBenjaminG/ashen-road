@@ -2,18 +2,19 @@
 // map's shape, Attune, the bloodstain, Ascension and abandoning a run. A stub stands in for the screens and answers each one the simplest way.
 // usage: node tools/test_run.mjs
 const mem = {}; globalThis.localStorage = { getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
-const { createRunner, NROWS } = await import('../src/run/run.js');
+const { createRunner, NROWS, GRID_ROWS, GRID_COLS } = await import('../src/run/run.js');
+const { T } = await import('../src/tuning.js');
 const C = await import('../content/cards.js'), E = await import('../content/enemies.js'), V = await import('../content/events.js'), K = await import('../content/kit.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const base = { CARDS: C.CARDS, RELICS: C.RELICS, EVENTS: V.EVENTS, SITES: V.SITES, ENEMIES: E.ENEMIES, ENCOUNTERS: E.ENCOUNTERS, KIT: K.KIT, STARTER: K.STARTER, BONUS_POOL: C.BONUS_POOL, ATTRIBUTES: K.ATTRIBUTES, attrMods: K.attrMods };
 
 /* a runner whose screens answer themselves; `plan` decides what to do on each screen */
-function rig(content, plan, { lose = false } = {}) {
+function rig(content, plan, { lose = false, mapStyle = 'road' } = {}) {   // the older tests are the road's; the grid's say so
   const seen = [], fights = [];
   const run1 = (name, p) => { seen.push(name); try { plan(name, p, seen); } catch (e) { fails++; console.log('FAIL thrown on', name, e.message); } };
   const ui = { show: run1, overlay: (name, p) => run1('ov:' + name, p), close() { seen.push('close'); }, lab() {} };
   const startFight = (o, onEnd) => { seen.push('fight:' + o.enemyId); fights.push(o); onEnd({ won: !lose, hp: lose ? 0 : o.hp, flasks: o.flaskNow, stats: {}, enemyName: E.ENEMIES[o.enemyId].name }); };
-  const r = createRunner({ ui, startFight, content });
+  const r = createRunner({ ui, startFight, content, mapStyle });
   return { r, seen, fights };
 }
 
@@ -70,13 +71,13 @@ for (const choice of [0, 1, 2]) {
   ok(seen.filter(s => s === 'map').length >= 2, `campfire ${choice}: should end back on the map (${seen.join(' > ')})`);
 }
 
-// a fight's reward, and the map's shape
+// a fight's reward, and the road's shape (the old map, behind the Testing Grounds' Map switch)
 { let step = 0;
   const { r, seen } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(p.bonus[0]);
     if (name === 'map') { if (!step++) p.onEnter(r.run.map.rows[1][0].id); return; }
     if (name === 'reward') return p.onPick({ type: 'card', card: p.cards[0] });
-  });
+  }, { mapStyle: 'road' });
   r.newRun();
   ok(seen.some(s => s.startsWith('fight:')), 'row 1 should be a fight');
   ok(r.run.deck.length === 12, `the gift and a reward card should make 12, got ${r.run.deck.length}`);
@@ -86,6 +87,36 @@ for (const choice of [0, 1, 2]) {
   ok(rows.length === NROWS && rows[0][0].type === 'oath' && rows[NROWS - 1][0].type === 'boss', 'the road runs from the Oath to the boss');
   ok(rows[1].every(n => n.type === 'fight') && rows[NROWS - 2].every(n => n.type === 'camp'), 'row 1 is fights and the row before the boss campfires');
   ok(rows.slice(0, -1).flat().every(n => n.next.length > 0), 'every node leads somewhere');
+}
+
+// the grid: 6 columns of 3 tiles between the start and the boss, any tile of the next column open from any tile
+{ let step = 0, fogged = null;
+  const { r, seen } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map') {
+      if (step === 0) { T.mapFog = 1; fogged = r.view().map.map(row => row.every(n => n.state === 'fog')); T.mapFog = 0; }
+      if (step++ < 2) { const here = r.run.map.rows.flat().find(n => n.id === r.run.node), to = r.run.map.rows[here.row + 1][2]; to.type = 'fight'; return p.onEnter(to.id); }
+      return;
+    }
+    if (name === 'reward') return p.onPick(null);
+  }, { mapStyle: 'grid' });
+  r.newRun();
+  const rows = r.run.map.rows, tiles = rows.slice(1, -1).flat();
+  ok(r.run.map.style === 'grid' && rows.length === GRID_ROWS && rows[0][0].type === 'oath' && rows[GRID_ROWS - 1][0].type === 'boss', 'the grid runs from the start to the boss');
+  ok(rows.slice(1, -1).length === GRID_COLS && rows.slice(1, -1).every(c => c.length === 3 && c.map(n => n.lane).join() === '0,1,2'), 'the grid is 6 columns of 3 tiles');
+  ok(rows.slice(0, -1).every((c, k) => c.every(n => n.next.length === rows[k + 1].length && rows[k + 1].every(m => n.next.includes(m.id)))), 'every tile leads to every tile of the next column');
+  ok(['shop', 'elite', 'camp'].every(t => tiles.some(n => n.type === t)), 'a grid act has a pedlar, an elite and a campfire');
+  ok(r.run.floor === 3 && seen.filter(s => s.startsWith('fight:')).length === 2, `two columns crossed on the grid (floor ${r.run.floor})`);
+  ok(fogged && fogged.join() === 'false,false,false,true,true,true,true,false', `the fog hides columns 3 to 6 from the start, never the boss (${fogged})`);
+  ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
+}
+// a grid fight won with the door standing: a tile in the next column becomes the door
+{ let step = 0;
+  const ui = { show(name, p) { if (name === 'oath') return p.onConfirm(null); if (name === 'map' && !step++) { const t = r.run.map.rows[1][1]; t.type = 'fight'; p.onEnter(t.id); } if (name === 'reward') p.onPick(null); }, overlay() {}, close() {}, lab() {} };
+  const startFight = (o, onEnd) => onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', door: 'alive' });
+  const r = createRunner({ ui, startFight, content: base, mapStyle: 'grid' }); r.newRun();
+  const doors = r.run.map.rows[2].filter(n => n.type === 'door' && n.door);
+  ok(doors.length === 1 && r.run.map.rows[1].every(n => n.type !== 'door'), `a standing door on the grid turns one tile of the next column gold (${r.run.map.rows[2].map(n => n.type)})`);
 }
 
 // Attune at a campfire: one point into Vigor raises max HP by 10; the rest stay unspent
@@ -177,7 +208,7 @@ for (const choice of [0, 1, 2]) {
       if (name === 'reward') return p.onPick(null); },
     overlay() {}, close() {}, lab() {} };
   const startFight = (o, onEnd) => onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', removed: [removeUid] });
-  const r = createRunner({ ui, startFight, content: base }); const n0 = (r.newRun(), r.run.deck.length);
+  const r = createRunner({ ui, startFight, content: base, mapStyle: 'road' }); const n0 = (r.newRun(), r.run.deck.length);
   ok(removeUid != null && !r.run.deck.some(c => c.uid === removeUid), `Silencer: a removed card leaves the run's deck (${n0} cards before, ${r.run.deck.length} after)`);
 }
 // the treasure door: a fight that keeps it opens a rare ? beside the current node, joined from here and leading on;
@@ -196,7 +227,7 @@ for (const choice of [0, 1, 2]) {
     overlay() {}, close() {}, lab() {} };
   let asked = null;
   const startFight = (o, onEnd) => { asked = o.door; onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', door: o.door ? 'alive' : null }); };
-  const r = createRunner({ ui, startFight, content: base }); r.newRun(); T0.doorChance = dc;
+  const r = createRunner({ ui, startFight, content: base, mapStyle: 'road' }); r.newRun(); T0.doorChance = dc;
   ok(asked === true, 'with doorChance 1 the fight is asked for a door');
   ok(doorNode && doorNode.row === here.row && here.next.includes(doorNode.id) && doorNode.next.length && doorNode.next.every(id => here.next.includes(id)),
     `a door node opens beside the current one, joined from it and leading on (${doorNode && doorNode.lane} beside ${here && here.lane})`);

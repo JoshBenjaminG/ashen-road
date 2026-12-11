@@ -18,14 +18,25 @@ const ROW_TYPES = [null, { fight: 1 }, { fight: .6, event: .4 }, { fight: .4, ev
   { camp: .4, shop: .3, event: .3 }, { fight: .45, elite: .3, event: .25 }, { fight: .45, event: .3, shop: .25 },
   { fight: .35, elite: .35, event: .3 }, { camp: 1 }, null];
 export const NROWS = ROW_TYPES.length;
+/* the grid map: the combat board seen from above, 6 columns of 3 tiles. You start off the board to the left and the boss
+   waits off it to the right; from any tile you may take any of the 3 tiles in the next column. Each tile is drawn from the
+   road's mix, averaged over its middle rows, so a grid act holds the same share of fights, elites, events, pedlars and
+   campfires as a road act, just shuffled across the columns */
+export const GRID_COLS = 6, GRID_ROWS = GRID_COLS + 2;
+export const GRID_TYPES = (() => { const w = {}, mid = ROW_TYPES.slice(1, -1);
+  for (const r of mid) for (const [k, v] of Object.entries(r)) w[k] = (w[k] || 0) + v / mid.length; return w; })();
+export const MAP_STYLES = ['grid', 'road'];
 export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 
-export function createRunner({ ui, startFight, content, rand = Math.random, cue = (on, arg, then) => { if (then) then(); } }) {
+export function createRunner({ ui, startFight, content, rand = Math.random, cue = (on, arg, then) => { if (then) then(); }, mapStyle = 'grid' }) {
   const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
   const ACTS = content.ACTS && content.ACTS.length ? content.ACTS : [{ id: 'road', name: 'The road', stage: 'ashroad', boss: 'revenant' }];
   const nActs = () => Math.max(1, Math.min(ACTS.length, T.acts | 0 || ACTS.length));
   const actOf = () => ACTS[Math.min(run && run.act || 0, ACTS.length - 1)];
-  const at = () => (run.act || 0) * NROWS;           // floors before this act
+  const styleNow = () => { const s = typeof mapStyle === 'function' ? mapStyle() : mapStyle; return MAP_STYLES.includes(s) ? s : 'grid'; };
+  const isGrid = () => !!(run && run.map && run.map.style === 'grid');
+  const perAct = () => (run && run.map ? run.map.rows.length : NROWS);   // floors in an act: 11 on the road, 8 on the grid
+  const at = () => (run.act || 0) * perAct();        // floors before this act
   const rnd = a => a[rand() * a.length | 0];
   const shuffled = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const wpick = w => { let r = rand() * Object.values(w).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(w)) { r -= v; if (r <= 0) return k; } return Object.keys(w)[0]; };
@@ -36,7 +47,18 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   let run = null;
 
   // ---- the map ----------------------------------------------------------------------------------------------------
-  function genMap() {
+  function genMap() { return styleNow() === 'road' ? genRoad() : genGrid(); }
+  function genGrid() {
+    let id = 0; const node = (row, lane, type) => ({ id: 'n' + id++, row, lane, type, next: [] });
+    const rows = [[node(0, 1, 'oath')]];
+    for (let c = 1; c <= GRID_COLS; c++) rows.push([0, 1, 2].map(l => node(c, l, wpick(GRID_TYPES))));
+    rows.push([node(GRID_ROWS - 1, 1, 'boss')]);
+    for (let r = 0; r < rows.length - 1; r++) for (const n of rows[r]) n.next = rows[r + 1].map(m => m.id);   // any tile of the next column
+    const tiles = rows.slice(1, -1).flat();          // every act has at least one pedlar, elite and campfire, each on its own tile
+    for (const t of ['shop', 'elite', 'camp']) if (!tiles.some(n => n.type === t)) { const c = tiles.filter(n => !['shop', 'elite', 'camp'].includes(n.type)); if (c.length) rnd(c).type = t; }
+    return { rows, style: 'grid' };
+  }
+  function genRoad() {
     const rows = []; let id = 0;
     for (let r = 0; r < NROWS; r++) {
       const ends = r === 0 || r === NROWS - 1, n = ends ? 1 : r === 1 || r === NROWS - 2 ? 3 : 2 + (rand() < .55 ? 1 : 0) + (rand() < .2 ? 1 : 0);
@@ -57,14 +79,16 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
       if (m.type === n.type && ['shop', 'elite', 'camp'].includes(n.type) && m.row < NROWS - 2) m.type = 'fight';
     const ensure = (t, okRows) => { if (rows.flat().some(n => n.type === t)) return; const c = rows.filter((_, r) => okRows.includes(r)).flat(); if (c.length) rnd(c).type = t; };
     ensure('shop', [3, 5, 7]); ensure('elite', [4, 6, 8]);
-    return { rows };
+    return { rows, style: 'road' };
   }
   const nodeOf = id => run.map.rows.flat().find(n => n.id === id);
   function mapView() {
     const here = nodeOf(run.node), choices = here ? here.next : [];
     const boss = (ENEMIES[actOf().boss] || {}).name;
     const free = T.devMap && run.choosing;            // dev: every node is a choice
-    return run.map.rows.map(row => row.map(n => ({ ...n, name: n.type === 'boss' ? boss : undefined, state: free && n.id !== run.node && n.row > 0 ? 'current' : n.id === run.node ? 'here' : run.path.includes(n.id) ? 'done' : run.choosing && choices.includes(n.id) ? 'current' : n.row <= run.floor ? 'passed' : 'locked' })));
+    const fog = isGrid() && T.mapFog && here ? here.row + 3 : Infinity;   // the grid's fog: tiles 3 or more columns ahead are hidden (the boss isn't a tile)
+    return run.map.rows.map(row => row.map(n => { const state = free && n.id !== run.node && n.row > 0 ? 'current' : n.id === run.node ? 'here' : run.path.includes(n.id) ? 'done' : run.choosing && choices.includes(n.id) ? 'current' : n.row <= run.floor ? 'passed' : 'locked';
+      return n.row >= fog && n.type !== 'boss' && state === 'locked' ? { id: n.id, row: n.row, lane: n.lane, type: 'fog', next: n.next, state: 'fog' } : { ...n, name: n.type === 'boss' ? boss : undefined, state }; }));
   }
 
   // ---- numbers ------------------------------------------------------------------------------------------------------
@@ -98,15 +122,15 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
 
   // ---- state, saving, history ---------------------------------------------------------------------------------------
   const view = () => run && { hp: run.hp, maxHp: run.maxHp, gold: run.gold, deck: run.deck, relics: run.relics, flasks: flaskNow(), flaskCap: flaskCap(),
-    level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, attrs: { ...run.attrs }, map: run.map && mapView(),
+    level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, attrs: { ...run.attrs }, map: run.map && mapView(), mapStyle: run.map ? run.map.style || 'road' : styleNow(),
     act: run.act || 0, acts: nActs(), stage: actOf().stage };
   const log = (type, title, text) => run.log.push({ floor: at() + run.floor + 1, type, title, text, hpAfter: run.hp });
   const save = () => store(RUN_KEY, run);
   const history = () => load(HIST_KEY) || [];
   function fileRun(result) {
     const rec = { id: run.id, startedAt: run.startedAt, endedAt: Date.now(), result, starter: STARTER.id, hp: run.hp, maxHp: run.maxHp, level: run.level,
-      deck: run.deck.map(cname), relics: [...run.relics], floorsCleared: result === 'victory' ? nActs() * NROWS : at() + Math.max(0, run.floorsCleared),
-      floors: nActs() * NROWS, act: run.act || 0,
+      deck: run.deck.map(cname), relics: [...run.relics], floorsCleared: result === 'victory' ? nActs() * perAct() : at() + Math.max(0, run.floorsCleared),
+      floors: nActs() * perAct(), act: run.act || 0,
       killedBy: run.killedBy || null, log: run.log, stats: { ...run.stats, timeMs: Date.now() - run.startedAt }, asc: run.asc || 0, gold: run.gold };
     const h = history(); h.unshift(rec); store(HIST_KEY, h.slice(0, 50)); store(RUN_KEY, null); run = null;
     return rec;
@@ -125,7 +149,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function menu(focus) {
     const saved = load(RUN_KEY), a = ascState(), stain = load(STAIN_KEY);
     ui.show('menu', { saved: saved && { floor: saved.floor, hp: saved.hp, maxHp: saved.maxHp, asc: saved.asc || 0 }, hasHistory: history().length > 0,
-      stain: stain && stain.gold > 0 ? { ...stain, floor: (stain.act | 0) * NROWS + (stain.row | 0) + 1 } : null, focus: typeof focus === 'string' ? focus : null,
+      stain: stain && stain.gold > 0 ? { ...stain, floor: (stain.act | 0) * (stain.rows || NROWS) + (stain.row | 0) + 1 } : null, focus: typeof focus === 'string' ? focus : null,
       onContinue: resume, onNewRun: newRun, onSettings: () => ui.settings && ui.settings(),
       onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onLab: () => ui.lab(menu) });
   }
@@ -140,7 +164,9 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   function placeStain() {                             // last death's gold waits on a node of the act and row you fell on
     const stain = load(STAIN_KEY);
-    if (stain && stain.gold > 0 && (stain.act | 0) === (run.act || 0)) { const row = run.map.rows[Math.max(1, Math.min(NROWS - 1, stain.row | 0))]; rnd(row).stain = stain.gold; }
+    if (!(stain && stain.gold > 0 && (stain.act | 0) === (run.act || 0))) return;
+    const R = run.map.rows, last = isGrid() ? R.length - 2 : R.length - 1;   // on the grid: a tile in the column you fell in (never the boss)
+    const row = R[Math.max(1, Math.min(last, stain.row | 0))]; if (row && row.length) rnd(row).stain = stain.gold;
   }
   function finishSilently(result) { fileRun(result); }
   function oath() {
@@ -156,7 +182,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   function map(levelUp, notice) {
     run.choosing = true; save();
-    ui.show('map', { view: view(), levelUp, notice, nrows: NROWS, onEnter: enter });
+    ui.show('map', { view: view(), levelUp, notice, nrows: perAct(), onEnter: enter });
   }
   function resume() {
     run = load(RUN_KEY); if (!run) return menu();
@@ -186,7 +212,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const e = ENEMIES[enemyId], standIn = kind === 'elite' && e.tier !== 'elite', a = run.asc || 0;
     const k = run.act || 0, actHp = (1 + k * T.actHpStep) * (kind === 'boss' ? actOf().bossHp || 1 : 1), actDm = 1 + k * T.actDmgStep;
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
-    const door = (kind === 'fight' || kind === 'elite') && rand() < T.doorChance;   // the treasure door
+    const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;   // the grid's last column: no column ahead for a door
+    const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;   // the treasure door
     startFight({ enemyId, kind, door, stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
@@ -194,6 +221,10 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
      wherever here leads, so it's a side step you can take or leave */
   function openDoor() {
     const here = nodeOf(run.node); if (!here) return;
+    if (isGrid()) {                                  // the grid has no room beside you: a tile in the next column turns gold instead
+      const ahead = (run.map.rows[here.row + 1] || []).filter(n => n.type !== 'boss' && n.type !== 'door'); if (!ahead.length) return;
+      const t = rnd(ahead); t.type = 'door'; t.door = true; log('door', 'Door', 'The door held. A tile ahead turned gold.'); return;
+    }
     const row = run.map.rows[here.row], used = row.map(n => n.lane);
     const lane = [here.lane + 1, here.lane - 1, here.lane + .5, here.lane - .5].find(l => l >= -.5 && l <= 3.5 && !used.some(u => Math.abs(u - l) < .5)) ?? here.lane + .5;
     const ids = run.map.rows.flat().map(n => +n.id.slice(1)), id = 'n' + (Math.max(...ids) + 1);
@@ -242,7 +273,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function next(notice) {
     const got = claimStain(); if (got) notice = notice ? notice + ' ' + got : got;
     run.floor++;
-    if (run.floor >= NROWS || nodeOf(run.node).type === 'boss') return (run.act || 0) < nActs() - 1 ? nextAct(notice) : finish('victory');
+    if (run.floor >= perAct() || nodeOf(run.node).type === 'boss') return (run.act || 0) < nActs() - 1 ? nextAct(notice) : finish('victory');
     const from = run.level; run.level++; run.points += T.pointsPerLevel;
     map({ from, to: run.level, pts: T.pointsPerLevel }, notice);
   }
@@ -260,7 +291,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function filed(result) {
     let unlocked = 0;
     if (result === 'victory') { claimStain(); unlocked = unlockAsc(); }
-    if (result === 'defeat') store(STAIN_KEY, run.gold > 0 ? { act: run.act || 0, row: Math.max(1, run.floor), gold: run.gold } : null);   // a new stain replaces the old
+    if (result === 'defeat') store(STAIN_KEY, run.gold > 0 ? { act: run.act || 0, row: Math.max(1, run.floor), rows: perAct(), gold: run.gold } : null);   // a new stain replaces the old
     const rec = fileRun(result); ui.show('summary', { rec, unlocked, nrows: rec.floors, onDone: menu });
   }
   /* from the pause menu: end the run here; it goes in the history as abandoned */
