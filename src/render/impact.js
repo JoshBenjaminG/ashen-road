@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { W as GW, H as GH } from './pipeline.js';
 import { SPRITE_ZOOM } from './sprite.js';
+import { retro } from '../audio.js';
 
 let W = 480, H = 270;                                // the art grid's size, taken when an impact starts
 // how long each flash holds before the flicker swaps: impactFlickMs, or this impact's own (koFlickMs, fallFlickMs)
@@ -92,7 +93,7 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
       src = worldPos || null; aim();
       stamps = {}; spokes = Array.from({ length: 34 }, (_, k) => ({ a: (k / 34) * Math.PI * 2 + (Math.random() - .5) * .16, w: (.004 + Math.random() * .016) * Math.PI, r0: 26 + Math.random() * 46 }));
       frameT = n('ms', T.impactMs); flickT = FLICK(); phase = 0; slowT = n('slowMs', T.impactSlowMs) + n('rampMs', T.impactRampMs);
-      if (frameT > 0) { layer.hidden = false; look(); }
+      if (frameT > 0) { layer.hidden = false; look(); retro('impact_frame_sting'); }   // a stark sting under the frames
     },
     update(dt) {                                      // real time: the frames and the slow-down don't slow themselves
       if (frameT > 0) {
