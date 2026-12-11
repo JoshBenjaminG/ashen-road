@@ -79,7 +79,7 @@ export function createClash({ stageEl, sheet, variants = {}, sfx = {} }) {
     if (o.t < hitAt) pose(o.t);
     else if (!o.hit) {                                 // contact: the frame freezes in a flash and a spark
       o.hit = true; pose(hitAt); root.classList.add('hit');
-      sparkEl.className = 'clash-spark go ' + o.mode; flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
+      sparkEl.className = T.clashSpark ? 'clash-spark go ' + o.mode : 'clash-spark';   // the blue starburst at contact: off for now (clashSpark) flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
       if (o.mode === 'both') { sfx.crit && sfx.crit(); } else { sfx.deflect && sfx.deflect(); }
     }
     if (o.hit) {                                       // from the collision to the end: the shake, fading out
