@@ -20,6 +20,7 @@ export function recolour(sheet, swap) {
   const c = document.createElement('canvas'); c.width = sheet.img.width; c.height = sheet.img.height;
   const ctx = c.getContext('2d'); ctx.drawImage(sheet.img, 0, 0);
   if (!swap) return c;
+  if (!swap.hairAccent && swap.hairDark) swap = { ...swap, hairAccent: swap.hairDark };   // Kit's orange tips: an enemy without its own takes its hair shade
   const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data, map = new Map();
   for (const [role, from] of Object.entries(sheet.meta.palette)) if (swap[role]) map.set(hexRGB(from).join(','), hexRGB(swap[role]));
   for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const to = map.get(d[i] + ',' + d[i + 1] + ',' + d[i + 2]); if (to) { d[i] = to[0]; d[i + 1] = to[1]; d[i + 2] = to[2]; } }

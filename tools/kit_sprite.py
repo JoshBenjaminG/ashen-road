@@ -6,7 +6,10 @@ The source is a screenshot of Josh's sheet: pixel art shown at 2x, in light-grey
   3. Each cell is packed into one atlas, cropped to its pixels, with an anchor: the middle of her skirt (her hips) and
      the bottom of her body. The engine stands that anchor on the character's spot, so frames of any size line up and
      she doesn't jump between poses. Thin trails (the kick arcs along the ground) are ignored when finding the bottom.
-kit.json also lists her 16 colours by role, so enemy variants can recolour her, and names her animations by cell.
+  4. Her look (restyle): the sheet draws her with blue hair and a long tail. The cutter shortens the tail to TAIL_KEEP of
+     its length (measured along it from where it leaves her body), tips it and her inner ears in the accent colour,
+     and turns the blue hair white (HAIR_TO). Set RESTYLE = False for the sheet as drawn.
+kit.json also lists her colours by role, so enemy variants can recolour her, and names her animations by cell.
 
 usage: python3 tools/kit_sprite.py [--preview]"""
 import json, os, sys
@@ -25,7 +28,7 @@ ATLAS_W = 512
 # her colours by role (hex), most common first. Variants map roles to new colours.
 PALETTE = {
     'cloth': '#27252e', 'outline': '#141217', 'clothLight': '#524845',
-    'hair': '#3b75cb', 'hairDark': '#354a8b', 'hairDeep': '#282f45',
+    'hair': '#efe9df', 'hairDark': '#bdb2a5', 'hairDeep': '#7f766c', 'hairAccent': '#d0662c',
     'skirt': '#9f364b', 'skirtDark': '#69233c',
     'boots': '#915c3e', 'bootsDark': '#684134',
     'skin': '#f7d7b9', 'skinShade': '#d48885',
@@ -47,6 +50,57 @@ ANIMS = {
     'kneel':  {'cells': [31, 32], 'ms': 220, 'loop': True},
 }
 LIFT = {10: 3}                               # the leap is drawn grounded; lift it off the road
+
+# her look: white hair with orange tips (her ear tips and the end of her tail), and a tail half as long as drawn
+RESTYLE = True
+SHEET_HAIR = {'hair': (0x3b, 0x75, 0xcb), 'hairDark': (0x35, 0x4a, 0x8b), 'hairDeep': (0x28, 0x2f, 0x45)}   # as drawn on the sheet
+HAIR_TO = ('hair', 'hairDark', 'hairDeep')    # each sheet hair colour becomes this role's colour in PALETTE
+TAIL_KEEP, TAIL_TIP, EAR_ROWS = .5, 3, 5      # share of the tail kept; accent pixels at its end; head rows that count as ears
+
+def _rgb(h): return tuple(int(h[k:k + 2], 16) for k in (1, 3, 5))
+
+def _walk(comp, root):
+    """steps from root along comp (8-neighbours); -1 where it can't reach"""
+    dist = np.full(comp.shape, -1); q = [tuple(p) for p in np.argwhere(root)]
+    for y, x in q: dist[y, x] = 0
+    i = 0
+    while i < len(q):
+        y, x = q[i]; i += 1
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                yy, xx = y + dy, x + dx
+                if 0 <= yy < comp.shape[0] and 0 <= xx < comp.shape[1] and comp[yy, xx] and dist[yy, xx] < 0:
+                    dist[yy, xx] = dist[y, x] + 1; q.append((yy, xx))
+    return dist
+
+def restyle(a):
+    """one 1x cell (RGBA): shorten the tail, add the accents, whiten the hair"""
+    a = a.copy(); rgb, on = a[..., :3], a[..., 3] > 0
+    hair = np.zeros(on.shape, bool)
+    for c in SHEET_HAIR.values(): hair |= on & np.all(rgb == c, 2)
+    lab, n = ndimage.label(hair, structure=np.ones((3, 3))); tail = np.zeros_like(hair)
+    if n:
+        # the head is the biggest patch of hair; the tail is any other patch below its middle, not touching it
+        sizes = ndimage.sum(hair, lab, range(1, n + 1)); head = lab == int(np.argmax(sizes)) + 1
+        mid = np.argwhere(head)[:, 0].mean(); near = ndimage.binary_dilation(head, np.ones((3, 3)), iterations=2)
+        for i in range(1, n + 1):
+            comp = lab == i
+            if not (comp & near).any() and np.argwhere(comp)[:, 0].mean() > mid + 4: tail |= comp
+    body = on & ~hair; accent = np.zeros_like(hair)
+    tl, tn = ndimage.label(tail, structure=np.ones((3, 3)))
+    for i in range(1, tn + 1):
+        comp = tl == i; root = comp & ndimage.binary_dilation(body, np.ones((3, 3)))
+        if not root.any(): continue
+        dist = _walk(comp, root); cut = comp & (dist > dist.max() * TAIL_KEEP)
+        a[cut] = 0; kept = comp & ~cut & (dist >= 0)
+        accent |= kept & (dist >= dist[kept].max() - (TAIL_TIP - 1))
+    top = np.argwhere(hair & ~tail)[:, 0].min() if (hair & ~tail).any() else 0
+    ears = np.zeros_like(hair); ears[top:top + EAR_ROWS] = True
+    dark = np.all(rgb == SHEET_HAIR['hairDark'], 2) | np.all(rgb == SHEET_HAIR['hairDeep'], 2)
+    accent |= hair & ~tail & ears & dark & on
+    for (role, c), to in zip(SHEET_HAIR.items(), HAIR_TO): a[np.all(a[..., :3] == c, 2) & (a[..., 3] > 0), :3] = _rgb(PALETTE[to])
+    a[accent & (a[..., 3] > 0), :3] = _rgb(PALETTE['hairAccent'])
+    return a
 
 def load_cells():
     a = np.array(Image.open(SRC).convert('RGB')).astype(int)
@@ -86,6 +140,7 @@ def anchor(a, i):
 
 def build():
     cells = load_cells()
+    if RESTYLE: cells = [restyle(a) for a in cells]
     # every colour she uses must be in the palette, so variants recolour all of her
     used = {tuple(c) for a in cells for c in a[a[..., 3] > 0][:, :3].tolist()}
     known = {tuple(int(h[k:k+2], 16) for k in (1, 3, 5)) for h in PALETTE.values()}
