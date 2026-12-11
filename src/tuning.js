@@ -101,6 +101,8 @@ export const GROUPS = [
     { k: 'fanLift', d: .1, min: 0, max: .4, step: .01, u: '', hint: 'How far the card under the cursor rises, as a share of its height.' },
     { k: 'fanGrow', d: 1.12, min: 1, max: 1.5, step: .01, u: '×', hint: 'How much the card under the cursor grows.' },
     { k: 'cardVol', d: .3, min: 0, max: 2, step: .05, u: '×', hint: 'The card-handling sounds overall (very quiet), under the master Volume.' },
+    { k: 'cardFoley', d: 1, t: 'tog', hint: 'The draft uses the recorded card Foley (a real deck) instead of the card-handling pack. Playing cards in the fight and reshuffling keep the pack.' },
+    { k: 'cardFoleyVol', d: 1, min: 0, max: 3, step: .05, u: '×', hint: 'The recorded Foley against the pack (on top of cardVol).' },
     { k: 'cardDealVol', d: 1.8, min: 0, max: 4, step: .1, u: '×', hint: 'The deal: each card drawn and landing (on top of cardVol; a little louder than the rest).' },
     { k: 'cardHoverVol', d: .35, min: 0, max: 2, step: .05, u: '×', hint: 'Moving across the cards (on top of cardVol).' },
     { k: 'cardPlayVol', d: .5, min: 0, max: 2, step: .05, u: '×', hint: 'A card flicked out in the fight, under its attack (on top of cardVol).' },
