@@ -251,7 +251,14 @@ with sync_playwright() as p:
         pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # take the first gift
         if ev('__hd.screens.current') != 'map': return f"after the Oath the map should show, got {ev('__hd.screens.current')}"
         if ev('__hd.runner.run.deck.length') != 11: return f"the Brawler deck plus a gift should be 11 cards, got {ev('__hd.runner.run.deck.length')}"
-        if not lose: ev('__hd.runner.shortRoad()')
+        if not lose:                                   # the grid map: the camera rises overhead, Kit is the head on the start
+            try: pg.wait_for_function('__hd.rig.topAmount > .99 && __hd.gridmap.active && !__hd.gridmap.busy', timeout=5000)
+            except Exception: return f"on the grid map the camera should rise overhead: {ev('__hd.rig.topAmount')}"
+            n = ev("document.querySelectorAll('.scr .gnode').length")
+            if n != 19: return f'the grid map should have 18 tiles and the boss, got {n}'
+            if ev("document.querySelectorAll('.scr .gnode[data-f]').length") != 3: return 'from the start, the 3 tiles of column 1 should be open'
+            shot('map_grid')
+            ev('__hd.runner.shortRoad()')
         seen, stages = [], []
         for _ in range(140):
             cur = ev('__hd.screens.current')
@@ -293,14 +300,6 @@ with sync_playwright() as p:
             if cur == 'map':
                 grid = ev("!!document.querySelector('.scr .gridmap')")
                 if grid != (not lose): return f"the {'road' if lose else 'grid'} map should show (Map: {'Road' if lose else 'Grid'} in the Testing Grounds)"
-                if grid and 'gridcheck' not in seen:            # the board from overhead: the camera rises, Kit is the head on the start
-                    seen.append('gridcheck')
-                    try: pg.wait_for_function('__hd.rig.topAmount > .99 && __hd.gridmap.active && !__hd.gridmap.busy', timeout=5000)
-                    except Exception: return f"on the grid map the camera should rise overhead: {ev('__hd.rig.topAmount')}"
-                    n = ev("document.querySelectorAll('.scr .gnode').length")
-                    if n != 19: return f'the grid map should have 18 tiles and the boss, got {n}'
-                    if ev("document.querySelectorAll('.scr .gnode[data-f]').length") != 3: return 'from the start, the 3 tiles of column 1 should be open'
-                    shot('map_grid')
                 env = ev('__hd.stage.env')
                 if not stages or stages[-1] != env: stages.append(env)
                 if len([x for x in seen if x == 'map']) == 2: shot('map')

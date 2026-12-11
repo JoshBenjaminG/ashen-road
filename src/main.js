@@ -162,7 +162,7 @@ function gridFor(name, p, snap) {
 function gridProps(p) {
   if (!(p.view && p.view.mapStyle === 'grid')) return p;
   const go = p.onEnter;
-  return { ...p, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n) return;
+  return { ...p, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n || n.state !== 'current') return;
     if (!gridmap.active) return go(id);
     if (gridmap.hop(tileOfNode(n), () => go(id))) stageEl.querySelector(`.scr .gnode[data-id="${id}"]`)?.classList.add('to'); } };   // the head lands there; a second pick in the air does nothing
 }

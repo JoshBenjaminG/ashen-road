@@ -445,7 +445,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   return {
     menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState,
     /* testing: jump the road (fight > pedlar > event > campfire > boss) */
-    shortRoad() { if (!run) return; run.short = true; shorten(); },
+    shortRoad() { if (!run) return; run.short = true; shorten(); if (run.choosing) map(); },   // drawn again: the screen shows the shortened road
     /* dev: the start of act k (0-based) now. With no run going, one starts with the starter deck and no Oath */
     devJump(k) {
       if (!run) {
