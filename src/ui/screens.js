@@ -41,11 +41,7 @@ export function gridFlat(rows, chibi) {
 }
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
-<<<<<<< HEAD
 export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '', sound = () => {} }) {
-=======
-export function createScreens({ stageEl, content, kitPortrait, demo, sound = () => {} }) {
->>>>>>> origin/main
   const { CARDS, RELICS, CARD_ICONS, RELIC_ICONS } = content;
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
   const relicHTML = (id, extra = '') => { const r = RELICS[id] || { n: id, text: '' };
