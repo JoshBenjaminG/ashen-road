@@ -166,7 +166,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   function map(levelUp, notice) {
     run.choosing = true; save();
-    ui.show('map', { view: view(), levelUp, notice, nrows: perAct(), onEnter: enter });
+    ui.show('map', { view: view(), levelUp, notice, nrows: perAct(), onEnter: enter, onMenu: () => menu() });
   }
   function resume() {
     run = load(RUN_KEY); if (!run) return menu();

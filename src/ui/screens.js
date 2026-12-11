@@ -222,9 +222,10 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
           return `<button type="button" class="node gnode t-${n.type} s-${n.state}" data-gc="${gcol(n)}" data-gr="${grow(n)}" ${live ? `data-f data-id="${n.id}"` : 'tabindex="-1"'} aria-label="${esc(n.state === 'here' ? 'Kit is here' : nodeLabel(n))}">
             <span class="dia" aria-hidden="true"></span>${n.state === 'here' || n.type === 'fog' ? '' : pix(n.type, 'nico')}${n.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
             ${n.stain && n.state !== 'fog' ? `<span class="nstain" title="Your bloodstain: ${n.stain} gold">${pix('stain')}</span>` : ''}</button>`; }).join('');
-        L.mount(`${bar(p.view)}<div class="gridmap">${tiles}</div><div class="gridfoot">${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}${lvl}</div>`,
+        L.mount(`${bar(p.view)}<div class="gridmap">${tiles}</div><div class="gridfoot">${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}${lvl}</div><div class="foot gmenu"><button type="button" data-f data-a="menu">Main menu</button></div>`,
           { focusSel: `.gnode[data-f][data-gr="${here ? grow(here) : 1}"]` });
         L.on('.gnode[data-id]', el => p.onEnter(el.dataset.id));
+        L.on('[data-a=menu]', () => p.onMenu && p.onMenu());
         return;
       }
       L.mount(`${bar(p.view)}<div class="mapfull">${road(p.view.map, true)}${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}
