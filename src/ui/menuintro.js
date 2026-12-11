@@ -37,7 +37,7 @@ export function createMenuIntro({ night, fire, sfx }) {
       const m = marks();
       while (lit < m.light.length && t >= m.light[lit]) { night.light(lit); sfx.ignite?.(); lit++; }
       if (t >= m.title) at('title', () => el.classList.add('ph-title'));
-      if (t >= m.lock) at('lock', () => { el.classList.add('ph-lock', 'ph-ready'); fire.ignite(46); sfx.titleSnap?.(); finish(); });   // the items snap in with the title, with a flare
+      if (t >= m.lock) at('lock', () => { el.classList.add('ph-lock', 'ph-ready'); fire.ignite(46); finish(); });   // the items snap in with the title; the music carries the moment, no sound effect
     },
     /* jump to the end: everything lit, the title burning, the items in */
     skip() {

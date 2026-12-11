@@ -128,7 +128,6 @@ export const SFX = {
   boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },
   open2: () => tone(1320, .05, 'square', .05, 1.2),
   phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
-  titleSnap: () => retro('title_snap_fire'),          // the menu's title snapping sharp and catching fire
   ignite: () => { const v = T.sconceVol; noise(.45, .1 * v, 420); noise(.18, .05 * v, 1800, .02); tone(68, .5, 'sine', .07 * v, .7); },          // a sconce catching
   talk: (f = 560) => tone(f * (.94 + Math.random() * .12), .03, 'square', .012, .92),                          // a cutscene's words typing out
 };
