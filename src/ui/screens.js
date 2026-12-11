@@ -415,7 +415,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, sound = () 
   function onOpen(name, p, L) {
     const once = { deck: 'viewer_open', cardInfo: 'card_info_open', cardbase: 'cardbase_open', eventResult: 'result_reveal', reward: 'gain_gold' }[name];
     if (once) sound(once);
-    if (name === 'choices' && p.title === 'Paused') sound('pause_open');
+    if (name === 'choices' && p.title === 'Paused') sound('pause_open', T.pauseSndVol);
     if (name === 'summary') { sound(p.rec && p.rec.result === 'victory' ? 'won' : 'lost_summary'); if (p.unlocked) setTimeout(() => sound('ascension_unlocked'), 900); }
     if (name === 'map') {
       if (p.levelUp) setTimeout(() => sound('level_up'), 250);
@@ -427,8 +427,8 @@ export function createScreens({ stageEl, content, kitPortrait, demo, sound = () 
   function pop() {
     if (layers.length < 2) return;
     const L = layers.pop(); closeLayer(L); L.el.remove();
-    if (L.name === 'choices' && L.props && L.props.title === 'Paused') sound('pause_close');
-    const T = top(); if (T.focusEl && !T.el.contains(T.focusEl)) T.focusEl = null; if (T.focusEl) T.focusEl.classList.add('is-focus');
+    if (L.name === 'choices' && L.props && L.props.title === 'Paused') sound('pause_close', T.pauseSndVol);
+    const t = top(); if (t.focusEl && !t.el.contains(t.focusEl)) t.focusEl = null; if (t.focusEl) t.focusEl.classList.add('is-focus');
   }
   function push(name, p = {}) {
     const L = makeLayer('scr ovl'); L.el.style.zIndex = 6 + layers.length; layers.push(L);

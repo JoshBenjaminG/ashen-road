@@ -94,7 +94,7 @@ function menuShown() {                              // after the menu is (re)dra
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
 const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
-const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet), sound: e => retro(e) });
+const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet), sound: (e, v) => retro(e, v) });
 
 // ---- enemies and their looks ---------------------------------------------------------------------------------------
 const sprites = {};
