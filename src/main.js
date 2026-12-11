@@ -16,6 +16,7 @@ import { createClash } from './ui/clash.js';
 import { createYouDied } from './ui/youdied.js';
 import { createRewind } from './ui/rewind.js';
 import { loadSheet, Sprite, SPRITE_ZOOM } from './render/sprite.js';
+import { createAttackLab } from './ui/attacklab.js';
 import { doorSheet } from './render/door.js';
 import { tileX, tileZ } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
@@ -54,7 +55,10 @@ useStage(ACTS[0].stage);
 /* impact frames on posture breaks: a few frames of ink, then the world slows down and eases back (Tuning -> Impact frames) */
 const impact = createImpact({ stageEl, canvas, camera: rig.camera, scene: stage.scene, fighters: () => [kitSprite, foeSprite].filter(Boolean) });
 const rackEl = document.getElementById('rack'); buildRack(rackEl);
-document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; });
+/* the Attack Lab (Testing Grounds only): build an attack and the enemy does it. It and Tuning share a place: one at a time */
+const atkEl = document.getElementById('atklab'), labBtn = document.getElementById('labBtn'), attackLab = createAttackLab({ el: atkEl, sfx: SFX });
+labBtn.addEventListener('click', () => { attackLab.toggle(); labBtn.setAttribute('aria-pressed', String(attackLab.isOpen)); if (attackLab.isOpen) rackEl.hidden = true; labBtn.blur(); });
+document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; if (!rackEl.hidden && attackLab.isOpen) { attackLab.close(); labBtn.setAttribute('aria-pressed', 'false'); } });
 const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
 writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend(legendEl, input.controls));
 
@@ -403,6 +407,7 @@ function frame(now) {
   const wdt = dt * ws * fs;                          // the world's step: slowed after an impact frame or by Focus; the camera and screens keep real time
   stage.update(wdt, time, rig.camera);
   air.update(wdt, time);
+  if (live && mode === 'lab') attackLab.update(fight, dt);   // the Attack Lab: the enemy's own attacks off or on, and the ones built there
   if (live) { if (clash.active) view.place(fight);    // the opening clash: the fight waits, but the two stand where they start
     if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }   // the last moments, kept for a fall
