@@ -108,10 +108,19 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   function say(text, big) { banner.textContent = text; banner.className = 'banner on' + (big ? ' big' : ''); bannerT = big ? 2000 : 1100; }
 
   let lastHand = '', lastDraft = '', lastFl = '';
-  /* Kit's portrait by her HP bar: her top half from the sprite sheet, hard pixels at a whole number of screen pixels
-     each. Damage flashes it red and plays her hurt pose with a jolt; below portLow of her HP it holds the hurt pose and
-     pulses red */
-  const PW = 36, PH = 30, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
+  /* Kit's portrait by her HP bar: her chest up from the sprite sheet, her face kept centred whatever the pose, hard
+     pixels at a whole number of screen pixels each. Damage flashes it red and plays her hurt pose with a jolt; below
+     portLow of her HP it holds the hurt pose and pulses red */
+  const PW = 26, PH = 22, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
+  const faceX = {};                                       // per frame: the middle of her head (rows 2-7), from the sheet's pixels
+  function faceOf(cell) {
+    if (faceX[cell] != null) return faceX[cell];
+    const fr = sheet.meta.frames[cell], s = document.createElement('canvas'); s.width = fr.w; s.height = 8;
+    const g = s.getContext('2d'); g.drawImage(sheet.img, fr.x, fr.y, fr.w, 8, 0, 0, fr.w, 8);
+    const d = g.getImageData(0, 0, fr.w, 8).data; let sum = 0, n = 0;
+    for (let y = 2; y < 8; y++) { let lo = -1, hi = -1; for (let x = 0; x < fr.w; x++) if (d[(y * fr.w + x) * 4 + 3] > 0) { if (lo < 0) lo = x; hi = x; } if (lo >= 0) { sum += (lo + hi) / 2; n++; } }
+    return (faceX[cell] = n ? sum / n : fr.ax);
+  }
   pc.width = PW; pc.height = PH;
   let portHit = 1e9, portFlashT = 1e9, portClock = 0, portK = 0, portKey = '';
   function portHurt() { portHit = 0; portFlashT = 0; }
@@ -125,14 +134,14 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     const cell = hurting ? hurtC[Math.min(hurtC.length - 1, Math.floor(portHit / Math.max(1, T.portHurtMs) * hurtC.length))]
       : low ? hurtC[hurtC.length - 1] : idle.cells[Math.floor(portClock / (idle.ms || 120)) % idle.cells.length];
     const jolt = hurting ? T.portShake * (1 - portHit / Math.max(1, T.portHurtMs)) : 0;
-    const dx = Math.round(jolt) * (Math.floor(portHit / 45) % 2 ? 1 : -1), dy = hurting || low ? 2 : 0;
+    const dx = Math.round(jolt) * (Math.floor(portHit / 45) % 2 ? 1 : -1), dy = hurting || low ? 1 : 0;
     let red = portFlashT < T.portFlashMs ? T.portFlash * (1 - portFlashT / T.portFlashMs) : 0;
     if (low) red = Math.max(red, T.portPulse * (.5 - .5 * Math.cos(portClock / Math.max(50, T.portPulseMs) * Math.PI * 2)));
     port.style.setProperty('--red', red.toFixed(3)); port.classList.toggle('low', low);
     const key = cell + '|' + dx + '|' + dy + '|' + red.toFixed(2); if (key === portKey) return; portKey = key;
     const fr = sheet.meta.frames[cell];
     pg.clearRect(0, 0, PW, PH);
-    pg.drawImage(sheet.img, fr.x, fr.y, fr.w, fr.h, Math.round(PW / 2 - fr.ax + 2) + dx, 2 + dy, fr.w, fr.h);   // her head near the top, whatever the pose
+    pg.drawImage(sheet.img, fr.x, fr.y, fr.w, fr.h, Math.round(PW / 2 - faceOf(cell) - .5) + dx, 1 + dy, fr.w, fr.h);   // her face centred, near the top
     if (red > 0) { pg.globalCompositeOperation = 'source-atop'; pg.fillStyle = `rgba(255,44,32,${red})`; pg.fillRect(0, 0, PW, PH); pg.globalCompositeOperation = 'source-over'; }
   }
   function drawHand(f) {
