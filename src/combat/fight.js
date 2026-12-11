@@ -75,7 +75,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, t0: 0 };
 
   function drawCard() {
-    if (!draw.length) { if (!discard.length) return null; draw = shuffle(discard); discard = []; emit('banner', { text: 'Reshuffle' }); }
+    if (!draw.length) { if (!discard.length) return null; draw = shuffle(discard); discard = []; emit('banner', { text: 'Reshuffle' }); emit('reshuffle'); }
     return draw.pop();
   }
 
@@ -337,17 +337,17 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     }
     if (def(cp) && def(cp).spell && !def(cp).silence) { castSpell(i); return; }   // Silencer is picked and played like any card
     const k = draft.sel.indexOf(i);
-    if (k >= 0) { draft.sel.splice(k, 1); emit('select'); return; }
+    if (k >= 0) { draft.sel.splice(k, 1); emit('select', { on: false }); return; }
     if (draft.sel.length >= room()) { emit('fail'); draft.msg = 'Your hand is full'; return; }
     if (T.codes && !compatible([...picked(), cp])) { emit('fail'); draft.msg = 'Pick the same card, or cards with the same code'; return; }
-    draft.sel.push(i); draft.msg = ''; emit('select');
+    draft.sel.push(i); draft.msg = ''; emit('select', { on: true });
   }
   const fusionOf = (a, b) => { for (const [x, y, r] of fusions) if ((x === a.id && y === b.id) || (x === b.id && y === a.id)) return r; return null; };
   function draftCombine(i = draft.cur) {
     if (draft.discarding > 0) { emit('fail'); return; }
     const cp = draft.hand[i]; draft.msg = ''; if (!cp) { emit('fail'); return; }
     if (draft.src < 0) { draft.src = i; emit('raise'); return; }
-    if (draft.src === i) { draft.src = -1; emit('select'); return; }
+    if (draft.src === i) { draft.src = -1; emit('select', { on: false }); return; }
     const a = draft.hand[draft.src], r = fusionOf(a, cp);
     if (!r) { emit('fail'); draft.msg = `${def(a).n} and ${def(cp).n} don't combine`; return; }
     const f = { ...copy(r, cards), up: a.up || cp.up, code: WILD, parts: [...(a.parts || [a]), ...(cp.parts || [cp])] };   // fused cards are wild

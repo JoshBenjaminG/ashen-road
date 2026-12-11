@@ -7,6 +7,7 @@ import { tileX, tileZ } from '../combat/grid.js';
 import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 import { gsap } from 'gsap';
+import { cardSfx } from '../audio.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -91,6 +92,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   let goFocus = false;
   function draftGo(v) { goFocus = !!v; dgo.classList.toggle('cur', goFocus); draftEl.classList.toggle('go-focus', goFocus); }   // the mouse's way out of the draft (keys: Enter, pad: Menu)
   dcards.addEventListener('contextmenu', e => { const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); press('__dinfo' + c.dataset.i); });
+  dcards.addEventListener('mouseover', e => { const c = e.target.closest('[data-i]'); if (!c) return; if (goFocus) draftGo(false); press('__cur' + c.dataset.i); });   // the mouse moves the cursor: that card lifts
   dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
 
   // world -> stage CSS position
@@ -158,7 +160,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
      keeps its element while it stays in the draft (keyed by uid), so moving the cursor only changes classes; a card new
      to the draft is dealt from the deck at the bottom left with GSAP: it flies to its place, turning face up */
   const dEls = new Map(), deckEl = $('.ddeck');
-  let lastComp = '', dFight = null;
+  let lastComp = '', dFight = null, lastCur = -1, fanW = 0;
   function dealt(els) {
     if (!T.drawAnim || !els.length) return;
     const dr = deckEl.getBoundingClientRect(), dx0 = dr.left + dr.width / 2, dy0 = dr.top + dr.height / 2;
@@ -167,18 +169,30 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       gsap.killTweensOf(fl);
       gsap.fromTo(fl, { x: dx0 - (r.left + r.width / 2), y: dy0 - (r.top + r.height / 2), rotationY: 180, rotation: -T.drawTilt, scale: dr.height / Math.max(1, r.height) },
         { x: 0, y: 0, rotationY: 0, rotation: 0, scale: 1, duration: T.drawMs / 1000, delay: k * T.drawStagger / 1000, ease: 'power3.out', clearProps: 'transform' });
+      gsap.delayedCall(k * T.drawStagger / 1000, () => cardSfx('card_draw', T.cardDealVol));                        // off the deck
+      gsap.delayedCall((k * T.drawStagger + T.drawMs * .55) / 1000, () => cardSfx('card_land', T.cardDealVol * .85));   // settling into its place (power3.out is mostly there by then)
     });
+  }
+  /* the fan: the cards overlap a little (fanOverlap of a card's width, more if they'd run off the screen) on a gentle
+     arc, each turned a little from the middle; the card under the cursor lifts, straightens, grows and comes to the front */
+  function layoutFan() {
+    const els = [...dcards.children], n = els.length; if (!n) return;
+    const ch = els[0].offsetHeight, cw = ch * .8, room = stageEl.clientWidth * .88;
+    let step = cw * (1 - T.fanOverlap); if (n > 1 && (n - 1) * step + cw > room) step = (room - cw) / (n - 1);
+    dcards.style.setProperty('--ov', (step - cw).toFixed(1) + 'px'); fanW = stageEl.clientWidth;
+    els.forEach((e, i) => { const c = i - (n - 1) / 2;
+      e.style.setProperty('--fr', (c * T.fanAngle).toFixed(2) + 'deg'); e.style.setProperty('--fy', (c * c * T.fanArc * ch).toFixed(1) + 'px'); e.style.setProperty('--z', i + 1); });
+    draftEl.style.setProperty('--lift', T.fanLift); draftEl.style.setProperty('--grow', T.fanGrow);
   }
   function drawDraft(f) {
     const d = f.draft;
     if (f !== dFight) { dFight = f; dEls.clear(); lastComp = ''; }   // a new fight: every card in its first draft is dealt
     stageEl.classList.toggle('drafting', d.open && T.draftBlur + T.draftDim > 0);
     if (d.open) { stageEl.style.setProperty('--dblur', (T.draftBlur * stageEl.clientHeight / H).toFixed(2) + 'px'); stageEl.style.setProperty('--ddim', T.draftDim); }
-    draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; lastComp = ''; if (goFocus) draftGo(false); return; }
+    draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; lastComp = ''; lastCur = -1; if (goFocus) draftGo(false); return; }
+    if (stageEl.clientWidth !== fanW) layoutFan();
     const key = d.hand.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + d.cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
-    const two = d.hand.length > 8;                   // a draft grown past 8 by spells wraps onto two rows
-    draftEl.classList.toggle('two', two); draftEl.style.setProperty('--cols', two ? Math.ceil(d.hand.length / 2) : d.hand.length);
     draftEl.classList.toggle('discarding', d.discarding > 0);   // Disgraceful Charity: picks throw cards away until it's done
     const comp = d.hand.map(c => (c ? c.uid + (c.up ? '+' : '') : '-')).join(',');
     if (comp !== lastComp) {                         // the cards changed: reuse the ones still here, deal the new ones
@@ -190,8 +204,9 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
         return e;
       });
       for (const u of [...dEls.keys()]) if (!keep.has(u)) dEls.delete(u);
-      dcards.replaceChildren(...els); dealt(fresh);
+      dcards.replaceChildren(...els); layoutFan(); dealt(fresh);
     }
+    if (lastCur >= 0 && d.cur !== lastCur) cardSfx('card_hover', T.cardHoverVol); lastCur = d.cur;   // a fingertip across the next card
     [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', d.sel.includes(i)); e.classList.toggle('cur', i === d.cur); e.classList.toggle('src', i === d.src); });
   }
 

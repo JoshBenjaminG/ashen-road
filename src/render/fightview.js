@@ -5,7 +5,7 @@ import { T } from '../tuning.js';
 import { tileX, tileZ } from '../combat/grid.js';
 import { SEQ } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
-import { retro } from '../audio.js';
+import { retro, cardSfx } from '../audio.js';
 
 const TOP = .125;                                     // the flagstones' top surface
 
@@ -163,7 +163,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'pland': ghost(kitSprite, 0x4f7c82, .55); air.puff(tileX(e.c), tileZ(e.r), 6); kitSquash = 1; break;
       case 'pbump': sfx.bump(); rig.shake(.15); input.rumble(0, .35, 60); break;
       case 'cardStep': ghost(kitSprite); sfx.step(); break;
-      case 'card': sfx.use(); input.rumble(.25, 0, 40); break;
+      case 'card': sfx.use(); cardSfx('card_play', T.cardPlayVol); input.rumble(.25, 0, 40); break;   // the card flicked out, under its attack
       case 'slashFx': slashFx(e.tiles, col, e.kind); break;
       case 'beam': beam(e.r, e.c0, e.c1, col); break;
       case 'lob': lob(e.from, e.to, col); sfx.lob(); break;
@@ -205,9 +205,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'focusLost': sfx.fizzle(); break;
       case 'drink': sfx.drink(); break;
       case 'draftOpen': sfx.open(); break;
-      case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
-      case 'fuse': sfx.fuse(); break;
-      case 'spell': sfx.spell(); break;
+      case 'bout': sfx.go(); cardSfx('cards_to_hand', .7); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
+      case 'fuse': if (!cardSfx('card_fuse', .9)) sfx.fuse(); break;
+      case 'spell': sfx.spell(); cardSfx('spell_cast_paper', .7); break;
       case 'dim': sfx.phase(); input.rumble(.4, .2, 160); break;   // a dim attack: time stops
       case 'dimEnd': retro('dim_lifts'); break;
       case 'doorHit': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .55, p.z, 0x7a5236, 10, { up: 1.2, spread: .9, life: 420 }); air.puff(p.x, p.z, 4); sfx.guard(); break; }   // the door takes a hit
@@ -215,10 +215,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
         air.puff(p.x, p.z, 10); ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xe0bf62, 360, 1); sfx.break(); break; }   // and breaks: splinters and a little gold
       case 'silence': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x8a93a8, 420, 1); sfx.raise(); break;   // Silencer armed
       case 'silenced': ghost(kitSprite, 0x8a93a8, .7); sfx.fizzle(); break;   // the card it took leaves the deck
-      case 'discard': sfx.whiff(); break;
-      case 'select': sfx.select(); break;
-      case 'raise': sfx.raise(); break;
-      case 'fail': case 'nope': sfx.fail(); break;
+      case 'discard': if (!cardSfx('card_discard', .7)) sfx.whiff(); break;
+      case 'reshuffle': cardSfx('deck_shuffle', .8); break;
+      case 'select': if (!cardSfx(e.on === false ? 'card_unpick' : 'card_pick', e.on === false ? .55 : .65)) sfx.select(); break;
+      case 'raise': if (!(f.draft.open && cardSfx('card_pick', .65))) sfx.raise(); break;   // in the draft: a card marked to fuse
+      case 'fail': case 'nope': if (!(f.draft.open && cardSfx('card_refuse', .7))) sfx.fail(); break;   // in the draft: cards that don't go together
       case 'phase2': rig.push(ep); rig.shake(.4); sfx.phase(); break;
     }
   }
