@@ -32,7 +32,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     <div class="hud-kit"><div class="port"><canvas></canvas></div>
       <div class="kbars"><div class="kin"><div class="khp"><b></b><i></i><span></span></div><div class="kfoc" title="Focus: hold the Focus button once it fills"><i></i></div></div></div>
       <div class="flasks"></div></div>
-    <div class="hud-foe"><div class="who"></div><div class="bar ehp"><i></i><em class="p2mark"></em><span></span></div></div>
+    <div class="hud-foe"><div class="fbar"><div class="fin"><b></b><i></i><em class="p2mark"></em><span></span></div></div><div class="who"></div></div>
     <div class="post kit"><i></i></div><div class="post foe"><i></i></div>
     <div class="over-card"></div>
     <div class="card-name"></div>
@@ -48,7 +48,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   const hp = $('.khp i'), hpGhost = $('.khp b'), hpT = $('.khp span'), fl = $('.flasks'), foc = $('.kfoc i'), focBox = $('.kfoc'), kitBox = $('.hud-kit'), kbars = $('.kbars');
   const kin = $('.kin'), khp = $('.khp');
   let ghost = 1, ghostWait = 0;   // the chunk a hit took, lingering pale behind the health before it drains
-  const ehp = $('.ehp i'), ehpT = $('.ehp span'), ename = $('.hud-foe .who'), p2m = $('.p2mark');
+  const ehp = $('.fin i'), eGhost = $('.fin b'), ehpT = $('.fin span'), ename = $('.hud-foe .who'), p2m = $('.p2mark'), fbar = $('.fbar'), fin = $('.fin');
+  let eghost = 1, eghostWait = 0, eLast = null;
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
   /* the cards over Kit's head, after Battle Network's chips: each a square tile about the size of her head (a bevelled
      frame round its pixel icon, TILE art pixels across), drawn at the art grid's scale so its pixels stay whole. The icon
@@ -244,9 +245,17 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     const ready = Math.min(1, f.boutT / f.boutMs);
     foc.style.width = ((f.focus >= 0 ? f.focus : ready) * fw).toFixed(1) + 'px';
     focBox.classList.toggle('ready', ready >= 1); focBox.classList.toggle('charging', f.focus >= 0);
-    ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + E.def.name + (E.p2 ? ' · enraged' : '');
-    root.classList.toggle('boss', E.def.tier === 'boss'); ehp.style.width = (E.hp / E.max * 100) + '%'; ehpT.textContent = Math.ceil(E.hp);
-    p2m.style.left = ((E.def.phase2 ? E.def.phase2.at : 0) * 100) + '%'; p2m.hidden = !E.def.phase2 || E.p2;
+    ename.hidden = !T.hudFoeName; if (T.hudFoeName) ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + E.def.name + (E.p2 ? ' · enraged' : '');
+    root.classList.toggle('boss', E.def.tier === 'boss');
+    /* the enemy's health, mirroring Kit's: her health's thickness, the same slope cut on its left end, draining toward the corner */
+    const ev = Math.max(0, E.hp / E.max);
+    if (E !== eLast) { eLast = E; eghost = ev; }       // a new fight starts with no lingering chunk
+    if (ev >= eghost) { eghost = ev; eghostWait = T.hudGhostMs; } else if ((eghostWait -= dt) <= 0) eghost = Math.max(ev, eghost - T.hudGhostDrain * dt / 1000);
+    const fh = khp.offsetHeight; fbar.style.setProperty('--fh', (fh + 4) + 'px'); fbar.style.setProperty('--bw', T.hudBarW + 'cqw');
+    const fcut = (slope * fh).toFixed(1) + 'px'; fbar.style.setProperty('--cut', fcut); fin.style.setProperty('--cut', fcut);
+    const FW = fin.offsetWidth; ehp.style.width = (ev * FW).toFixed(1) + 'px'; eGhost.style.width = (eghost * FW).toFixed(1) + 'px';
+    ehpT.hidden = !T.hudNumbers; if (T.hudNumbers) ehpT.textContent = Math.ceil(E.hp);
+    p2m.style.left = ((1 - (E.def.phase2 ? E.def.phase2.at : 0)) * FW).toFixed(1) + 'px'; p2m.hidden = !E.def.phase2 || E.p2;
     // posture bars over the fighters
     const kp = toStage(tileX(P.c), 1.05, tileZ(P.r)), fp = toStage(tileX(E.x), .3 + .82 * foeScale, tileZ(E.y));
     postK.hidden = !(P.post > 0 || P.gbrk > 0); place(postK, kp[0], kp[1]); postK.firstChild.style.width = (P.gbrk > 0 ? 100 : P.post) + '%'; postK.classList.toggle('broken', P.gbrk > 0);
