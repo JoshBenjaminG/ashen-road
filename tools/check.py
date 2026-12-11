@@ -271,19 +271,36 @@ with sync_playwright() as p:
                         if 'vhs-split' not in ev("document.getElementById('stage').style.filter"): return 'the rewind should split the colours'
                         if ev('__hd.T.sound') and not ev('__hd.rewind.taped'): return 'the rewind should play the tape sound (assets/sfx/rewind.mp3)'
                         shot('rewind')
-                else: pg.keyboard.press('KeyN')
+                else:
+                    if 'peek' not in seen:                     # M in a fight: the grid drawn small, and the fight goes on (no overlay)
+                        seen.append('peek'); pg.keyboard.press('KeyM'); pg.wait_for_timeout(250)
+                        if ev("document.querySelector('.gpeek').hidden") or ev('__hd.screens.overlay'): return f"M in a fight should show the map peek without pausing (overlay {ev('__hd.screens.overlay')})"
+                        if not ev("!!document.querySelector('.gpeek .ghead')"): return "the map peek should show Kit's head on her tile"
+                        shot('map_peek'); pg.keyboard.press('KeyM'); pg.wait_for_timeout(200)
+                        if not ev("document.querySelector('.gpeek').hidden"): return 'M again should close the map peek'
+                    pg.keyboard.press('KeyN')
                 pg.wait_for_function('__hd.screens.current !== null', timeout=8000); continue
             seen.append(cur)
             if cur == 'summary':
                 won = ev("document.querySelector('.scr .summary').classList.contains('victory')")
-                if not lose:                                   # three acts, each on its own stage, 33 floors in all
+                if not lose:                                   # three acts, each on its own stage: 24 floors on the grid (8 an act)
                     if stages != ['neon', 'japan', 'castle']: return f'a win should cross the three acts\' stages in order, saw {stages}'
                     rec = ev('__hd.runner.history()[0]')
-                    if rec['floors'] != 33 or rec['floorsCleared'] != 33: return f"a three-act win should clear 33 of 33 floors, got {rec['floorsCleared']} of {rec['floors']}"
+                    if rec['floors'] != 24 or rec['floorsCleared'] != 24: return f"a three-act win on the grid should clear 24 of 24 floors, got {rec['floorsCleared']} of {rec['floors']}"
                     if not any(l['type'] == 'act' for l in rec['log']): return 'the log should mark each new act'
                 shot('summary_' + ('lose' if lose else 'win')); click('[data-a=done]'); pg.wait_for_timeout(300)
                 return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
             if cur == 'map':
+                grid = ev("!!document.querySelector('.scr .gridmap')")
+                if grid != (not lose): return f"the {'road' if lose else 'grid'} map should show (Map: {'Road' if lose else 'Grid'} in the Testing Grounds)"
+                if grid and 'gridcheck' not in seen:            # the board from overhead: the camera rises, Kit is the head on the start
+                    seen.append('gridcheck')
+                    try: pg.wait_for_function('__hd.rig.topAmount > .99 && __hd.gridmap.active && !__hd.gridmap.busy', timeout=5000)
+                    except Exception: return f"on the grid map the camera should rise overhead: {ev('__hd.rig.topAmount')}"
+                    n = ev("document.querySelectorAll('.scr .gnode').length")
+                    if n != 19: return f'the grid map should have 18 tiles and the boss, got {n}'
+                    if ev("document.querySelectorAll('.scr .gnode[data-f]').length") != 3: return 'from the start, the 3 tiles of column 1 should be open'
+                    shot('map_grid')
                 env = ev('__hd.stage.env')
                 if not stages or stages[-1] != env: stages.append(env)
                 if len([x for x in seen if x == 'map']) == 2: shot('map')
@@ -319,10 +336,11 @@ with sync_playwright() as p:
             else: return f'stuck on {cur}'
             pg.wait_for_timeout(250)
         return f'the run never ended: {seen}'
-    for lose in (False, True):
-        if lose: ev("localStorage.removeItem('ashenHD.bloodstain.v1')")
+    for lose in (False, True):                         # the win on the grid map, the loss on the old road (the Testing Grounds' Map switch)
+        if lose: ev("localStorage.removeItem('ashenHD.bloodstain.v1'); __hd.setMapStyle('road')")
         problem = play(lose)
         if problem: fails.append(('lose run: ' if lose else 'win run: ') + problem)
+        if lose: ev("__hd.setMapStyle('grid')")
         if not lose and ev('__hd.runner.ascState().max') != 1: fails.append(f"a win at Ascension 0 should unlock tier 1: {ev('__hd.runner.ascState()')}")
     try: pg.wait_for_function("__hd.screens.current === 'menu' && !!document.querySelector('.scr .menu')", timeout=5000)
     except Exception: fails.append(f"after the summary the menu should show, got {ev('__hd.screens.current')} / overlay {ev('__hd.screens.overlay')}")
