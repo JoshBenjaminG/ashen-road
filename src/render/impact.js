@@ -51,19 +51,28 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
     if (!src || !camera) { at = { x: W / 2, y: H / 2 }; return; }
     _v.copy(src).project(camera); at = { x: (_v.x + 1) / 2 * W, y: (1 - _v.y) / 2 * H - CHEST * SPRITE_ZOOM.k };
   }
+  /* the spokes, drawn once per impact (in each colour) on a stamp twice the screen's size around its middle; each frame
+     just places the stamp on the point of impact, so following the fighter costs nothing (it used to redraw and
+     re-threshold the whole layer every frame, which dropped frames while the camera closed in) */
+  let stamps = {};
+  function stamp(color) {
+    if (stamps[color]) return stamps[color];
+    const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
+    const s = c.getContext('2d'); s.fillStyle = color;
+    const far = Math.hypot(W, H) * 1.2, cx = W, cy = H;
+    for (const { a, w, r0 } of spokes) {
+      s.beginPath(); s.moveTo(Math.round(cx + Math.cos(a) * r0), Math.round(cy + Math.sin(a) * r0));
+      s.lineTo(cx + Math.cos(a - w) * far, cy + Math.sin(a - w) * far); s.lineTo(cx + Math.cos(a + w) * far, cy + Math.sin(a + w) * far);
+      s.closePath(); s.fill();
+    }
+    const img = s.getImageData(0, 0, c.width, c.height), d = img.data;   // hard pixels only: knock out the soft edges
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
+    s.putImageData(img, 0, 0);
+    return (stamps[color] = c);
+  }
   function lines(color) {                             // spokes from the point of impact out past the screen's edge
     g.clearRect(0, 0, W, H); if (!T.impactLines) return;
-    g.fillStyle = color;
-    const far = Math.hypot(W, H);
-    for (const { a, w, r0 } of spokes) {
-      g.beginPath(); g.moveTo(Math.round(at.x + Math.cos(a) * r0), Math.round(at.y + Math.sin(a) * r0));
-      g.lineTo(at.x + Math.cos(a - w) * far, at.y + Math.sin(a - w) * far); g.lineTo(at.x + Math.cos(a + w) * far, at.y + Math.sin(a + w) * far);
-      g.closePath(); g.fill();
-    }
-    // hard pixels only: knock out the soft edges the canvas drew
-    const img = g.getImageData(0, 0, W, H), d = img.data;
-    for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 110 ? 255 : 0;
-    g.putImageData(img, 0, 0);
+    g.drawImage(stamp(color), Math.round(at.x - W), Math.round(at.y - H));
   }
   function look() {
     const base = IMPACT_STYLES[Math.max(0, Math.min(2, T.impactStyle | 0))];
@@ -81,7 +90,7 @@ export function createImpact({ stageEl, canvas, camera, scene, fighters = () => 
       if (!T.impactOn) return;
       cur = o; const n = (k, d) => (o && o[k] != null ? o[k] : d);
       src = worldPos || null; aim();
-      spokes = Array.from({ length: 34 }, (_, k) => ({ a: (k / 34) * Math.PI * 2 + (Math.random() - .5) * .16, w: (.004 + Math.random() * .016) * Math.PI, r0: 26 + Math.random() * 46 }));
+      stamps = {}; spokes = Array.from({ length: 34 }, (_, k) => ({ a: (k / 34) * Math.PI * 2 + (Math.random() - .5) * .16, w: (.004 + Math.random() * .016) * Math.PI, r0: 26 + Math.random() * 46 }));
       frameT = n('ms', T.impactMs); flickT = FLICK(); phase = 0; slowT = n('slowMs', T.impactSlowMs) + n('rampMs', T.impactRampMs);
       if (frameT > 0) { layer.hidden = false; look(); }
     },

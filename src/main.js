@@ -397,7 +397,8 @@ function frame(now) {
     wipe.update(dt); requestAnimationFrame(frame); return;
   }
   const pitch = rig.update(dt, time);
-  SPRITE_ZOOM.k = Math.max(1, Math.round(rig.zoomScale * RES.s) / RES.s);   // the held zoom (Kit's fall) draws the sprites bigger too, in whole pixels
+  // a camera zoom (breaks, final blows, Kit's fall) draws the sprites bigger too: smoothly, or in whole pixels (zoomPixelSnap)
+  SPRITE_ZOOM.k = T.zoomPixelSnap ? Math.max(1, Math.round(rig.zoomScale * RES.s) / RES.s) : Math.max(1, rig.zoomScale);
   const fs = fight && inFight() ? fight.timeScale : 1;   // Focus charging: the fight's time slows to a stop
   const wdt = dt * ws * fs;                          // the world's step: slowed after an impact frame or by Focus; the camera and screens keep real time
   stage.update(wdt, time, rig.camera);
