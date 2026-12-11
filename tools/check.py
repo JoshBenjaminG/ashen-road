@@ -204,6 +204,19 @@ with sync_playwright() as p:
     if not (ev('__hd.fight.over') or {}).get('won'): fails.append('N / devEnd should win the fight')
     old = ev('__hd.fight.E.def.name'); pg.wait_for_timeout(3000)
     if ev('__hd.fight.over') or not ev('__hd.fight.draft.open'): fails.append('after a win the sandbox should restart on a new draft')
+    # the Attack Lab: open, the enemy stops picking its own; a built attack (custom tiles, 2 hits) is telegraphed where it was drawn
+    ev("__hd.setFoe('conscript')"); pg.wait_for_timeout(300)
+    ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
+    pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
+    pg.click('#labBtn'); pg.wait_for_timeout(200)
+    if ev('__hd.fight.ai'): fails.append('with the Attack Lab open the enemy should stop picking its own attacks')
+    pg.click('[data-a="reset"]'); pg.click('.al-cell[data-c="1"][data-r="1"]'); pg.click('.al-cell[data-c="0"][data-r="2"]')
+    pg.fill('input[data-k="hits"]', '2'); pg.dispatch_event('input[data-k="hits"]', 'change'); pg.wait_for_timeout(80)
+    ev("__hd.fight.P.hp = __hd.fight.P.max = 9999"); pg.click('[data-a="fire"]'); pg.wait_for_timeout(250)
+    lt = ev("JSON.stringify(__hd.fight.warns.map(w => w.tiles))")
+    if lt != '[[[0,2]]]': fails.append(f'the Attack Lab attack should telegraph the drawn tile [0,2]: {lt}')
+    pg.click('[data-a="reset"]'); pg.click('#labBtn'); pg.wait_for_timeout(150)
+    if not ev('__hd.fight.ai'): fails.append('closing the Attack Lab should give the enemy its own attacks back')
     # every enemy: a few seconds of its attacks with Kit standing still, no errors, and it should telegraph
     ev('__hd.T.boutMs = 8000')
     for fid in ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant']:

@@ -66,6 +66,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
+  let aiOn = true;                                   // false: the enemy only attacks when told to (attack(a): the Attack Lab)
   let nextDraw = 0, silenceNext = false; const removed = [];   // Bull Market's cards for the next draft; Silencer: armed, and the uids it took out of the deck
   let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;   // focusP: the charge, 0..1 (-1: none)
   let dodgeT = 0, dodgeCd = 0, stop = 0, intro = 0, gt = 0, over = null, overT = 0;
@@ -517,7 +518,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
           if (o.length) { const [c, r] = o[rand() * o.length | 0]; eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
         }
       }
-      if (T.enemyAtk && E.broken <= 0) {
+      if (T.enemyAtk && aiOn && E.broken <= 0) {        // aiOn: the Attack Lab can stop the enemy picking its own
         E.atkCd -= dt;
         if (E.atkCd <= 0 && !E.home && !warns.length && !enemyBusy()) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM; enemyAttack(); }
       }
@@ -566,6 +567,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     /* what a run carries away: HP, charges left (capped, so a card's extra charge is for this fight only), stats */
     result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null }; },
     get door() { return door; },
+    /* the Attack Lab: the enemy does this attack now (an attack in ENEMIES' format), if it's free to; ai turns its own
+       picking on or off. busy: something of its own is still telegraphed or under way */
+    attack(a) { if (over || draft.open || E.dead || E.broken > 0 || P.dead || !a) return false; enemyAttack(a); return true; },
+    get ai() { return aiOn; }, set ai(v) { aiOn = !!v; },
+    get busy() { return warns.length > 0 || enemyBusy() || !!E.home || later.some(l => l.enemy); },
     get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
