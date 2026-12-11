@@ -198,18 +198,15 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `createAir(scene, braziers, { ambient, area, emberMult, emberSpread })` (`src/render/particles.js`) reads `braziers` live, so embers start as sconces light.
 
 ### Music (`src/music.js`)
-- `TRACKS` maps a track's name to its file in `assets/music/`.
+- Every song is one file in `assets/music/` with three parts: an opening that plays once, a middle that loops, and an ending. `TRACKS[name]` is `{ url, loop: [start, end] (seconds, or a function returning them), vol }`; `vol` names the song's volume row in `T`. The composed songs' loop points are their composer's frames ÷ 48000; Before You Were Born's come from `T.battleLoopStart` and `T.battleLoopEnd`.
+- Songs play through Web Audio (`musicOut`, `loadSong`, `songBuf` and `dropSong` in `src/audio.js`), so the jump from loop end to loop start is sample-exact. Decoded songs are large, so only the three most recent stay in memory; a song loads when it's first asked for and starts as soon as it's ready.
 - `createMusic()` returns:
-  - `play(name, { now, from })` and `stop()`, with fades of `T.musicFade` ms; a change of track fades the old one out first. `now` starts it at full volume, and `from` sets the seconds into the track. `cut()` silences it at once.
-  - `update(dt)`
-  - `want`, `current`, `blocked` (the browser hasn't allowed sound yet) and `state`
-- Volume is `T.music` × the master `T.volume` (where .5 is normal). Nothing plays with Sound off.
-- The menu plays `menu` while the night road is showing.
-
-### Battle music (`createTrack` in `src/audio.js`)
-- `createTrack(url, { start, end, vol })` plays one file through Web Audio, so its loop is seamless. `start()` and `end()` give the loop's points in seconds and `vol()` its volume; all three are read live.
-- It returns `play()` (from 0: the build-up once, then `start`–`end` on a loop), `outro(ms)` (the loop fades out over `ms` while the file plays on from `end` to its last note), `stop(ms)`, `seek(t)`, `update()` each frame, and `state` (`'loop'`, `'outro'` or null) and `at` (seconds into the file).
-- `src/main.js` plays `assets/music/before-you-were-born.mp3` from each fight's start (and in the lab with `battleInLab`), plays its ending on a win, fades it out on a loss, and stops the loop if you leave the fight. The ending carries on over the reward screen. Loop points, fades and volume (`T.battleVol` × the music volume) are in the rack under Battle music.
+  - `play(name, { from, fadeMs, now, out })`: starts `name` from `from` s (default 0), fading in over `fadeMs` (default none), while the previous song fades out over `out` (default `T.musicFade`). Asking again for the song already wanted does nothing.
+  - `outro(ms)`: the loop fades out over `ms` while the song plays on from its loop end to its last note.
+  - `stop(ms)`, `cut()` (silence at once), `seek(t)`, `duck(k)` and `update(dt)`.
+  - `want`, `current`, `mode` (`'loop'` or `'outro'`), `at` (seconds into the file), `level`, `blocked` (the browser hasn't allowed sound yet) and `state`.
+- Volume is `T.music` × the master `T.volume` (where .5 is normal) × the song's own row. Nothing plays with Sound off.
+- `src/main.js` picks the song each frame: `menu` on the night road (the opening's timing is in Main menu), its ending on the Oath; in fights `elite` on an elite node (in the lab: an elite enemy), `neon` on the neon stage, otherwise `battle`, with the ending on a win and a fade on a loss; `map` on the map, `pedlar` in the shop, `camp` at a campfire, `event` at events and treasure doors. Other screens keep whatever is playing, so a fight's ending carries over its reward screen. Fight music ducks to `T.draftDuck` while you draft.
 
 ### Cutscenes (`src/scenes/`)
 - `script.js`, no DOM: `parse(text, cast)` gives `{ scenes, problems }`; a scene is `{ id, title, on, arg, when: [{ k, ... }], notes, beats }` and a beat `{ k: 'line', who, side?, expr?, style?, enter?, text, note? }`, `{ k: 'narrate', text, note? }` or `{ k: 'do', cmd, args, note? }`. `write(scenes, cast)` turns them back into text, `fileText(cast, scenes)` into the whole of `content/scenes.js`, and `check(scenes, cast, known)` lists problems. Also `TRIGGERS`, `CONDITIONS`, `DIRECTIONS`, `POSES`.
