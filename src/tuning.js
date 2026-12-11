@@ -35,6 +35,7 @@ export const GROUPS = [
     { k: 'clashMode', d: 0, min: 0, max: 3, step: 1, u: '', hint: '0: at random. 1: both attack. 2: Kit attacks, the enemy guards. 3: the enemy attacks, Kit guards.' },
     { k: 'clashBandSlow', d: .35, min: 0, max: 1, step: .05, u: '×', hint: 'How fast the band\'s streaks keep moving after the collision, as a share of their speed before it (0 stops them).' },
     { k: 'clashSize', d: 62, min: 30, max: 100, step: 2, u: '%', hint: 'How tall the fighters stand, as a share of the screen\'s height.' },
+    { k: 'clashSpark', d: 0, t: 'tog', hint: 'The blue starburst where the two meet at the start of a fight. Off for now; the white flash stays.' },
     { k: 'clashDim', d: .6, min: 0, max: 1, step: .05, u: '', hint: 'How dark the fight is behind it.' },
     { k: 'clashFreeze', d: 1400, min: 0, max: 3000, step: 20, u: 'ms', hint: 'How long the freeze frame holds when they meet.' },
     { k: 'clashShake', d: 1.8, min: 0, max: 3, step: .1, u: '×', hint: 'How hard the camera and the clash shake when they collide; it fades away until the fight starts. 0 is none.' },
