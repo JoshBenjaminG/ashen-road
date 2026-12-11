@@ -14,6 +14,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 **At the start of every session**
 1. `git fetch origin` and check what's changed on `main` since your branch or last session. Briefly tell your person what the other collaborator merged, especially anything that touches what your person is working on.
 2. Check for unfinished work: your person's open branches and PRs, and the other collaborator's open PRs (`git branch -a`, and `gh pr list`, or `gh api repos/JoshBenjaminG/ashen-road/pulls` where GraphQL is blocked, as in cloud sessions). Mention each in one line. For your person's own unmerged work, ask whether to continue it, merge it, or drop it.
+3. Check `notes/` for notes addressed to your person that arrived since your last session (`git log origin/main -- notes/`). Pass each one on in its own words, links included.
 
 **Before your first edit**
 3. Never edit on `main`. Create a branch from the latest `origin/main` named after the task. For a quick follow-up to work that's already on a branch, reuse that branch.
