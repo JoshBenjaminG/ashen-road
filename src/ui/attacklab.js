@@ -9,6 +9,7 @@ const DEFAULTS = {
   type: 'instant', preset: 'custom', tiles: [[1, 1]], row: 'player', travel: 220,
   windup: 700, hits: 1, gap: 300, dmg: 30, recovery: 400, range: 'melee', fx: 'slash',
   parryable: true, guard: true, seek: false, leave: 'none', leaveMs: 4000,
+  dim: false, dimMs: 900,
   loop: false, loopMs: 1200, own: false,
 };
 const PRESETS = [
@@ -34,12 +35,13 @@ export function createAttackLab({ el, sfx = {} }) {
     if (s.seek) a.seek = true;
     if (s.hits > 1) a.repeat = { n: s.hits - 1, gap: s.gap };
     if (s.leave !== 'none') a.leave = { k: s.leave, ms: s.leaveMs };
+    if (s.dim) { a.dim = true; a.dimMs = s.dimMs; }
     return a;
   }
 
   const num = (k, label, min, max, step, unit, hint) => `<label class="al-row" title="${hint || ''}"><span>${label}</span>
     <input type="number" data-k="${k}" min="${min}" max="${max}" step="${step}" value="${s[k]}"><em>${unit || ''}</em></label>`;
-  const sel = (k, label, opts, hint) => `<label class="al-row" title="${hint || ''}"><span>${label}</span><select data-k="${k}">${opts.map(([v, t]) => `<option value="${v}"${s[k] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+  const sel = (k, label, opts, hint) => `<label class="al-row" title="${hint || ''}"><span>${label}</span><select data-k="${k}">${opts.map(([v, t]) => `<option value="${v}"${String(s[k] === true ? '1' : s[k] === false ? '' : s[k]) === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
   const tog = (k, label, hint) => `<label class="al-row al-tog" title="${hint || ''}"><span>${label}</span><input type="checkbox" data-k="${k}"${s[k] ? ' checked' : ''}></label>`;
   const on = (c, r) => s.tiles.some(([x, y]) => x === c && y === r);
 
@@ -47,6 +49,8 @@ export function createAttackLab({ el, sfx = {} }) {
     const inst = s.type === 'instant', custom = inst && s.preset === 'custom';
     el.innerHTML = `<h3>Attack Lab</h3>
       <p class="al-sub">Build an attack and the enemy does it. Kit's side: back column on the left, front on the right.</p>
+      ${sel('dim', 'Attack', [['', 'Normal'], ['1', 'Dim: the screen dims and time stops']], 'Dim: before it winds up, the world dims and time stops while the enemy plays its attack (Battle Network). Then the telegraph and the hit go on as usual.')}
+      ${s.dim ? num('dimMs', 'Dim for', 100, 4000, 50, 'ms', 'How long the screen stays dim, time stopped.') : ''}
       ${sel('type', 'Kind', [['instant', 'Instant'], ['wave', 'Wave'], ['blink', 'Blink']], 'Instant: the tiles light, then it lands on all of them. Wave: runs down a row, panel by panel. Blink: telegraphs Kit\'s tile, jumps in front of it and strikes, then jumps home.')}
       ${inst ? sel('preset', 'Tiles', PRESETS) : ''}
       ${custom ? `<div class="al-grid" role="group" aria-label="Kit's tiles">${[0, 1, 2].map(r => [0, 1, 2].map(c => `<button type="button" class="al-cell${on(c, r) ? ' on' : ''}" data-c="${c}" data-r="${r}" aria-pressed="${on(c, r)}" title="Column ${c}, row ${r}"></button>`).join('')).join('')}</div>` : ''}
@@ -70,7 +74,8 @@ export function createAttackLab({ el, sfx = {} }) {
 
   el.addEventListener('change', e => {
     const k = e.target.dataset.k; if (!k) return;
-    const v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
+    let v = e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'number' ? +e.target.value : e.target.value;
+    if (k === 'dim') v = v === '1';
     s[k] = v; if (k === 'hits') s.hits = Math.max(1, Math.round(v)); note = ''; save(); draw();
   });
   el.addEventListener('click', e => {

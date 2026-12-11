@@ -27,6 +27,17 @@ const addMat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transpa
 
 export function createFightView({ scene, stage, air, rig, sheet, kitSprite, input, sfx }) {
   let foeSprite = null, foeLook = {}, auraT = 0, trailT = 0;
+  /* a dim attack's shade: a full-screen dark layer drawn after the world and before the fighters (they're moved to the
+     late, transparent pass while it shows), so everything dims but them */
+  const shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
+    uniforms: { a: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform float a; void main(){ gl_FragColor = vec4(0.02, 0.01, 0.03, a); }' }));
+  shade.frustumCulled = false; shade.renderOrder = 900; shade.visible = false; scene.add(shade);
+  let dimA = 0, lit = false;
+  function lift(on) {                                // the fighters over the shade, or back to the usual pass
+    if (on === lit) return; lit = on;
+    for (const s of [kitSprite, foeSprite]) if (s) { s.card.renderOrder = on ? 950 : 0; s.mat.transparent = on; s.mat.needsUpdate = true; }
+  }
   const A = sheet.meta.anims;
   const fx = [];                                     // transient effects: { obj, t, dur, step(u, obj) }
   /* a burning panel glows; otherwise a slab keeps its stage's own glow (the neon city's seams) */
@@ -195,6 +206,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'bout': sfx.go(); if (e.n === 1 && f.E.def.tier === 'boss') { rig.push(ep); rig.shake(.5); sfx.phase(); } break;
       case 'fuse': sfx.fuse(); break;
       case 'spell': sfx.spell(); break;
+      case 'dim': sfx.phase(); input.rumble(.4, .2, 160); break;   // a dim attack: time stops
       case 'doorHit': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .55, p.z, 0x7a5236, 10, { up: 1.2, spread: .9, life: 420 }); air.puff(p.x, p.z, 4); sfx.guard(); break; }   // the door takes a hit
       case 'doorBreak': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .6, p.z, 0x5e3d2a, 26, { up: 2, spread: 1.6, life: 700 }); air.spark(p.x, .5, p.z, 0xe0bf62, 8, { up: 1.6, spread: 1.2, life: 600 });
         air.puff(p.x, p.z, 10); ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xe0bf62, 360, 1); sfx.break(); break; }   // and breaks: splinters and a little gold
@@ -246,6 +258,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     const E = f.E, gt = f.gt; let cell = idleCell(time, 400), shake = 0;
     if (E.dead) cell = A.kneel.cells[0];
     else if (E.broken > 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
+    else if (f.dim && f.dim.atk) { const L = ATTACK_LOOK(f.dim.atk), u = Math.min(.999, 1 - f.dim.t / f.dim.ms);   // a dim attack: its whole move, played through the dim
+      cell = L.cs[Math.min(L.cs.length - 1, Math.floor(u * L.cs.length))]; }
     else if (E.swing > 0 && E.atk) { const L = ATTACK_LOOK(E.atk), u = Math.min(.999, (gt - E.swT0) / 390);
       cell = L.cs[Math.min(L.cs.length - 1, L.from + Math.floor(u * (L.cs.length - L.from)))]; }
     else if (E.charge > 0 && E.atk) { const L = ATTACK_LOOK(E.atk); cell = L.cs[L.wind];
@@ -263,6 +277,10 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     kitSprite.root.position.set(tileX(f.P.c) + kf.dx, 0, tileZ(f.P.r) + kf.dz);
     if (f.mover.bump > 0) { const k = Math.sin(f.mover.bump / 120 * Math.PI) * .07; kitSprite.root.position.x += f.mover.bumpDir[0] * k; kitSprite.root.position.z += f.mover.bumpDir[1] * k; }
     kitSquash = Math.max(0, kitSquash - dt / 120);
+    // a dim attack: the world darkens (the fighters stay lit) while time holds, and lightens after
+    const want = f.dim && T.dimOn ? T.dimDark : 0, fade = Math.max(1, T.dimFadeMs);
+    dimA = want > dimA ? Math.min(want, dimA + dt / fade * Math.max(want, .01)) : Math.max(want, dimA - dt / fade * Math.max(T.dimDark, .01));
+    shade.material.uniforms.a.value = dimA; shade.visible = dimA > .001; lift(shade.visible);
     const sq = T.squash ? kitSquash : 0; kitSprite.pivot.scale.set(1 + sq * .12, 1 - sq * .1, 1);
     kitSprite.root.visible = !(f.P.inv > 0 && f.P.inv < 560 && (time / 60 | 0) % 2) && !(f.dodging && (time / 40 | 0) % 2);
     kitSprite.mat.emissiveIntensity = T.spriteGlow + (f.P.gbrk > 0 ? .4 : 0);
@@ -312,6 +330,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       if (g.a <= 0) { scene.remove(g.m); g.m.material.map.dispose(); g.m.material.dispose(); ghosts.splice(i, 1); } }
   }
   function reset() {
+    dimA = 0; shade.visible = false; lift(false);
     for (const e of fx) scene.remove(e.obj); fx.length = 0; for (const g of ghosts) scene.remove(g.m); ghosts.length = 0;
     for (const cl of cells) { cl.frame.visible = cl.fill.visible = cl.crack.visible = false; cl.slab.visible = true; for (const m of cl.fire) m.visible = false; heat(cl.slab.material[2], false); }
     stage.setBorder(3);
