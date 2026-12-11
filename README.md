@@ -11,7 +11,7 @@ A run is **three acts**, each on its own stage: a rainy **neon city** with hover
 The old 2D build (with Rin, Juno and the knight) is kept on the `archive/v1-2d` branch.
 
 ## Run it
-There's no build step: plain HTML and ES modules, with three.js pinned in `lib/`. Serve it from a local server (modules don't load from a file).
+There's no build step: plain HTML and ES modules, with three.js and GSAP pinned in `lib/`. Serve it from a local server (modules don't load from a file).
 ```
 python3 -m http.server 8000
 # open http://localhost:8000
@@ -41,7 +41,7 @@ Guarding while you're in the enemy's row and playing a melee card (kick or palm)
 ## Layout
 ```
 index.html          the page, its styles, the importmap for three.js
-lib/                three.js 0.186.1, pinned (MIT)
+lib/                three.js 0.186.1 (MIT) and GSAP 3.15.1 (lib/gsap/, standard no-charge license), pinned
 src/main.js         modes, overlays, input routing, the frame loop
 src/combat/         the fight (cards, Focus and the draft, guard/deflect/posture, enemies, hazards), card codes, movement, shapes
 src/run/run.js      the run: map, floors, rewards, event ops, pedlar, campfire, levels, Attune, saves, bloodstain, Ascension, history

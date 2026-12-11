@@ -6,6 +6,7 @@ import { W, H } from '../render/pipeline.js';
 import { tileX, tileZ } from '../combat/grid.js';
 import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
+import { gsap } from 'gsap';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -38,6 +39,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     <div class="banner"></div>
     <div class="turn"><b></b><span></span></div>
     <div class="draft" hidden>
+      <div class="ddeck"><i></i><i></i><i></i></div>
       <div class="dcards"></div>
       <div class="dfoot"><button type="button" class="dgo">Fight</button></div>
     </div>`;
@@ -152,16 +154,47 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     overCard.innerHTML = order.map((c, i) => { const src = tileSrc(c.id); return src ? `<img src="${src}" alt="" style="--i:${i};z-index:${10 - i}">` : ''; }).join('');
     const top = order[0] && f.def(order[0]); cardName.textContent = top ? top.n + (order[0].up ? '+' : '') : '';
   }
+  /* the draft: no panel, the cards in the middle of the screen over the fight, blurred and dimmed behind them. Each card
+     keeps its element while it stays in the draft (keyed by uid), so moving the cursor only changes classes; a card new
+     to the draft is dealt from the deck at the bottom left with GSAP: it flies to its place, turning face up */
+  const dEls = new Map(), deckEl = $('.ddeck');
+  let lastComp = '', dFight = null;
+  function dealt(els) {
+    if (!T.drawAnim || !els.length) return;
+    const dr = deckEl.getBoundingClientRect(), dx0 = dr.left + dr.width / 2, dy0 = dr.top + dr.height / 2;
+    els.forEach((e, k) => {
+      const fl = e.firstChild, r = e.getBoundingClientRect();
+      gsap.killTweensOf(fl);
+      gsap.fromTo(fl, { x: dx0 - (r.left + r.width / 2), y: dy0 - (r.top + r.height / 2), rotationY: 180, rotation: -T.drawTilt, scale: dr.height / Math.max(1, r.height) },
+        { x: 0, y: 0, rotationY: 0, rotation: 0, scale: 1, duration: T.drawMs / 1000, delay: k * T.drawStagger / 1000, ease: 'power3.out', clearProps: 'transform' });
+    });
+  }
   function drawDraft(f) {
     const d = f.draft;
-    draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; if (goFocus) draftGo(false); return; }
+    if (f !== dFight) { dFight = f; dEls.clear(); lastComp = ''; }   // a new fight: every card in its first draft is dealt
+    stageEl.classList.toggle('drafting', d.open && T.draftBlur + T.draftDim > 0);
+    if (d.open) { stageEl.style.setProperty('--dblur', (T.draftBlur * stageEl.clientHeight / H).toFixed(2) + 'px'); stageEl.style.setProperty('--ddim', T.draftDim); }
+    draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; lastComp = ''; if (goFocus) draftGo(false); return; }
     const key = d.hand.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + d.cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
     const two = d.hand.length > 8;                   // a draft grown past 8 by spells wraps onto two rows
-    dcards.style.gridTemplateColumns = `repeat(${two ? Math.ceil(d.hand.length / 2) : d.hand.length}, minmax(0, 1fr))`; dcards.classList.toggle('two', two);
+    draftEl.classList.toggle('two', two); draftEl.style.setProperty('--cols', two ? Math.ceil(d.hand.length / 2) : d.hand.length);
     draftEl.classList.toggle('discarding', d.discarding > 0);   // Disgraceful Charity: picks throw cards away until it's done
-    dcards.innerHTML = d.hand.map((cp, i) => `<div class="dc${d.sel.includes(i) ? ' picked' : ''}${i === d.cur ? ' cur' : ''}${i === d.src ? ' src' : ''}" data-i="${i}">${cp ? cardHTML(cp, f.def(cp), icons, { full: true }) : '<div class="card gone"></div>'}</div>`).join('');
+    const comp = d.hand.map(c => (c ? c.uid + (c.up ? '+' : '') : '-')).join(',');
+    if (comp !== lastComp) {                         // the cards changed: reuse the ones still here, deal the new ones
+      lastComp = comp; const fresh = [], keep = new Set();
+      const els = d.hand.map(cp => {
+        if (!cp) { const g = el('div', 'dc'); g.innerHTML = '<div class="dflip"><div class="card gone"></div></div>'; return g; }
+        keep.add(cp.uid); let e = dEls.get(cp.uid);
+        if (!e) { e = el('div', 'dc'); e.innerHTML = `<div class="dflip">${cardHTML(cp, f.def(cp), icons, { full: true })}<div class="cback"></div></div>`; dEls.set(cp.uid, e); fresh.push(e); }
+        return e;
+      });
+      for (const u of [...dEls.keys()]) if (!keep.has(u)) dEls.delete(u);
+      dcards.replaceChildren(...els); dealt(fresh);
+    }
+    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', d.sel.includes(i)); e.classList.toggle('cur', i === d.cur); e.classList.toggle('src', i === d.src); });
   }
+
 
   function update(f, dt, time) {
     // numbers and banners from the fight's events are handled in onEvent; here the steady parts
