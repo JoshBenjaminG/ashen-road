@@ -1,8 +1,6 @@
-/* Props more than one stage uses. */
 import * as THREE from 'three';
 import { rng } from './pixeltex.js';
 
-/* a dead tree h tall: a trunk and five bare branches, some forked. Returns the group at the origin */
 export function makeDeadTree(barkM, h, seed, lean = 0) {
   const g = new THREE.Group(), r = rng(seed);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.07 * h / 3, .17 * h / 3, h, 6), barkM);

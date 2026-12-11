@@ -1,28 +1,11 @@
-/* Cutscenes as a screenplay. content/scenes.js holds the cast (CAST) and every scene as one text (SCRIPT); this module
-   reads that text into scenes, writes scenes back to text, and checks them. No drawing and no DOM, so the content check
-   (tools/validate.mjs) and the Director (src/scenes/director.js) share it. The format is in CONTRACT.md, "Cutscenes".
-
-     === first_blood                          a scene starts; its id
-     title: First blood                       the header, before the first line: a title,
-     on: fight_start conscript                what plays it (a trigger from TRIGGERS, and its argument),
-     when: once, asc 1+                       conditions (CONDITIONS), and
-     note: Keep it short.                     notes for whoever directs it (never shown in the game)
-     Narrator: The road narrows.              a caption, with no speaker
-     Kit (left, wary): Another one.           a line: who, then (side, expression, bubble style, entrance), then the words
-       Still breathing.                       an indented line carries on the line above, on a new line
-     // the conscript never speaks            a note on the beat below it
-     >> shake 2                               a direction (DIRECTIONS)
-*/
 
 export const SIDES = ['left', 'right', 'center'];
 export const STYLES = ['say', 'shout', 'think', 'whisper'];
 export const ENTRANCES = ['slide', 'pop', 'fade', 'cut'];
 export const NARRATOR = 'narrator';
-/* every character's expressions, as poses of Kit's sheet, until there's art. A cast entry's poses add to these or replace them */
 export const POSES = { neutral: 'idle', wary: 'guard', angry: 'palm', bold: 'kick', hurt: 'hurt', down: 'kneel', shock: 'deflect', rise: 'rising' };
 export const exprsOf = c => [...new Set([...Object.keys(POSES), ...Object.keys((c && c.poses) || {}), ...Object.keys((c && c.art) || {})])];
 
-/* what can play a scene. arg: what the trigger's argument picks from (none: it takes no argument) */
 export const TRIGGERS = [
   { id: 'manual', label: 'Nothing (play it from the Director)' },
   { id: 'menu', label: 'The main menu is up (after the opening)' },
@@ -41,7 +24,6 @@ export const TRIGGERS = [
 ];
 export const NODE_TYPES = ['fight', 'elite', 'event', 'shop', 'camp', 'boss'];
 
-/* conditions, written after when: and separated by commas */
 export const CONDITIONS = [
   { k: 'once', text: 'once', label: 'Only once, ever (in this browser)' },
   { k: 'oncePerRun', text: 'once per run', label: 'Once per run' },
@@ -52,7 +34,6 @@ export const CONDITIONS = [
   { k: 'chance', text: 'chance N%', label: 'Plays N% of the time' },
 ];
 
-/* directions, written >> name args. args: what follows the name, for the Director's hint and the check */
 export const DIRECTIONS = {
   wait: { args: 'ms', hint: 'Pause before the next beat.' },
   enter: { args: 'who side [expression]', hint: 'Put a character on stage without a line.' },
@@ -69,7 +50,6 @@ export const DIRECTIONS = {
 const HEAD = ['title', 'on', 'when', 'note'];
 const norm = s => String(s || '').toLowerCase().replace(/[\s_-]+/g, '');
 
-/* who a speaker name means: a cast id, or a cast name, or narrator */
 export function whoOf(name, cast) {
   const n = norm(name); if (n === NARRATOR) return NARRATOR;
   for (const [id, c] of Object.entries(cast || {})) if (norm(id) === n || norm(c.n) === n) return id;
@@ -94,7 +74,6 @@ export function writeCondition(c) {
 
 export const blankScene = id => ({ id, title: '', on: 'manual', arg: '', when: [], notes: '', beats: [], line: 0 });
 
-/* text -> { scenes, problems }. problems: [{ line, scene, msg }] for lines it couldn't read */
 export function parse(text, cast = {}) {
   const scenes = [], problems = [];
   let sc = null, inHead = false, pendingNote = [], last = null;
@@ -137,7 +116,6 @@ export function parse(text, cast = {}) {
   return { scenes, problems };
 }
 
-/* scenes -> text, in the same format */
 export function writeScene(sc, cast = {}) {
   const out = [`=== ${sc.id}`];
   if (sc.title) out.push(`title: ${sc.title}`);
@@ -157,7 +135,6 @@ export function writeScene(sc, cast = {}) {
 }
 export const write = (scenes, cast) => scenes.map(s => writeScene(s, cast)).join('\n\n\n') + '\n';
 
-/* the file content/scenes.js, for the Director's download */
 export function fileText(cast, scenes) {
   const lit = s => '`' + s.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${') + '`';
   const key = k => (/^[a-z_][a-z0-9_]*$/i.test(k) ? k : JSON.stringify(k));
@@ -178,7 +155,6 @@ export const SCRIPT = ${lit(write(scenes, cast))};
 `;
 }
 
-/* problems a scene has: unknown speakers, triggers, arguments, directions. known: { enemies, events, sfx, floors } */
 export function check(scenes, cast = {}, known = {}) {
   const out = [], seen = new Set();
   const say = (sc, b, msg) => out.push({ scene: sc.id, line: b ? b.line : sc.line, msg });

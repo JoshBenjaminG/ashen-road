@@ -1,6 +1,3 @@
-/* The pixel wipe between floors: an ordered-dither (Bayer 8×8) fade to black at a quarter of the game's resolution,
-   then back. run(fn, ms) covers the screen over ms, calls fn while it's dark, then uncovers over ms. While it's
-   covering, `covering` is true and the game takes no input. A run() asked for while fn is running calls its fn at once. */
 const B8 = (() => { const b = [[0, 2], [3, 1]], m = []; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
   let v = 0; for (let s = 0; s < 3; s++) v += b[(y >> s) & 1][(x >> s) & 1] * (16 >> (2 * s)); m.push(v); } return m.map(v => v / 64); })();
 const WW = 120, WH = 68;
@@ -12,7 +9,7 @@ export function createWipe(parent) {
     g.clearRect(0, 0, WW, WH); if (cov <= 0) return;
     g.fillStyle = '#060508';
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) {
-      const edge = (x / WW) * .35;                     // the dark sweeps in from the left, dithered
+      const edge = (x / WW) * .35;
       if (B8[(y & 7) * 8 + (x & 7)] < cov * 1.35 - edge) g.fillRect(x, y, 1, 1);
     }
   }

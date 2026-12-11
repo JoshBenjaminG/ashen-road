@@ -1,29 +1,15 @@
-/* The renderer: the scene is drawn into an HDR buffer at the render scale (renderScale) times the game's own resolution
-   (480x270, the art-pixel grid: sprites and textures keep one art pixel per 480x270 pixel, drawn as an s x s block, so
-   they stay hard-edged while light, fog and blur get s times finer). The bloom and out-of-focus copies stay at half and
-   quarter of 480x270 at every scale (they're blurred anyway), and the result is scaled up to the page with hard pixels.
-     scene (HDR, with depth) -> bright pass -> blur (half and quarter size) = bloom
-     scene -> blur (half size) = the out-of-focus copy for tilt-shift
-     composite: focus blend by depth and by height on the screen (a stage's tilt-shift band), bloom, a stage's grade, exposure, tone curve, saturation, vignette, then colour levels with
-     ordered (Bayer 4x4) dithering, so gradients band like pixel art instead of smearing
-     blit: nearest-neighbour to the canvas, letterboxed */
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 
-/* the art-pixel grid: 480 x 270 for a 16:9 picture; a picture of another shape (full screen on a 16:10 or ultrawide
-   screen) keeps 270 high and grows wider, or keeps 480 wide and grows taller, so pixel art is the same size on any screen
-   and nothing is cut off. W and H are live: other modules read the current values */
 export let W = 480, H = 270;
 const BASE = 16 / 9;
-/* a camera framed for the picture's shape: a wider picture shows more at the sides; a taller one keeps the 16:9 width
-   in view and shows more above and below. fov is the camera's own (16:9) vertical field of view */
 export function fitCamera(camera, fov) {
   const a = W / H; camera.aspect = a;
   camera.fov = a < BASE ? THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov) / 2) * BASE / a)) : fov;
   camera.updateProjectionMatrix();
 }
-export const RES = { s: 1 };                          // the render scale now: the scene is W*s x H*s buffer pixels
-export const PIX = { value: 1 };                      // the same, as a uniform: point sizes are in art pixels
+export const RES = { s: 1 };
+export const PIX = { value: 1 };
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -66,7 +52,7 @@ const BLIT = `uniform sampler2D tSrc; varying vec2 vUv; void main(){ gl_FragColo
 export function createPipeline(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(1);
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;      // the composite encodes to sRGB itself
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -76,7 +62,6 @@ export function createPipeline(canvas) {
   let sceneRT = null, outRT = null, depthTexture = null;
   let hw = W / 2, hh = Math.ceil(H / 2), qw = W / 4, qh = Math.ceil(H / 4);
   const bloomA = [rt(hw, hh), rt(hw, hh)], bloomB = [rt(qw, qh), rt(qw, qh)], blur = [rt(hw, hh), rt(hw, hh)];
-  /* the scene's buffers at scale s (made again when the scale changes) */
   function build(s) {
     if (sceneRT) { sceneRT.dispose(); outRT.dispose(); depthTexture.dispose(); }
     depthTexture = new THREE.DepthTexture(W * s, H * s); depthTexture.type = THREE.UnsignedIntType;
@@ -99,13 +84,12 @@ export function createPipeline(canvas) {
   const quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mBright); quad.frustumCulled = false; quadScene.add(quad);
   const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); };
-  const blur2 = (src, pair, w, h, spread = 1) => {     // separable blur: src -> pair[1] (across) -> pair[0] (down)
+  const blur2 = (src, pair, w, h, spread = 1) => {
     mBlur.uniforms.tSrc.value = src; mBlur.uniforms.uDir.value.set(spread / w, 0); pass(mBlur, pair[1]);
     mBlur.uniforms.tSrc.value = pair[1].texture; mBlur.uniforms.uDir.value.set(0, spread / h); pass(mBlur, pair[0]);
   };
 
   let view = { x: 0, y: 0, w: W, h: H };
-  /* the canvas's size on the page: the grid takes its shape (see W, H) and the picture fills it edge to edge */
   function resize() {
     const r = canvas.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (r.width < 2 || r.height < 2) return;
@@ -120,14 +104,10 @@ export function createPipeline(canvas) {
     view = { x: 0, y: 0, w: cw, h: ch };
   }
 
-  /* the render scale: renderScale, or (0) as many whole times 480x270 as the picture on the page has, up to 4 */
   const scaleWanted = () => Math.max(1, Math.min(4, T.renderScale > 0 ? Math.round(T.renderScale) : Math.floor(view.w / W) || 1));
-  /* o: per-scene overrides of the Post rack (the menu's night road uses its own depth of field and range), and a stage's
-     look: tilt (tilt-shift strength), band (half-height of the sharp band), mid (its centre, 0 bottom .. 1 top),
-     grade ([r, g, b] multiplier) and lift ([r, g, b] added in the shadows) */
   function render(scene, camera, focusDist, o = {}) {
     const s = scaleWanted(); if (s !== RES.s) build(s);
-    if (Math.abs(camera.aspect - W / H) > 1e-3) fitCamera(camera, camera.userData.fov0 ?? (camera.userData.fov0 = camera.fov));   // a camera nobody frames each frame (the menu's)
+    if (Math.abs(camera.aspect - W / H) > 1e-3) fitCamera(camera, camera.userData.fov0 ?? (camera.userData.fov0 = camera.fov));
     renderer.setRenderTarget(sceneRT); renderer.render(scene, camera);
     mBright.uniforms.tSrc.value = sceneRT.texture; mBright.uniforms.uThresh.value = T.bloomThresh; pass(mBright, bloomA[1]);
     blur2(bloomA[1].texture, bloomA, hw, hh);

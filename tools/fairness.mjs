@@ -1,9 +1,3 @@
-// Checks every enemy attack in the HD-2D build against Battle Network 6 movement: can a player who reacts in time
-// step out of it? A step's hitbox moves moveOut ms after the press and a whole step takes moveOut + moveIn + moveEnd,
-// so escaping in n steps takes REACT + moveOut + (n-1) * step from the moment the telegraph appears. "margin" is the
-// wind-up minus that, from the worst panel. An attack with no margin is fine if it can be deflected or guarded; one
-// that can only be rolled through, and not even close to steppable, is UNFAIR (exit 1).
-// usage: node tools/fairness.mjs
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { ENEMIES } = await import('../content/enemies.js');
 const { DEF } = await import('../src/tuning.js');
@@ -23,7 +17,7 @@ function tilesFor(a, pc, pr, er) {
     case 'col0': case 'col1': case 'col2': { const c = +p[3]; return [[c, 0], [c, 1], [c, 2]]; }
     case 'front': return [[2, 0], [2, 1], [2, 2]];
   }
-  return [[pc, pr]];                                   // random n: the target panel is always in it; the rest is luck
+  return [[pc, pr]];
 }
 function stepsOut(set, pc, pr) {
   const key = (c, r) => c + ',' + r, hit = new Set(set.map(([c, r]) => key(c, r)));

@@ -1,6 +1,3 @@
-// Checks the content files against CONTRACT.md: every card, fusion, relic, enemy, variant and event, and every id
-// they point at. Run it after editing anything in content/. Prints each problem; exits 1 if there are any.
-// usage: node tools/validate.mjs
 const C = await import('../content/cards.js'), E = await import('../content/enemies.js'), V = await import('../content/events.js');
 const K = await import('../content/kit.js'), VAR = await import('../content/variants.js');
 const { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } = C, { ENEMIES, ENCOUNTERS } = E, { EVENTS, SITES } = V;
@@ -17,7 +14,6 @@ const PATTERNS = ['target', 'enemyRow', 'playerRow', 'playerCol', 'cross', 'arou
 const OPS = ['hp', 'maxHp', 'gold', 'addCard', 'removeCard', 'upgrade', 'transform', 'duplicate', 'relic', 'flasks', 'chance', 'fight', 'elite', 'boss', 'event', 'shop', 'camp'];
 const card = (id, where) => { if (!CARDS[id]) err(`${where}: no card "${id}"`); };
 
-// ---- cards ----
 for (const [id, c] of Object.entries(CARDS)) {
   const w = `card ${id}`;
   if (c.id !== id) err(`${w}: id is "${c.id}"`);
@@ -35,7 +31,7 @@ for (const [id, c] of Object.entries(CARDS)) {
   if (c.step && ![-1, 1].includes(c.step)) err(`${w}: step is -1 or 1`);
   if (c.hits != null && (!Number.isInteger(c.hits) || c.hits < 1)) err(`${w}: hits is a whole number ≥ 1`);
   if (c.dmg > 0 && c.shape === 'self' && !c.selfDmg) err(`${w}: deals damage but its shape is self`);
-  if (c.spell) {                                   // a spell casts in the draft: it needs something to do, and a code that never limits a pick
+  if (c.spell) {
     if (!c.wild) err(`${w}: spells are wild (wild: true, codes "*")`);
     if (!(c.draw > 0 || c.drawSword > 0 || c.discard > 0 || c.limit > 0 || c.purge || c.silence)) err(`${w}: a spell needs draw, drawSword, discard, limit, purge or silence`);
     if (c.dmg) err(`${w}: a spell never reaches the fight, so it deals no damage`);
@@ -48,19 +44,16 @@ for (const [id, c] of Object.entries(CARDS)) {
 }
 for (const k of Object.keys(CARD_ICONS)) if (!CARDS[k]) warn(`icons: CARD_ICONS.${k} has no card`);
 
-// ---- fusions, the bonus pool, Kit ----
 FUSIONS.forEach((f, i) => { if (!Array.isArray(f) || f.length !== 3) return err(`fusion ${i}: [partA, partB, result]`); f.forEach(id => card(id, `fusion ${f.join(' + ')}`));
   if (CARDS[f[2]] && CARDS[f[2]].rarity !== 'fusion') err(`fusion ${f.join(' + ')}: the result should have rarity "fusion"`); });
 const pairs = new Set(); for (const [a, b] of FUSIONS) { const k = [a, b].sort().join('+'); if (pairs.has(k)) err(`fusion ${k}: listed twice`); pairs.add(k); }
 if (!Array.isArray(BONUS_POOL) || BONUS_POOL.length < 3) err('BONUS_POOL needs at least 3 cards'); else BONUS_POOL.forEach(id => card(id, 'BONUS_POOL'));
-// deck entries are 'card' or 'card:code', and a fixed code must be one of that card's codes
 const entry = (e, w) => { const [id, code] = String(e).split(':'); card(id, w); if (code && CARDS[id] && !(CARDS[id].codes || '').includes(code)) err(`${w}: ${e}: "${code}" isn't one of ${id}'s codes (${CARDS[id].codes})`); };
 K.STARTER.deck.forEach(e => entry(e, 'STARTER.deck')); K.TRIAL_DECK.forEach(e => entry(e, 'TRIAL_DECK'));
 if (K.STARTER.relic && !RELICS[K.STARTER.relic]) err(`STARTER.relic: no relic "${K.STARTER.relic}"`);
 for (const k of Object.keys(K.KIT.perk.mods || {})) if (!MODS.includes(k)) err(`KIT.perk.mods.${k} isn't a mod the game reads`);
 for (const a of K.ATTRIBUTES) if (!(a.id in K.KIT.attrs)) err(`ATTRIBUTES: ${a.id} isn't one of Kit's attrs`);
 
-// ---- relics ----
 for (const [id, r] of Object.entries(RELICS)) {
   const w = `relic ${id}`;
   if (r.id !== id) err(`${w}: id is "${r.id}"`);
@@ -70,7 +63,6 @@ for (const [id, r] of Object.entries(RELICS)) {
   if (!RELIC_ICONS[id]) warn(`${w}: no icon in content/icons.js`);
 }
 
-// ---- enemies and their looks ----
 function attack(a, w) {
   if (!a.id || !a.name) err(`${w}: needs id and name`);
   if (!num(a.windup) || a.windup < 150) err(`${w}: windup should be a number of ms (≥ 150)`);
@@ -98,7 +90,6 @@ for (const [id, e] of Object.entries(ENEMIES)) {
 for (const [tier, ids] of Object.entries(ENCOUNTERS)) for (const id of ids) if (!ENEMIES[id]) err(`ENCOUNTERS.${tier}: no enemy "${id}"`);
 for (const t of ['normal', 'elite', 'boss']) if (!(ENCOUNTERS[t] || []).length) err(`ENCOUNTERS.${t} is empty`);
 
-// ---- events ----
 function ops(list, w) {
   for (const o of list || []) {
     if (!OPS.includes(o.op)) { err(`${w}: unknown op "${o.op}"`); continue; }
@@ -128,7 +119,6 @@ for (const [id, ev] of Object.entries(EVENTS)) {
 if (!SITES.shop || !SITES.campfire) err('SITES needs shop and campfire');
 else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k]) err(`SITES.campfire.${k} is missing`);
 
-// ---- cutscenes (content/scenes.js): the script reads cleanly, and every speaker, trigger and direction is known ----
 {
   const SC = await import('../content/scenes.js'), S = await import('../src/scenes/script.js'), { NROWS } = await import('../src/run/run.js');
   const fs = await import('node:fs'), audio = fs.readFileSync(new URL('../src/audio.js', import.meta.url), 'utf8');
@@ -147,7 +137,6 @@ else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k])
   scenesN = r.scenes.length;
 }
 
-// ---- acts (content/acts.js): each names a stage and a boss that exist ----
 {
   const { ACTS } = await import('../content/acts.js'), fs = await import('node:fs');
   const stageSrc = fs.readFileSync(new URL('../src/stage/stage.js', import.meta.url), 'utf8'), stages = [...stageSrc.slice(stageSrc.indexOf('export const STAGES')).matchAll(/^  (\w+): \{ name/gm)].map(m => m[1]);

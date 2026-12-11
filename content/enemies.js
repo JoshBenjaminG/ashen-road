@@ -1,5 +1,3 @@
-// Enemies, their attacks, and the encounter pools each kind of floor draws from. This is the source: edit it by
-// hand (fields: CONTRACT.md, "Enemies"). Every enemy looks like Kit in a palette from content/variants.js.
 
 export const ENEMIES = {
   conscript: {

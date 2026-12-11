@@ -1,4 +1,3 @@
-/* Kit, the Stray: the one player character. Attributes are 10-neutral; attrMods turns them into fight mods. */
 export const KIT = {
   id: 'kit', n: 'Kit', title: 'the Stray', starter: 'brawler', maxHp: 200, flasks: 3,
   attrs: { vig: 10, res: 9, mig: 14, kin: 8, gra: 13, dev: 10 },
@@ -6,10 +5,8 @@ export const KIT = {
 };
 
 export const STARTER = { id: 'brawler', n: 'Brawler', relic: 'ember_locket', blurb: 'Quick feet, hard kicks. Close the gap and keep moving.',
-  // each entry is 'card:code': the starter deck's codes are fixed (four cards go together on A, three on B, a wild Pommel)
   deck: ['cleave:a', 'cleave:a', 'cleave:b', 'pommel:a', 'pommel:*', 'closing_step:b', 'closing_step:f', 'lunge:a', 'sweep:b', 'sweep:c'] };
 
-/* the sandbox's deck: the Brawler plus a few cards that show the other shapes (beam, lob, guard, heal); entries 'card' or 'card:code' */
 export const TRIAL_DECK = [...STARTER.deck, 'ember_bolt', 'ember_bolt', 'fire_pot', 'brace', 'riposte', 'mend', 'steady_breath',
   'cannon', 'gatling', 'grenade', 'sonic_wave', 'wood_strike', 'dash', 'panel_steal', 'crack',
   'pot_of_deerg', 'swordsman', 'disgraceful_charity', 'self_destruct', 'reversal_cannon', 'goblin_mode',

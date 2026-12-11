@@ -1,9 +1,3 @@
-/* The Scene Director: a panel beside the stage (the Scenes button by Tuning) for writing and directing cutscenes.
-   Pick a scene from the dropdown; set what plays it (a trigger and its argument), its conditions and notes; edit its
-   beats (lines, captions, directions), each with a note of its own; play it, or play it from any beat. The Script tab
-   shows the same scene as text, the Cast tab who can appear, and Save how to keep your work.
-   Edits are saved as a draft in this browser at once, and the game plays the draft. To put them in the repo, Download
-   writes the whole of content/scenes.js. */
 import { TRIGGERS, CONDITIONS, DIRECTIONS, SIDES, STYLES, ENTRANCES, NODE_TYPES, POSES, NARRATOR, exprsOf, tagOf, parse, writeScene, write, check, blankScene } from './script.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -16,7 +10,7 @@ export function createDirector({ el, btn, cues, player, known }) {
   const S = () => scenes[cur];
 
   function pull() { const b = cues.book; cast = clone(b.cast); scenes = clone(b.scenes); cur = Math.max(0, Math.min(cur, scenes.length - 1)); }
-  function commit(now) {                              // save the draft (soon, or now), and tell the panel's status line
+  function commit(now) {
     clearTimeout(timer);
     const go = () => { cues.setBook(cast, scenes); status(); problems(); };
     if (now) go(); else timer = setTimeout(go, 250);
@@ -30,7 +24,6 @@ export function createDirector({ el, btn, cues, player, known }) {
     return ({ act_start: 'Act', floor: 'Floor', node: 'Node', event: 'Event', fight_start: 'Fight starts', low_hp: 'Low HP', phase2: 'Phase 2', fight_won: 'Fight won' })[sc.on] + ': ' + name;
   };
 
-  // ---- the frame -----------------------------------------------------------------------------------------------------
   el.innerHTML = `<div class="dr-top"><h2>Scene Director</h2>
       <label class="dr-pick"><span>Scene</span><select data-k="pick" aria-label="Scene"></select></label>
       <div class="dr-row"><button type="button" data-act="new">New scene</button><button type="button" data-act="dup">Copy</button><button type="button" data-act="del" class="danger">Delete</button></div>
@@ -56,7 +49,6 @@ export function createDirector({ el, btn, cues, player, known }) {
     status();
   }
 
-  // ---- Scene tab -------------------------------------------------------------------------------------------------------
   function argControl(sc) {
     const t = TRIGGERS.find(x => x.id === sc.on); if (!t || !t.arg) return '';
     const a = sc.arg || '';
@@ -121,7 +113,6 @@ export function createDirector({ el, btn, cues, player, known }) {
     ul.innerHTML = list.map(p => `<li>${esc(p.msg)}</li>`).join('');
   }
 
-  // ---- Script tab ----------------------------------------------------------------------------------------------------------
   function scriptTab() {
     const txt = scriptAll ? write(scenes, cast) : S() ? writeScene(S(), cast) : '';
     return `<div class="dr-row"><label class="ck"><input type="radio" name="drsc" data-k="scope" value="one"${scriptAll ? '' : ' checked'}> This scene</label><label class="ck"><input type="radio" name="drsc" data-k="scope" value="all"${scriptAll ? ' checked' : ''}> Every scene</label></div>
@@ -154,7 +145,6 @@ Kit (left, wary): A line. In brackets: side,
     body.querySelector('.dr-problems').innerHTML = left.length ? left.map(p => `<li>${esc(p.scene)}: ${esc(p.msg)}</li>`).join('') : '<li class="ok">Applied.</li>';
   }
 
-  // ---- Cast tab ------------------------------------------------------------------------------------------------------------
   function castTab() {
     return `<p class="dr-hint">Everyone has the expressions ${Object.keys(POSES).join(', ')}, drawn as poses of Kit's sheet until there's art. Give an expression an image path (assets/cast/…) to use real art.</p>
       ${Object.entries(cast).map(([id, c]) => `<section class="dr-cast" data-id="${esc(id)}">
@@ -176,7 +166,6 @@ Kit (left, wary): A line. In brackets: side,
       <div class="dr-row"><input data-k="newId" placeholder="new character id (letters)"><button type="button" data-act="addCast" class="go">Add character</button></div>`;
   }
 
-  // ---- Save tab ---------------------------------------------------------------------------------------------------------
   function saveTab() {
     const seen = cues.seen, played = Object.keys(seen.once), flags = Object.keys(seen.flags);
     return `<p class="dr-hint">Your edits are saved in this browser as you make them, and the game plays them straight away. They aren't in the repo until content/scenes.js is replaced: download it, then commit it (or drop it in the chat with Claude).</p>
@@ -188,7 +177,6 @@ Kit (left, wary): A line. In brackets: side,
   }
   const say = m => { const p = body.querySelector('.dr-msg'); if (p) p.textContent = m; };
 
-  // ---- editing -----------------------------------------------------------------------------------------------------------
   function setWhen(k, v) {
     const sc = S(); sc.when = (sc.when || []).filter(w => w.k !== k);
     if (k === 'asc' && +v > 0) sc.when.push({ k, n: +v });
@@ -230,7 +218,7 @@ Kit (left, wary): A line. In brackets: side,
   el.addEventListener('click', e => {
     const b = e.target.closest('button'); const li = e.target.closest('[data-i]');
     if (li && !b && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) { beat = +li.dataset.i; render(); return; }
-    if (!b) return; b.blur();                          // a focused button would also take the game's Space and Enter
+    if (!b) return; b.blur();
     const sc = S();
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
     if (b.dataset.add && sc) {
@@ -283,7 +271,6 @@ Kit (left, wary): A line. In brackets: side,
   });
   const lastWho = sc => { for (let k = (beat >= 0 ? beat : sc.beats.length - 1); k >= 0; k--) if (sc.beats[k] && sc.beats[k].k === 'line') return sc.beats[k].who; return 'kit'; };
 
-  // ---- open and close ------------------------------------------------------------------------------------------------------
   const rack = document.getElementById('rack'), rackBtn = document.getElementById('rackBtn');
   function toggle(on = el.hidden) {
     el.hidden = !on; if (btn) btn.setAttribute('aria-pressed', String(on));

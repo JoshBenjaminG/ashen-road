@@ -1,6 +1,3 @@
-/* The retro sound effects (assets/sfx/retro/, from Ashen_Road_Retro_SFX.zip: see its README and manifest.csv): each event
-   and its variants, played at random with no immediate repeat (audio.js: retro(event)). Listed from manifest.csv; when
-   the pack changes, list it again from there. */
 export const RETRO = {
   cursor_move: ["menu/cursor_move_01", "menu/cursor_move_02", "menu/cursor_move_03", "menu/cursor_move_04"],
   confirm: ["menu/confirm_01", "menu/confirm_02", "menu/confirm_03"],
@@ -61,8 +58,6 @@ export const RETRO = {
   card_shot: ["player/card_shot_01", "player/card_shot_02", "player/card_shot_03", "player/card_shot_04", "player/card_shot_05"],
 };
 
-/* The card-handling sounds (assets/sfx/card/, from Ashen_Road_Card_Handling_SFX.zip: see its README and manifest.csv):
-   dry cardstock, felt and wood, played very quietly (audio.js: cardSfx(event), level cardVol). */
 export const CARD = {
   card_draw: ["card_draw_01", "card_draw_02", "card_draw_03", "card_draw_04", "card_draw_05"],
   card_land: ["card_land_01", "card_land_02", "card_land_03", "card_land_04", "card_land_05"],
@@ -79,9 +74,6 @@ export const CARD = {
   spell_cast_paper: ["spell_cast_paper_01", "spell_cast_paper_02", "spell_cast_paper_03"],
 };
 
-/* Recorded card Foley for the draft (assets/sfx/card_foley/, from Ashen_Road_Recorded_Card_Foley.zip: CC0, Vrymaa on Freesound,
-   734631). Takes the place of CARD's sounds of the same name while cardFoley is on; an empty list is silent (the recorded
-   draw carries its own landing). The handling takes are sorted by length and loudness, not by listening: swap them here. */
 export const FOLEY = {
   card_draw: ["card_draw_01", "card_draw_02", "card_draw_03", "card_draw_04", "card_draw_05"],
   card_land: [],

@@ -1,10 +1,4 @@
-/* Cutscenes: the cast and every scene. The format is in CONTRACT.md, "Cutscenes". Edit this file by hand or with the
-   Scene Director (the Scenes button by Tuning), whose Download writes this whole file. */
 
-/* who can appear. n: the name on their bubbles. look: 'kit', an enemy id from content/variants.js (Kit recoloured) or
-   'shadow' (a silhouette). side: where they stand by default. Every character has the expressions neutral wary angry bold
-   hurt down shock rise, drawn as poses of Kit's sheet; poses: { expression: pose } adds or changes one (poses: idle step kick
-   palm rising guard deflect hurt kneel). art: { expression: 'assets/cast/....png' } replaces the pose once there's real art. */
 export const CAST = {
   kit: { n: "Kit", color: "#e0bf62", look: "kit", side: "left", poses: { neutral: "idle", wary: "idle", angry: "idle", bold: "idle", hurt: "idle", down: "idle", shock: "idle", rise: "idle" } },
   conscript: { n: "Hollow Conscript", color: "#ff8a2a", look: "conscript", side: "right" },

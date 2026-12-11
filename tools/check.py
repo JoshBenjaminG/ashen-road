@@ -1,9 +1,3 @@
-"""The check to run before every PR. First the headless tests (content, fight rules, fairness, run rules), then the
-game in headless Chromium: Battle Network movement, the fight's systems, every enemy, a winning and a losing run
-through the real screens, the overlays, and cutscenes (the Director, triggers, a fight held still under one). Reports console errors and saves screenshots to qa/ (git-ignored).
-
-usage: python3 tools/check.py [--port 8790]
-Exit code 1 on any console error or failed check."""
 import functools, http.server, json, os, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
 
@@ -32,7 +26,6 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 980})
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    # movement tests run with the enemy holding still and no TURN banner
     pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, dodgeOn:1, renderScale:1}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
@@ -40,7 +33,6 @@ with sync_playwright() as p:
     if pg.evaluate('__hd.screens.current') != 'menu': fails.append('the game should open on the main menu')
     pg.locator('main').screenshot(path=f'{QA}/menu.png')
     ev = lambda js: pg.evaluate(js)
-    # the pixel wipe: New Run darkens the screen first, and the Oath comes up behind it
     if ev('__hd.music.current') != 'menu': fails.append(f"the menu should play its song: {ev('__hd.music.current')}")
     ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=new]').click()"); pg.wait_for_timeout(120)
     if not ev('__hd.wipe.active') or ev('__hd.screens.current') != 'menu': fails.append('New Run should start the wipe with the menu still up')
@@ -49,7 +41,6 @@ with sync_playwright() as p:
     if ev('__hd.music.want') is not None: fails.append(f"the menu's song should fade out once you leave the menu: {ev('__hd.music.want')}")
     ev('__hd.T.wipeMs = 40'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if ev('__hd.screens.current') != 'menu': fails.append('Esc on the Oath should go back to the menu')
-    # Settings: rebind Dodge to H, which the Testing Grounds then obey
     ev("document.querySelector('.scr [data-a=settings]').click()"); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'settings': fails.append('Settings should open over the menu')
     ev("document.querySelector('.ovl [data-act=dodge][data-kind=keys][data-slot=\"0\"]').click()"); pg.wait_for_timeout(100)
@@ -57,16 +48,13 @@ with sync_playwright() as p:
     if ev('__hd.input.controls.binds.dodge.keys[0]') != 'KeyH': fails.append(f"rebinding Dodge to H failed: {ev('__hd.input.controls.binds.dodge.keys')}")
     pg.locator('main').screenshot(path=f'{QA}/settings.png')
     ev("document.querySelector('.ovl [data-act=guard][data-kind=keys][data-slot=\"1\"]').click()"); pg.wait_for_timeout(100)
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)                # Esc cancels a capture, and leaves Settings open
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
     if ev('__hd.screens.overlay') != 'settings' or ev('__hd.input.controls.binds.guard.keys[1]') != 'ShiftLeft': fails.append('Esc while waiting for a key should cancel, not clear')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
     if ev('__hd.screens.overlay'): fails.append('Esc should close Settings')
     if 'KeyH' not in ev("document.querySelector('.legend').textContent") and 'H' not in ev("document.querySelector('.legend').textContent"): fails.append('the legend should show the new binding')
-    # the fight checks run in the Testing Grounds, against the Hollow Conscript
-    # the opening clash: a fight opens with it, the fight holds still while it plays, then it clears and the fight goes on
     pg.evaluate("__hd.T.clashOn = 1; __hd.T.clashLab = 1; __hd.lab()"); pg.wait_for_timeout(150)
     if not pg.evaluate('__hd.clash.active'): fails.append('a fight in the Testing Grounds should open with the clash')
-    # behind the clash both fighters already stand on their starting tiles (they used to wait in the middle of the board)
     sx = pg.evaluate("[__hd.kitSprite.root.position.x, __hd.foeSprite.root.position.x]")
     if not (sx[0] < -1 and sx[1] > 1): fails.append(f'during the clash Kit and the enemy should stand on their starting tiles, not {sx}')
     cg0 = pg.evaluate('__hd.fight.gt'); pg.wait_for_timeout(400)
@@ -81,7 +69,6 @@ with sync_playwright() as p:
     shot = lambda n: pg.locator('main').screenshot(path=f'{QA}/{n}.png')
     if not ev('__hd.fight.draft.open'): fails.append('the fight should open on the draft')
     shot('draft')
-    # the Testing Grounds deck has spells, which cast instead of going to the hand: start the cursor on a card that isn't one
     ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
     pg.keyboard.press('Space'); pg.wait_for_timeout(100); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
     if ev('__hd.fight.draft.open'): fails.append('the draft did not close')
@@ -93,8 +80,6 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(400)
     if pos() != [2, 1]: fails.append(f'bump at the edge of her side -> {pos()}')
     pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(20); pg.keyboard.up('ArrowLeft')
-    # tap Up mid-step, from inside the page: a key sent from here can arrive late enough to miss the step altogether
-    # (all in one go inside the page: the moment she's mid-step, tap Up)
     late = ev("""new Promise(res => { const t0 = performance.now(); (function poll() {
         if (__hd.fight.mover.busy()) { for (const k of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(k, { code: 'ArrowUp' })); res(false); }
         else if (performance.now() - t0 > 3000) res(true); else setTimeout(poll, 1); })(); })""")
@@ -105,34 +90,29 @@ with sync_playwright() as p:
     if pos() != [0, 1]: fails.append(f'held left -> {pos()}, want [0,1]')
     pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(500); pg.keyboard.up('ArrowDown'); pg.wait_for_timeout(300)
     if pos() != [0, 2]: fails.append(f'held down -> {pos()}, want [0,2] (stops at the edge)')
-    # a card hit: Kit in front of the enemy with a Cleave in slot 1
     ev("""(() => { const f = __hd.fight; f.mover.place(2, 1); Object.assign(f.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 });
       f.hand[0] = { uid: 9001, id: 'cleave', up: false, code: 'a' }; })()""")
     hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(500)
     hp1 = ev('__hd.fight.E.hp')
     if not hp1 < hp0: fails.append(f'a Cleave in front of the enemy should hit: {hp0} -> {hp1}')
     shot('fight')
-    # a telegraph: let the enemy attack once and catch the warning on the panels
     ev("(() => { const f = __hd.fight; __hd.T.enemyAtk = 1; f.E.atkCd = 0; })()")
     try: pg.wait_for_function('__hd.fight.warns.length > 0', timeout=6000)
     except Exception:
         fails.append('no telegraph: ' + json.dumps(ev("(() => { const f = __hd.fight; return { atk: __hd.T.enemyAtk, atkCd: f.E.atkCd, gt: f.gt, over: f.over, draft: f.draft.open, intro: f.intro, stop: f.stop, swing: f.E.swing, charge: f.E.charge, hp: f.E.hp }; })()")))
     pg.wait_for_timeout(250); shot('telegraph')
     pg.wait_for_timeout(900); ev('__hd.T.enemyAtk = 0')
-    # every other system once, through the page
     ev('__hd.T.enemyAtk = 0; __hd.T.boutMs = 1000')
     setup = lambda js: ev("(() => { const f = __hd.fight; " + js + " })()")
     give = lambda slot, cid: setup(f"f.hand[{slot}] = {{ uid: {9100 + slot}, id: '{cid}', up: false, code: 'a' }};")
-    # dodge: invulnerable for a moment (bound to H in Settings above; L no longer dodges)
     pg.keyboard.press('KeyL'); pg.wait_for_timeout(60)
     if ev('__hd.fight.dodging'): fails.append('L should no longer dodge once Dodge is rebound to H')
     pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)
     if not ev('__hd.fight.dodging'): fails.append('H (rebound) should start a dodge')
     pg.wait_for_timeout(700)
-    ev('__hd.T.dodgeOn = 0'); pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)        # switched off (the default for now): nothing
+    ev('__hd.T.dodgeOn = 0'); pg.keyboard.press('KeyH'); pg.wait_for_timeout(60)
     if ev('__hd.fight.dodging'): fails.append('with dodgeOn off, the dodge button should do nothing')
     ev('__hd.T.dodgeOn = 1'); pg.wait_for_timeout(700); ev('__hd.input.controls.reset()')
-    # pause: Esc opens it and the fight stops; Tab still opens the deck viewer over it, and card info from that; Esc resumes
     gt0 = ev('__hd.fight.gt'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'choices': fails.append(f"Esc in a fight should pause, got {ev('__hd.screens.overlay')}")
     gt1 = ev('__hd.fight.gt'); pg.wait_for_timeout(300)
@@ -149,44 +129,36 @@ with sync_playwright() as p:
     if ev('__hd.screens.overlay'): fails.append(f"three Escs should close card info, the deck and the pause menu: {ev('__hd.screens.overlay')}")
     pg.wait_for_timeout(200)
     if not ev('__hd.fight.gt') > gt1: fails.append('the fight should run again after resuming')
-    # flask: a tap drinks and heals
     setup('f.P.hp = 100;'); pg.keyboard.press('KeyF'); pg.wait_for_timeout(1300)
     if not ev('__hd.fight.P.hp') > 100: fails.append(f"a flask should heal: hp {ev('__hd.fight.P.hp')}")
     if ev('__hd.fight.FL.n') != 2: fails.append(f"a flask charge should be used: {ev('__hd.fight.FL.n')} left")
-    # beam: Ember Bolt along the row hits wherever the enemy stands in it
     setup("f.mover.place(0, 1); Object.assign(f.E, { c: 5, x: 5, r: 1, y: 1 });"); give(0, 'ember_bolt')
     hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(500)
     if not ev('__hd.fight.E.hp') < hp0: fails.append('Ember Bolt should hit along the row')
-    # lob: Fire Pot lands 3 ahead after a delay
     setup("f.mover.place(1, 0); Object.assign(f.E, { c: 4, x: 4, r: 0, y: 0 });"); give(0, 'fire_pot')
     hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(250); shot('lob')
     pg.wait_for_timeout(600)
     if not ev('__hd.fight.E.hp') < hp0: fails.append('Fire Pot should land on the enemy 3 tiles ahead')
-    # blink strike: guard + a kick card in the enemy's row teleports Kit in front of it
     setup("f.mover.place(0, 2); Object.assign(f.E, { c: 4, x: 4, r: 2, y: 2 });"); give(0, 'cleave'); pg.wait_for_timeout(300)
     pg.keyboard.down('KeyK'); pg.wait_for_timeout(60); pg.keyboard.press('Digit1'); pg.wait_for_timeout(120)
     at = ev('__hd.fight.mover.c'); pg.keyboard.up('KeyK'); pg.wait_for_timeout(500)
     if at != 3: fails.append(f'blink strike should put Kit in front of the enemy (column 3), she was at {at}')
     if ev('__hd.fight.mover.c') != 0: fails.append('after a blink strike Kit should blink home')
-    # Focus: hold G once the bout is old enough: time slows (and the colour drains), then stops, and the draft opens
     pg.wait_for_timeout(1100); pg.keyboard.down('KeyG'); pg.wait_for_timeout(700)
     ts = ev('__hd.fight.timeScale'); shot('focus')
     if not (ts is not None and 0 < ts < .9): fails.append(f'charging Focus should slow the fight: timeScale {ts}')
     pg.wait_for_timeout(900); pg.keyboard.up('KeyG'); pg.wait_for_timeout(100)
     if not ev('__hd.fight.draft.open'): fails.append('holding G after the bout timer should slow time to a stop and open the draft')
-    # fusion: two Cleaves combine into Twin Cleave
     setup("f.draft.hand[0] = { uid: 9201, id: 'cleave', up: false, code: 'a' }; f.draft.hand[1] = { uid: 9202, id: 'cleave', up: true, code: 'a' }; f.draft.sel = []; f.draft.cur = 0;")
     pg.keyboard.press('KeyC'); pg.keyboard.press('ArrowRight'); pg.keyboard.press('KeyC'); pg.wait_for_timeout(100)
     fused = ev('__hd.fight.draft.hand[0] && __hd.fight.draft.hand[0].id + (__hd.fight.draft.hand[0].up ? "+" : "")')
     if fused != 'twin_cleave+': fails.append(f'Cleave + Cleave+ should fuse into Twin Cleave+: got {fused}')
     shot('fused')
     pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
-    # posture break: a Shield Bash (+30 posture) on an enemy at 90 posture breaks it; broken foes take double
     setup("f.mover.place(2, 1); Object.assign(f.E, { c: 3, x: 3, r: 1, y: 1, post: 90, hp: f.E.max });"); give(0, 'shield_bash'); pg.wait_for_timeout(100)
     pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
     if not ev('__hd.fight.E.broken > 0'): fails.append(f"Shield Bash at 90 posture should break the enemy (posture {ev('__hd.fight.E.post')})")
     shot('broken')
-    # impact frames: a break turns the picture to ink with impact lines for a few frames, then the world slows and comes back
     ev('__hd.T.impactOn = 1; __hd.T.impactMs = 500; __hd.fight.events.push({ k: "break" })'); pg.wait_for_timeout(120)
     if 'grayscale' not in (ev('document.getElementById("stage").style.filter') or '') or ev('document.querySelector(".impact").hidden') or not ev('__hd.impact.scale < 1'):
         fails.append(f"a posture break should show an impact frame and slow the world: filter {ev('document.getElementById(\"stage\").style.filter')}, scale {ev('__hd.impact.scale')}")
@@ -195,16 +167,14 @@ with sync_playwright() as p:
     if ev('document.getElementById("stage").style.filter') or not ev('document.querySelector(".impact").hidden') or ev('__hd.impact.scale') != 1:
         fails.append(f"the impact frame and its slow-down should end: filter {ev('document.getElementById(\"stage\").style.filter')}, scale {ev('__hd.impact.scale')}")
     ev('__hd.T.impactOn = 0; __hd.T.impactMs = 110')
-    setup("f.E.broken = Math.max(f.E.broken, 3000);")      # hold the break open: slow headless frames can outlast it before the Cleave lands
+    setup("f.E.broken = Math.max(f.E.broken, 3000);")
     give(0, 'cleave'); hp0 = ev('__hd.fight.E.hp'); pg.keyboard.press('Digit1'); pg.wait_for_timeout(400)
     dealt = hp0 - ev('__hd.fight.E.hp')
     if dealt < 150: fails.append(f'a Cleave on a broken enemy should deal double (about 186), dealt {dealt}')
-    # KO and restart
     ev('__hd.fight.devEnd(true)'); pg.wait_for_timeout(400)
     if not (ev('__hd.fight.over') or {}).get('won'): fails.append('N / devEnd should win the fight')
     old = ev('__hd.fight.E.def.name'); pg.wait_for_timeout(3000)
     if ev('__hd.fight.over') or not ev('__hd.fight.draft.open'): fails.append('after a win the sandbox should restart on a new draft')
-    # the Attack Lab: open, the enemy stops picking its own; a built attack (custom tiles, 2 hits) is telegraphed where it was drawn
     ev("__hd.setFoe('conscript')"); pg.wait_for_timeout(300)
     ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
     pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
@@ -217,11 +187,9 @@ with sync_playwright() as p:
     if lt != '[[[0,2]]]': fails.append(f'the Attack Lab attack should telegraph the drawn tile [0,2]: {lt}')
     pg.click('[data-a="reset"]'); pg.click('#labBtn'); pg.wait_for_timeout(150)
     if not ev('__hd.fight.ai'): fails.append('closing the Attack Lab should give the enemy its own attacks back')
-    # every enemy: a few seconds of its attacks with Kit standing still, no errors, and it should telegraph
     ev('__hd.T.boutMs = 8000')
     for fid in ['conscript', 'gravepicker', 'keybearer', 'sapper', 'lancer', 'captain', 'revenant']:
         ev(f"__hd.setFoe('{fid}')"); pg.wait_for_timeout(300)
-        # (start the draft's cursor on a card that isn't a spell: Disgraceful Charity, say, would hold the draft open)
         ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
         pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
         ev("(() => { const f = __hd.fight; __hd.T.enemyAtk = 1; __hd.T.enemyMove = 1; f.P.hp = f.P.max = 9999; f.E.atkCd = 0; })()")
@@ -233,39 +201,38 @@ with sync_playwright() as p:
         if ev('__hd.fight.E.def.id') != fid: fails.append(f'the picker did not switch to {fid}')
     ev('__hd.T.enemyAtk = 0; __hd.T.enemyMove = 0'); ev("__hd.setFoe('conscript')")
 
-    # ---- whole runs through the real screens -----------------------------------------------------------------------------
     ev('__hd.T.boutMs = 8000; __hd.T.turnBanner = 0')
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)            # leave the Testing Grounds, through the pause menu
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     ev("[...document.querySelectorAll('.ovl .choice')].find(b => /Leave/.test(b.textContent)).click()"); pg.wait_for_timeout(600)
     if ev('__hd.screens.current') != 'menu': fails.append(f"Leave the Testing Grounds should return to the menu, got {ev('__hd.screens.current')}")
     click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
     def play(lose=False):
         click('[data-a=new]'); pg.wait_for_timeout(300)
-        if lose:                                       # the win unlocked Ascension 1: New Run asks which first
+        if lose:
             if ev('__hd.screens.current') != 'ascension': return f"with a tier unlocked, New Run should ask which Ascension, got {ev('__hd.screens.current')}"
             shot('ascension'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
             if ev('__hd.runner.run.asc') != 1: return f"Enter on the Ascension screen should take the tier it's on (1), got {ev('__hd.runner.run.asc')}"
         if ev('__hd.screens.current') != 'oath': return f"New Run should open the Oath, got {ev('__hd.screens.current')}"
         if not lose: shot('oath')
-        pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # Swear the oath (focused)
-        pg.keyboard.press('Enter'); pg.wait_for_timeout(250)          # take the first gift
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
+        pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
         if ev('__hd.screens.current') != 'map': return f"after the Oath the map should show, got {ev('__hd.screens.current')}"
         if ev('__hd.runner.run.deck.length') != 11: return f"the Brawler deck plus a gift should be 11 cards, got {ev('__hd.runner.run.deck.length')}"
         if not lose: ev('__hd.runner.shortRoad()')
         seen, stages = [], []
         for _ in range(140):
             cur = ev('__hd.screens.current')
-            if cur is None:                                        # a fight
+            if cur is None:
                 pg.wait_for_timeout(200); seen.append('fight')
                 ev("(() => { const f = __hd.fight, d = f && f.draft; if (!d) return; const i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()"); pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
                 if lose:
                     ev('__hd.fight.devEnd(false)')
-                    if 'died' not in seen:                     # the first fall: YOU DIED comes up, in place of the small Fallen
+                    if 'died' not in seen:
                         seen.append('died'); pg.wait_for_timeout(1900)
                         if not ev('__hd.died.active'): return 'when Kit falls, YOU DIED should come up'
                         if ev("document.querySelector('.hud .banner').classList.contains('on')"): return 'with YOU DIED up, the small Fallen banner should not show'
                         shot('you_died')
-                        try: pg.wait_for_function('__hd.rewind.active', timeout=5000)   # then the rewind, with its tape look
+                        try: pg.wait_for_function('__hd.rewind.active', timeout=5000)
                         except Exception: return 'after YOU DIED the fight should rewind'
                         pg.wait_for_timeout(100)
                         if 'vhs-split' not in ev("document.getElementById('stage').style.filter"): return 'the rewind should split the colours'
@@ -276,7 +243,7 @@ with sync_playwright() as p:
             seen.append(cur)
             if cur == 'summary':
                 won = ev("document.querySelector('.scr .summary').classList.contains('victory')")
-                if not lose:                                   # three acts, each on its own stage, 33 floors in all
+                if not lose:
                     if stages != ['neon', 'japan', 'castle']: return f'a win should cross the three acts\' stages in order, saw {stages}'
                     rec = ev('__hd.runner.history()[0]')
                     if rec['floors'] != 33 or rec['floorsCleared'] != 33: return f"a three-act win should clear 33 of 33 floors, got {rec['floorsCleared']} of {rec['floors']}"
@@ -287,12 +254,12 @@ with sync_playwright() as p:
                 env = ev('__hd.stage.env')
                 if not stages or stages[-1] != env: stages.append(env)
                 if len([x for x in seen if x == 'map']) == 2: shot('map')
-                if len([x for x in seen if x == 'map']) == 1 and not lose:      # the top bar's viewers
+                if len([x for x in seen if x == 'map']) == 1 and not lose:
                     ev("document.querySelector('.scr [data-bar=deck]').click()"); pg.wait_for_timeout(200)
                     if ev('__hd.screens.overlay') != 'deck': return 'the deck button should open the deck viewer'
                     pg.keyboard.press('Escape'); pg.wait_for_timeout(150); pg.keyboard.press('KeyM'); pg.wait_for_timeout(200)
                     if ev('__hd.screens.overlay') != 'mapView': return 'M should open the map viewer'
-                    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)      # keys land on the next tick: let Esc close the viewer first
+                    pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
                     ev("document.querySelector('.scr [data-bar=level]').click()"); pg.wait_for_timeout(200)
                     if ev('__hd.screens.overlay') != 'attune': return 'the level badge should show the attributes'
                     pg.keyboard.press('Escape'); pg.wait_for_timeout(150)
@@ -331,11 +298,9 @@ with sync_playwright() as p:
     menu_txt = ev("(document.querySelector('.scr .menu') || {}).textContent || ''")
     if 'bloodstain' in menu_txt: fails.append('the menu should not mention the bloodstain: no subtitle under New Run')
     if 'Ascension' in menu_txt or ev("!!document.querySelector('.scr .menu small')"): fails.append('the main menu should have no Ascension item and no subtitles')
-    # the menu's fires crackle (all sconces lit, with the opening off; Testing Grounds below silences them): louder than the first sconce's level
     pg.wait_for_timeout(1500)
     if not ev('__hd.menuFire.level > 1.05'): fails.append(f"on the menu the fires should crackle, at the second sconce's level: {ev('__hd.menuFire.level')}")
     if ev("document.querySelectorAll('details[open]').length"): fails.append('every Tuning group should start closed')
-    # the Cardbase: the Cards button shows every card in the game, each opens its card info, and Cards again closes it
     pg.click('#cardsBtn'); pg.wait_for_timeout(300)
     nb, nc = ev("document.querySelectorAll('.cbase .pick').length"), ev('Object.keys(__hd.content ? __hd.content.CARDS : {}).length') or None
     if ev('__hd.screens.overlay') != 'cardbase' or (nc and nb != nc) or nb < 40: fails.append(f'the Cards button should open the Cardbase with every card: {ev("__hd.screens.overlay")}, {nb} shown of {nc}')
@@ -343,19 +308,14 @@ with sync_playwright() as p:
     if ev('__hd.screens.overlay') != 'cardInfo': fails.append('a card in the Cardbase should open its card info')
     pg.click('#cardsBtn'); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay'): fails.append(f'the Cards button again should close the Cardbase and its card info: {ev("__hd.screens.overlay")}')
-    # render scale: the world drawn at 2x 480x270 (the default; the timed checks run at 1x, which is quicker in a software
-    # renderer); the frame readout shows the scale
     ev('__hd.T.renderScale = 2; __hd.T.showFps = 1'); pg.wait_for_timeout(600)
     if '2×' not in (ev("(document.querySelector('.fps') || {}).textContent") or ''): fails.append('at renderScale 2 the frame readout should show 2×')
     ev('__hd.T.renderScale = 1; __hd.T.showFps = 0'); pg.wait_for_timeout(300)
-    # YOU DIED's Try it on the main menu: the banner comes up, then goes by itself
     ev("[...document.querySelectorAll('#rack .rkbtn')].find(b => /Show the banner/.test(b.title)).click()"); pg.wait_for_timeout(200)
     if not ev('__hd.died.active'): fails.append("Tuning's YOU DIED Try it should show the banner")
     try: pg.wait_for_function('!__hd.died.active', timeout=8000)
     except Exception: fails.append('YOU DIED tried on the main menu should go by itself, not stay on screen')
     if not ev("[...document.querySelectorAll('#rack button')].some(b => b.textContent === 'Restart the game')"): fails.append('Tuning should have a Restart the game button')
-    # Tuning's Copy and Paste: the changed settings as JSON; Paste puts everything else back to default; a blocked
-    # clipboard (as here, headless) opens the box instead, and JSON typed into it is taken
     tio = ev('''(async () => { const m = await import('./src/tuning.js'); const keep = m.tuningText();
       m.setT('clashFreeze', 999); const copied = m.tuningText();
       const bad = m.applyTuning('nope'), n = m.applyTuning('{"clashFreeze":500,"bogus":1,"impactMs":"x"}');
@@ -372,11 +332,10 @@ with sync_playwright() as p:
         fails.append(f'Tuning Paste with the clipboard blocked: the box opens and takes pasted settings: {tio}')
     hist = ev("JSON.parse(localStorage.getItem('ashenHD.history.v1') || '[]').map(r => r.result)")
     if hist[:2] != ['defeat', 'victory']: fails.append(f'history should hold the two runs, newest first: {hist}')
-    # cutscenes: the Director's preview, a scene on a real trigger, a fight held still under one, and editing as a draft
     def scenes_check():
         ev('__hd.T.scenesOn = 1'); pg.wait_for_timeout(100)
         busy = lambda: ev('__hd.scenes.cues.busy')
-        def through(limit=40):                            # confirm until the scene is over
+        def through(limit=40):
             for _ in range(limit):
                 if not busy(): return True
                 pg.keyboard.press('Enter'); pg.wait_for_timeout(120)
@@ -393,7 +352,6 @@ with sync_playwright() as p:
         if ev('__hd.screens.current') != 'menu': return 'a scene over the menu should leave the menu as it was'
         if ev("localStorage.getItem('ashenHD.scenes.seen.v1')"): return 'a preview should not count as played'
         pg.click('#sceneBtn'); pg.wait_for_timeout(200)
-        # a real trigger: the example after the Oath, over the map; Esc skips it, and the map doesn't move
         click('[data-a=new]'); pg.wait_for_timeout(300)
         if ev('__hd.screens.current') == 'ascension': pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
         pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
@@ -402,7 +360,6 @@ with sync_playwright() as p:
         pg.keyboard.press('Escape'); pg.wait_for_function('!__hd.scenes.cues.busy', timeout=5000); pg.wait_for_timeout(200)
         if ev('__hd.screens.current') != 'map' or ev('__hd.runner.run.floor') != 0: return 'skipping a scene should leave the map where it was'
         if not ev("JSON.parse(localStorage.getItem('ashenHD.scenes.seen.v1')).once.example_setting_out"): return 'a once scene should be marked as played'
-        # test scenes: on any fight's start, below 90% HP, on a win
         ev("""(() => { const c = __hd.scenes.cues, b = c.book, sc = JSON.parse(JSON.stringify(b.scenes));
           const line = (who, text) => ({ k: 'line', who, text });
           sc.push({ id: 't_start', title: '', on: 'fight_start', arg: '', when: [], notes: '', beats: [line('kit', 'Start.')] });
@@ -429,7 +386,6 @@ with sync_playwright() as p:
         except Exception: return f"after the fight_won scene the spoils should show, got {ev('__hd.screens.current')}"
         if not ev("JSON.parse(localStorage.getItem('ashenHD.scenes.seen.v1')).flags.beat_one"): return '>> flag should set a flag'
         ev('__hd.runner.abandon()'); pg.wait_for_timeout(400); click('[data-a=done]'); pg.wait_for_timeout(400)
-        # the Director: an edit is a draft the game uses; the Script tab applies text; Discard goes back to the repo's scenes
         pg.click('#sceneBtn'); pg.wait_for_timeout(300)
         pg.select_option('#director [data-k=pick]', '0'); pg.wait_for_timeout(150)
         pg.locator('#director [data-i="0"] textarea[data-b=text]').fill('Edited in the Director.'); pg.wait_for_timeout(500)
@@ -450,8 +406,7 @@ with sync_playwright() as p:
     except Exception: fails.append(f"after the cutscene checks the menu should show, got {ev('__hd.screens.current')}")
     pg.set_viewport_size({'width': 720, 'height': 1000}); pg.wait_for_timeout(900)
     pg.screenshot(path=f'{QA}/narrow.png', full_page=True)
-    pg.close()                                         # one page at a time: the opening is timed
-    # the main menu's opening, on a fresh page: dark, then the sconces one by one, the blurred title, the snap and fire, the items
+    pg.close()
     ip = b.new_page(viewport={'width': 1280, 'height': 900})
     ip.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); ip.on('pageerror', lambda e: errs.append(str(e)))
     ip.add_init_script("localStorage.clear()")
@@ -475,13 +430,12 @@ with sync_playwright() as p:
     ip.locator('main').screenshot(path=f'{QA}/menu_opening.png')
     ip.reload()
     ip.wait_for_function('window.__hd && window.__hd.intro && __hd.intro.active', timeout=60000, polling=100); ip.wait_for_timeout(400)
-    ip.keyboard.press('ArrowDown'); ip.wait_for_timeout(200)              # any key skips it, and the press goes no further
+    ip.keyboard.press('ArrowDown'); ip.wait_for_timeout(200)
     if iev('__hd.intro.active') or iev('__hd.night.lit') != 3 or 'ph-ready' not in cls(): fails.append(f"a key should skip the opening: {cls()}, {iev('__hd.night.lit')} lit")
     if iev("document.querySelector('.scr .is-focus')?.dataset.a") != 'new': fails.append('the key that skips the opening should not move the menu')
     ip.keyboard.press('Enter'); ip.wait_for_timeout(700)
-    ip.keyboard.press('Escape'); ip.wait_for_timeout(700)                 # back to the menu: no opening the second time
+    ip.keyboard.press('Escape'); ip.wait_for_timeout(700)
     if iev('__hd.screens.current') != 'menu' or iev('__hd.intro.active') or iev('__hd.fire.lvl') != 1: fails.append('back on the menu it should show finished, burning')
-    # the rack's Replay the opening: the opening again, silent until the music's lead time, the song lined up to the snap
     iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; [...document.querySelectorAll('.rkbtn')].find(b => /Replay the opening/.test(b.textContent)).click(); })()"); ip.wait_for_timeout(300)
     if not iev('__hd.intro.active') or iev('__hd.music.want'): fails.append('Replay the opening should start it again, silent')
     ip.wait_for_function('__hd.music.want === "menu"', timeout=40000, polling=50)

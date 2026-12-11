@@ -1,4 +1,3 @@
-/* The controls legend under the stage, written from the current bindings (Settings > Controls). */
 import { T } from '../tuning.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
