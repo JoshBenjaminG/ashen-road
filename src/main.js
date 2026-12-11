@@ -31,7 +31,7 @@ import { copyEntry } from './combat/codes.js';
 import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
-import { SFX, playClip, createLoop } from './audio.js';
+import { SFX, playClip, createLoop, retro } from './audio.js';
 import { createMusic } from './music.js';
 import { CARDS, FUSIONS, BONUS_POOL, RELICS, CARD_ICONS, RELIC_ICONS } from '../content/cards.js';
 import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
@@ -75,7 +75,7 @@ const hudEl = stageEl.querySelector('.hud');
 const wipe = createWipe(stageEl);
 document.documentElement.style.setProperty('--flame', `url(${flameStrip().toDataURL()})`);   // the sconce flame, for the menu's sconces
 // the main menu's scene: the night road, its burning title and its opening (once per page load)
-const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX }), menuFire = createLoop('fire'), campFire = createLoop('fire');   // the fires' crackle: the menu's sconces, and the campfire
+const night = buildNightRoad(), fire = createTitleFire(), intro = createMenuIntro({ night, fire, sfx: SFX }), menuFire = createLoop('fire'), campFire = createLoop('fire'), rainLoop = createLoop('rain', 1200);   // the fires' crackle: the menu's sconces, and the campfire
 let introSeen = false;
 const music = createMusic();
 const MENU_SCENE = new Set(['menu', 'history']);
@@ -94,7 +94,7 @@ function menuShown() {                              // after the menu is (re)dra
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
 const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
-const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet) });
+const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet), sound: e => retro(e) });
 
 // ---- enemies and their looks ---------------------------------------------------------------------------------------
 const sprites = {};
@@ -102,7 +102,7 @@ const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(sheet, { fli
 let wasCamp = false;                                // were we at a campfire last frame (its torch catches once, on arrival)
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind };
-window.__hd.menuFire = menuFire; window.__hd.campFire = campFire;
+window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop;
 
 function setMode(m) {
   if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); rig.release(1); }  // an impact frame, an opening clash or YOU DIED belongs to its fight
@@ -121,9 +121,10 @@ function beginFight(enemyId, opts, onEnd) {
   fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
   view.place(fight);                                 // both on their starting tiles from the first frame
+  if (fight.door) setTimeout(() => retro('treasure_door_appears'), 350);   // a treasure door stands on Kit's side
 }
 /* the pixel wipe: between floors, into fights and out of them. The swap happens with the screen covered */
-const goes = (fn, on) => (on && T.wipeMs > 0 ? wipe.run(fn, T.wipeMs) : fn());
+const goes = (fn, on) => (on && T.wipeMs > 0 ? (retro('screen_wipe', .7), wipe.run(fn, T.wipeMs)) : fn());
 
 // ---- cutscenes: the player over the stage, and the cues that start it ------------------------------------------------
 const player = createPlayer({ stageEl, sheet, variants: VARIANTS, sfx: SFX });
@@ -401,6 +402,8 @@ function frame(now) {
   const atCamp = mode === 'screen' && !!here && here.type === 'camp';
   if (atCamp && !wasCamp) SFX.ignite?.(); wasCamp = atCamp;
   campFire.set(atCamp ? 1 : 0); campFire.update(dt, T.campFireVol);
+  // rain: while a rainy stage is on screen (its fights, its run screens, the Testing Grounds), not on the night menu
+  rainLoop.set(!onNight && stage.weather && stage.weather.kind === 'rain' ? 1 : 0); rainLoop.update(dt, T.rainVol);
   if (onNight) {                                      // the menu: the night road, with its own camera
     night.update(dt, time);
     pipe.render(night.scene, night.camera, night.focusDist(), { dof: T.menuDof, dofRange: T.menuDofRange }); fpsTick(now);

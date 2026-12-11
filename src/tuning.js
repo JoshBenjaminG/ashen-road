@@ -24,6 +24,8 @@ export const GROUPS = [
     { k: 'hitstop', d: 70, min: 0, max: 200, step: 5, u: 'ms' },
     { k: 'squash', d: 1, t: 'tog' }, { k: 'ghosts', d: 1, t: 'tog', hint: 'Afterimages on steps, dodges and blinks.' },
     { k: 'rumble', d: 1, t: 'tog' }, { k: 'sound', d: 1, t: 'tog' }, { k: 'volume', d: .5, min: 0, max: 1, step: .05, u: '' },
+    { k: 'rainVol', d: .5, min: 0, max: 2, step: .05, u: '×', hint: 'The rain on rainy stages (the neon city), under the master Volume.' },
+    { k: 'retroVol', d: .6, min: 0, max: 2, step: .05, u: '×', hint: 'The retro sound pack (menus, map, rewards, enemy wind-ups and hits, card plays, panels...), under the master Volume.' },
     { k: 'musicFade', d: 1400, min: 0, max: 5000, step: 100, u: 'ms', hint: 'Music fading in, and out when you leave the menu.' },
   ]},
   { h: 'Fight intro', rows: [

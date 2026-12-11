@@ -35,7 +35,7 @@ function pix(name, cls = '') {
 const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
-export function createScreens({ stageEl, content, kitPortrait, demo }) {
+export function createScreens({ stageEl, content, kitPortrait, demo, sound = () => {} }) {   // sound(event): the retro pack (audio.js)
   const { CARDS, RELICS, CARD_ICONS, RELIC_ICONS } = content;
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
   const relicHTML = (id, extra = '') => { const r = RELICS[id] || { n: id, text: '' };
@@ -52,7 +52,10 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       el.querySelector('.panel')?.classList.add('enter');
       focus(L, (focusSel && el.querySelector(focusSel)) || focusables(L)[0]);
     };
-    L.on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', e => { if (!x.disabled && !x.classList.contains('off')) fn(x, e); }));
+    L.on = (sel, fn) => el.querySelectorAll(sel).forEach(x => x.addEventListener('click', e => {
+      if (!x.disabled && !x.classList.contains('off')) { sound(clickSound(L, x)); fn(x, e); }
+      else if (L.name === 'shop' && x.matches('.ware')) sound('not_enough_gold');   // can't afford it
+    }));
     el.addEventListener('pointermove', e => { const x = e.target.closest('[data-f]'); if (x && x !== L.focusEl && !x.disabled) focus(L, x, false); });
     el.addEventListener('contextmenu', e => { const x = e.target.closest('[data-ci]') || e.target.closest('[data-f]')?.querySelector('[data-ci]'); if (x) { e.preventDefault(); openInfo(L.cards[+x.dataset.ci]); } });
     el.addEventListener('click', e => { const b = e.target.closest('[data-bar]'); if (b && hooks[b.dataset.bar]) { e.stopPropagation(); hooks[b.dataset.bar](b.dataset.arg); } });
@@ -75,6 +78,21 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
       <button type="button" class="tb dk" data-bar="deck" title="Your deck (Tab)">▤ ${v.deck.length}</button></div>`;
   }
 
+  /* which sound a button makes when chosen: its own (data-snd), or by screen and kind; most are a plain confirm */
+  function clickSound(L, x) {
+    const a = x.dataset.a, n = L.name;
+    if (x.dataset.snd) return x.dataset.snd;
+    if (a === 'back' || a === 'cancel') return 'back_cancel';
+    if (n === 'map' && x.matches('.node')) return 'choose_node';
+    if (n === 'reward') return a === 'relic' ? 'gain_relic' : a === 'skip' ? 'skip' : x.matches('.pick') ? 'pick_card' : 'confirm';
+    if (n === 'event' && x.matches('.choice')) { const ev = L.props.event;    // the campfire's three: rest, smith, dig
+      return ev && ev.id === 'campfire' && ev.choices.length === 3 ? ['rest_heal', 'smith_upgrade', 'dig'][+x.dataset.i] : 'choose_option'; }
+    if (n === 'shop' && x.matches('.ware')) { const it = L.props.items[+x.dataset.i]; return it && it.kind === 'remove' ? 'remove_card' : 'buy'; }
+    if (n === 'attune' && a === 'plus') return 'attune_point';
+    if (n === 'settings') return a === 'vol' || a === 'mus' ? 'settings_slider_tick' : 'settings_toggle';
+    return 'confirm';
+  }
+
   // ---- focus ------------------------------------------------------------------------------------------------------------
   const focusables = L => [...L.el.querySelectorAll('[data-f]:not([disabled]):not(.off)')];
   function focus(L, el, scroll = true) {            // scroll: false for the pointer (what it's over is on screen already; scrolling would fight a pan)
@@ -89,19 +107,19 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
   function move(L, dir) {
     const all = focusables(L); if (!all.length) return;
     if (!L.focusEl || !all.includes(L.focusEl)) return focus(L, all[0]);
-    if (L.focusEl.dataset.step && (dir === 'left' || dir === 'right')) return L.focusEl.dispatchEvent(new CustomEvent('step', { detail: dir === 'left' ? -1 : 1 }));
+    if (L.focusEl.dataset.step && (dir === 'left' || dir === 'right')) { sound('settings_slider_tick'); return L.focusEl.dispatchEvent(new CustomEvent('step', { detail: dir === 'left' ? -1 : 1 })); }
     const a = L.focusEl.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
     let best = null, bd = Infinity;
     for (const el of all) { if (el === L.focusEl) continue; const b = el.getBoundingClientRect(), dx = b.left + b.width / 2 - ax, dy = b.top + b.height / 2 - ay;
       const along = dir === 'left' ? -dx : dir === 'right' ? dx : dir === 'up' ? -dy : dy, across = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx);
       if (along <= 4) continue; const d = along + across * 2.2; if (d < bd) { bd = d; best = el; } }
-    if (best) focus(L, best);
+    if (best) { sound(best.closest('.roadview') ? 'move_node' : 'cursor_move'); focus(L, best); }
   }
   function input(a) {
     const L = top(); if (L.el.hidden) return false;
     if (a === 'up' || a === 'down' || a === 'left' || a === 'right') { move(L, a); return true; }
     if (a === 'confirm') { if (L.focusEl) L.focusEl.click(); return true; }
-    if (a === 'back' || a === 'esc') { if (L.back) L.back(); return true; }
+    if (a === 'back' || a === 'esc') { if (L.back) { sound('back_cancel'); L.back(); } return true; }
     if (a === 'info' && L.onInfo && L.onInfo()) return true;
     if (a === 'info') { const x = L.focusEl && (L.focusEl.matches('[data-ci]') ? L.focusEl : L.focusEl.querySelector('[data-ci]')); if (x) { openInfo(L.cards[+x.dataset.ci]); return true; } }
     return false;
@@ -137,8 +155,9 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     // continuously (_nudge), and focusing a node off screen moves it just far enough to show the node (_show)
     const max = () => v.scrollWidth - v.clientWidth, clamp = x => Math.max(0, Math.min(max(), x));
     let pos = v.scrollLeft, target = pos, prev = performance.now();
-    v.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY) target = clamp(target + (e.deltaY < 0 ? 1 : -1) * v.clientWidth * T.mapStep); }, { passive: false });
-    v._nudge = px => { target = clamp(target + px); };
+    let panSnd = 0; const panSound = () => { const n = performance.now(); if (n - panSnd > 320) { panSnd = n; sound('pan'); } };   // a paper slide, now and then
+    v.addEventListener('wheel', e => { e.preventDefault(); if (e.deltaY) { const t0 = target; target = clamp(target + (e.deltaY < 0 ? 1 : -1) * v.clientWidth * T.mapStep); if (target !== t0) panSound(); } }, { passive: false });
+    v._nudge = px => { const t0 = target; target = clamp(target + px); if (Math.abs(target - t0) > .5) panSound(); };
     v._show = el => { const m = v.clientWidth * .15, x = el.offsetLeft;
       if (x < target + m) target = clamp(x - m); else if (x > target + v.clientWidth - m) target = clamp(x - v.clientWidth + m); };
     const step = now => { if (!v.isConnected) return;
@@ -392,20 +411,33 @@ export function createScreens({ stageEl, content, kitPortrait, demo }) {
     const i = L.focusEl && L.focusEl.dataset.i != null ? +L.focusEl.dataset.i : -1, cp = L.props.deck[i];
     el.innerHTML = cp && (!L.props.filter || L.props.filter(cp)) ? `<div class="pv">${cardHTML(cp, def(cp), CARD_ICONS, { full: true })}<span>→</span>${cardHTML(L.props.preview(cp), def(L.props.preview(cp)), CARD_ICONS, { full: true })}</div>` : '';
   }
+  /* a screen or overlay just opened: the sounds that belong to its arrival */
+  function onOpen(name, p, L) {
+    const once = { deck: 'viewer_open', cardInfo: 'card_info_open', cardbase: 'cardbase_open', eventResult: 'result_reveal', reward: 'gain_gold' }[name];
+    if (once) sound(once);
+    if (name === 'choices' && p.title === 'Paused') sound('pause_open');
+    if (name === 'summary') { sound(p.rec && p.rec.result === 'victory' ? 'won' : 'lost_summary'); if (p.unlocked) setTimeout(() => sound('ascension_unlocked'), 900); }
+    if (name === 'map') {
+      if (p.levelUp) setTimeout(() => sound('level_up'), 250);
+      if (p.notice && /gold you left here/.test(p.notice)) sound('bloodstain_pickup');
+      if (L.el.querySelector('.node.t-door.s-current')) setTimeout(() => sound('door_node_appears'), 500);   // a treasure door kept: a way opened
+    }
+  }
   function closeLayer(L) { if (L.onClose) L.onClose(); L.onClose = null; }
   function pop() {
     if (layers.length < 2) return;
     const L = layers.pop(); closeLayer(L); L.el.remove();
+    if (L.name === 'choices' && L.props && L.props.title === 'Paused') sound('pause_close');
     const T = top(); if (T.focusEl && !T.el.contains(T.focusEl)) T.focusEl = null; if (T.focusEl) T.focusEl.classList.add('is-focus');
   }
   function push(name, p = {}) {
     const L = makeLayer('scr ovl'); L.el.style.zIndex = 6 + layers.length; layers.push(L);
     L.name = name; L.props = p; p.onBack = p.onBack || (() => pop());
-    S[name](p, L); return L;
+    S[name](p, L); onOpen(name, p, L); return L;
   }
 
   return {
-    show(name, p) { while (layers.length > 1) pop(); closeLayer(base); base.name = name; base.props = p; S[name](p, base); },
+    show(name, p) { while (layers.length > 1) pop(); closeLayer(base); base.name = name; base.props = p; S[name](p, base); onOpen(name, p, base); },
     hide() { while (layers.length > 1) pop(); closeLayer(base); base.el.hidden = true; base.el.innerHTML = ''; base.name = null; base.focusEl = null; },
     push, pop, input, openInfo, setHooks(h) { hooks = h; },
     get current() { return base.el.hidden ? null : base.name; },

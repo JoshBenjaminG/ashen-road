@@ -5,6 +5,7 @@ import { T } from '../tuning.js';
 import { tileX, tileZ } from '../combat/grid.js';
 import { SEQ } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
+import { retro } from '../audio.js';
 
 const TOP = .125;                                     // the flagstones' top surface
 
@@ -162,9 +163,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'pland': ghost(kitSprite, 0x4f7c82, .55); air.puff(tileX(e.c), tileZ(e.r), 6); kitSquash = 1; break;
       case 'pbump': sfx.bump(); rig.shake(.15); input.rumble(0, .35, 60); break;
       case 'cardStep': ghost(kitSprite); sfx.step(); break;
-      case 'card': sfx.use(); input.rumble(.25, 0, 40); break;
+      case 'card': { const c = e.card || {};               // the retro pack: a sound for the kind of card (a beam has its own, below)
+        const kind = c.sword ? 'sword' : ['shot', 'lob'].includes(c.fx) ? 'shot' : c.fx === 'beam' ? null : c.anim === 'cast' ? 'cast' : c.anim === 'thrust' ? 'palm' : 'kick';
+        if (kind && !retro('card_' + kind)) sfx.use(); input.rumble(.25, 0, 40); break; }
       case 'slashFx': slashFx(e.tiles, col, e.kind); break;
-      case 'beam': beam(e.r, e.c0, e.c1, col); break;
+      case 'beam': beam(e.r, e.c0, e.c1, col); retro('player_beam_zap'); break;
       case 'lob': lob(e.from, e.to, col); sfx.lob(); break;
       case 'burst': burst(e.tiles); sfx.boom(); rig.shake(.15); break;
       case 'shot': shot(e.r, e.c0, e.c1, col, e.kind); sfx.shot(); break;
@@ -173,7 +176,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'steal': stage.setBorder(e.border ?? (e.on ? 4 : 3));
         if (e.border === 2) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(2), TOP + .02, tileZ(r)), 0xff5a3a, 360, 1); sfx.steal(); }   // an enemy took Kit's column
         if (e.on) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(3), TOP + .02, tileZ(r)), 0x5ad0ff, 360, 1); sfx.steal(); } break;
-      case 'panel': if (e.c >= 3 && e.k) { const p = tilePos(e.c, e.r, .2); air.puff(p.x, p.z, 10); air.spark(p.x, .2, p.z, 0xb8a48c, 10, { up: 1.2, spread: 1, life: 400 }); } break;
+      case 'panel': if (e.k) retro(e.k === 'hole' ? 'panel_break_hole' : e.k === 'fire' ? 'panel_ignite' : 'panel_crack', .8);
+        if (e.c >= 3 && e.k) { const p = tilePos(e.c, e.r, .2); air.puff(p.x, p.z, 10); air.spark(p.x, .2, p.z, 0xb8a48c, 10, { up: 1.2, spread: 1, life: 400 }); } break;
       case 'hit': foeFlash = 1; air.spark(ep.x, ep.y, ep.z, e.crit ? 0xe0bf62 : 0xffe6a0, e.crit ? 18 : 10, { spread: 2 });
         lightUp(ep.x, .7, ep.z, 0xffe0a0, 4); rig.shake(e.crit ? .5 : .32); (e.crit ? sfx.crit : sfx.hit)(); input.rumble(.5, .7, 90 + T.hitstop); break;
       case 'whiff': sfx.whiff(); break;
@@ -182,7 +186,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'guard': { const p = kp.clone(); p.x += .2; air.spark(p.x, p.y, p.z, 0xc8d6e0, 8, { spread: 1.2 }); rig.shake(.2); sfx.guard(); input.rumble(.5, .4, 90); break; }
       case 'hurt': rig.shake(.55); sfx.hurt(); input.rumble(.9, .6, 200); air.spark(kp.x, kp.y, kp.z, 0xff6a5a, 10, { spread: 1.5 }); break;
       case 'burn': sfx.burn(); break;
-      case 'evade': ghost(kitSprite, 0xc8f2e6, .6); break;
+      case 'evade': ghost(kitSprite, 0xc8f2e6, .6); retro('player_evade'); break;
       case 'dodge': sfx.dodge(); ghost(kitSprite, 0xc8f2e6, .8); break;
       case 'ward': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x9fc6d6, 400, 1); sfx.raise(); break;
       case 'heal': air.spark(kp.x, .3, kp.z, 0xb9e07a, 14, { up: 1.2, spread: .5, life: 600, grav: -.5 }); sfx.heal(); break;
@@ -190,14 +194,14 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'pbreak': rig.shake(.6); sfx.pbreak(); input.rumble(1, .8, 240); break;
       case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.shake(1);   // the camera: main.js, the KO zoom sfx.ko(); input.rumble(1, 1, 320); break;
       case 'fallen': rig.shake(.8); break;
-      case 'warn': sfx.warn(); break;
+      case 'warn': if (!retro('windup_' + fxOf(e.atk))) sfx.warn(); break;   // the enemy winds up: a sound for its kind of attack
       case 'land': for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {};
           if (a.fx === 'flame') burst([[c, r]]); else if (a.fx === 'shock') { ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xd8c8b8, 300, 1); air.puff(p.x, p.z, 8); }
           else { const m = billboard(T_STREAK, 0xff5a3a, 1, .22); m.position.set(p.x, .4, p.z); effect(m, 160, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(-.7); o.scale.setScalar(1 + u * .4); o.material.opacity = 1 - u; }); } }
-        sfx.land(); break;
+        if (!e.sub && !retro('hit_' + fxOf(e.atk))) sfx.land(); break;
       case 'blink': { const sp = e.who === 'p' ? kitSprite : foeSprite; ghost(sp, e.who === 'p' ? 0x4f7c82 : 0x8a3a3a, .8);
         popFlash(tilePos(e.to[0], e.to[1], .5), e.who === 'p' ? 0xc8f2e6 : 0xff7a6a, .6, 180); sfx.blink(); if (e.who === 'p') rig.push(tilePos(e.to[0], e.to[1], .5)); break; }
-      case 'enemyStep': break;
+      case 'enemyStep': retro('enemy_step', .7); break;
       case 'open': sfx.open2(); break;
       case 'focusStart': sfx.focus(); break;
       case 'focusLost': sfx.fizzle(); break;
@@ -207,6 +211,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'fuse': sfx.fuse(); break;
       case 'spell': sfx.spell(); break;
       case 'dim': sfx.phase(); input.rumble(.4, .2, 160); break;   // a dim attack: time stops
+      case 'dimEnd': retro('dim_lifts'); break;
       case 'doorHit': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .55, p.z, 0x7a5236, 10, { up: 1.2, spread: .9, life: 420 }); air.puff(p.x, p.z, 4); sfx.guard(); break; }   // the door takes a hit
       case 'doorBreak': { const p = tilePos(e.c, e.r, .5); air.spark(p.x, .6, p.z, 0x5e3d2a, 26, { up: 2, spread: 1.6, life: 700 }); air.spark(p.x, .5, p.z, 0xe0bf62, 8, { up: 1.6, spread: 1.2, life: 600 });
         air.puff(p.x, p.z, 10); ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xe0bf62, 360, 1); sfx.break(); break; }   // and breaks: splinters and a little gold
@@ -253,6 +258,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   }
   /* an enemy attack's look: melee slashes use the spin kick, thrusts the palm strike, ranged attacks the rising strike.
      wind: the anticipation frame held through the telegraph; from: where the strike starts in the cells */
+  const fxOf = a => (a && ['slash', 'thrust', 'flame', 'shock'].includes(a.fx) ? a.fx : 'slash');   // an enemy attack's sound family
   const ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
   function foeFrame(f, time) {
     const E = f.E, gt = f.gt; let cell = idleCell(time, 400), shake = 0;

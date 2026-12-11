@@ -142,6 +142,8 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ### Feel
 - Hitstop (70 ms), screen shake, squash and stretch, afterimages on dashes, dust, a bump when you walk into an edge, controller rumble, and sound effects.
+- **The retro sound pack** (`assets/sfx/retro/`, 151 synthesised one-shots in 57 events; its README and manifest.csv are there, and `src/sfxbank.js` lists them): menus (cursor, confirm, back, pause, settings, the screen wipe, the title's snap), the map (moving between nodes, choosing one, panning, a Door appearing, the bloodstain), rewards, the pedlar (buy, not enough gold, remove), the campfire's rest, smith and dig, level up and Attune, events (choosing, the result), the deck, card info and Cardbase opening, the run won or lost and Ascension unlocked; and in fights, the enemy's wind-up and hit for each kind of attack (slash, thrust, flame, shock), the player's card plays by kind (sword, palm, kick, cast, shot), beams, panels cracking, breaking and catching fire, evading, the enemy's steps, the treasure door, the dim lifting and a sting under every impact frame. Each play picks a variant at random, never the same twice running; `retroVol` sets the level. Enemy voices aren't in it yet.
+- **Rain** (`assets/sfx/rain.mp3`, crossfaded into a seamless loop) plays whenever a rainy stage is on screen (the neon city), `rainVol`.
 - The TURN banner (1.3 s) at the start of each bout: "Turn 1", "Turn 2" and so on, counting the drafts. Pixel wipes between floors (420 ms).
 
 ### HUD (same layout, restyled)

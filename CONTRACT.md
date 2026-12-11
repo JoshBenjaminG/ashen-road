@@ -144,7 +144,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `view()`: what the top bar shows (HP, flasks, gold, level, points, relics, deck, attributes, Ascension, the map).
 
 ### Screens (`src/ui/screens.js`)
-`createScreens({ stageEl, content, kitPortrait, demo })` returns:
+`createScreens({ stageEl, content, kitPortrait, demo, sound })` returns (`sound(event)` plays one of the retro pack's events; the screens call it for cursor moves, confirms, backs, overlays opening and the like):
 - `show(name, props)`: base screens `menu`, `history`, `ascension`, `oath`, `map`, `reward`, `event`, `eventResult`, `cardPick`, `shop`, `summary`.
 - `push(name, props)` and `pop()`: overlays `choices` (the pause menu and confirmations), `deck`, `mapView`, `relics`, `attune`, `settings`, `cardInfo`.
 - `input(action)`: `up`, `down`, `left`, `right`, `confirm`, `back`, `esc`, `info`.

@@ -1,6 +1,7 @@
 /* Sound effects, synthesised: short tones and filtered noise; plus a few recorded clips (CLIPS, in assets/sfx/), loaded
    once the audio context starts. The audio context starts on the first key or click. */
 import { T } from './tuning.js';
+import { RETRO } from './sfxbank.js';
 
 let ac = null, master = null;
 function ctx() {
@@ -8,10 +9,10 @@ function ctx() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
-['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); }, { once: true }));
+['keydown', 'pointerdown'].forEach(k => window.addEventListener(k, () => { ctx(); loadClips(); loadRetro(); }, { once: true }));
 
 // ---- recorded clips ----------------------------------------------------------------------------------------------
-export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3' };   // the tape rewinding after a fall; the menu's fires crackling (a minute, looped seamlessly)
+export const CLIPS = { rewind: 'assets/sfx/rewind.mp3', fire: 'assets/sfx/fire.mp3', rain: 'assets/sfx/rain.mp3' };   // rain: the rainy stages' weather, looped (crossfaded end into start)   // the tape rewinding after a fall; the menu's fires crackling (a minute, looped seamlessly)
 const clips = {};
 function loadClips() {
   const a = ctx(); if (!a) return;
@@ -40,6 +41,28 @@ export function createLoop(name, glideMs = 700) {
     },
   };
 }
+// ---- the retro pack (assets/sfx/retro/; src/sfxbank.js lists it): one-shots, a random variant each time ------------
+const retroBuf = {}, lastVariant = {};
+function loadRetro() {
+  const a = ctx(); if (!a) return;
+  for (const files of Object.values(RETRO)) for (const f of files) if (!(f in retroBuf)) {
+    retroBuf[f] = undefined;
+    fetch('assets/sfx/retro/' + f + '.wav').then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => (retroBuf[f] = buf)).catch(() => (retroBuf[f] = null));
+  }
+}
+/* play one of an event's variants (never the same one twice running), at vol times the pack's level (T.retroVol) and the
+   master volume. Returns false if the event has no sounds or none has loaded yet (so a caller can fall back) */
+export function retro(event, vol = 1) {
+  const files = RETRO[event]; if (!files || !files.length) return false;
+  const a = ctx(); if (!a) return false; if (!T.sound) return true;
+  const ready = files.filter(f => retroBuf[f]); if (!ready.length) { loadRetro(); return false; }
+  const pool = ready.length > 1 ? ready.filter(f => f !== lastVariant[event]) : ready, f = pool[Math.random() * pool.length | 0];
+  lastVariant[event] = f;
+  const s = a.createBufferSource(), g = a.createGain(); s.buffer = retroBuf[f]; g.gain.value = vol * T.retroVol * T.volume;
+  s.connect(g); g.connect(master); s.start(); return true;
+}
+export const hasRetro = event => !!(RETRO[event] && RETRO[event].length);
+
 /* play a clip stretched (sped up or slowed, pitch with it, like tape) to last about ms; vol on top of the master volume.
    Returns { stop() } (a quick fade), or null if it isn't loaded yet or sound is off */
 export function playClip(name, ms, vol = 1) {
@@ -105,6 +128,7 @@ export const SFX = {
   boom: () => { noise(.25, .14, 500); tone(90, .25, 'sawtooth', .05, .5); },
   open2: () => tone(1320, .05, 'square', .05, 1.2),
   phase: () => { tone(110, .6, 'sawtooth', .06, 1.5); noise(.5, .1, 300); },
+  titleSnap: () => retro('title_snap_fire'),          // the menu's title snapping sharp and catching fire
   ignite: () => { const v = T.sconceVol; noise(.45, .1 * v, 420); noise(.18, .05 * v, 1800, .02); tone(68, .5, 'sine', .07 * v, .7); },          // a sconce catching
   talk: (f = 560) => tone(f * (.94 + Math.random() * .12), .03, 'square', .012, .92),                          // a cutscene's words typing out
 };
