@@ -115,6 +115,8 @@ export const GROUPS = [
     { k: 'hudHpShare', d: 1.6, min: .5, max: 3, step: .05, u: '×', hint: 'How thick the health bar is against the Focus gauge under it.' },
     { k: 'hudGhostMs', d: 450, min: 0, max: 2000, step: 50, u: 'ms', hint: 'After a hit, how long the health lost lingers (pale) before it drains away.' },
     { k: 'hudGhostDrain', d: .8, min: .1, max: 4, step: .1, u: '/s', hint: 'How fast it drains, in whole bars a second.' },
+    { k: 'hudShake', d: 1.5, min: 0, max: 6, step: .25, u: 'px', hint: 'How hard a hit rattles the health (Kit\'s block and the enemy\'s bar), in art pixels at its strongest.' },
+    { k: 'hudShakeMs', d: 260, min: 0, max: 1000, step: 10, u: 'ms', hint: 'How long the rattle takes to die away.' },
     { k: 'hudNumbers', d: 0, t: 'tog', hint: 'Show her HP as numbers on the bar.' },
     { k: 'hudFoeName', d: 0, t: 'tog', hint: "Show the enemy's name under its health (Boss · and Elite · too)." },
     { k: 'hudFlasks', d: 0, t: 'tog', hint: 'Show the flasks under the bars (hidden for now).' },

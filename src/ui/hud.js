@@ -48,7 +48,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   const hp = $('.khp i'), hpGhost = $('.khp b'), hpT = $('.khp span'), fl = $('.flasks'), foc = $('.kfoc i'), focBox = $('.kfoc'), kitBox = $('.hud-kit'), kbars = $('.kbars');
   const kin = $('.kin'), khp = $('.khp');
   let ghost = 1, ghostWait = 0;   // the chunk a hit took, lingering pale behind the health before it drains
-  const ehp = $('.fin i'), eGhost = $('.fin b'), ehpT = $('.fin span'), ename = $('.hud-foe .who'), p2m = $('.p2mark'), fbar = $('.fbar'), fin = $('.fin');
+  const ehp = $('.fin i'), eGhost = $('.fin b'), ehpT = $('.fin span'), ename = $('.hud-foe .who'), p2m = $('.p2mark'), fbar = $('.fbar'), fin = $('.fin'), foeBox = $('.hud-foe');
   let eghost = 1, eghostWait = 0, eLast = null;
   const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
   /* the cards over Kit's head, after Battle Network's chips: each a square tile about the size of her head (a bevelled
@@ -137,7 +137,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   }
   pc.width = PW; pc.height = PH;
   let portHit = 1e9, portFlashT = 1e9, portClock = 0, portK = 0, portKey = '';
-  function portHurt() { portHit = 0; portFlashT = 0; }
+  function portHurt() { portHit = 0; portFlashT = 0; kitRattle = 0; }
+  let kitRattle = 1e9, foeRattle = 1e9;   // a hit rattles Kit's block (portrait, health, Focus) or the enemy's health
   function drawPortrait(f, dt) {
     port.hidden = !T.portOn || !sheet; if (port.hidden) return;
     const k = Math.max(1, Math.round(stageEl.clientHeight / H * T.portZoom));   // screen pixels per sprite pixel
@@ -239,6 +240,11 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     hpT.hidden = !T.hudNumbers; if (T.hudNumbers) hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
     kitBox.classList.toggle('low', !P.dead && v < T.portLow); fl.hidden = !T.hudFlasks;
     kbars.style.setProperty('--cut', (kbars.offsetHeight * T.hudCut).toFixed(1) + 'px'); kbars.style.setProperty('--bw', T.hudBarW + 'cqw');
+    /* the rattle: a quick jitter that dies away over hudShakeMs, hudShake art pixels at its strongest */
+    const rattle = (el, t) => { if (t >= T.hudShakeMs || T.hudShake <= 0) { if (el.style.transform) el.style.transform = ''; return; }
+      const a = T.hudShake * stageEl.clientHeight / H * (1 - t / T.hudShakeMs);
+      el.style.transform = `translate(${((Math.random() * 2 - 1) * a).toFixed(1)}px, ${((Math.random() * 2 - 1) * a * .6).toFixed(1)}px)`; };
+    kitRattle += dt; foeRattle += dt; rattle(kitBox, kitRattle); rattle(foeBox, foeRattle);
     kbars.style.setProperty('--hpshare', T.hudHpShare + 'fr'); kitBox.style.setProperty('--pulse', T.portPulseMs + 'ms');
     const flKey = f.FL.n + '|' + (f.FL.drinkT >= 0);
     if (flKey !== lastFl) { lastFl = flKey; fl.innerHTML = Array.from({ length: Math.max(f.FL.n, 0) }, () => '<i></i>').join('') || '<span>no flasks</span>'; fl.classList.toggle('drinking', f.FL.drinkT >= 0); }
@@ -274,7 +280,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   function onEvent(e, f) {
     const P = f.P, E = f.E, kx = tileX(P.c), kz = tileZ(P.r), ex = tileX(E.x), ez = tileZ(E.y);
     switch (e.k) {
-      case 'hit': num(ex, .25 + .7 * foeScale, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
+      case 'hit': foeRattle = 0; num(ex, .25 + .7 * foeScale, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
       case 'hurt': num(kx, .95, kz, e.dmg, 'hurt'); portHurt(); break;
       case 'chip': num(kx - .2, .75, kz, e.dmg, 'chip'); portHurt(); break;
       case 'burn': num(kx + .15, .9, kz, e.dmg, 'burn'); portHurt(); break;
