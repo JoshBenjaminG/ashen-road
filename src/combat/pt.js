@@ -81,7 +81,6 @@ export function createPt(x) {
   }
   function hitTile(c, r, base, o = {}) {
     if (!onBoard(c, r)) return false;
-    if (!o.indirect) x.kitStrike(c, r);
     let mult = 1;
     if (o.fire) { const g = grassAt(c, r); if (g) { mult = 2; grass.splice(grass.indexOf(g), 1); emit('ptGrass', { c, r, burn: true });
       if (ready(RELIC.clover)) { fireRel(RELIC.clover); x.addNextDraw(rel(RELIC.clover).draw || 1); } } }

@@ -156,7 +156,7 @@ let mapStyle = 'grid'; try { const k = localStorage.getItem('ashenHD.mapStyle');
 function gridFor(name, p, snap) {
   if (name === 'map' && p.view && p.view.mapStyle === 'grid') {
     const here = p.view.map.flat().find(n => n.state === 'here');
-    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position); view.showBoard(null);
+    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position); view.showBoard();
   } else { if (gridmap.active) gridmap.leave(); rig.top(false, true); }
 }
 function gridProps(p) {
@@ -215,18 +215,10 @@ kitSel.addEventListener('change', () => { labKit = kitSel.value; try { localStor
 window.__hd.setKit = id => { kitSel.value = id; kitSel.dispatchEvent(new Event('change')); };
 const mapSel = document.getElementById('mapSel'); mapSel.value = mapStyle;
 mapSel.addEventListener('change', () => { mapStyle = mapSel.value === 'road' ? 'road' : 'grid'; try { localStorage.setItem('ashenHD.mapStyle', mapStyle); } catch (e) {} mapSel.blur(); });
-const hitSliders = [['crackHits', 'panelCrackHits'], ['holeHits', 'panelHoleHits']].map(([id, k]) => {
-  const el = document.getElementById(id), out = el.nextElementSibling;
-  const show = () => { el.value = T[k]; out.textContent = T[k]; };
-  el.addEventListener('input', () => { setT(k, +el.value); out.textContent = T[k]; refreshRack(k); });
-  el.addEventListener('change', () => el.blur());
-  show(); return show;
-});
-const kitHitsEl = document.getElementById('kitHits'), showKitHits = () => { kitHitsEl.checked = !!T.kitPanelHits; };
-kitHitsEl.addEventListener('change', () => { setT('kitPanelHits', kitHitsEl.checked ? 1 : 0); refreshRack('kitPanelHits'); kitHitsEl.blur(); });
+const hitSliders = [];
 const flipHalfEl = document.getElementById('flipHalf'), showFlipHalf = () => { flipHalfEl.checked = !!T.flipHalf; };
 flipHalfEl.addEventListener('change', () => { setT('flipHalf', flipHalfEl.checked ? 1 : 0); refreshRack('flipHalf'); flipHalfEl.blur(); });
-hitSliders.push(showKitHits, showFlipHalf); showKitHits(); showFlipHalf();
+hitSliders.push(showFlipHalf); showFlipHalf();
 rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
 rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };

@@ -87,7 +87,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Panel Steal** makes the enemy's front column Kit's for 10 s (15 s upgraded). An enemy standing on it is shoved back a column. She can step onto it, and the enemy's attacks reach it. When it ends the column goes back, and Kit steps back with it if she's on it.
   - **Enemies use panels too.** The Keybearer's **Seize the Gate** is telegraphed on Kit's front column. When it lands, that column is the enemy's for 8 s: Kit is pushed back off it, and the enemy may step onto it. The Sapper's **Tear and Hurl** steps into her row and tears up a panel on its side as the telegraph starts. The panel is the one in front of it, or the one it stands on, which cracks. It throws the panel down her row when the attack lands.
   - **Steals cancel each other.** A Panel Steal first wins back a column the enemy holds, and Seize the Gate first wins back a column Kit holds. Whoever is left on the wrong side of the border steps back.
-  - **Crack** tears at the panel in front of Kit, on either side, for 1 hit plus `panelHoleBonus`. It throws the panel down the row, and the panel hits the first enemy in it. Enemies don't step into holes.
+  - **Crack** breaks the panel in front of Kit, on either side, for 4 s (cracks it if an enemy stands there). It throws the panel down the row, and the panel hits the first enemy in it. Enemies don't step into holes.
 
 ### Focus and the draft
 - The flask button drinks. Holding the **Focus** button (its own button: G, or Y on a pad) charges Focus, which unlocks 8 s into each bout.
@@ -140,10 +140,12 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Unguardable** and **undeflectable** attacks.
 - **Phase 2** at half HP: new attacks are added, the gaps between attacks shrink, and a banner names the change.
 - **Panel hazards:**
-  - **Panels wear down.** Every panel has three states: whole, **cracked** and a **hole**. Any attack that lands on a panel hits it once, Kit's or the enemy's, whoever is standing there or not: a multi-hit attack hits it once a hit, and a wave once on every panel it crosses. The one exception is a **deflect**: an enemy attack Kit deflects leaves the panel she stands on alone, neither hitting it nor leaving anything on it (a crack, a hole, fire), and a flame attack's fire burst doesn't play there; its other panels still take it. Fifteen hits (`panelCrackHits`) crack a panel, and fifteen more (`panelHoleHits`) make it a hole; both are sliders in the Testing Grounds' top bar (**Crack after**, **Hole after**) as well as in Tuning. **Kit breaks panels** there (`kitPanelHits`, on by default) switches off the wear from Kit's attacks; the enemy's always count.
-  - Cracks and holes last the rest of the fight: nothing mends on a timer. A cracked panel is only a warning.
-  - A **hole** can't be entered. A panel worn through while someone stands on it holds, cracked, until they step off; then it breaks.
-  - Attacks and cards that cracked or broke panels outright now add extra hits: `panelCrackBonus` (2) for cracking ones (Fault Line, enemy attacks that leave cracks), `panelHoleBonus` (4) for breaking ones (Crack, enemy attacks that leave holes, Tear and Hurl).
+  - **Panels crack and break as in Battle Network.** Every panel is whole, **cracked** or a **hole**. Ordinary attacks leave panels alone; only attacks and cards that crack or break them change them.
+  - A **crack** effect cracks a whole panel, and a second one breaks a cracked panel into a hole. Cracking attacks: the Keybearer's Key Slam and Lockfall, the Sapper's Hammer Drop, the Captain's Judgement follow-up, the Revenant's Slam, the Blind Ronin's Falling Moon (its centre tile only), and Kit's Fault Line on the enemy's panels.
+  - **Breaking** effects make a hole at once: the Gravepicker's Grave Dig (5 s), the Sapper's Tear and Hurl (the panel in front of it), and Kit's Crack (4 s).
+  - **Stepping off a cracked panel breaks it** (`crackStepBreak`, on), for Kit and enemies alike. A panel someone stands on never breaks under them: it holds, cracked, and breaks when they step off.
+  - A **hole** can't be entered and repairs after `holeMs` (5 s) unless what broke it set its own time. Cracks stay until they break (`crackMs` 0; set it to let them mend).
+  - **Deflects:** an enemy attack Kit deflects leaves nothing on the panel she stands on (a crack, a hole, fire), and a flame attack's fire burst doesn't play there; its other panels still take it.
   - **Fire** burns you for 6 every 0.5 s and can't be guarded. It burns on top of a panel for its own time, then the panel shows its state again.
   - **The grid map** never shows a fight's damage: its tiles are always whole.
 - **Fairness:** every attack must be avoidable with Battle Network movement (a 250 ms reaction, then a step), or by deflecting, guarding or rolling. The fairness check is ported too.

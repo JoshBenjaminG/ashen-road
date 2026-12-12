@@ -28,7 +28,7 @@ export function createAttackLab({ el, sfx = {} }) {
     if (!s.guard) a.guard = false;
     if (s.seek) a.seek = true;
     if (s.hits > 1) a.repeat = { n: s.hits - 1, gap: s.gap };
-    if (s.leave !== 'none') a.leave = { k: s.leave, ms: s.leaveMs };
+    if (s.leave !== 'none') a.leave = s.leave === 'crack' ? { k: 'crack' } : { k: s.leave, ms: s.leaveMs };
     if (s.dim) { a.dim = true; a.dimMs = s.dimMs; }
     return a;
   }
@@ -58,7 +58,7 @@ export function createAttackLab({ el, sfx = {} }) {
       ${sel('fx', 'Look', [['slash', 'Slash'], ['thrust', 'Thrust'], ['flame', 'Flame'], ['shock', 'Shock']])}
       ${tog('parryable', 'Can be deflected')}${tog('guard', 'Guarding helps')}${tog('seek', "Steps into Kit's row first")}
       ${sel('leave', 'Leaves', [['none', 'Nothing'], ['crack', 'Cracked panels'], ['hole', 'Holes'], ['fire', 'Fire']])}
-      ${s.leave !== 'none' ? num('leaveMs', 'For', 500, 20000, 250, 'ms') : ''}
+      ${s.leave === 'hole' || s.leave === 'fire' ? num('leaveMs', 'For', 500, 20000, 250, 'ms') : ''}
       <div class="al-btns"><button type="button" data-a="fire" class="go">Attack now</button><button type="button" data-a="copy">Copy as data</button><button type="button" data-a="reset">Reset</button></div>
       ${tog('loop', 'Keep attacking')}${s.loop ? num('loopMs', 'Every', 200, 10000, 50, 'ms', 'From the end of one attack to the start of the next.') : ''}
       ${tog('own', 'Enemy uses its own attacks too')}
