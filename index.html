@@ -16,7 +16,7 @@ body{margin:0;background:var(--ink);color:var(--text);font:15px/1.5 Inter,system
 header{grid-column:1/-1;display:flex;align-items:baseline;justify-content:flex-end;gap:14px;flex-wrap:wrap}
 h1{margin:0;font:700 clamp(22px,3vw,32px)/1.05 "Pixelify Sans",ui-monospace,monospace;color:var(--gold);letter-spacing:.01em}
 .sub{margin:0;color:var(--muted)}
-.tools{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tools{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.tools .foe-pick{order:2;flex-basis:100%;flex-wrap:wrap;justify-content:flex-end}
 .foe-pick{display:flex;gap:14px;align-items:center;color:var(--muted);font-size:14px}.foe-pick label{display:flex;gap:8px;align-items:center}.foe-pick[hidden]{display:none}.foe-pick .hits input{width:84px}.foe-pick .hits output{min-width:2ch;color:var(--text)}
 select{font:500 14px Inter,sans-serif;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:40px}
 select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
