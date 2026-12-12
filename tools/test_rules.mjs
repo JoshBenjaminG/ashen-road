@@ -5,6 +5,7 @@ const { ENEMIES } = await import('../content/enemies.js');
 const { copy, copyEntry, compatible } = await import('../src/combat/codes.js');
 const { STARTER } = await import('../content/kit.js');
 const { T } = await import('../src/tuning.js');
+T.panelCrackHits = 5; T.panelHoleHits = 5;
 const N = T.draftDeal;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const C = (id, code = 'a') => copy(id, CARDS, { code });
@@ -117,6 +118,10 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   ok(k.HITS[1][0] === h0 + 1 && k.HITS[2][2] === h1 + 1, `an enemy attack hits each panel it lands on once (${k.HITS[1][0]}, ${k.HITS[2][2]})`);
   const e0 = k.HITS[2][1]; Object.assign(k.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 }); k.hand[0] = C('cleave'); k.P.rec = 0; k.press('s0'); t(300);
   ok(k.HITS[2][1] === e0 + 1, `Kit's Cleave hits the panel it lands on (${e0} -> ${k.HITS[2][1]})`);
+  T.kitPanelHits = 0; k.hand[0] = C('cleave'); k.P.rec = 0; k.press('s0'); t(300);
+  ok(k.HITS[2][1] === e0 + 1, `with kitPanelHits off, Kit's Cleave leaves the panel alone (${k.HITS[2][1]})`);
+  const off0 = k.HITS[0][1]; k.attack({ id: 'test_hit2', w: 1, tiles: [[0, 1]], windup: 200, dmg: 0, parryable: true }); t(400);
+  ok(k.HITS[0][1] === off0 + 1, 'but the enemy\'s attacks still wear panels'); T.kitPanelHits = 1;
   k.mover.place(1, 1); k.strike(1, 1, (T.panelCrackHits + T.panelHoleHits)); ok(!k.isHole(1, 1), 'a panel worn through under Kit holds while she stands on it');
   k.update(1000 / 60, ['up']); t(400); ok(k.isHole(1, 1) && k.P.r === 0, 'and breaks into a hole once she steps off');
   const b = k.result().board; ok(b.length === 6 && b[0][0] === (T.panelCrackHits + T.panelHoleHits) && b[1][1] === (T.panelCrackHits + T.panelHoleHits), 'the fight reports every panel\'s hits when it ends');

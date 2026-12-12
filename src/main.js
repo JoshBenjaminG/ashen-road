@@ -200,7 +200,11 @@ const hitSliders = [['crackHits', 'panelCrackHits'], ['holeHits', 'panelHoleHits
   el.addEventListener('change', () => el.blur());
   show(); return show;
 });
+const kitHitsEl = document.getElementById('kitHits'), showKitHits = () => { kitHitsEl.checked = !!T.kitPanelHits; };
+kitHitsEl.addEventListener('change', () => { setT('kitPanelHits', kitHitsEl.checked ? 1 : 0); refreshRack('kitPanelHits'); kitHitsEl.blur(); });
+hitSliders.push(showKitHits); showKitHits();
 rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
+rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
   hitSliders.forEach(f => f());

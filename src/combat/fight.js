@@ -132,6 +132,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     PAN[c][r] = lasting(k); emit('panel', { c, r, k });
   }
   const strikeTiles = (tiles, n = 1) => { for (const [c, r] of tiles) strikeTile(c, r, n); };
+  const kitStrike = (c, r, n = 1) => { if (T.kitPanelHits) strikeTile(c, r, n); };
+  const kitStrikes = (tiles, n = 1) => { if (T.kitPanelHits) strikeTiles(tiles, n); };
   const rowTiles = (r, c0, c1) => { const t = []; for (let c = c0; c <= Math.min(5, c1); c++) t.push([c, r]); return t; };
   function stepOff(c, r) { if (floorOf(HITS[c][r]) === 'hole' && !isHole(c, r)) { PAN[c][r] = lasting('hole'); emit('panel', { c, r, k: 'hole' }); } }
   function leavePanels(tiles, lv) {
@@ -210,11 +212,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (c.steal) steal(c.steal);
     if (c.selfDmg) {
       selfHurt(c.selfDmg); if (P.dead || E.dead) return;
-      emit('burst', { card: c, tiles: [[E.c, E.r]] }); strikeTile(E.c, E.r); hitEnemy(c.dmg); return;
+      emit('burst', { card: c, tiles: [[E.c, E.r]] }); kitStrike(E.c, E.r); hitEnemy(c.dmg); return;
     }
     if (c.reverse) {
       const t = E.last.tiles.map(([x, y]) => [5 - x, y]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
-      emit('burst', { card: c, tiles: t }); strikeTiles(t);
+      emit('burst', { card: c, tiles: t }); kitStrikes(t);
       if (!E.dead && onTiles(t, E.c, E.r)) hitEnemy(Math.round(E.last.dmg * c.reverse)); else emit('whiff');
       return;
     }
@@ -229,27 +231,27 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       for (let k = c0 + 1; k < 6; k++) later.push({ at: gt + (k - c0 - 1) * T.waveMs, fn: () => {
         if (done) return; if (isHole(k, r0)) { done = true; return; }
         emit('wave', { card: c, c: k, r: r0 });
-        strikeTile(k, r0, 1 + (c.breaks && k >= efront() ? T.panelCrackBonus : 0));
+        kitStrike(k, r0, 1 + (c.breaks && k >= efront() ? T.panelCrackBonus : 0));
         if (!E.dead && E.c === k && E.r === r0) { done = true; resolve(true, c); } else if (k === 5) emit('whiff'); } });
       return;
     }
     if (c.shape === 'crack') {
       const fc = c0 + 1; if (fc > 5 || isHole(fc, r0)) { emit('whiff'); return; }
-      strikeTile(fc, r0, 1 + T.panelHoleBonus);
+      kitStrike(fc, r0, 1 + T.panelHoleBonus);
       const hit = !E.dead && E.r === r0 && E.c >= fc;
       emit('shot', { card: c, r: r0, c0: fc, c1: hit ? E.c : 6, kind: 'slab' }); resolve(hit, c); return;
     }
-    if (c.shape === 'dash') { strikeTiles(tiles); const hit = !E.dead && onTiles(tiles, E.c, E.r); if (hit) emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'long' }); resolve(hit, c); return; }
-    if (c.fx === 'shot') { const hit = !E.dead && onTiles(tiles, E.c, E.r); strikeTiles(rowTiles(r0, c0 + 1, hit ? E.c : 5)); emit('shot', { card: c, r: r0, c0, c1: hit ? E.c : 6, kind: c.hits > 1 ? 'pellet' : 'ball' }); resolve(hit, c); return; }
-    if (c.fx === 'spike') { emit('spike', { card: c, tiles }); strikeTiles(tiles); resolve(!E.dead && onTiles(tiles, E.c, E.r), c); return; }
+    if (c.shape === 'dash') { kitStrikes(tiles); const hit = !E.dead && onTiles(tiles, E.c, E.r); if (hit) emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'long' }); resolve(hit, c); return; }
+    if (c.fx === 'shot') { const hit = !E.dead && onTiles(tiles, E.c, E.r); kitStrikes(rowTiles(r0, c0 + 1, hit ? E.c : 5)); emit('shot', { card: c, r: r0, c0, c1: hit ? E.c : 6, kind: c.hits > 1 ? 'pellet' : 'ball' }); resolve(hit, c); return; }
+    if (c.fx === 'spike') { emit('spike', { card: c, tiles }); kitStrikes(tiles); resolve(!E.dead && onTiles(tiles, E.c, E.r), c); return; }
     if (c.fx === 'lob' || /^lob/.test(c.shape || '')) {
       const t = tiles.length ? tiles : [[c0 + 3, r0]];
       emit('lob', { card: c, from: [c0, r0], to: t[0] });
-      later.push({ at: gt + LOB_MS, fn: () => { emit('burst', { card: c, tiles: t }); strikeTiles(t); resolve(!E.dead && onTiles(t, E.c, E.r), c); } });
+      later.push({ at: gt + LOB_MS, fn: () => { emit('burst', { card: c, tiles: t }); kitStrikes(t); resolve(!E.dead && onTiles(t, E.c, E.r), c); } });
       return;
     }
-    if (c.shape === 'row' || c.fx === 'beam') { const hit = !E.dead && onTiles(tiles, E.c, E.r); strikeTiles(rowTiles(r0, c0 + 1, hit ? E.c : 5)); emit('beam', { card: c, r: r0, c0, c1: hit ? E.c : 6 }); resolve(hit, c); return; }
-    strikeTiles(tiles);
+    if (c.shape === 'row' || c.fx === 'beam') { const hit = !E.dead && onTiles(tiles, E.c, E.r); kitStrikes(rowTiles(r0, c0 + 1, hit ? E.c : 5)); emit('beam', { card: c, r: r0, c0, c1: hit ? E.c : 6 }); resolve(hit, c); return; }
+    kitStrikes(tiles);
     if (c.fx === 'burst') emit('burst', { card: c, tiles }); else emit('slashFx', { card: c, tiles, kind: c.fx === 'wide' ? 'wide' : c.fx === 'thrust' ? 'long' : 'slash' });
     resolve(!E.dead && onTiles(tiles, E.c, E.r), c);
   }

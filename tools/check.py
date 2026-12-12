@@ -200,13 +200,14 @@ with sync_playwright() as p:
         if not seen: fails.append(f'{fid} never telegraphed an attack')
         if ev('__hd.fight.E.def.id') != fid: fails.append(f'the picker did not switch to {fid}')
     ev('__hd.T.enemyAtk = 0; __hd.T.enemyMove = 0'); ev("__hd.setFoe('conscript')")
-    hs = ev('''(() => { const c = document.getElementById('crackHits'), h = document.getElementById('holeHits'); if (!c || !h || document.querySelector('.foe-pick').hidden) return null;
+    hs = ev('''(() => { const c = document.getElementById('crackHits'), h = document.getElementById('holeHits'), d = [__hd.T.panelCrackHits, __hd.T.panelHoleHits]; if (!c || !h || document.querySelector('.foe-pick').hidden) return null;
       c.value = 2; c.dispatchEvent(new Event('input')); h.value = 3; h.dispatchEvent(new Event('input'));
       const f = __hd.fight; f.strike(0, 0, 2); const cracked = f.panAt(0, 0)?.k; f.strike(0, 0, 2); const notYet = f.isHole(0, 0); f.strike(0, 0, 1);
       const r = { t: [__hd.T.panelCrackHits, __hd.T.panelHoleHits], out: c.nextElementSibling.textContent, cracked, notYet, hole: f.isHole(0, 0),
         rack: [...document.querySelectorAll('#rack output')].some(o => o.textContent === '2 hits') };
-      c.value = 5; c.dispatchEvent(new Event('input')); h.value = 5; h.dispatchEvent(new Event('input')); return r; })()''')
-    if not hs or hs['t'] != [2, 3] or hs['out'] != '2' or hs['cracked'] != 'crack' or hs['notYet'] or not hs['hole'] or not hs['rack']:
+      const k = document.getElementById('kitHits'); k.checked = false; k.dispatchEvent(new Event('change')); r.kitOff = __hd.T.kitPanelHits === 0; k.checked = true; k.dispatchEvent(new Event('change'));
+      r.d = d; c.value = d[0]; c.dispatchEvent(new Event('input')); h.value = d[1]; h.dispatchEvent(new Event('input')); return r; })()''')
+    if not hs or hs['t'] != [2, 3] or hs['out'] != '2' or hs['cracked'] != 'crack' or hs['notYet'] or not hs['hole'] or not hs['rack'] or not hs['kitOff'] or hs['d'] != [15, 15]:
         fails.append(f"the Testing Grounds' Crack after and Hole after sliders should set the hits for each panel state, live and in Tuning: {hs}")
     ev('__hd.lab()'); pg.wait_for_timeout(300)
 
