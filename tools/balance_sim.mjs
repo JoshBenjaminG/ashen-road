@@ -195,9 +195,11 @@ function playFight(f, rec) {
 
   const hurtBy = {};
   let lastAtk = 'other';
-  const maxHit = {}, big = [], seen = {};
+  const maxHit = {}, big = [], seen = {}, foeCols = [0, 0, 0, 0, 0, 0], kitCols = [0, 0, 0, 0, 0, 0];
   function tick(dirs) {
     f.update(DT, dirs, null);
+    for (const F of f.foes) if (!F.dead && F.c >= 0 && F.c < 6) foeCols[F.c]++;
+    kitCols[P.c]++;
     for (const [id, v] of Object.entries(pt.stats.dmg)) { const d = v - (seen[id] || 0); if (d > 0) { seen[id] = v; if (d > (maxHit[id] || 0)) maxHit[id] = d; if (d >= 300) big.push({ id, d, powers: pt.powers, hand: f.hand.filter(Boolean).map(keyOf) }); } }
     for (const e of f.events) {
       if (e.tiles && e.atk && e.tiles.some(([c, r]) => c === P.c && r === P.r)) lastAtk = e.atk.id;
@@ -257,7 +259,7 @@ function playFight(f, rec) {
     }
     tick([]);
   }
-  rec.bot = inv; rec.ms = Math.round(f.gt); rec.hurtBy = hurtBy; rec.maxHit = maxHit; if (big.length) rec.big = big.slice(0, 5);
+  rec.bot = inv; rec.ms = Math.round(f.gt); rec.hurtBy = hurtBy; rec.maxHit = maxHit; rec.foeCols = foeCols; rec.kitCols = kitCols; if (big.length) rec.big = big.slice(0, 5);
   return f.result();
 }
 
@@ -376,7 +378,7 @@ if (args.lab) {
     const f = createFight({ cards: CARDS, fusions: [], deck, enemyDef: ENEMIES[enemyId], partnerDef: null, mods: {}, hp: 200, maxHp: 200, flaskCap: 3, flaskNow: 3, door: false, enemyHpMult: hpM, enemyDmgMult: dmM, gold: 100, relics: [] });
     const rec = { lab: name, kind, enemy: enemyId };
     const res = playFight(f, rec);
-    lines.push(JSON.stringify({ lab: name, kind, enemy: enemyId, won: res.won, taken: res.stats.taken, ms: rec.ms, plays: rec.plays || 0, timeout: !!rec.timeout, maxHit: rec.maxHit, big: rec.big || null, played: res.pt && res.pt.played, dmg: res.pt && res.pt.dmg }));
+    lines.push(JSON.stringify({ lab: name, kind, enemy: enemyId, won: res.won, taken: res.stats.taken, ms: rec.ms, plays: rec.plays || 0, timeout: !!rec.timeout, maxHit: rec.maxHit, foeCols: rec.foeCols, kitCols: rec.kitCols, big: rec.big || null, played: res.pt && res.pt.played, dmg: res.pt && res.pt.dmg }));
   }
   writeFileSync(OUT, lines.join('\n') + '\n');
   console.log(`lab: ${names.length} decks x ${foesAt.length} enemies x ${per} fights written to ${OUT}`);

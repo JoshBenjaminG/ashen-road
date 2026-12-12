@@ -103,6 +103,7 @@ The sprites are generated: `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow S
 - `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
 - `node tools/test_pt.mjs` tests the Playtest 02 cards, upgrades, curses and relics: each one's rules and the combinations the playtest asks about.
 - `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
+- `node tools/balance_sim.mjs --runs=10000 --workers=4 --skill=average` has a bot play whole Playtest 02 runs and writes one line per run to `qa/balance_runs.jsonl` (`--skill` is `sharp`, `average` or `new`; `--lab=1` fights every enemy with the starter deck plus two copies of each card instead). `node tools/balance_report.mjs <files>` turns those into per-enemy, per-card, per-relic and per-curse tables in `qa/balance_summary.json`.
 
 ## Working together
 See `CLAUDE.md`. In short, `main` is always playable and work happens on short feature branches that merge through pull requests. Either person can merge. `CLAUDE.md` also tells each collaborator's Claude how to keep its person informed about conflicts and changes.

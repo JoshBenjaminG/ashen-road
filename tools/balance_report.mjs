@@ -69,7 +69,7 @@ function analyse(runs) {
     }
   }
   const se = (a, b) => Math.sqrt((a.length ? sd(a) ** 2 / a.length : 0) + (b.length ? sd(b) ** 2 / b.length : 0));
-  const cardRows = Object.entries(cards).filter(([k]) => k.startsWith('pt_') || C.CARDS[k.replace(/\+$/, '')]).map(([k, c]) => {
+  const cardRows = Object.entries(cards).filter(([k]) => C.CARDS[k.replace(/\+$/, '')]).map(([k, c]) => {
     const base = k.replace(/\+$/, ''), def = C.CARDS[base] || {};
     const eff = c.pickA.length && c.pickB.length ? mean(c.pickA) - mean(c.pickB) : NaN;
     const effWin = c.winA.length && c.winB.length ? 100 * (mean(c.winA) - mean(c.winB)) : NaN;
@@ -123,7 +123,21 @@ function analyse(runs) {
   return { overall: { ...overall, finalDeckSize: deckSize }, fightShape, enemies: enemyRows, cards: cardRows, relics: relicRows, curses: curseRows, combos, bigHits: bigHits.slice(0, 10) };
 }
 
+function analyseLab(rows) {
+  const by = {};
+  for (const x of rows) { const g = x.kind === 'fight' ? 'normal' : x.kind === 'elite' ? 'elite' : 'boss'; const b = (by[x.lab] ||= {}); const c = (b[g] ||= { n: 0, won: 0, ms: [], taken: [], maxHit: 0 }); c.n++; c.won += x.won ? 1 : 0; c.ms.push(x.ms); c.taken.push(x.taken); for (const d of Object.values(x.maxHit || {})) c.maxHit = Math.max(c.maxHit, d); }
+  const base = by.starter;
+  const rowsOut = Object.entries(by).map(([lab, b]) => {
+    const o = { lab, name: lab === 'starter' ? 'starter deck' : lab.startsWith('combo:') || lab.startsWith('control:') ? lab : 'starter + 2 ' + nameOf(lab) };
+    for (const g of ['normal', 'elite', 'boss']) { const c = b[g], z = base[g]; if (!c) continue;
+      o[g] = { winPct: r1(100 * c.won / c.n), seconds: r1(mean(c.ms) / 1000), taken: r0(mean(c.taken)), fasterPct: r0(100 * (1 - mean(c.ms) / mean(z.ms))), lessDamagePct: r0(100 * (1 - mean(c.taken) / mean(z.taken))), maxHit: c.maxHit }; }
+    return o;
+  }).sort((a, b) => (b.boss ? b.boss.winPct : 0) - (a.boss ? a.boss.winPct : 0));
+  return rowsOut;
+}
+
 const out = {};
-for (const f of files) { const runs = await load(f); const tag = (runs[0] && runs[0].skill) || f; out[tag] = analyse(runs); console.log(tag, JSON.stringify(out[tag].overall)); }
+for (const f of files) { const runs = await load(f);
+  if (runs[0] && runs[0].lab) { out.lab = analyseLab(runs); console.log('lab', out.lab.length, 'decks'); continue; } const tag = (runs[0] && runs[0].skill) || f; out[tag] = analyse(runs); console.log(tag, JSON.stringify(out[tag].overall)); }
 writeFileSync(outArg, JSON.stringify(out, null, 1));
 console.log('wrote', outArg);
