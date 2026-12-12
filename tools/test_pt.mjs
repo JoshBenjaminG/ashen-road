@@ -283,4 +283,8 @@ const R = id => 'pt_relic_' + id, relicState = (f, id) => f.pt.relics.find(r => 
   ok(!f.events.some(e => e.k === 'blink') && f.P.c === 0, "Blink strike: no blink onto a hole beside the enemy"); }
 { const f = mk(['pt_long_sword'], { at: [0, 1], foe: [4, 1], foe2: [3, 1] }); f.press('guard'); f.press('s0'); run(f, 120); f.release('guard');
   const b = f.events.find(e => e.k === 'blink' && e.who === 'p'); ok(b && b.to[0] === 2, `Blink strike: with two enemies in the row it blinks beside the nearer one (${b && b.to})`); }
+{ const f = mk(['pt_long_sword', 'pt_long_sword'], { at: [0, 1], foe: [4, 1] }); const bl = () => f.events.filter(e => e.k === 'blink' && e.who === 'p' && !e.dash && e.to[0] === 3).length;
+  f.press('guard'); f.press('s0'); run(f, 700); f.release('guard'); f.press('guard'); f.press('s1'); run(f, 700); f.release('guard');
+  const n1 = bl(); f.hand[0] = cp('pt_long_sword'); run(f, T.blinkCd); f.press('guard'); f.press('s0'); run(f, 300); f.release('guard');
+  ok(n1 === 1 && bl() === 2, `Blink strike: after one, Kit waits blinkCd (${T.blinkCd} ms) before the next (${n1}, then ${bl()})`); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);

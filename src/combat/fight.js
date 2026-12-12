@@ -210,11 +210,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
 
   const eStepOff = stepOff;
+  let blinkReady = 0;
   function blinkIn() {
     const tc = E.c - 1;
-    if (!P.block || E.dead || P.dead || P.r !== E.r || tc === P.c || tc < 0 || isHole(tc, P.r) || occupied(tc, P.r)) return false;
+    if (gt < blinkReady || !P.block || E.dead || P.dead || P.r !== E.r || tc === P.c || tc < 0 || isHole(tc, P.r) || occupied(tc, P.r)) return false;
     const home = P.home || { c: P.c, r: P.r }; emit('blink', { who: 'p', from: [P.c, P.r], to: [tc, P.r] });
-    mover.place(tc, P.r); P.home = home; stats.blinks++;
+    mover.place(tc, P.r); P.home = home; stats.blinks++; blinkReady = gt + (T.blinkCd ?? 0);
     later.push({ at: gt + 300, fn: goHome }); return true;
   }
   function goHome() {
@@ -633,7 +634,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   return {
     pt,
-    P, E: foes[0], foes, PAN, crack: crackTile, breakPanel: breakTile, get boss() { return foes[0].boss ? foes[0].boss.state : null; }, bossPlay(id, keep) { const F = foes[0]; return !!(F.boss && !F.dead && withFoe(F, () => F.boss.play(id, keep))); }, bossRelease(stop) { const F = foes[0]; if (F.boss) withFoe(F, () => F.boss.release(stop)); }, hand, draft, warns, FL, stats, mover, cards, def,    get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
+    P, E: foes[0], foes, PAN, crack: crackTile, breakPanel: breakTile, get boss() { return foes[0].boss ? foes[0].boss.state : null; }, get blinkLeft() { return Math.max(0, blinkReady - gt); }, bossPlay(id, keep) { const F = foes[0]; return !!(F.boss && !F.dead && withFoe(F, () => F.boss.play(id, keep))); }, bossRelease(stop) { const F = foes[0]; if (F.boss) withFoe(F, () => F.boss.release(stop)); }, hand, draft, warns, FL, stats, mover, cards, def,    get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
     get focus() { return focusP; }, get timeScale() { return timeScale(); }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
     get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },

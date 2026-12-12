@@ -171,7 +171,7 @@ function playFight(f, rec) {
       if (dt && quiet && !pt.armed.doubleTap && value(hitNow[0].c) >= 60) return play(dt.i);
       return play(hitNow[0].i);
     }
-    const bt = SKILL.blink > 0 && f.gt >= noBlinkT ? blinkTo(P.c, P.r) : null;
+    const bt = SKILL.blink > 0 && f.gt >= noBlinkT && !f.blinkLeft ? blinkTo(P.c, P.r) : null;
     if (bt != null && tm.m[bt][P.r] > 700 && tm.m[P.c][P.r] > 700 && !fireAt(bt, P.r)) {
       const b = atks.filter(o => can(o) && blinkable(o.c)).sort((a, b) => value(b.c) - value(a.c))[0];
       if (b) { if (rng() < SKILL.blink) { press('guard'); blinkUp = true; inv.blinks++; return play(b.i); } noBlinkT = f.gt + 1500; }
