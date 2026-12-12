@@ -234,7 +234,7 @@ export const GROUPS = [
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
   { h: 'Sides', rows: [
-    { k: 'flipHalf', d: 0, t: 'tog', hint: 'From halfway through each act on, fights flip: Kit stands on the right and the enemy on the left. Left and right swap with them, so right still steps toward Kit\'s back. Also in the Testing Grounds\' top bar.' },
+    { k: 'flipHalf', d: 1, t: 'tog', hint: 'On by default. From halfway through each act on, fights flip (bosses never do): Kit stands on the right and the enemy on the left. Left and right swap with them, so right still steps toward Kit\'s back. Also in the Testing Grounds\' top bar.' },
     { k: 'flipLab', d: 0, t: 'tog', hint: 'Testing Grounds: fight flipped (each restart), to try the second half of an act.' },
   ]},
   { h: 'Treasure door', rows: [
