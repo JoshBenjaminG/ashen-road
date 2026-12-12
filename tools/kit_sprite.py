@@ -157,6 +157,7 @@ CELLS = {
         'rising':  {'rows': [('rise', [1, 2, 3, 4, 5, 6, 7, 7])], 'hit': 3},
         'throw':   {'rows': [('throw', range(8))], 'hit': 3},
         'shoot':   {'rows': [('shoot', range(8))], 'hit': 3},
+        'backflip': {'rows': [('backflip', range(8))], 'ms': 50},
         'guard':   {'rows': [('guard', range(8))], 'ms': 100, 'loop': True},
         'deflect': {'rows': [('parry', [2, 4])]},
         'hurt':    {'rows': [('hit', [2, 3])]},

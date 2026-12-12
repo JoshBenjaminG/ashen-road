@@ -4,6 +4,7 @@ import { copy, copyEntry, reserveUids, withCode } from '../combat/codes.js';
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;
 const load = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+const PT_LOG = 'ashenHD.pt02.log';
 const store = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
 const ROW_TYPES = [null, { fight: 1 }, { fight: .6, event: .4 }, { fight: .4, event: .35, shop: .25 }, { fight: .4, elite: .3, event: .3 },
@@ -22,6 +23,15 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
   const pt = () => !!(T.pt02 && content.PT_STARTER);
   const starterNow = () => (pt() ? content.PT_STARTER : content.STARTER);
+  const ptLog = rec => { const all = load(PT_LOG) || []; all.push({ t: Date.now(), run: run && run.id, act: run ? run.act || 0 : 0, floor: run ? run.floor : 0, ...rec }); store(PT_LOG, all.slice(-500)); };
+  function ptOffer() {
+    const kits = content.PT_KITS || [], pool = kits.flatMap(k => k.cards), own = new Set(run.deck.map(c => c.id));
+    const ownsFire = (content.PT_FIRE || []).some(id => own.has(id));
+    const ok = id => CARDS[id] && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id) && (ownsFire || !(content.PT_NEEDS_FIRE || []).includes(id));
+    const taken = new Set(), pick = list => { const id = shuffled(list.filter(x => ok(x) && !taken.has(x)))[0] || shuffled(pool.filter(x => ok(x) && !taken.has(x)))[0]; if (id) taken.add(id); return id; };
+    const ownedKits = kits.filter(k => k.cards.some(id => own.has(id))), related = ownedKits.length ? ownedKits.flatMap(k => k.cards) : pool;
+    return [pick(content.PT_BASIC || []), pick(related), pick(pool)].filter(Boolean).map(id => copy(id, CARDS, { rand }));
+  }
   const ACTS = content.ACTS && content.ACTS.length ? content.ACTS : [{ id: 'road', name: 'The road', stage: 'ashroad', boss: 'revenant' }];
   const nActs = () => Math.max(1, Math.min(ACTS.length, T.acts | 0 || ACTS.length));
   const actOf = () => ACTS[Math.min(run && run.act || 0, ACTS.length - 1)];
@@ -217,6 +227,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   const theName = n => (/^The /.test(n) ? n : 'the ' + n);
   function afterFight(out, kind, enemyId) {
+    if (out.pt) ptLog({ kind: 'fight', enemy: enemyId, won: !!out.won, hp: out.hp, deck: run.deck.map(c => c.id), ...out.pt });
     run.hp = out.hp; run.flaskNow = out.flasks;
     if (out.removed && out.removed.length) {
       const gone = run.deck.filter(c => out.removed.includes(c.uid)); run.deck = run.deck.filter(c => !out.removed.includes(c.uid));
@@ -240,8 +251,9 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     reward(run.afterElite);
   }
   function reward(elite) {
-    const cards = threeCards(), relic = rollRelic(elite ? (rand() < .5 ? 'uncommon' : 'rare') : null);
+    const cards = pt() ? ptOffer() : threeCards(), relic = pt() ? null : rollRelic(elite ? (rand() < .5 ? 'uncommon' : 'rare') : null);
     ui.show('reward', { cards, relic, view: view(), onPick: pick => {
+      if (pt()) ptLog({ kind: 'reward', shown: cards.map(c => c.id), picked: pick && pick.type === 'card' ? pick.card.id : null });
       let t = 'Took nothing.';
       if (pick && pick.type === 'card') { run.deck.push(pick.card); t = `Took ${cname(pick.card)}.`; }
       else if (pick && pick.type === 'relic') { gainRelic(pick.id); t = `Took the relic ${rname(pick.id)}.`; }
@@ -420,6 +432,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
 
   return {
     menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState,
+    ptLog: () => load(PT_LOG) || [], ptClear: () => store(PT_LOG, null),
     shortRoad() { if (!run) return; run.short = true; shorten(); if (run.choosing) map(); },
     devJump(k) {
       devRun(); devAct(k);

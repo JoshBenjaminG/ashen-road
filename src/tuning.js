@@ -33,6 +33,8 @@ export const GROUPS = [
     { k: 'ptStrikeRec', d: 1000, min: 100, max: 3000, step: 50, u: 'ms', hint: "The Ember Strike's recovery." },
     { k: 'ptGuardCut', d: .25, min: 0, max: 1, step: .05, u: '×', hint: "A guarding playtest enemy (the Shield bearer) takes this share of damage, and no posture, until a Hammer breaks its guard." },
     { k: 'ptGuardBreakMs', d: 2500, min: 0, max: 8000, step: 100, u: 'ms', hint: 'How long a broken guard stays down.' },
+    { k: 'ptCopyLog', t: 'btn', label: 'Copy the playtest log', hint: 'Copies every reward shown, picked or skipped and every fight (cards played, damage by card, Block used, volley cancels, ripostes, holes, attacks lost to exhaust, Ember Strikes) as JSON.' },
+    { k: 'ptClearLog', t: 'btn', label: 'Clear the playtest log', hint: 'Empties the playtest log in this browser.' },
     { k: 'blockCap', d: 50, min: 0, max: 200, step: 5, u: '', hint: 'Block stacks up to this. Block soaks HP damage after guard and armour, and clears when the draft opens.' },
   ]},
   { h: 'Music', rows: [

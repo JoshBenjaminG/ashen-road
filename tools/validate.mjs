@@ -6,7 +6,7 @@ const errs = [], warns = [], err = m => errs.push(m), warn = m => warns.push(m);
 const num = v => typeof v === 'number' && isFinite(v);
 
 const SHAPES = ['ahead1', 'ahead2', 'column', 'row', 'lob3', 'lob2', 'self', 'wave', 'dash', 'crack', 'back'];
-const ANIMS = ['slash', 'thrust', 'cast', 'throw', 'shoot'], FX = ['slash', 'wide', 'thrust', 'beam', 'lob', 'burst', 'heal', 'ward', 'shot', 'spike'];
+const ANIMS = ['slash', 'thrust', 'cast', 'throw', 'shoot', 'backflip'], FX = ['slash', 'wide', 'thrust', 'beam', 'lob', 'burst', 'heal', 'ward', 'shot', 'spike'];
 const RAR = ['starter', 'common', 'uncommon', 'rare', 'curse', 'fusion', 'versus', 'playtest'], RRAR = ['common', 'uncommon', 'rare', 'boss'];
 const MODS = ['dmgMult', 'meleeMult', 'castMult', 'blockPostMult', 'regenMult', 'parryWin', 'postGain', 'breakMs', 'boutMs', 'dealt', 'dodgeCd',
   'flaskHeal', 'parryHeal', 'parryEnergy', 'energyStart', 'guardStart', 'flasks', 'maxHp', 'winHeal'];
@@ -77,7 +77,7 @@ for (const [id, e] of Object.entries(ENEMIES)) {
   const w = `enemy ${id}`;
   if (e.id !== id) err(`${w}: id is "${e.id}"`);
   if (!num(e.hp) || e.hp <= 0) err(`${w}: hp`);
-  if (!['normal', 'elite', 'boss'].includes(e.tier)) err(`${w}: tier "${e.tier}"`);
+  if (!['normal', 'elite', 'boss', 'playtest'].includes(e.tier)) err(`${w}: tier "${e.tier}"`);
   if (!Array.isArray(e.gap) || e.gap.length !== 2) err(`${w}: gap is [min, max] ms`);
   if (!e.attacks || !e.attacks.length) err(`${w}: no attacks`);
   (e.attacks || []).forEach(a => attack(a, `${w} attack ${a.id}`));

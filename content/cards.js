@@ -2293,7 +2293,7 @@ export const CARDS = {
     block: 15,
     drawNext: 1,
     shape: "self",
-    anim: "cast",
+    anim: "backflip",
     fx: "ward",
     c: "#8fd8d0",
     big: "15",

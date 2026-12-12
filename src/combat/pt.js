@@ -11,7 +11,7 @@ export function createPt(x) {
   const powers = new Map(), props = [], grass = [], marks = [];
   const stats = { played: {}, dmg: {}, volleyCancels: 0, blockUsed: 0, ripostes: 0, holes: 0, lostToExhaust: 0, emergency: 0, launches: 0, blasts: 0 };
   let exhaustN = 0, ripT = 0, doubleTap = false, lastAtk = null, lockT = 0, gat = null, target = null, picker = null, mode = null;
-  let ritesQ = 0, headbutt = null, emergencyOn = false, propId = 1, held = null, cursorMove = [];
+  let ritesQ = 0, headbutt = null, emergencyOn = false, propId = 1, held = null, split = false;
 
   const onBoard = (c, r) => c >= 0 && c <= 5 && r >= 0 && r <= 2;
   const propAt = (c, r) => props.find(p => p.c === c && p.r === r && p.hp > 0 && p.live);
@@ -313,6 +313,9 @@ export function createPt(x) {
     if (seq) {
       if (c.id === 'pt_gatling') P.rec = Math.max(P.rec, seq.lead + (c.hits - 1) * c.gap + 60);
       fire(seq, false); lastAtk = seq;
+      if (!split && props.some(p => p.kind === 'dummy')) { split = true; at(700, () => { const d = props.find(p => p.kind === 'dummy'); if (!d) return;
+        const rows = [0, 1, 2].filter(r => r !== E.r).sort((a, b) => Math.abs(b - E.r) - Math.abs(a - E.r));
+        for (const r of rows) for (const c of [5, 4]) if (freeFloor(c, r)) { emit('ptPropGone', { id: d.id, kind: 'dummy', c: d.c, r: d.r, how: 'move' }); d.c = c; d.r = r; emit('ptProp', { id: d.id, kind: 'dummy', c, r }); return; } }); }
       if (doubleTap) { doubleTap = false; emit('ptArm', { k: 'doubleTap', on: false }); at(C('pt_double_tap').delay || 400, () => fire(seq, true)); }
       return;
     }

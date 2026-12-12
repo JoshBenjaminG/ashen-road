@@ -4,13 +4,13 @@ import { createMover } from './movement.js';
 import { compatible, copy, WILD } from './codes.js';
 import { createPt } from './pt.js';
 
-export const STRIKE = { slash: 55, thrust: 60, cast: 95, throw: 110, shoot: 95 };
+export const STRIKE = { slash: 55, thrust: 60, cast: 95, throw: 110, shoot: 95, backflip: 0 };
 export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 25, 50, 70, 70, 55, 55, 60], cast: [30, 30, 35, 50, 70, 55, 55, 60],
-  throw: [35, 35, 40, 55, 60, 50, 45, 55], shoot: [30, 30, 35, 45, 60, 50, 45, 55] };
+  throw: [35, 35, 40, 55, 60, 50, 45, 55], shoot: [30, 30, 35, 45, 60, 50, 45, 55], backflip: [40, 45, 45, 45, 45, 45, 45, 50] };
 export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false }) {
+export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [] }) {
   const ev = [];
   const emit = (k, o = {}) => ev.push({ ...o, k });
   const mod = k => mods[k] || 0;
@@ -31,7 +31,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const ehp = Math.round(enemyDef.hp * enemyHpMult);
   const E = { def: enemyDef, c: 4, r: 1, x: 4, y: 1, fx: 4, fy: 1, mt: 1, hp: ehp, max: ehp, dmgMult: enemyDmgMult, post: 0, postT: 0,
     broken: 0, brokenMax: 1, dead: false, charge: 0, cT0: 0, atk: null, swing: 0, swT0: 0, home: null, p2: false,
-    moveCd: 1200, atkCd: enemyDef.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0 };
+    moveCd: 1200, atkCd: enemyDef.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0, guarding: 0, guardOff: 0, openT: 0 };
   const door = withDoor ? (() => { const t = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 2]]; const [c, r] = t[rand() * t.length | 0]; const hp = Math.max(1, T.doorHits); return { c, r, hp, max: hp }; })() : null;
   const doorAt = (c, r) => door && door.hp > 0 && door.c === c && door.r === r;
   let pt = null, lastHeld = null;
@@ -44,6 +44,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = rand() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
   let draw = shuffle(deck), discard = [], exhausted = [];
+  for (const cp of [...top].reverse()) { const k = draw.indexOf(cp); if (k >= 0) { draw.splice(k, 1); draw.push(cp); } }
   const hand = [null, null, null, null, null]; let sel = 0;
   const draft = { open: false, hand: [], sel: [], cur: 0, src: -1, msg: '', discarding: 0, thenDraw: 0 };
   let energy = Math.min(5, 3 + mod('energyStart'));
@@ -515,6 +516,11 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
         if (E.atkCd <= 0 && !E.home && !warns.length && !enemyBusy()) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM; enemyAttack(); }
       }
     }
+    if (ED.ptGuard && !E.dead) {
+      if (E.charge > 0 || E.swing > 0 || warns.length || enemyBusy()) { E.guarding = 0; E.openT = ED.ptGuard.open || 900; }
+      else if (E.openT > 0) { E.openT -= dt; E.guarding = 0; }
+      else E.guarding = E.guardOff > 0 || E.broken > 0 ? 0 : 1;
+    }
     if (E.mt < 1) { E.mt = Math.min(1, E.mt + dt / ((ED.move && ED.move.ms) || 130)); const e = 1 - Math.pow(1 - E.mt, 3); E.x = E.fx + (E.c - E.fx) * e; E.y = E.fy + (E.r - E.fy) * e; }
     if (E.broken > 0) { E.broken -= dt; if (E.broken <= 0) { E.broken = 0; E.post = 0; emit('banner', { text: 'Recovered' }); } }
     else { E.postT += dt; if (E.postT > 1500) E.post = Math.max(0, E.post - dt * .012); }
@@ -550,6 +556,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     nextSel: i => { for (let k = 1; k < 5; k++) { const j = (i + k) % 5; if (hand[j]) { sel = j; break; } } },
     addNextDraw: n => { nextDraw += n; }, held: () => lastHeld, strike: k => STRIKE[k] || 0,
   });
+  if (enemyDef.ptPartner) { const pp = enemyDef.ptPartner, d = pt.addProp('dummy', E.c + pp.at[0], E.r + pp.at[1], pp.hp); d.look = pp.look; }
   openDraft();
 
   return {
@@ -563,7 +570,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get lost() { return lostT; },
     get border() { return PCOL[1] + 1; },
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
-    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null }; },
+    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: E.def.name, removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null, pt: pt && Object.keys(pt.stats.played).length ? JSON.parse(JSON.stringify(pt.stats)) : null }; },
     get door() { return door; },
     attack(a) { if (over || draft.open || E.dead || E.broken > 0 || P.dead || !a) return false; enemyAttack(a); return true; },
     get ai() { return aiOn; }, set ai(v) { aiOn = !!v; },

@@ -213,7 +213,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
   }
 
-  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells };
+  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells, backflip: (A.backflip || A.dash).cells };
   function seqFrame(kind, since) {
     const s = SEQ[kind], cs = ANIM_CELLS[kind]; let t = 0;
     for (let i = 0; i < s.length; i++) { t += s[i]; if (since < t) return { cell: cs[i], rec: i >= s.length - 3 }; }
