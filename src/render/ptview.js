@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
-import { tileX, tileZ } from '../combat/grid.js';
+import { tileX, tileZ, VIEW } from '../combat/grid.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
 import { Sprite } from './sprite.js';
 
@@ -22,7 +22,7 @@ export async function loadPtArt() {
   };
 }
 
-export function createPtView({ scene, air, rig, art, foeSprite }) {
+export function createPtView({ scene, air, rig, art, foeSprite, faceOf = () => false }) {
   const sprites = new Map(), grassM = new Map(), fx = [], markM = new Map();
   let cursor = null, lastFight = null, lastPitch = 0;
   const flatMat = (map, color, add = false) => new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, alphaTest: add ? 0 : .3, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
@@ -43,6 +43,7 @@ export function createPtView({ scene, air, rig, art, foeSprite }) {
       let s = sprites.get(p.id);
       if (!s) { s = propSprite(p); if (!s) continue; s.flash = 0; sprites.set(p.id, s); scene.add(s.root); }
       s.root.position.set(tileX(p.c), 0, tileZ(p.r));
+      if (p.kind === 'dummy') s.face(faceOf(p.look || 'conscript'));
       if (p.kind === 'cube') s.setFrame(p.hp > p.max * 2 / 3 ? 0 : p.hp > p.max / 3 ? 1 : 2);
       else if (p.kind === 'bomb') s.setFrame(p.t < 1500 ? (Math.floor(f.gt / 120) % 2 ? 2 : 1) : 0);
       s.mat.emissiveIntensity = T.spriteGlow + (s.flash > 0 ? 1.5 * s.flash : 0);
@@ -78,7 +79,7 @@ export function createPtView({ scene, air, rig, art, foeSprite }) {
   }
 
   function flyer(map, w, h, from, to, ms, opts = {}) {
-    const m = bill(map, w, h, opts.color || 0xffffff); const a = from.clone(), b = to.clone();
+    const m = bill(map, w, h, opts.color || 0xffffff); const a = from.clone(), b = to.clone(); if (VIEW.flip) m.scale.x = -1;
     effect(m, ms, (u, o) => { o.position.lerpVectors(a, b, opts.back ? (u < .5 ? u * 2 : 2 - u * 2) : u); o.position.y += (opts.arc || 0) * Math.sin(u * Math.PI); o.quaternion.copy(rig.camera.quaternion);
       if (opts.spin && map && map.repeat.x === .5) map.offset.x = Math.floor(u * 12) % 2 ? .5 : 0;
       if (opts.trail && Math.random() < .5) air.spark(o.position.x, o.position.y, o.position.z, opts.trail, 1, { spread: .15, life: 180, grav: 0 }); });

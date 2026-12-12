@@ -215,7 +215,11 @@ export const GROUPS = [
     { k: 'atkGap', d: 1900, min: 500, max: 5000, step: 50, u: 'ms', hint: 'Scales the time between attacks (1900 = as authored).' },
     { k: 'enemyMove', d: 1, t: 'tog' }, { k: 'enemyAtk', d: 1, t: 'tog' }, { k: 'seek', d: 1, t: 'tog' }, { k: 'punish', d: 1, t: 'tog' },
     { k: 'hazards', d: 1, t: 'tog' },
-    { k: 'holeMs', d: 5000, min: 500, max: 20000, step: 250, u: 'ms' }, { k: 'crackMs', d: 9000, min: 500, max: 20000, step: 250, u: 'ms' },
+    { k: 'panelCrackHits', d: 15, min: 1, max: 40, step: 1, u: 'hits', hint: 'Hits a whole panel takes before it cracks. Any attack that lands on a panel hits it, Kit\'s or the enemy\'s. Also in the Testing Grounds\' top bar.' },
+    { k: 'panelHoleHits', d: 15, min: 1, max: 40, step: 1, u: 'hits', hint: 'Further hits a cracked panel takes before it breaks into a hole, which lasts the rest of the fight. Also in the Testing Grounds\' top bar.' },
+    { k: 'kitPanelHits', d: 1, t: 'tog', hint: 'Kit\'s attacks wear panels down too. Off: only the enemy\'s do. Also in the Testing Grounds\' top bar.' },
+    { k: 'panelCrackBonus', d: 2, min: 0, max: 20, step: 1, u: 'hits', hint: 'Extra hits from attacks and cards that crack panels (Fault Line, enemy attacks that leave cracks).' },
+    { k: 'panelHoleBonus', d: 4, min: 0, max: 20, step: 1, u: 'hits', hint: 'Extra hits from attacks and cards that break panels (Crack, enemy attacks that leave holes, Seize the Gate).' },
     { k: 'fireTick', d: 6, min: 0, max: 30, step: 1, u: 'HP' },
   ]},
   { h: 'Road: gold, pedlar, campfire', rows: [
@@ -235,9 +239,15 @@ export const GROUPS = [
     { k: 'mapPitch', d: 89, min: 45, max: 89.5, step: .5, u: '°', hint: 'The grid map: how straight down the camera looks at the board. 90 would be straight down.' },
     { k: 'mapFit', d: 1.12, min: .8, max: 1.8, step: .02, u: '×', hint: 'The grid map: room around the board, the start and the boss. Higher is further out.' },
     { k: 'mapCamMs', d: 650, min: 0, max: 2000, step: 25, u: 'ms', hint: 'The grid map: how long the camera takes to rise overhead after a floor.' },
+    { k: 'mapSwitch', d: .45, min: 0, max: 1, step: .05, hint: 'The grid map: the chance, per pair of neighbouring lanes per column, of a link that lets you change lanes. 0 keeps every lane straight; 1 links every pair.' },
+    { k: 'mapLinkGap', d: .25, min: 0, max: 1, step: .05, hint: 'The grid map: how far each route line stops short of a tile\'s centre, in tiles.' },
     { k: 'mapHopMs', d: 420, min: 100, max: 1200, step: 20, u: 'ms', hint: 'The grid map: the head\'s hop to the tile you picked, before the floor starts.' },
     { k: 'chibiSize', d: .62, min: .3, max: 1.2, step: .02, u: 'tiles', hint: 'The grid map: the size of Kit\'s head on the board.' },
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
+  ]},
+  { h: 'Sides', rows: [
+    { k: 'flipHalf', d: 1, t: 'tog', hint: 'On by default. From halfway through each act on, fights flip (bosses never do): Kit stands on the right and the enemy on the left. Left and right swap with them, so right still steps toward Kit\'s back. Also in the Testing Grounds\' top bar.' },
+    { k: 'flipLab', d: 0, t: 'tog', hint: 'Testing Grounds: fight flipped (each restart), to try the second half of an act.' },
   ]},
   { h: 'Treasure door', rows: [
     { k: 'doorChance', d: .1, min: 0, max: 1, step: .05, u: '', hint: 'Chance that a fight or elite has a door on your side. If it stands when you win, a rare ? opens beside you on the map.' },
@@ -340,6 +350,8 @@ export function applyTuning(text) {
   const got = Object.entries(o).filter(([k, v]) => k in DEF && typeof DEF[k] === 'number' && typeof v === 'number' && isFinite(v));
   Object.assign(T, DEF, Object.fromEntries(got)); save(); return got.length;
 }
+const rackRows = {};
+export function refreshRack(k) { if (rackRows[k]) rackRows[k](); }
 export function setT(k, v) { T[k] = v; save(); }
 
 export function buildRack(el) {
@@ -365,11 +377,13 @@ export function buildRack(el) {
         row.classList.add('tog');
         const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!T[r.k];
         inp.addEventListener('change', () => { T[r.k] = inp.checked ? 1 : 0; save(); });
+        rackRows[r.k] = () => { inp.checked = !!T[r.k]; };
         row.append(name, inp); det.append(row); continue;
       }
       const val = document.createElement('output'); val.textContent = fmt(r, T[r.k]);
       const inp = document.createElement('input'); Object.assign(inp, { type: 'range', min: r.min, max: r.max, step: r.step, value: T[r.k] });
       inp.addEventListener('input', () => { T[r.k] = +inp.value; val.textContent = fmt(r, T[r.k]); save(); });
+      rackRows[r.k] = () => { inp.value = T[r.k]; val.textContent = fmt(r, T[r.k]); };
       row.append(name, val, inp); det.append(row);
     }
     el.append(det);

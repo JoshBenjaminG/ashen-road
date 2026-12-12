@@ -56,7 +56,15 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const rows = [[node(0, 1, 'oath')]];
     for (let c = 1; c <= GRID_COLS; c++) rows.push([0, 1, 2].map(l => node(c, l, wpick(c <= GRID_NO_ELITE ? GRID_EARLY_TYPES : GRID_TYPES))));
     rows.push([node(GRID_ROWS - 1, 1, 'boss')]);
-    for (let r = 0; r < rows.length - 1; r++) for (const n of rows[r]) n.next = rows[r + 1].map(m => m.id);
+    for (let r = 0; r < rows.length - 1; r++) {
+      const A = rows[r], B = rows[r + 1];
+      if (A.length < 3 || B.length < 3) { for (const n of A) n.next = B.map(m => m.id); continue; }
+      A.forEach((n, l) => { n.next = [B[l].id]; });
+      for (const l of [0, 1]) if (rand() < T.mapSwitch) { const up = rand() < .5; A[up ? l + 1 : l].next.push(B[up ? l : l + 1].id); }
+      for (const n of A) n.next.sort((a, b) => +a.slice(1) - +b.slice(1));
+    }
+    const byId = Object.fromEntries(rows.flat().map(n => [n.id, n]));
+    for (const n of rows.slice(1, -2).flat()) for (const m of n.next.map(k => byId[k])) if (m.type === n.type && ['shop', 'elite', 'camp'].includes(n.type)) m.type = 'fight';
     const tiles = rows.slice(1, -1).flat();
     for (const t of ['shop', 'elite', 'camp']) if (!tiles.some(n => n.type === t)) { const c = tiles.filter(n => !['shop', 'elite', 'camp'].includes(n.type) && (t !== 'elite' || n.row > GRID_NO_ELITE)); if (c.length) rnd(c).type = t; }
     return { rows, style: 'grid' };
@@ -85,8 +93,9 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     return { rows, style: 'road' };
   }
   const nodeOf = id => run.map.rows.flat().find(n => n.id === id);
+  const choicesOf = here => (here ? here.next : []);
   function mapView() {
-    const here = nodeOf(run.node), choices = here ? here.next : [];
+    const here = nodeOf(run.node), choices = choicesOf(here);
     const boss = (ENEMIES[actOf().boss] || {}).name;
     const free = T.devMap && run.choosing;
     const fog = isGrid() && T.mapFog && here ? here.row + 3 : Infinity;
@@ -181,7 +190,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   function map(levelUp, notice) {
     run.choosing = true; save();
-    ui.show('map', { view: view(), levelUp, notice, nrows: perAct(), onEnter: enter });
+    ui.show('map', { view: view(), levelUp, notice, nrows: perAct(), onEnter: enter, onMenu: () => menu() });
   }
   function resume() {
     run = load(RUN_KEY); if (!run) return menu();
@@ -191,7 +200,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     map();
   }
   function enter(id) {
-    const here = nodeOf(run.node); if (!here || (!here.next.includes(id) && !(T.devMap && nodeOf(id) && nodeOf(id).row > 0))) return;
+    const here = nodeOf(run.node); if (!here || (!choicesOf(here).includes(id) && !(T.devMap && nodeOf(id) && nodeOf(id).row > 0))) return;
     run.node = id; run.path.push(id); run.floor = nodeOf(id).row; run.choosing = false; save();
     const n = nodeOf(id);
     cue('floor', n.row, () => cue('node', n.type, () => enterNode(n)));
@@ -213,13 +222,13 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
     const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;
     const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;
-    startFight({ enemyId, kind, door, stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
+    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
   function openDoor() {
     const here = nodeOf(run.node); if (!here) return;
     if (isGrid()) {
-      const ahead = (run.map.rows[here.row + 1] || []).filter(n => n.type !== 'boss' && n.type !== 'door'); if (!ahead.length) return;
+      const ahead = choicesOf(here).map(nodeOf).filter(n => n.type !== 'boss' && n.type !== 'door'); if (!ahead.length) return;
       const t = rnd(ahead); t.type = 'door'; t.door = true; log('door', 'Door', 'The door held. A tile ahead turned gold.'); return;
     }
     const row = run.map.rows[here.row], used = row.map(n => n.lane);

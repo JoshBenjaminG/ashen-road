@@ -20,10 +20,10 @@ export function createStage(first = 'ashroad') {
 
   const tiles = [], slab = new THREE.BoxGeometry(.93, .14, .93);
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-    const m = new THREE.Mesh(slab);
-    m.position.set(tileX(c) + (rand() - .5) * .008, .05 + (rand() - .5) * .025, tileZ(r) + (rand() - .5) * .008);
+    const m = new THREE.Mesh(slab), jx = (rand() - .5) * .008;
+    m.position.set(tileX(c) + jx, .05 + (rand() - .5) * .025, tileZ(r) + (rand() - .5) * .008);
     m.rotation.y = (rand() - .5) * .02; m.rotation.x = (rand() - .5) * .02; m.rotation.z = (rand() - .5) * .02;
-    m.receiveShadow = m.castShadow = true; m.userData = { c, r, baseY: m.position.y };
+    m.receiveShadow = m.castShadow = true; m.userData = { c, r, jx, baseY: m.position.y };
     scene.add(m); tiles.push(m);
   }
   const seam = new THREE.Mesh(new THREE.BoxGeometry(.03, .1, ROWS * TILE_D - .04)); seam.position.set(0, .03, 0); scene.add(seam);
@@ -57,9 +57,10 @@ export function createStage(first = 'ashroad') {
   }
   function setBorder(n) { n = Math.max(2, Math.min(4, n | 0)); if (n === border) return; border = n; paintSteal(); }
   function steal(on) { setBorder(on ? 4 : 3); }
+  function reflow() { for (const t of tiles) t.position.x = tileX(t.userData.c) + t.userData.jx; paintSteal(); }
   setEnv(first);
   return {
-    scene, tiles, flameTex, braziers, setEnv, steal, setBorder,
+    scene, tiles, flameTex, braziers, setEnv, steal, setBorder, reflow,
     get env() { return envId; }, get weather() { return env.weather; },
     get post() { return env.post || {}; },
     update(dt, time, camera) { env.update(dt, time, camera); },

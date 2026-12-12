@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
-import { TILE, tileX, tileZ } from '../combat/grid.js';
+import { TILE, boardX as tileX, tileZ } from '../combat/grid.js';
 import { H } from './pipeline.js';
 import { texture, blob } from '../stage/pixeltex.js';
 import { chibiCanvas, CHIBI_W, CHIBI_H } from './chibi.js';
@@ -67,6 +67,13 @@ export function createGridMap({ scene, air, palette }) {
       for (const el of grid.querySelectorAll('[data-gc]')) {
         _v.set(tileX(+el.dataset.gc), .12, tileZ(+el.dataset.gr)).project(camera);
         el.style.left = sx(_v).toFixed(1) + 'px'; el.style.top = sy(_v).toFixed(1) + 'px';
+      }
+      const gs = Math.max(8, sx(_v.set(tileX(1), .12, 0).project(camera)) - x0), cut = gs * T.mapLinkGap;
+      const pt = s => { const [c, r] = s.split(',').map(Number); _v.set(tileX(c), .12, tileZ(r)).project(camera); return [sx(_v), sy(_v)]; };
+      for (const ln of grid.querySelectorAll('line[data-a]')) {
+        const [ax, ay] = pt(ln.dataset.a), [bx, by] = pt(ln.dataset.b), d = Math.hypot(bx - ax, by - ay) || 1, u = Math.min(.45, cut / d);
+        ln.setAttribute('x1', (ax + (bx - ax) * u).toFixed(1)); ln.setAttribute('y1', (ay + (by - ay) * u).toFixed(1));
+        ln.setAttribute('x2', (bx - (bx - ax) * u).toFixed(1)); ln.setAttribute('y2', (by - (by - ay) * u).toFixed(1));
       }
     },
   };

@@ -85,7 +85,7 @@ for (const choice of [0, 1, 2]) {
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'map') {
       if (step === 0) { mix = r.run.map.rows.slice(1, -1).flat().map(n => n.type); T.mapFog = 1; fogged = r.view().map.map(row => row.every(n => n.state === 'fog')); T.mapFog = 0; }
-      if (step++ < 2) { const here = r.run.map.rows.flat().find(n => n.id === r.run.node), to = r.run.map.rows[here.row + 1][2]; to.type = 'fight'; return p.onEnter(to.id); }
+      if (step++ < 2) { const here = r.run.map.rows.flat().find(n => n.id === r.run.node), to = r.run.map.rows[here.row + 1].find(n => n.id === here.next.at(-1)); to.type = 'fight'; return p.onEnter(to.id); }
       return;
     }
     if (name === 'reward') return p.onPick(null);
@@ -94,11 +94,53 @@ for (const choice of [0, 1, 2]) {
   const rows = r.run.map.rows;
   ok(r.run.map.style === 'grid' && rows.length === GRID_ROWS && rows[0][0].type === 'oath' && rows[GRID_ROWS - 1][0].type === 'boss', 'the grid runs from the start to the boss');
   ok(rows.slice(1, -1).length === GRID_COLS && rows.slice(1, -1).every(c => c.length === 3 && c.map(n => n.lane).join() === '0,1,2'), 'the grid is 6 columns of 3 tiles');
-  ok(rows.slice(0, -1).every((c, k) => c.every(n => n.next.length === rows[k + 1].length && rows[k + 1].every(m => n.next.includes(m.id)))), 'every tile leads to every tile of the next column');
+  ok(rows[0][0].next.length === 3 && rows[GRID_COLS].every(n => n.next.join() === rows[GRID_ROWS - 1][0].id), 'the start leads to all three lanes, and every lane of the last column to the boss');
+  ok(rows.slice(1, GRID_COLS).every((c, k) => c.every((n, l) => n.next.includes(rows[k + 2][l].id) && n.next.every(id => Math.abs(rows[k + 2].findIndex(m => m.id === id) - l) <= 1))), 'every tile leads straight on in its lane, and at most one lane over');
   ok(mix && ['shop', 'elite', 'camp'].every(t => mix.includes(t)), 'a grid act has a pedlar, an elite and a campfire');
   ok(r.run.floor === 3 && seen.filter(s => s.startsWith('fight:')).length === 2, `two columns crossed on the grid (floor ${r.run.floor})`);
   ok(fogged && fogged.join() === 'false,false,false,true,true,true,true,false', `the fog hides columns 3 to 6 from the start, never the boss (${fogged})`);
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
+}
+{ let step = 0, views = [];
+  const H = (T.panelCrackHits + T.panelHoleHits), board = [[0, 0, 0], [H, H, H], [H, T.panelCrackHits, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const ui = { show(name, p) {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'reward') return p.onPick(null);
+    if (name !== 'map') return;
+    views.push(p.view);
+    if (step === 0) { step++; const t = r.run.map.rows[1][1]; t.type = 'fight'; return p.onEnter(t.id); }
+    if (step === 1) { step++; const R = r.run.map.rows, off = R[2].find(n => !R[1][1].next.includes(n.id)); if (off) { p.onEnter(off.id); if (r.run.floor !== 2) return; }
+      const on = R[2].find(n => n.id === R[1][1].next[0]); on.type = 'fight'; return p.onEnter(on.id); }
+  }, overlay() {}, close() {}, lab() {} };
+  const startFight = (o, onEnd) => onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', board });
+  const r = createRunner({ ui, startFight, content: base, mapStyle: 'grid' }); r.newRun();
+  const v = views[1], here = r.run.map.rows[1][1];
+  ok(v && v.board === undefined && v.map.flat().every(n => n.floor === undefined), 'a fight\'s cracks and holes never reach the map');
+  ok(v && v.map[2].filter(n => n.state === 'current').map(n => n.id).join() === here.next.join(), `only the linked tiles of the next column can be picked (${v && v.map[2].map(n => n.state)})`);
+  ok(r.run.floor === 3 && r.run.path.includes(here.next[0]), 'picking an unlinked tile does nothing; a linked one starts the floor');
+}
+{ let crossed = 0, stuck = 0, switches = 0;
+  for (let i = 0; i < 400; i++) {
+    const r = createRunner({ ui: { show(name, p) { if (name === 'oath') p.onConfirm(null); }, overlay() {}, close() {}, lab() {} }, startFight() {}, content: base, mapStyle: 'grid' }); r.newRun();
+    const R = r.run.map.rows;
+    for (let c = 1; c < GRID_COLS; c++) { const B = R[c + 1], ix = id => B.findIndex(m => m.id === id);
+      R[c].forEach(n => { if (!n.next.length) stuck++; switches += n.next.length - 1; });
+      if (R[c][0].next.map(ix).includes(1) && R[c][1].next.map(ix).includes(0)) crossed++;
+      if (R[c][1].next.map(ix).includes(2) && R[c][2].next.map(ix).includes(1)) crossed++; }
+  }
+  ok(!crossed, `routes never cross (${crossed} crossings in 400 maps)`);
+  ok(!stuck, `every tile has a way on (${stuck} dead ends)`);
+  ok(switches > 400 * 2, `lane changes turn up (${(switches / 400).toFixed(1)} per map)`);
+}
+{ let menuP = null, done = false;
+  const { r, seen } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map' && !done) { done = true; return p.onMenu(); }
+    if (name === 'menu' && done) menuP = p;
+  }, { mapStyle: 'grid' });
+  r.newRun();
+  ok(menuP && menuP.saved && seen.slice(-2).join() === 'map,menu', `the grid map's Main menu goes to the menu with the run saved (${seen.slice(-3)})`);
+  if (menuP) { menuP.onContinue(); ok(seen[seen.length - 1] === 'map' && r.run.floor === 0, 'Continue from the menu comes back to the map where it was'); }
 }
 { let early = 0, none = 0;
   for (let k = 0; k < 400; k++) {
@@ -256,6 +298,20 @@ for (const choice of [0, 1, 2]) {
     ok(items && items.every(it => it.kind === 'remove' || (it.kind === 'card' && C.CARDS[it.card.id].pt)), `playtest ${site}: offered ${items && items.map(it => it.kind === 'card' ? it.card.id : it.kind)}`);
   }
   T.pt02 = was;
+}
+{ const rows = [];
+  const { r, fights } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map') { if ((r.run.act || 0) > 0) return; for (const row of r.run.map.rows.slice(1, -1)) for (const n of row) n.type = 'fight';
+      const n = p.view.map.flat().find(x => x.state === 'current'); if (n) { rows.push(n.row); p.onEnter(n.id); } return; }
+    if (name === 'reward') return p.onPick(null);
+    if (name === 'cardPick') return p.onPick(null);
+    if (p && p.onContinue) return p.onContinue();
+  }, { mapStyle: 'grid' });
+  r.newRun();
+  const per = GRID_COLS + 2, got = fights.slice(0, rows.length).map((f, i) => [rows[i], f.half]);
+  ok(got.length >= GRID_COLS, `flip at half act: only ${got.length} fights in act 1`);
+  for (const [row, half] of got) ok(half === row * 2 >= per, `flip at half act: column ${row} should${row * 2 >= per ? '' : ' not'} be flagged half`);
 }
 
 console.log(fails ? fails + ' FAILED' : 'ALL RUN CHECKS PASSED'); process.exit(fails ? 1 : 0);

@@ -54,6 +54,8 @@ export class Sprite {
     else { t.repeat.set(f.w / A.w, f.h / A.h); t.offset.set(f.x / A.w, 1 - (f.y + f.h) / A.h); }
   }
 
+  face(flip) { flip = !!flip; if (flip === this.flip) return; this.flip = flip; const i = this.frame; this.frame = -1; this.setFrame(i); }
+
   update(camera, pitch) {
     const f = this.f; this.mat.emissiveIntensity = T.spriteGlow;
     this.root.getWorldPosition(_p);
