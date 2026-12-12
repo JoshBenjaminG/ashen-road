@@ -86,8 +86,8 @@ export function createBoss(x) {
   }
   function tell(b) {
     const mv = moves[b.move]; if (!mv) return;
-    const tiles = lockTiles(b.lock || mv.lock || 'tile'), v = speed();
-    for (const h of b.hits) x.warn(mv, tiles, Math.max(60, (h - b.tell) / v));
+    const tiles = lockTiles(b.lock || mv.lock || 'tile'), v = speed(), at = [x.P.c, x.P.r];
+    for (const h of b.hits) x.warn(mv, tiles, Math.max(60, (h - b.tell) / v), at);
     s.log.beat = mv.name;
   }
   function finish(recOverride) {

@@ -175,12 +175,19 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const kitStrikes = (tiles, n = 1) => { if (T.kitPanelHits) strikeTiles(tiles, n); };
   const rowTiles = (r, c0, c1) => { const t = []; for (let c = c0; c <= Math.min(5, c1); c++) t.push([c, r]); return t; };
   function stepOff(c, r) { if (floorOf(HITS[c][r]) === 'hole' && !isHole(c, r)) { PAN[c][r] = lasting('hole'); emit('panel', { c, r, k: 'hole' }); } }
+  function leftOn(w) {
+    const ts = w.spared || w.tiles, lv = w.atk && w.atk.leave;
+    if (!lv || !lv.center) return ts;
+    const [cc, cr] = w.at || (ts.length === 3 && ts.every(t => t[0] === ts[1][0]) ? ts[1] : ts[0]);
+    return ts.filter(([c, r]) => c === cc && r === cr);
+  }
   function leavePanels(tiles, lv) {
     if (!T.hazards || !lv) return;
     for (const [c, r] of tiles) {
       if (c < 0 || c > 2 || isHole(c, r)) continue;
       if (lv.k === 'fire') { PAN[c][r] = { k: 'fire', t: lv.ms || 2500, t0: lv.ms || 2500, tick: 0 }; emit('panel', { c, r, k: 'fire' }); continue; }
-      strikeTile(c, r, lv.k === 'hole' ? T.panelHoleBonus : T.panelCrackBonus);
+      const n = lv.k === 'hole' ? T.panelHoleBonus : T.panelCrackBonus;
+      strikeTile(c, r, lv.now ? Math.max(n, (lv.k === 'hole' ? panelMax() : T.panelCrackHits) - HITS[c][r]) : n);
     }
   }
 
@@ -429,9 +436,9 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     return [[pc, pr]];
   }
   const enemyBusy = () => later.some(l => l.enemy && l.foe === E);
-  function bossWarn(mv, tiles, dur) {
+  function bossWarn(mv, tiles, dur, at) {
     const a = { ...mv, windup: Math.round(dur) }, dmg = Math.round(mv.dmg * T.enemyDmg * (E.dmgMult || 1));
-    warns.push({ parryable: mv.parryable !== false, guardable: mv.guard !== false, atk: a, rep: 0, dmg, tiles, t: 0, dur });
+    warns.push({ parryable: mv.parryable !== false, guardable: mv.guard !== false, atk: a, rep: 0, dmg, tiles, t: 0, dur, at });
     E.charge = dur; E.cT0 = gt; E.atk = a; E.last = { tiles, dmg, name: mv.name }; emit('warn', { atk: a });
   }
   function bossMove(c, r) { eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
@@ -463,7 +470,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       while (lc <= 5 && (isHole(lc, tr) || otherAt(lc, tr))) lc++;
       if (lc <= 5 && (lc !== E.c || tr !== E.r)) { emit('blink', { who: 'e', from: [E.c, E.r], to: [lc, tr] }); E.home = E.home || { c: E.c, r: E.r }; E.c = lc; E.r = tr; E.x = E.fx = lc; E.y = E.fy = tr; E.mt = 1; }
     }
-    emit('land', { tiles: w.tiles, atk: a, defl: w.defl || null }); leavePanels(w.spared || w.tiles, a && a.leave);
+    emit('land', { tiles: w.tiles, atk: a, defl: w.defl || null }); leavePanels(leftOn(w), a && a.leave);
     if (a && a.rip) { const hit = !P.dead && P.r === E.r; emit('shot', { r: E.r, c0: E.ripC ?? E.c, c1: hit ? P.c : -1, kind: 'slab', foe: true }); E.ripC = null; }
     if (a && a.steal && !E.dead) enemySteal(a.steal);
     if (a && a.repeat && w.rep < a.repeat.n && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.repeat.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, w.rep + 1); } });
@@ -507,7 +514,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (door && door.hp > 0 && onTiles(w.tiles, door.c, door.r)) { door.hp--; emit(door.hp > 0 ? 'doorHit' : 'doorBreak', { c: door.c, r: door.r, hp: door.hp }); }
     if (pt) pt.onLand(w);
     if (!w.sub) enemyLand(w);
-    else { emit('land', { tiles: w.tiles, atk: w.atk, sub: true, defl: w.defl || null }); leavePanels(w.spared || w.tiles, w.atk && w.atk.leave);
+    else { emit('land', { tiles: w.tiles, atk: w.atk, sub: true, defl: w.defl || null }); leavePanels(leftOn(w), w.atk && w.atk.leave);
       const a = w.atk; if (a && a.then && !warns.some(x => x.wave) && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } }); }
   }
   function foeTick(dt) {

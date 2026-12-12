@@ -1099,7 +1099,9 @@ export const ENEMIES = {
         "dmg": 32,
         "fx": "shock",
         "leave": {
-          "k": "crack"
+          "k": "crack",
+          "center": true,
+          "now": true
         },
         "parryable": false,
         "guard": false,

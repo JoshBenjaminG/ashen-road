@@ -55,6 +55,9 @@ ok(ACTS.map(a => a.boss).join() === 'architect,blind_ronin,hollow_sovereign' && 
 { const f = boss('blind_ronin', { seq: 3, at: [1, 1] }); untilSeq(f);
   const evs = play(f, 1700, { 700: x => x.devPosture(200) });
   ok(!evs.some(e => e.k === 'warn' && e.atk && e.atk.id === 'pursuit'), 'Ronin, Pursuit: breaking posture during the Return Cut cancels the Pursuit'); }
+for (const r0 of [1, 0]) { const f = boss('blind_ronin', { seq: 2, at: [1, r0] }); untilSeq(f);
+  const evs = play(f, 1800, { 1000: goTo(0, r0) }), k = (c, r) => f.PAN[c][r] && f.PAN[c][r].k, rows = r0 ? [0, 2] : [1];
+  ok(evs.some(e => e.k === 'land' && e.atk && e.atk.id === 'falling_moon') && k(1, r0) === 'crack' && rows.every(r => k(1, r) !== 'crack'), `Ronin, Falling Moon: the crack is left on the centre tile only, Kit on row ${r0} (${[0, 1, 2].map(r => k(1, r) || '-').join(' ')})`); }
 { const f = boss('blind_ronin', { seq: 1, at: [1, 2] }); untilSeq(f); play(f, 300);
   ok(f.E.r === 2 && f.E.c === 3, `Ronin: he steps to the front cell in Kit's row as a sequence opens (${f.E.c},${f.E.r})`); }
 
