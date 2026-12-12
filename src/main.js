@@ -1,4 +1,4 @@
-import { T, buildRack, setT, RACK_ACTIONS } from './tuning.js';
+import { T, buildRack, setT, refreshRack, RACK_ACTIONS } from './tuning.js';
 import { createPipeline, RES } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { createStage, STAGES } from './stage/stage.js';
@@ -140,13 +140,13 @@ let mapStyle = 'grid'; try { const k = localStorage.getItem('ashenHD.mapStyle');
 function gridFor(name, p, snap) {
   if (name === 'map' && p.view && p.view.mapStyle === 'grid') {
     const here = p.view.map.flat().find(n => n.state === 'here');
-    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position);
+    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position); view.showBoard(p.view.board);
   } else { if (gridmap.active) gridmap.leave(); rig.top(false, true); }
 }
 function gridProps(p) {
   if (!(p.view && p.view.mapStyle === 'grid')) return p;
-  const go = p.onEnter;
-  return { ...p, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n || n.state !== 'current') return;
+  const go = p.onEnter, toMenu = p.onMenu;
+  return { ...p, onMenu: () => { if (!gridmap.busy && toMenu) toMenu(); }, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n || n.state !== 'current') return;
     if (!gridmap.active) return go(id);
     if (gridmap.hop(tileOfNode(n), () => go(id))) stageEl.querySelector(`.scr .gnode[data-id="${id}"]`)?.classList.add('to'); } };
 }
@@ -193,8 +193,21 @@ stageSel.addEventListener('change', () => { labStage = stageSel.value; try { loc
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
 const mapSel = document.getElementById('mapSel'); mapSel.value = mapStyle;
 mapSel.addEventListener('change', () => { mapStyle = mapSel.value === 'road' ? 'road' : 'grid'; try { localStorage.setItem('ashenHD.mapStyle', mapStyle); } catch (e) {} mapSel.blur(); });
+const hitSliders = [['crackHits', 'panelCrackHits'], ['holeHits', 'panelHoleHits']].map(([id, k]) => {
+  const el = document.getElementById(id), out = el.nextElementSibling;
+  const show = () => { el.value = T[k]; out.textContent = T[k]; };
+  el.addEventListener('input', () => { setT(k, +el.value); out.textContent = T[k]; refreshRack(k); });
+  el.addEventListener('change', () => el.blur());
+  show(); return show;
+});
+const kitHitsEl = document.getElementById('kitHits'), showKitHits = () => { kitHitsEl.checked = !!T.kitPanelHits; };
+kitHitsEl.addEventListener('change', () => { setT('kitPanelHits', kitHitsEl.checked ? 1 : 0); refreshRack('kitPanelHits'); kitHitsEl.blur(); });
+hitSliders.push(showKitHits); showKitHits();
+rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
+rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
+  hitSliders.forEach(f => f());
   setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null);
   if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });

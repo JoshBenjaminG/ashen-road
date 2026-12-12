@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { tileX, tileZ } from '../combat/grid.js';
-import { SEQ } from '../combat/fight.js';
+import { SEQ, panelFloor } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
 import { retro, cardSfx } from '../audio.js';
 
@@ -161,7 +161,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'steal': stage.setBorder(e.border ?? (e.on ? 4 : 3));
         if (e.border === 2) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(2), TOP + .02, tileZ(r)), 0xff5a3a, 360, 1); sfx.steal(); }
         if (e.on) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(3), TOP + .02, tileZ(r)), 0x5ad0ff, 360, 1); sfx.steal(); } break;
-      case 'panel': if (e.k) retro(e.k === 'hole' ? 'panel_break_hole' : e.k === 'fire' ? 'panel_ignite' : 'panel_crack', .8);
+      case 'panel': if (e.k && !e.quiet) retro(e.k === 'hole' ? 'panel_break_hole' : e.k === 'fire' ? 'panel_ignite' : 'panel_crack', .8);
         if (e.c >= 3 && e.k) { const p = tilePos(e.c, e.r, .2); air.puff(p.x, p.z, 10); air.spark(p.x, .2, p.z, 0xb8a48c, 10, { up: 1.2, spread: 1, life: 400 }); } break;
       case 'hit': foeFlash = 1; air.spark(ep.x, ep.y, ep.z, e.crit ? 0xe0bf62 : 0xffe6a0, e.crit ? 18 : 10, { spread: 2 });
         lightUp(ep.x, .7, ep.z, 0xffe0a0, 4); rig.shake(e.crit ? .5 : .32); (e.crit ? sfx.crit : sfx.hit)(); input.rumble(.5, .7, 90 + T.hitstop); break;
@@ -323,5 +323,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(A.idle.cells[0]); kitSprite.lift = 0;
     if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(foeSprite.sheet.meta.anims.idle.cells[0]); foeDeadAt = -1; foeSprite.shadow.visible = true; }
   }
-  return { update, reset, onEvent, setFoe, place };
+  function showBoard(board) {
+    for (const cl of cells) { const h = board ? (board[cl.c] || [])[cl.r] || 0 : 0;
+      const k = panelFloor(h); cl.crack.visible = k === 'crack'; cl.slab.visible = k !== 'hole'; }
+  }
+  return { update, reset, onEvent, setFoe, place, showBoard };
 }

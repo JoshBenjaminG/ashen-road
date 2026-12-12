@@ -100,6 +100,36 @@ for (const choice of [0, 1, 2]) {
   ok(fogged && fogged.join() === 'false,false,false,true,true,true,true,false', `the fog hides columns 3 to 6 from the start, never the boss (${fogged})`);
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
 }
+{ let step = 0, views = [], boardAtFight = [];
+  const H = (T.panelCrackHits + T.panelHoleHits), board = [[0, 0, 0], [H, H, H], [H, T.panelCrackHits, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const ui = { show(name, p) {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'reward') return p.onPick(null);
+    if (name !== 'map') return;
+    views.push(p.view);
+    if (step === 0) { step++; const t = r.run.map.rows[1][0]; t.type = 'fight'; return p.onEnter(t.id); }
+    if (step === 1) { step++; const R = r.run.map.rows; R[3].forEach(n => { n.type = 'fight'; });
+      const blocked = R[2][0].id; p.onEnter(blocked); if (r.run.floor !== 2) return;
+      return p.onEnter(R[3][1].id); }
+  }, overlay() {}, close() {}, lab() {} };
+  const startFight = (o, onEnd) => { boardAtFight.push(r.run.board); onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', board }); };
+  const r = createRunner({ ui, startFight, content: base, mapStyle: 'grid' }); r.newRun();
+  const v = views[1], at = (row, lane) => v.map[row].find(n => n.lane === lane);
+  ok(v && at(2, 0).floor === 'hole' && at(2, 1).floor === 'hole' && at(2, 2).floor === 'hole' && at(3, 1).floor === 'crack' && !at(3, 2).floor, `the map shows the last fight's cracks and holes (${v && v.map[3].map(n => n.floor)})`);
+  ok(v && v.map[2].every(n => n.state !== 'current') && v.map[3].filter(n => n.state === 'current').length === 2, 'with column 2 all holes, Kit picks from column 3, holes excepted');
+  ok(r.run.node === r.run.map.rows[3][1].id && step === 2, 'picking a hole does nothing; the cracked tile in column 3 can be picked');
+  ok(boardAtFight[1] === null && JSON.stringify(v.board) === JSON.stringify(board), 'the board is back to whole when the next fight starts');
+}
+{ let menuP = null, done = false;
+  const { r, seen } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map' && !done) { done = true; return p.onMenu(); }
+    if (name === 'menu' && done) menuP = p;
+  }, { mapStyle: 'grid' });
+  r.newRun();
+  ok(menuP && menuP.saved && seen.slice(-2).join() === 'map,menu', `the grid map's Main menu goes to the menu with the run saved (${seen.slice(-3)})`);
+  if (menuP) { menuP.onContinue(); ok(seen[seen.length - 1] === 'map' && r.run.floor === 0, 'Continue from the menu comes back to the map where it was'); }
+}
 { let early = 0, none = 0;
   for (let k = 0; k < 400; k++) {
     const r = createRunner({ ui: { show(name, p) { if (name === 'oath') p.onConfirm(null); }, overlay() {}, close() {}, lab() {} }, startFight() {}, content: base, mapStyle: 'grid' }); r.newRun();

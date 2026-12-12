@@ -87,7 +87,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Panel Steal** makes the enemy's front column Kit's for 10 s (15 s upgraded). An enemy standing on it is shoved back a column. She can step onto it, and the enemy's attacks reach it. When it ends the column goes back, and Kit steps back with it if she's on it.
   - **Enemies use panels too.** The Keybearer's **Seize the Gate** is telegraphed on Kit's front column. When it lands, that column is the enemy's for 8 s: Kit is pushed back off it, and the enemy may step onto it. The Sapper's **Tear and Hurl** steps into her row and tears up a panel on its side as the telegraph starts. The panel is the one in front of it, or the one it stands on, which cracks. It throws the panel down her row when the attack lands.
   - **Steals cancel each other.** A Panel Steal first wins back a column the enemy holds, and Seize the Gate first wins back a column Kit holds. Whoever is left on the wrong side of the border steps back.
-  - **Crack** tears up the panel in front of Kit, on either side, leaving a hole for 4 s. It throws the panel down the row, and the panel hits the first enemy in it. With an enemy standing on that panel, the panel cracks instead and the throw hits the enemy at once. Enemies don't step into holes.
+  - **Crack** tears at the panel in front of Kit, on either side, for 1 hit plus `panelHoleBonus`. It throws the panel down the row, and the panel hits the first enemy in it. Enemies don't step into holes.
 
 ### Focus and the draft
 - The flask button drinks. Holding the **Focus** button (its own button: G, or Y on a pad) charges Focus, which unlocks 8 s into each bout.
@@ -134,10 +134,12 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
   - **Unguardable** and **undeflectable** attacks.
 - **Phase 2** at half HP: new attacks are added, the gaps between attacks shrink, and a banner names the change.
 - **Panel hazards:**
-  - A **crack** breaks into a hole when you step off it.
-  - A **hole** can't be entered.
-  - **Fire** burns you for 6 every 0.5 s and can't be guarded.
-  - Holes mend after 5 s and cracks after 9 s. There are never more than four broken panels at once, and all panels mend at the start of each fight.
+  - **Panels wear down.** Every panel has three states: whole, **cracked** and a **hole**. Any attack that lands on a panel hits it once, Kit's or the enemy's, whoever is standing there or not: a multi-hit attack hits it once a hit, and a wave once on every panel it crosses. Fifteen hits (`panelCrackHits`) crack a panel, and fifteen more (`panelHoleHits`) make it a hole; both are sliders in the Testing Grounds' top bar (**Crack after**, **Hole after**) as well as in Tuning. **Kit breaks panels** there (`kitPanelHits`, on by default) switches off the wear from Kit's attacks; the enemy's always count.
+  - Cracks and holes last the rest of the fight: nothing mends on a timer. A cracked panel is only a warning.
+  - A **hole** can't be entered. A panel worn through while someone stands on it holds, cracked, until they step off; then it breaks.
+  - Attacks and cards that cracked or broke panels outright now add extra hits: `panelCrackBonus` (2) for cracking ones (Fault Line, enemy attacks that leave cracks), `panelHoleBonus` (4) for breaking ones (Crack, enemy attacks that leave holes, Tear and Hurl).
+  - **Fire** burns you for 6 every 0.5 s and can't be guarded. It burns on top of a panel for its own time, then the panel shows its state again.
+  - **On the grid map**, the last fight's board stays as it was: cracked tiles show cracked, and holes are gone from the board. A hole can't be picked; if all three tiles of the next column are holes, Kit picks from the column after. The board is whole again when the next fight starts.
 - **Fairness:** every attack must be avoidable with Battle Network movement (a 250 ms reaction, then a step), or by deflecting, guarding or rolling. The fairness check is ported too.
 
 ### Feel
@@ -175,6 +177,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - **Oath:** Kit's character card (her perk and stats), then a bonus card picked from 3. With one character the select screen is simple, but it stays a screen so more characters can return later.
 - **The grid map** (the default): the combat board seen from overhead is the map. Six columns of three tiles, the start off the board to the left and the boss off it to the right: eight floors an act. From any tile (or the start) you may take any of the three tiles in the next column; the boss follows column 6. Each tile is drawn from the road's mix averaged over its middle rows (about 41% fights, 24% events, 16% campfires, 11% elites, 9% pedlars), and every act has at least one pedlar, elite and campfire. Columns 1 and 2 never hold an elite (`GRID_NO_ELITE`): their tiles are drawn from the same mix without elites. Nothing of it shows in a fight.
   - After a floor (the reward, an event, the pedlar, a campfire), Continue doesn't open a map screen: the camera rises over the board (`mapCamMs`) to look straight down (`mapPitch`, framed by `mapFit`), Kit's fighter puffs away and a cute 2D head (a placeholder for now: `src/render/chibi.js`) pops in on the tile she last chose (the start, at an act's beginning). Each tile shows its icon; the three you can take glow. Pick one and the head hops there (`mapHopMs`), then the floor starts.
+  - A **Main menu** button sits at the bottom left: the run is saved there, and Continue on the menu comes back to the same spot. It does nothing while the head is mid-hop.
   - **Fog of war** (Tuning → `mapFog`, off by default): tiles three or more columns ahead of Kit's are hidden. The boss always shows.
   - The **Door** on the grid: a door that stands turns a random tile of the next column gold (a rare ?); fights in column 6 have no door. The **bloodstain** marks a tile in the column you fell in.
   - The map viewer (M, or the top bar) shows the grid drawn flat. **In a fight**, M (or the pause menu's The road) shows it small at the top, and the fight carries on; M again hides it.

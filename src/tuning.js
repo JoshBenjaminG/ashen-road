@@ -205,7 +205,11 @@ export const GROUPS = [
     { k: 'atkGap', d: 1900, min: 500, max: 5000, step: 50, u: 'ms', hint: 'Scales the time between attacks (1900 = as authored).' },
     { k: 'enemyMove', d: 1, t: 'tog' }, { k: 'enemyAtk', d: 1, t: 'tog' }, { k: 'seek', d: 1, t: 'tog' }, { k: 'punish', d: 1, t: 'tog' },
     { k: 'hazards', d: 1, t: 'tog' },
-    { k: 'holeMs', d: 5000, min: 500, max: 20000, step: 250, u: 'ms' }, { k: 'crackMs', d: 9000, min: 500, max: 20000, step: 250, u: 'ms' },
+    { k: 'panelCrackHits', d: 15, min: 1, max: 40, step: 1, u: 'hits', hint: 'Hits a whole panel takes before it cracks. Any attack that lands on a panel hits it, Kit\'s or the enemy\'s. Also in the Testing Grounds\' top bar.' },
+    { k: 'panelHoleHits', d: 15, min: 1, max: 40, step: 1, u: 'hits', hint: 'Further hits a cracked panel takes before it breaks into a hole, which lasts the rest of the fight. Also in the Testing Grounds\' top bar.' },
+    { k: 'kitPanelHits', d: 1, t: 'tog', hint: 'Kit\'s attacks wear panels down too. Off: only the enemy\'s do. Also in the Testing Grounds\' top bar.' },
+    { k: 'panelCrackBonus', d: 2, min: 0, max: 20, step: 1, u: 'hits', hint: 'Extra hits from attacks and cards that crack panels (Fault Line, enemy attacks that leave cracks).' },
+    { k: 'panelHoleBonus', d: 4, min: 0, max: 20, step: 1, u: 'hits', hint: 'Extra hits from attacks and cards that break panels (Crack, enemy attacks that leave holes, Seize the Gate).' },
     { k: 'fireTick', d: 6, min: 0, max: 30, step: 1, u: 'HP' },
   ]},
   { h: 'Road: gold, pedlar, campfire', rows: [
@@ -330,6 +334,8 @@ export function applyTuning(text) {
   const got = Object.entries(o).filter(([k, v]) => k in DEF && typeof DEF[k] === 'number' && typeof v === 'number' && isFinite(v));
   Object.assign(T, DEF, Object.fromEntries(got)); save(); return got.length;
 }
+const rackRows = {};
+export function refreshRack(k) { if (rackRows[k]) rackRows[k](); }
 export function setT(k, v) { T[k] = v; save(); }
 
 export function buildRack(el) {
@@ -355,11 +361,13 @@ export function buildRack(el) {
         row.classList.add('tog');
         const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = !!T[r.k];
         inp.addEventListener('change', () => { T[r.k] = inp.checked ? 1 : 0; save(); });
+        rackRows[r.k] = () => { inp.checked = !!T[r.k]; };
         row.append(name, inp); det.append(row); continue;
       }
       const val = document.createElement('output'); val.textContent = fmt(r, T[r.k]);
       const inp = document.createElement('input'); Object.assign(inp, { type: 'range', min: r.min, max: r.max, step: r.step, value: T[r.k] });
       inp.addEventListener('input', () => { T[r.k] = +inp.value; val.textContent = fmt(r, T[r.k]); save(); });
+      rackRows[r.k] = () => { inp.value = T[r.k]; val.textContent = fmt(r, T[r.k]); };
       row.append(name, val, inp); det.append(row);
     }
     el.append(det);
