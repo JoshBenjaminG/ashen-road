@@ -11,9 +11,11 @@ rules = subprocess.run(['node', os.path.join(ROOT, 'tools/test_rules.mjs')], cap
 print('rules:', rules.stdout.strip().splitlines()[-1] if rules.stdout.strip() else rules.stderr.strip()[-300:])
 fair = subprocess.run(['node', os.path.join(ROOT, 'tools/fairness.mjs')], capture_output=True, text=True)
 print('fairness:', fair.stdout.strip().splitlines()[-1] if fair.stdout.strip() else fair.stderr.strip()[-300:])
+ptt = subprocess.run(['node', os.path.join(ROOT, 'tools/test_pt.mjs')], capture_output=True, text=True)
+print('playtest:', ptt.stdout.strip().splitlines()[-1] if ptt.stdout.strip() else ptt.stderr.strip()[-300:])
 runt = subprocess.run(['node', os.path.join(ROOT, 'tools/test_run.mjs')], capture_output=True, text=True)
 print('run rules:', runt.stdout.strip().splitlines()[-1] if runt.stdout.strip() else runt.stderr.strip()[-300:])
-fails = ([] if val.returncode == 0 else ['content check failed (node tools/validate.mjs)']) + ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed']) + ([] if runt.returncode == 0 else ['run rule tests failed'])
+fails = ([] if ptt.returncode == 0 else ['playtest card checks failed (node tools/test_pt.mjs)']) + ([] if val.returncode == 0 else ['content check failed (node tools/validate.mjs)']) + ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed']) + ([] if runt.returncode == 0 else ['run rule tests failed'])
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass

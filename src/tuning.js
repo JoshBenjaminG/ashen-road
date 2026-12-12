@@ -29,6 +29,10 @@ export const GROUPS = [
   ]},
   { h: 'Playtest 02', rows: [
     { k: 'pt02', d: 1, t: 'tog', hint: "New runs and the Testing Grounds start with the playtest's ten-card deck (Cannon, Long Sword, Wide Sword, Grenade, Brace, Quick Study), no bonus card and no starting relic. Saves already going keep their decks." },
+    { k: 'ptStrikeDmg', d: 25, min: 0, max: 100, step: 5, u: '', hint: "Everything Burns' Ember Strike: once every attack is exhausted, using an empty slot strikes one tile ahead for this." },
+    { k: 'ptStrikeRec', d: 1000, min: 100, max: 3000, step: 50, u: 'ms', hint: "The Ember Strike's recovery." },
+    { k: 'ptGuardCut', d: .25, min: 0, max: 1, step: .05, u: '×', hint: "A guarding playtest enemy (the Shield bearer) takes this share of damage, and no posture, until a Hammer breaks its guard." },
+    { k: 'ptGuardBreakMs', d: 2500, min: 0, max: 8000, step: 100, u: 'ms', hint: 'How long a broken guard stays down.' },
     { k: 'blockCap', d: 50, min: 0, max: 200, step: 5, u: '', hint: 'Block stacks up to this. Block soaks HP damage after guard and armour, and clears when the draft opens.' },
   ]},
   { h: 'Music', rows: [
