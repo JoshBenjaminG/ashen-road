@@ -1,6 +1,5 @@
 import { T } from '../tuning.js';
 import { copy, copyEntry, reserveUids, withCode } from '../combat/codes.js';
-import { panelFloor } from '../combat/fight.js';
 
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;
@@ -43,7 +42,15 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const rows = [[node(0, 1, 'oath')]];
     for (let c = 1; c <= GRID_COLS; c++) rows.push([0, 1, 2].map(l => node(c, l, wpick(c <= GRID_NO_ELITE ? GRID_EARLY_TYPES : GRID_TYPES))));
     rows.push([node(GRID_ROWS - 1, 1, 'boss')]);
-    for (let r = 0; r < rows.length - 1; r++) for (const n of rows[r]) n.next = rows[r + 1].map(m => m.id);
+    for (let r = 0; r < rows.length - 1; r++) {
+      const A = rows[r], B = rows[r + 1];
+      if (A.length < 3 || B.length < 3) { for (const n of A) n.next = B.map(m => m.id); continue; }
+      A.forEach((n, l) => { n.next = [B[l].id]; });
+      for (const l of [0, 1]) if (rand() < T.mapSwitch) { const up = rand() < .5; A[up ? l + 1 : l].next.push(B[up ? l : l + 1].id); }
+      for (const n of A) n.next.sort((a, b) => +a.slice(1) - +b.slice(1));
+    }
+    const byId = Object.fromEntries(rows.flat().map(n => [n.id, n]));
+    for (const n of rows.slice(1, -2).flat()) for (const m of n.next.map(k => byId[k])) if (m.type === n.type && ['shop', 'elite', 'camp'].includes(n.type)) m.type = 'fight';
     const tiles = rows.slice(1, -1).flat();
     for (const t of ['shop', 'elite', 'camp']) if (!tiles.some(n => n.type === t)) { const c = tiles.filter(n => !['shop', 'elite', 'camp'].includes(n.type) && (t !== 'elite' || n.row > GRID_NO_ELITE)); if (c.length) rnd(c).type = t; }
     return { rows, style: 'grid' };
@@ -72,25 +79,14 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     return { rows, style: 'road' };
   }
   const nodeOf = id => run.map.rows.flat().find(n => n.id === id);
-  function floorAt(n) {
-    if (!isGrid() || !run.board || !n || n.type === 'oath' || n.type === 'boss') return null;
-    const h = (run.board[n.row - 1] || [])[n.lane] || 0;
-    return panelFloor(h);
-  }
-  function choicesOf(here) {
-    if (!here) return [];
-    if (!isGrid()) return here.next;
-    const R = run.map.rows;
-    for (let r = here.row + 1; r < R.length; r++) { const open = R[r].filter(n => floorAt(n) !== 'hole'); if (open.length) return open.map(n => n.id); }
-    return [];
-  }
+  const choicesOf = here => (here ? here.next : []);
   function mapView() {
     const here = nodeOf(run.node), choices = choicesOf(here);
     const boss = (ENEMIES[actOf().boss] || {}).name;
     const free = T.devMap && run.choosing;
     const fog = isGrid() && T.mapFog && here ? here.row + 3 : Infinity;
     return run.map.rows.map(row => row.map(n => { const state = free && n.id !== run.node && n.row > 0 ? 'current' : n.id === run.node ? 'here' : run.path.includes(n.id) ? 'done' : run.choosing && choices.includes(n.id) ? 'current' : n.row <= run.floor ? 'passed' : 'locked';
-      return n.row >= fog && n.type !== 'boss' && state === 'locked' ? { id: n.id, row: n.row, lane: n.lane, type: 'fog', next: n.next, state: 'fog' } : { ...n, name: n.type === 'boss' ? boss : undefined, state, floor: floorAt(n) }; }));
+      return n.row >= fog && n.type !== 'boss' && state === 'locked' ? { id: n.id, row: n.row, lane: n.lane, type: 'fog', next: n.next, state: 'fog' } : { ...n, name: n.type === 'boss' ? boss : undefined, state }; }));
   }
 
   const relicMods = () => { const m = {}; for (const id of run.relics) for (const [k, v] of Object.entries((RELICS[id] || {}).mods || {})) m[k] = /Mult$/.test(k) ? (m[k] ?? 1) * v : (m[k] || 0) + v; return m; };
@@ -122,7 +118,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
 
   const view = () => run && { hp: run.hp, maxHp: run.maxHp, gold: run.gold, deck: run.deck, relics: run.relics, flasks: flaskNow(), flaskCap: flaskCap(),
-    level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, attrs: { ...run.attrs }, map: run.map && mapView(), board: isGrid() ? run.board || null : null, mapStyle: run.map ? run.map.style || 'road' : styleNow(),
+    level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, attrs: { ...run.attrs }, map: run.map && mapView(), mapStyle: run.map ? run.map.style || 'road' : styleNow(),
     act: run.act || 0, acts: nActs(), stage: actOf().stage };
   const log = (type, title, text) => run.log.push({ floor: at() + run.floor + 1, type, title, text, hpAfter: run.hp });
   const save = () => store(RUN_KEY, run);
@@ -211,7 +207,6 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
     const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;
     const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;
-    run.board = null;
     startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
@@ -229,7 +224,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   const theName = n => (/^The /.test(n) ? n : 'the ' + n);
   function afterFight(out, kind, enemyId) {
-    run.hp = out.hp; run.flaskNow = out.flasks; run.board = out.board || null;
+    run.hp = out.hp; run.flaskNow = out.flasks;
     if (out.removed && out.removed.length) {
       const gone = run.deck.filter(c => out.removed.includes(c.uid)); run.deck = run.deck.filter(c => !out.removed.includes(c.uid));
       if (gone.length) log('remove', 'Silenced', `${gone.map(cname).join(', ')} left the deck.`);
@@ -273,7 +268,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     map({ from, to: run.level, pts: T.pointsPerLevel }, notice);
   }
   function nextAct(notice) {
-    run.act = (run.act || 0) + 1; run.map = genMap(); run.board = null; placeStain(); if (run.short) shorten();
+    run.act = (run.act || 0) + 1; run.map = genMap(); placeStain(); if (run.short) shorten();
     run.floor = 0; run.node = run.map.rows[0][0].id; run.path = [run.node]; run.floorsCleared = 1; run.stock = null;
     const heal = Math.min(run.maxHp - run.hp, Math.round(run.maxHp * T.actHeal)); run.hp += heal; run.flaskNow = null;
     log('act', actOf().name, heal ? `Healed ${heal}.` : 'Set out again.');
@@ -458,7 +453,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     devAct(0);
   }
   function devAct(k) {
-    run.act = Math.max(0, Math.min(ACTS.length - 1, k)); run.map = genMap(); run.board = null; placeStain(); if (run.short) shorten();
+    run.act = Math.max(0, Math.min(ACTS.length - 1, k)); run.map = genMap(); placeStain(); if (run.short) shorten();
     run.floor = 0; run.node = run.map.rows[0][0].id; run.path = [run.node]; run.floorsCleared = 1; run.after = null; run.stock = null;
   }
   function shorten() { const R = run.map.rows, boss = R[R.length - 1][0].id, ty = ['fight', 'shop', 'event', 'camp']; let prev = R[0][0];
