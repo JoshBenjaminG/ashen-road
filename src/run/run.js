@@ -229,7 +229,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
     const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;
     const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;
-    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, gold: run.gold, relics: run.relics.map(id => RELICS[id]).filter(r => r && r.pt), hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
+    const others = (ENCOUNTERS.normal || []).filter(id => id !== enemyId), partnerId = kind === 'fight' && T.duoChance > 0 && others.length && rand() < T.duoChance ? rnd(others) : null;
+    startFight({ enemyId, partnerId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, gold: run.gold, relics: run.relics.map(id => RELICS[id]).filter(r => r && r.pt), hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
   function openDoor() {

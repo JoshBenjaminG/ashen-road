@@ -123,6 +123,7 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - The Testing Grounds can always place one (`doorLab`).
 
 ### Enemies
+- **Two-enemy fights.** A regular fight has a 30% chance (`duoChance`) of a second, different regular enemy; elites and bosses fight alone. The second stands on the back column, off the first one's row. Each moves and attacks on its own, never onto the other's tile; while both are alive each attacks a third as often (`duoAtkRate`), and never while the other has an attack telegraphed. Once one falls the other attacks at its normal rate. The HUD's bar shows their HP together; each has its own posture bar. The Testing Grounds has a Second picker, and the playtest Pair is a two-enemy fight.
 - Every attack is **telegraphed** on your tiles and lands at the end of its wind-up.
 - **Patterns:** your tile; a cross; your tile and its 8 neighbours; your row; your column; the enemy's row; one column; the front column; random tiles; a checkerboard; an explicit tile list.
 - **Movement attacks:** a **wave** runs down a row panel by panel. A **blink** jumps in front of you, strikes, and jumps home.

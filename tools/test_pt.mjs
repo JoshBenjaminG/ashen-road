@@ -8,11 +8,12 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
 T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.dimOn = 0; T.blockCap = 50; T.hitOnStrike = 1;
 
 const cp = id => copy(id.replace(/\+$/, ''), CARDS, { up: /\+$/.test(id) });
-function mk(hand, { at = [1, 1], foe = [4, 1], deck = [], hp = 200, relics = [] } = {}) {
-  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(cp), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5, relics: relics.map(id => RELICS[id]) });
+function mk(hand, { at = [1, 1], foe = [4, 1], foe2 = null, deck = [], hp = 200, relics = [] } = {}) {
+  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(cp), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5, relics: relics.map(id => RELICS[id]), partnerDef: foe2 ? ENEMIES.conscript : null });
   f.press('go');
   hand.forEach((id, i) => { f.hand[i] = id ? cp(id) : null; });
   f.mover.place(at[0], at[1]); f.E.c = f.E.x = f.E.fx = foe[0]; f.E.r = f.E.y = f.E.fy = foe[1];
+  if (foe2) { const g = f.foes[1]; g.c = g.x = g.fx = foe2[0]; g.r = g.y = g.fy = foe2[1]; }
   return f;
 }
 const run = (f, ms, dirs = [], held = null) => { for (let t = 0; t < ms; t += 1000 / 60) f.update(1000 / 60, dirs, held); };
@@ -74,9 +75,13 @@ const dealt = (f, fn) => { const h0 = f.E.hp; fn(); return h0 - f.E.hp; };
   ok(f.pt.props.some(p => p.kind === 'bomb' && p.c === 4), 'Black Bomb from B2 lands on E2');
   const d = dealt(f, () => use(f, 1, 1000));
   ok(d === 65 + 150 && !f.pt.props.length, `Fire Pot hits D2 for 65 and its splash sets off the bomb for 150 (${d})`); }
-{ const f = mk(['pt_spreader'], { at: [1, 1], foe: [4, 1] }); f.pt.addProp('dummy', 3, 1, 200);
-  const p = f.pt.props[0], d = dealt(f, () => use(f, 0));
-  ok(200 - p.hp === 55 && d === 35, `Spreader: the target on D2 takes 55, the one on E2 takes 35 (${200 - p.hp}, ${d})`); }
+{ const f = mk(['pt_spreader'], { at: [1, 1], foe: [4, 1], foe2: [3, 1] }); const g = f.foes[1], h2 = g.hp;
+  const d = dealt(f, () => use(f, 0));
+  ok(h2 - g.hp === 55 && d === 35, `Spreader: the foe on D2 takes 55, the one on E2 takes 35 (${h2 - g.hp}, ${d})`); }
+{ const f = mk(['pt_juggernaut', 'pt_brace'], { at: [1, 1], foe: [5, 1], foe2: [3, 0] }); use(f, 0); const g = f.foes[1], h1 = f.E.hp, h2 = g.hp; use(f, 1);
+  ok(h2 - g.hp === 35 && f.E.hp === h1, `Juggernaut in a two-enemy fight strikes the nearest foe for 35 (${h2 - g.hp}, ${h1 - f.E.hp})`); }
+{ const f = mk(['pt_long_sword'], { at: [2, 1], foe: [3, 1], foe2: [4, 1] }); const g = f.foes[1], h1 = f.E.hp, h2 = g.hp; use(f, 0);
+  ok(h1 - f.E.hp === 100 && h2 - g.hp === 100, `Long Sword hits both foes in the next 2 panels for 100 each (${h1 - f.E.hp}, ${h2 - g.hp})`); }
 { const f = mk(['pt_crack', 'pt_summon_black'], { at: [1, 1], foe: [4, 2] }); f.E.r = f.E.y = f.E.fy = 1; f.E.c = f.E.x = 4;
   use(f, 0); const d = dealt(f, () => use(f, 1, 900));
   ok(d === 150, `Summon Black over the hole Crack left: 150 to the nearest enemy (${d})`); }

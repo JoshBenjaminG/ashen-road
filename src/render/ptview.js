@@ -22,7 +22,7 @@ export async function loadPtArt() {
   };
 }
 
-export function createPtView({ scene, air, rig, art, foeSprite, faceOf = () => false }) {
+export function createPtView({ scene, air, rig, art }) {
   const sprites = new Map(), grassM = new Map(), fx = [], markM = new Map();
   let cursor = null, lastFight = null, lastPitch = 0;
   const flatMat = (map, color, add = false) => new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide, alphaTest: add ? 0 : .3, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending });
@@ -32,7 +32,6 @@ export function createPtView({ scene, air, rig, art, foeSprite, faceOf = () => f
   function effect(obj, dur, step) { scene.add(obj); fx.push({ obj, t: 0, dur, step }); }
 
   function propSprite(p) {
-    if (p.kind === 'dummy') return foeSprite ? foeSprite(p.look || 'conscript') : null;
     const sh = p.kind === 'cube' ? art.cube : art.bomb; if (!sh) return null;
     const s = new Sprite(sh, { scale: 1 }); s.shadow.scale.set(.7, .7, .7); return s;
   }
@@ -43,7 +42,6 @@ export function createPtView({ scene, air, rig, art, foeSprite, faceOf = () => f
       let s = sprites.get(p.id);
       if (!s) { s = propSprite(p); if (!s) continue; s.flash = 0; sprites.set(p.id, s); scene.add(s.root); }
       s.root.position.set(tileX(p.c), 0, tileZ(p.r));
-      if (p.kind === 'dummy') s.face(faceOf(p.look || 'conscript'));
       if (p.kind === 'cube') s.setFrame(p.hp > p.max * 2 / 3 ? 0 : p.hp > p.max / 3 ? 1 : 2);
       else if (p.kind === 'bomb') s.setFrame(p.t < 1500 ? (Math.floor(f.gt / 120) % 2 ? 2 : 1) : 0);
       s.mat.emissiveIntensity = T.spriteGlow + (s.flash > 0 ? 1.5 * s.flash : 0);

@@ -4,7 +4,7 @@ export const PT_POWERS = ['pt_strength', 'pt_juggernaut', 'pt_close_quarters', '
 const MOVERS = ['pt_sidestep', 'pt_backflip', 'pt_step_sword'];
 
 export function createPt(x) {
-  const { P, E, PAN, hand, draft, later, emit, cards, def } = x;
+  const { P, PAN, hand, draft, later, emit, cards, def } = x;
   const gt = () => x.gt();
   let firing = null, cur = null;
   const at = (ms, fn) => { const s = firing; later.push({ at: gt() + Math.max(0, ms), fn: s ? () => { const was = cur; cur = s; try { fn(); } finally { cur = was; } } : fn, pt: true }); };
@@ -12,7 +12,7 @@ export function createPt(x) {
   const powers = new Map(), props = [], grass = [], marks = [];
   const stats = { played: {}, dmg: {}, curses: {}, relics: {}, volleyCancels: 0, blockUsed: 0, ripostes: 0, holes: 0, lostToExhaust: 0, emergency: 0, launches: 0, blasts: 0 };
   let exhaustN = 0, ripT = 0, ripC = null, doubleTap = null, blockQ = 0, lastAtk = null, lockT = 0, gat = null, target = null, picker = null, mode = null;
-  let ritesQ = 0, headbutt = null, emergencyOn = false, propId = 1, held = null, split = false;
+  let ritesQ = 0, headbutt = null, emergencyOn = false, propId = 1, held = null;
   let lead = 0, lostDraw = 0, goldLost = 0;
   const spentC = new Set();
   const RL = new Map((x.relics || []).filter(r => r && r.id).map(r => [r.id, r])), relUsed = new Set(), relIv = new Set();
@@ -27,7 +27,7 @@ export function createPt(x) {
 
   const onBoard = (c, r) => c >= 0 && c <= 5 && r >= 0 && r <= 2;
   const propAt = (c, r) => props.find(p => p.c === c && p.r === r && p.hp > 0 && p.live);
-  const enemyAt = (c, r) => !E.dead && E.c === c && E.r === r;
+  const enemyAt = (c, r) => { const F = x.foeAt(c, r); if (F) x.setE(F); return !!F; };
   const solidAt = (c, r) => enemyAt(c, r) || !!propAt(c, r);
   const freeFloor = (c, r) => onBoard(c, r) && !x.isHole(c, r) && !solidAt(c, r) && !(P.c === c && P.r === r) && !x.doorAt(c, r);
   const ownFree = (c, r) => onBoard(c, r) && c <= x.front() && !x.isHole(c, r) && !x.occupied(c, r) && !propAt(c, r);
@@ -49,15 +49,15 @@ export function createPt(x) {
     return d;
   }
   function hitEnemy(d, o) {
-    if (E.dead) return 0;
+    if (x.E.dead) return 0;
     d = Math.floor(d);
     let post = o.indirect ? (o.posture || 0) : (o.posture || 0) + (o.sword && has('pt_close_quarters') ? pw('pt_close_quarters').postPlus : 0);
-    const guarded = E.guarding > 0 && !o.breakGuard;
+    const guarded = x.E.guarding > 0 && !o.breakGuard;
     if (guarded) { d = Math.max(1, Math.floor(d * T.ptGuardCut)); post = 0; emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); }
-    else if (E.guarding > 0 && o.breakGuard) { E.guarding = 0; E.guardOff = T.ptGuardBreakMs; emit('banner', { text: 'Guard broken' }); }
+    else if (x.E.guarding > 0 && o.breakGuard) { x.E.guarding = 0; x.E.guardOff = T.ptGuardBreakMs; emit('banner', { text: 'Guard broken' }); }
     if (!guarded && o.sword && ready(RELIC.scabbard)) { post += rel(RELIC.scabbard).posture || 0; fireRel(RELIC.scabbard); }
     x.hitEnemy(d, true); credit(o.src || '?', d);
-    if (post && !E.dead) x.addPosture(post);
+    if (post && !x.E.dead) x.addPosture(post);
     if (cur && !o.indirect) directHit(cur);
     return d;
   }
@@ -94,7 +94,7 @@ export function createPt(x) {
   function addProp(kind, c, r, hp, ms = Infinity, land = 0) {
     const p = { id: propId++, kind, c, r, hp, max: hp, t: ms, live: land <= 0 };
     props.push(p);
-    if (land > 0) at(land, () => { if (freeFloor(c, r) || (p.kind === 'dummy')) { p.live = true; emit('ptProp', { id: p.id, kind, c, r }); } else { props.splice(props.indexOf(p), 1); emit('whiff'); } });
+    if (land > 0) at(land, () => { if (freeFloor(c, r)) { p.live = true; emit('ptProp', { id: p.id, kind, c, r }); } else { props.splice(props.indexOf(p), 1); emit('whiff'); } });
     else emit('ptProp', { id: p.id, kind, c, r });
     return p;
   }
@@ -125,13 +125,13 @@ export function createPt(x) {
     });
   }
   function pushEnemy(dist, o) {
-    if (E.dead) return 0;
+    if (x.E.dead) return 0;
     let moved = 0;
     for (let k = 0; k < dist; k++) {
-      const nc = E.c + 1; if (nc > 5 || x.isHole(nc, E.r) || propAt(nc, E.r) || x.doorAt(nc, E.r)) break;
-      E.fx = E.x; E.fy = E.y; E.c = nc; E.mt = 0; moved++;
+      const nc = x.E.c + 1; if (nc > 5 || x.isHole(nc, x.E.r) || propAt(nc, x.E.r) || x.doorAt(nc, x.E.r) || x.foeAt(nc, x.E.r)) break;
+      x.E.fx = x.E.x; x.E.fy = x.E.y; x.E.c = nc; x.E.mt = 0; moved++;
     }
-    if (moved) { emit('enemyStep'); emit('ptPush', { c: E.c, r: E.r }); if (readyIv(RELIC.spur)) { fireRel(RELIC.spur, false); x.addPosture(rel(RELIC.spur).posture || 0); } }
+    if (moved) { emit('enemyStep'); emit('ptPush', { c: x.E.c, r: x.E.r }); if (readyIv(RELIC.spur)) { fireRel(RELIC.spur, false); x.addPosture(rel(RELIC.spur).posture || 0); } }
     else if (o.posture) x.addPosture(o.posture);
     return moved;
   }
@@ -141,7 +141,7 @@ export function createPt(x) {
     const was = P.blk; x.gainBlock(v);
     if (P.blk > was && has('pt_juggernaut')) zap('pt_juggernaut', pw('pt_juggernaut').zap);
   }
-  function zap(src, d) { if (E.dead) return; emit('ptZap', { src, c: E.c, r: E.r }); hitEnemy(d, { indirect: true, src }); }
+  function zap(src, d) { const F = x.nearestFoe(); if (!F) return; x.setE(F); emit('ptZap', { src, c: x.E.c, r: x.E.r }); hitEnemy(d, { indirect: true, src }); }
   function exhaust(cp, from = 'fight') {
     const c = def(cp); x.exhausted.push(...(cp.parts || [cp])); exhaustN++;
     if (ready(RELIC.bell) && exhaustN >= (rel(RELIC.bell).count || 3)) { fireRel(RELIC.bell); x.addNextDraw(rel(RELIC.bell).draw || 2); }
@@ -185,7 +185,7 @@ export function createPt(x) {
       if (!s.replay && P.blk > 0) { stats.blockUsed += P.blk; emit('blockSpend', { v: P.blk, left: 0 }); P.blk = 0; }
     }); },
     pt_finisher(s) { at(s.lead, () => { const t = twoAhead(s); slash(s, t, 'long'); let h = false;
-      for (const [c, r] of t) h = hitTile(c, r, enemyAt(c, r) && E.broken > 0 ? s.c.broken : s.c.dmg, { sword: true, src: s.id }) || h; if (!h) emit('whiff'); }); },
+      for (const [c, r] of t) h = hitTile(c, r, enemyAt(c, r) && x.E.broken > 0 ? s.c.broken : s.c.dmg, { sword: true, src: s.id }) || h; if (!h) emit('whiff'); }); },
     pt_air_shot(s) { at(s.lead, () => {
       const c1 = firstSolid(s.c0, s.r0); emit('shot', { card: s.c, r: s.r0, c0: s.c0, c1: c1 ?? 6, kind: 'ball' }); emit('ptGust', { r: s.r0, c0: s.c0, c1: c1 ?? 6 });
       if (c1 == null) { emit('whiff'); return; }
@@ -261,8 +261,8 @@ export function createPt(x) {
     },
     pt_summon_black(s) {
       const fc = s.c0 + 1;
-      if (s.replay ? s.hole : (s.hole = onBoard(fc, s.r0) && x.isHole(fc, s.r0)) && !E.dead) {
-        const lock = s.lock || (s.lock = [E.c, E.r]);
+      if (s.replay ? s.hole : (s.hole = onBoard(fc, s.r0) && x.isHole(fc, s.r0)) && !x.E.dead) {
+        const lock = s.lock || (s.lock = [x.E.c, x.E.r]);
         marks.push({ kind: 'summon', c: lock[0], r: lock[1], t: s.c.telegraph, max: s.c.telegraph });
         at(s.lead + s.c.telegraph, () => { emit('ptPhantom', { c: lock[0], r: lock[1] }); if (!hitTile(lock[0], lock[1], s.c.dmg, { sword: true, src: s.id })) emit('whiff'); });
       } else at(s.lead, () => { const t = [[fc, s.r0]].filter(([c, r]) => onBoard(c, r)); slash(s, t, 'slash'); if (!t.length || !hitTile(fc, s.r0, s.c.weak, { sword: true, src: s.id })) emit('whiff'); });
@@ -342,15 +342,12 @@ export function createPt(x) {
     const why = canUse(c, i);
     if (why) { emit('nope', { slot: i }); emit('banner', { text: why }); return; }
     if (c.id === 'pt_burning_pact') { target = { kind: 'pact', slot: i, cur: hand.findIndex((h, k) => k !== i && h && !isCurse(h)) }; emit('ptTarget', { kind: 'pact' }); return; }
-    if (c.id === 'pt_checkmate') { target = { kind: 'mate', slot: i, c: !E.dead ? E.c : x.efront(), r: !E.dead ? E.r : 1 }; emit('ptTarget', { kind: 'mate' }); return; }
+    if (c.id === 'pt_checkmate') { target = { kind: 'mate', slot: i, c: !x.E.dead ? x.E.c : x.efront(), r: !x.E.dead ? x.E.r : 1 }; emit('ptTarget', { kind: 'mate' }); return; }
     const seq = c.type === 'attack' ? seqOf(c, cp) : null;
     begin(i, cp, c);
     if (seq) {
       if (c.id === 'pt_gatling') P.rec = Math.max(P.rec, seq.lead + (c.hits - 1) * c.gap + 60);
       fire(seq, false); lastAtk = seq;
-      if (!split && props.some(p => p.kind === 'dummy')) { split = true; at(700, () => { const d = props.find(p => p.kind === 'dummy'); if (!d) return;
-        const rows = [0, 1, 2].filter(r => r !== E.r).sort((a, b) => Math.abs(b - E.r) - Math.abs(a - E.r));
-        for (const r of rows) for (const c of [5, 4]) if (freeFloor(c, r)) { emit('ptPropGone', { id: d.id, kind: 'dummy', c: d.c, r: d.r, how: 'move' }); d.c = c; d.r = r; emit('ptProp', { id: d.id, kind: 'dummy', c, r }); return; } }); }
       if (doubleTap) { const dt = doubleTap; doubleTap = null; emit('ptArm', { k: 'doubleTap', on: false }); at(dt.delay || 400, () => { fire(seq, true); if (dt.repBlock) gain(dt.repBlock); }); }
       return;
     }
@@ -552,14 +549,14 @@ export function createPt(x) {
   }
 
   function onDeflect() {
-    if (ripT <= 0 || E.dead) return;
+    if (ripT <= 0 || x.E.dead) return;
     ripT = 0; stats.ripostes++; emit('ptArm', { k: 'riposte', on: false });
-    const c = ripC || C('pt_riposte'); ripC = null; emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'slash' });
+    const c = ripC || C('pt_riposte'); ripC = null; emit('slashFx', { card: c, tiles: [[x.E.c, x.E.r]], kind: 'slash' });
     hitEnemy(c.rip, { indirect: true, posture: c.ripPost, src: 'pt_riposte' });
   }
   function onDefend() { if (gat && !gat.cancel && gt() < gat.until) { gat.cancel = true; stats.volleyCancels++; return true; } return false; }
   function onLand(w) {
-    for (const [c, r] of w.tiles) { const q = propAt(c, r); if (q && q.kind !== 'dummy') { q.hp = Math.max(0, q.hp - (w.dmg || 0)); emit('ptPropHit', { id: q.id, c, r, d: w.dmg }); if (q.hp <= 0) removeProp(q, 'broken'); } }
+    for (const [c, r] of w.tiles) { const q = propAt(c, r); if (q) { q.hp = Math.max(0, q.hp - (w.dmg || 0)); emit('ptPropHit', { id: q.id, c, r, d: w.dmg }); if (q.hp <= 0) removeProp(q, 'broken'); } }
   }
   function onBlockSpend(v) { stats.blockUsed += v; }
 
@@ -569,7 +566,7 @@ export function createPt(x) {
     if (ritesQ > 0) { const n = ritesQ; ritesQ = 0; for (let k = 0; k < n; k++) zap('pt_funeral_rites', pw('pt_funeral_rites').zap); }
     if (ripT > 0) { ripT -= dt; if (ripT <= 0) { ripT = 0; emit('ptArm', { k: 'riposte', on: false }); } }
     if (lockT > 0) { lockT -= dt; if (lockT <= 0) { lockT = 0; emit('ptArm', { k: 'lock', on: false }); } }
-    if (E.guardOff > 0) E.guardOff = Math.max(0, E.guardOff - dt);
+    for (const F of x.foes) if (F.guardOff > 0) F.guardOff = Math.max(0, F.guardOff - dt);
     if (target && target.kind === 'mate') moveCursor(dirPressed);
     for (let k = props.length - 1; k >= 0; k--) { const p = props[k]; if (!p.live || p.t === Infinity) continue; p.t -= dt; if (p.t <= 0) removeProp(p, 'fizzle'); }
     for (let k = grass.length - 1; k >= 0; k--) { grass[k].t -= dt; if (grass[k].t <= 0) { const g = grass.splice(k, 1)[0]; emit('ptGrass', { c: g.c, r: g.r, gone: true }); } }

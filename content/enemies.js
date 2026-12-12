@@ -834,7 +834,7 @@ export const ENEMIES = {
     ],
   },
   pt_pair: {
-    id: "pt_pair", name: "Pair", hp: 420, tier: "playtest", ptPartner: { look: "gravepicker", hp: 300, at: [0, -1] },
+    id: "pt_pair", name: "Pair", hp: 420, tier: "playtest", ptPartner: { enemy: "gravepicker", hp: 300 },
     move: { every: [1800, 2800], ms: 170 }, gap: [1800, 2700], postureMult: 1, breakMs: 2200, punish: 650,
     attacks: [
       { id: "pt_chop", name: "Chop", w: 3, pattern: "target", windup: 660, dmg: 24, parryable: true, kind: "physical", range: "melee", fx: "slash" },

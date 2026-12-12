@@ -24,7 +24,7 @@ const T_CRACK = (() => { let s = 7; const r = () => (s = (s * 16807) % 214748364
 const addMat = (map, color) => new THREE.MeshBasicMaterial({ map, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, side: THREE.DoubleSide });
 
 export function createFightView({ scene, stage, air, rig, sheet, kitSprite, input, sfx }) {
-  let foeSprite = null, foeLook = {}, auraT = 0, trailT = 0;
+  let foeSprite = null, foeLook = {}, auraT = 0, trailT = 0, foe2 = null;
   const shade = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false,
     uniforms: { a: { value: 0 } }, vertexShader: 'void main(){ gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader: 'uniform float a; void main(){ gl_FragColor = vec4(0.02, 0.01, 0.03, a); }' }));
@@ -146,10 +146,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     effect(m, dur, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.setScalar(1 + u * 1.5); o.material.opacity = 1 - u; });
   }
 
-  const kitPos = f => tilePos(f.P.c, f.P.r, .45), foePos = f => new THREE.Vector3(tileX(f.E.x), .5, tileZ(f.E.y));
+  const foeOf = (f, i) => (i && f.foes && f.foes[i]) || f.E;
+  const kitPos = f => tilePos(f.P.c, f.P.r, .45), foePos = (f, i) => { const F = foeOf(f, i); return new THREE.Vector3(tileX(F.x), .5, tileZ(F.y)); };
   let foeFlash = 0, kitSquash = 0;
   function onEvent(e, f) {
-    const kp = kitPos(f), ep = foePos(f), col = e.card ? new THREE.Color(e.card.c || '#e0bf62').getHex() : 0xffffff;
+    const kp = kitPos(f), ep = foePos(f, e.fi), col = e.card ? new THREE.Color(e.card.c || '#e0bf62').getHex() : 0xffffff;
     switch (e.k) {
       case 'pstep': sfx.step(); break;
       case 'pland': ghost(kitSprite, 0x4f7c82, .55); air.puff(tileX(e.c), tileZ(e.r), 6); kitSquash = 1; break;
@@ -168,7 +169,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
         if (e.on) { for (let r = 0; r < 3; r++) ring(new THREE.Vector3(tileX(3), TOP + .02, tileZ(r)), 0x5ad0ff, 360, 1); sfx.steal(); } break;
       case 'panel': if (e.k && !e.quiet) retro(e.k === 'hole' ? 'panel_break_hole' : e.k === 'fire' ? 'panel_ignite' : 'panel_crack', .8);
         if (e.c >= 3 && e.k) { const p = tilePos(e.c, e.r, .2); air.puff(p.x, p.z, 10); air.spark(p.x, .2, p.z, 0xb8a48c, 10, { up: 1.2, spread: 1, life: 400 }); } break;
-      case 'hit': foeFlash = 1; air.spark(ep.x, ep.y, ep.z, e.crit ? 0xe0bf62 : 0xffe6a0, e.crit ? 18 : 10, { spread: 2 });
+      case 'hit': if (!e.fi) foeFlash = 1; air.spark(ep.x, ep.y, ep.z, e.crit ? 0xe0bf62 : 0xffe6a0, e.crit ? 18 : 10, { spread: 2 });
         lightUp(ep.x, .7, ep.z, 0xffe0a0, 4); rig.shake(e.crit ? .5 : .32); (e.crit ? sfx.crit : sfx.hit)(); input.rumble(.5, .7, 90 + T.hitstop); break;
       case 'whiff': sfx.whiff(); break;
       case 'deflect': { const p = kp.clone(); p.x += .25 * fwd(); popFlash(p, 0xfff0c0, .7, 160); air.spark(p.x, p.y, p.z, 0xfff0b4, 16, { spread: 2.4 });
@@ -184,6 +185,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'heal': air.spark(kp.x, .3, kp.z, 0xb9e07a, 14, { up: 1.2, spread: .5, life: 600, grav: -.5 }); sfx.heal(); break;
       case 'break': if (T.breakFlash > 0) { popFlash(ep, 0xe0bf62, 1.2 * T.breakFlash, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9 * T.breakFlash); } rig.shake(.8);
       case 'pbreak': rig.shake(.6); sfx.pbreak(); input.rumble(1, .8, 240); break;
+      case 'foeKo': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 22, { spread: 2.2, life: 520 }); rig.shake(.6); break;
       case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.shake(1);
       case 'fallen': rig.shake(.8); break;
       case 'warn': sfx.warn(); break;
@@ -248,14 +250,14 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
     return { cell, lift, dx, dz };
   }
-  let foeDeadAt = -1;
-  function foeFrame(f, time) {
-    const E = f.E, gt = f.gt, A = foeSprite.sheet.meta.anims, ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
+  const deadAt = [-1, -1];
+  function foeFrame(f, time, E = f.E, spr = foeSprite, k = 0) {
+    const gt = f.gt, A = spr.sheet.meta.anims, ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
     let cell = A.idle.cells[Math.floor((time + 400) / A.idle.ms) % A.idle.cells.length], shake = 0;
-    if (E.dead && A.death) { if (foeDeadAt < 0) foeDeadAt = time; const D = A.death; cell = D.cells[Math.min(D.cells.length - 1, Math.floor((time - foeDeadAt) / D.ms))]; foeSprite.shadow.visible = false; }
+    if (E.dead && A.death) { if (deadAt[k] < 0) deadAt[k] = time; const D = A.death; cell = D.cells[Math.min(D.cells.length - 1, Math.floor((time - deadAt[k]) / D.ms))]; spr.shadow.visible = false; }
     else if (E.dead) cell = A.kneel.cells[0];
     else if (E.broken > 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
-    else if (f.dim && f.dim.atk) { const L = ATTACK_LOOK(f.dim.atk), u = Math.min(.999, 1 - f.dim.t / f.dim.ms);
+    else if (f.dim && f.dim.atk && (f.dim.foe || f.E) === E) { const L = ATTACK_LOOK(f.dim.atk), u = Math.min(.999, 1 - f.dim.t / f.dim.ms);
       cell = L.cs[Math.min(L.cs.length - 1, Math.floor(u * L.cs.length))]; }
     else if (E.swing > 0 && E.atk) { const L = ATTACK_LOOK(E.atk), u = Math.min(.999, (gt - E.swT0) / 390);
       cell = L.cs[Math.min(L.cs.length - 1, L.from + Math.floor(u * (L.cs.length - L.from)))]; }
@@ -284,6 +286,13 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     foeFlash = Math.max(0, foeFlash - dt / 110);
     foeSprite.mat.emissive.setRGB(1, 1 - foeFlash * .1, 1 - foeFlash * .3);
     foeSprite.mat.emissiveIntensity = T.spriteGlow + foeFlash * 1.6 + (f.E.charge > 0 && f.E.charge < 160 ? .5 : 0);
+    const F2 = f.foes && f.foes[1];
+    if (foe2 && F2) {
+      const f2 = foeFrame(f, time, F2, foe2.sprite, 1); foe2.sprite.setFrame(f2.cell);
+      foe2.sprite.root.position.set(tileX(F2.x) + f2.shake, 0, tileZ(F2.y));
+      foe2.sprite.mat.emissive.setRGB(1, 1 - F2.flash * .1, 1 - F2.flash * .3);
+      foe2.sprite.mat.emissiveIntensity = T.spriteGlow + F2.flash * 1.6 + (F2.charge > 0 && F2.charge < 160 ? .5 : 0);
+    }
     const aura = foeLook.aura;
     if (aura && !f.E.dead) {
       const ex = tileX(f.E.x), ez = tileZ(f.E.y), sc = foeLook.scale || 1;
@@ -325,10 +334,11 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     stage.setBorder(3);
     fireLight.intensity = auraLight.intensity = flash.intensity = flashI = 0;
   }
-  function setFoe(sprite, look) { foeSprite = sprite; foeLook = look || {}; auraT = 0; foeDeadAt = -1; sprite.shadow.visible = true; }
+  function setFoe(sprite, look, sprite2 = null, look2 = null) { foeSprite = sprite; foeLook = look || {}; auraT = 0; deadAt[0] = deadAt[1] = -1; sprite.shadow.visible = true; foe2 = sprite2 ? { sprite: sprite2, look: look2 || {} } : null; if (sprite2) sprite2.shadow.visible = true; }
   function place(f) {
     kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(A.idle.cells[0]); kitSprite.lift = 0;
-    if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(foeSprite.sheet.meta.anims.idle.cells[0]); foeDeadAt = -1; foeSprite.shadow.visible = true; }
+    if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(foeSprite.sheet.meta.anims.idle.cells[0]); deadAt[0] = -1; foeSprite.shadow.visible = true; }
+    const F2 = f.foes && f.foes[1]; if (foe2 && F2) { foe2.sprite.root.position.set(tileX(F2.x), 0, tileZ(F2.y)); foe2.sprite.setFrame(foe2.sprite.sheet.meta.anims.idle.cells[0]); deadAt[1] = -1; foe2.sprite.shadow.visible = true; }
   }
   function showBoard(board) {
     for (const cl of cells) { const h = board ? (board[cl.c] || [])[cl.r] || 0 : 0;
