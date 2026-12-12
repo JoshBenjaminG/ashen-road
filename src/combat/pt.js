@@ -6,12 +6,24 @@ const MOVERS = ['pt_sidestep', 'pt_backflip', 'pt_step_sword'];
 export function createPt(x) {
   const { P, E, PAN, hand, draft, later, emit, cards, def } = x;
   const gt = () => x.gt();
-  const at = (ms, fn) => later.push({ at: gt() + Math.max(0, ms), fn, pt: true });
+  let firing = null, cur = null;
+  const at = (ms, fn) => { const s = firing; later.push({ at: gt() + Math.max(0, ms), fn: s ? () => { const was = cur; cur = s; try { fn(); } finally { cur = was; } } : fn, pt: true }); };
   const C = id => cards[id] || {};
   const powers = new Map(), props = [], grass = [], marks = [];
-  const stats = { played: {}, dmg: {}, volleyCancels: 0, blockUsed: 0, ripostes: 0, holes: 0, lostToExhaust: 0, emergency: 0, launches: 0, blasts: 0 };
-  let exhaustN = 0, ripT = 0, doubleTap = false, lastAtk = null, lockT = 0, gat = null, target = null, picker = null, mode = null;
+  const stats = { played: {}, dmg: {}, curses: {}, relics: {}, volleyCancels: 0, blockUsed: 0, ripostes: 0, holes: 0, lostToExhaust: 0, emergency: 0, launches: 0, blasts: 0 };
+  let exhaustN = 0, ripT = 0, ripC = null, doubleTap = null, blockQ = 0, lastAtk = null, lockT = 0, gat = null, target = null, picker = null, mode = null;
   let ritesQ = 0, headbutt = null, emergencyOn = false, propId = 1, held = null, split = false;
+  let lead = 0, lostDraw = 0, goldLost = 0;
+  const spentC = new Set();
+  const RL = new Map((x.relics || []).filter(r => r && r.id).map(r => [r.id, r])), relUsed = new Set(), relIv = new Set();
+  let closes = 0;
+  const RELIC = { scabbard: 'pt_relic_frayed_scabbard', buckle: 'pt_relic_brass_buckle', clover: 'pt_relic_pressed_clover', ticket: 'pt_relic_return_ticket',
+    beads: 'pt_relic_counting_beads', bell: 'pt_relic_mourning_bell', chain: 'pt_relic_surveyors_chain', spur: 'pt_relic_broken_spur',
+    watch: 'pt_relic_twin_watch', locket: 'pt_relic_ash_locket', light: 'pt_relic_last_light', heart: 'pt_relic_hourglass_heart' };
+  const rel = id => RL.get(id) || {};
+  const ready = id => RL.has(id) && !relUsed.has(id);
+  const readyIv = id => RL.has(id) && !relIv.has(id);
+  function fireRel(id, once = true) { (once ? relUsed : relIv).add(id); stats.relics[id] = (stats.relics[id] || 0) + 1; emit('ptRelic', { id }); }
 
   const onBoard = (c, r) => c >= 0 && c <= 5 && r >= 0 && r <= 2;
   const propAt = (c, r) => props.find(p => p.c === c && p.r === r && p.hp > 0 && p.live);
@@ -21,28 +33,44 @@ export function createPt(x) {
   const ownFree = (c, r) => onBoard(c, r) && c <= x.front() && !x.isHole(c, r) && !x.occupied(c, r) && !propAt(c, r);
   const grassAt = (c, r) => grass.find(g => g.c === c && g.r === r);
   const has = id => powers.has(id);
+  const pw = id => (powers.has(id) ? def(powers.get(id)) : C(id));
   const credit = (id, d) => { stats.dmg[id] = (stats.dmg[id] || 0) + d; };
+  const isCurse = cp => { const c = cp && def(cp); return !!(c && c.type === 'curse'); };
 
   function firstSolid(c0, r) { for (let k = c0 + 1; k <= 5; k++) if (solidAt(k, r)) return k; return null; }
 
   function amount(base, o) {
     let d = base;
     if (!o.indirect) {
-      if (has('pt_strength')) d += C('pt_strength').plus;
-      if (o.sword && has('pt_close_quarters')) d += C('pt_close_quarters').plus;
-      if (has('pt_everything_burns')) d *= C('pt_everything_burns').mult;
+      if (has('pt_strength')) d += pw('pt_strength').plus;
+      if (o.sword && has('pt_close_quarters')) d += pw('pt_close_quarters').plus;
+      if (has('pt_everything_burns')) d *= pw('pt_everything_burns').mult;
     }
     return d;
   }
   function hitEnemy(d, o) {
     if (E.dead) return 0;
     d = Math.floor(d);
-    let post = o.indirect ? (o.posture || 0) : (o.posture || 0) + (o.sword && has('pt_close_quarters') ? C('pt_close_quarters').postPlus : 0);
-    if (E.guarding > 0 && !o.breakGuard) { d = Math.max(1, Math.floor(d * T.ptGuardCut)); post = 0; emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); }
+    let post = o.indirect ? (o.posture || 0) : (o.posture || 0) + (o.sword && has('pt_close_quarters') ? pw('pt_close_quarters').postPlus : 0);
+    const guarded = E.guarding > 0 && !o.breakGuard;
+    if (guarded) { d = Math.max(1, Math.floor(d * T.ptGuardCut)); post = 0; emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); }
     else if (E.guarding > 0 && o.breakGuard) { E.guarding = 0; E.guardOff = T.ptGuardBreakMs; emit('banner', { text: 'Guard broken' }); }
+    if (!guarded && o.sword && ready(RELIC.scabbard)) { post += rel(RELIC.scabbard).posture || 0; fireRel(RELIC.scabbard); }
     x.hitEnemy(d, true); credit(o.src || '?', d);
     if (post && !E.dead) x.addPosture(post);
+    if (cur && !o.indirect) directHit(cur);
     return d;
+  }
+  function directHit(s) {
+    if (s.replay) {
+      if (!ready(RELIC.watch) || !s.cp) return;
+      const k = x.discard.indexOf(s.cp); if (k < 0) return;
+      x.discard.splice(k, 1); x.drawPile().push(s.cp); fireRel(RELIC.watch); emit('ptTop', { id: s.cp.id }); emit('banner', { text: `Twin Watch: ${(def(s.cp) || {}).n || 'the card'} is back on top` });
+      return;
+    }
+    s.hits = (s.hits || 0) + 1;
+    const b = rel(RELIC.beads);
+    if (s.hits === (b.hits || 4) && readyIv(RELIC.beads)) { fireRel(RELIC.beads, false); gain(b.block || 0); }
   }
   function hitProp(p, d, o) {
     if (!p || p.hp <= 0) return;
@@ -54,7 +82,8 @@ export function createPt(x) {
     if (!onBoard(c, r)) return false;
     if (!o.indirect) x.kitStrike(c, r);
     let mult = 1;
-    if (o.fire) { const g = grassAt(c, r); if (g) { mult = 2; grass.splice(grass.indexOf(g), 1); emit('ptGrass', { c, r, burn: true }); } }
+    if (o.fire) { const g = grassAt(c, r); if (g) { mult = 2; grass.splice(grass.indexOf(g), 1); emit('ptGrass', { c, r, burn: true });
+      if (ready(RELIC.clover)) { fireRel(RELIC.clover); x.addNextDraw(rel(RELIC.clover).draw || 1); } } }
     let hit = false;
     const pr = propAt(c, r);
     if (pr) { hit = true; if (o.launch && pr.kind === 'cube') launch(pr); else hitProp(pr, amount(base, o) * mult, o); }
@@ -74,7 +103,7 @@ export function createPt(x) {
     removeProp(p, 'blast'); stats.blasts++;
     const tiles = []; for (let c = x.efront(); c <= 5; c++) for (let r = 0; r < 3; r++) tiles.push([c, r]);
     emit('burst', { tiles, card: { c: '#ff8a2a' } }); emit('ptBlast', { c: p.c, r: p.r });
-    const blast = C('pt_black_bomb').blast || 150;
+    const blast = p.blast || C('pt_black_bomb').blast || 150;
     for (const [c, r] of tiles) {
       if (enemyAt(c, r)) hitEnemy(blast, { indirect: true, src: 'pt_black_bomb' });
       const q = propAt(c, r); if (q && q !== p) { q.hp = Math.max(0, q.hp - blast); if (q.hp <= 0) removeProp(q, 'broken'); }
@@ -82,7 +111,7 @@ export function createPt(x) {
   }
   function launch(p) {
     removeProp(p, 'launch'); stats.launches++;
-    const tick = C('pt_rock_cube').tick || 60, dmg = C('pt_rock_cube').launch || 120, r = p.r;
+    const tick = p.tick || C('pt_rock_cube').tick || 60, dmg = p.launch || C('pt_rock_cube').launch || 120, r = p.r;
     let end = p.c;
     for (let k = p.c + 1; ; k++) {
       if (k > 5 || x.isHole(k, r)) { end = k; break; }
@@ -102,20 +131,23 @@ export function createPt(x) {
       const nc = E.c + 1; if (nc > 5 || x.isHole(nc, E.r) || propAt(nc, E.r) || x.doorAt(nc, E.r)) break;
       E.fx = E.x; E.fy = E.y; E.c = nc; E.mt = 0; moved++;
     }
-    if (moved) { emit('enemyStep'); emit('ptPush', { c: E.c, r: E.r }); } else if (o.posture) x.addPosture(o.posture);
+    if (moved) { emit('enemyStep'); emit('ptPush', { c: E.c, r: E.r }); if (readyIv(RELIC.spur)) { fireRel(RELIC.spur, false); x.addPosture(rel(RELIC.spur).posture || 0); } }
+    else if (o.posture) x.addPosture(o.posture);
     return moved;
   }
 
   function gain(v) {
+    if (v > 0 && lead > 0) { const cut = Math.min(lead, v); lead = 0; v -= cut; emit('num', { who: 'p', text: `-${cut} BLOCK`, cls: 'curse' }); emit('ptCurse', { id: 'pt_curse_lead_thread', spent: true }); if (v <= 0) return; }
     const was = P.blk; x.gainBlock(v);
-    if (P.blk > was && has('pt_juggernaut')) zap('pt_juggernaut', C('pt_juggernaut').zap);
+    if (P.blk > was && has('pt_juggernaut')) zap('pt_juggernaut', pw('pt_juggernaut').zap);
   }
   function zap(src, d) { if (E.dead) return; emit('ptZap', { src, c: E.c, r: E.r }); hitEnemy(d, { indirect: true, src }); }
   function exhaust(cp, from = 'fight') {
     const c = def(cp); x.exhausted.push(...(cp.parts || [cp])); exhaustN++;
+    if (ready(RELIC.bell) && exhaustN >= (rel(RELIC.bell).count || 3)) { fireRel(RELIC.bell); x.addNextDraw(rel(RELIC.bell).draw || 2); }
     if (c && c.type === 'attack') stats.lostToExhaust++;
     emit('ptExhaust', { id: cp.id });
-    if (has('pt_funeral_rites')) { if (draft.open) ritesQ++; else zap('pt_funeral_rites', C('pt_funeral_rites').zap); }
+    if (has('pt_funeral_rites')) { if (draft.open) ritesQ++; else zap('pt_funeral_rites', pw('pt_funeral_rites').zap); }
   }
 
   function allCards() { return [...x.drawPile(), ...x.discard, ...hand.filter(Boolean), ...draft.hand.filter(Boolean)]; }
@@ -123,7 +155,7 @@ export function createPt(x) {
 
   function seqOf(c, cp) {
     return { c, id: c.id, cp, c0: P.c, r0: P.r, lead: T.hitOnStrike ? x.strike(c.anim) : 0,
-      snap: { block: P.blk, exhausted: Math.min(C('pt_ashen_blade').cap || 7, exhaustN), lost: Math.min(C('pt_regret').cap || 120, Math.max(0, P.max - P.hp)) } };
+      snap: { block: P.blk, exhausted: Math.min((c.id === 'pt_ashen_blade' && c.cap) || C('pt_ashen_blade').cap || 7, exhaustN), lost: Math.min((c.id === 'pt_regret' && c.cap) || C('pt_regret').cap || 120, Math.max(0, P.max - P.hp)) } };
   }
 
   const twoAhead = s => [[s.c0 + 1, s.r0], [s.c0 + 2, s.r0]].filter(([c, r]) => onBoard(c, r));
@@ -182,9 +214,9 @@ export function createPt(x) {
       let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, fire: true, src: s.id }) || h; if (!h) emit('whiff'); }); },
     pt_step_sword(s) {
       if (!s.replay) {
-        const from = [P.c, P.r], to = [P.c + 1, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to }); x.mover.place(to[0], to[1]);
+        const from = [P.c, P.r], to = [P.c + 1, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to }); x.mover.place(to[0], to[1]); moved();
         s.col = to[0] + 1; P.rec = Math.max(P.rec, 420);
-        at(100, () => sweep()); at(300, () => { if (P.dead) return; if (P.c === to[0] && P.r === to[1] && ownFree(from[0], from[1])) { emit('cardStep', { from: to, to: from }); x.mover.place(from[0], from[1]); } });
+        at(100, () => sweep()); at(300, () => { if (P.dead) return; if (P.c === to[0] && P.r === to[1] && ownFree(from[0], from[1])) { emit('cardStep', { from: to, to: from }); x.mover.place(from[0], from[1]); if (s.c.retBlock) gain(s.c.retBlock); } });
       } else at(0, () => sweep());
       function sweep() { const t = column(s.col); slash(s, t, 'wide'); let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, src: s.id }) || h; if (!h) emit('whiff'); }
     },
@@ -222,7 +254,8 @@ export function createPt(x) {
         for (const [c, r] of around) hitTile(c, r, s.c.splash, { fire: true, src: s.id });
       }); },
     pt_crack(s) {
-      if (!s.replay) { const fc = s.c0 + 1; PAN[fc][s.r0] = { k: 'hole', t: s.c.hole, t0: s.c.hole }; emit('panel', { c: fc, r: s.r0, k: 'hole' }); stats.holes++; }
+      if (!s.replay) { const fc = s.c0 + 1, ext = ready(RELIC.chain) ? rel(RELIC.chain).ms || 0 : 0, ms = s.c.hole + ext;
+        PAN[fc][s.r0] = { k: 'hole', t: ms, t0: ms }; emit('panel', { c: fc, r: s.r0, k: 'hole' }); stats.holes++; if (ext) fireRel(RELIC.chain); }
       at(s.lead, () => { const c1 = firstSolid(s.c0 + 1, s.r0); emit('shot', { card: s.c, r: s.r0, c0: s.c0 + 1, c1: c1 ?? 6, kind: 'slab' });
         if (c1 != null) hitTile(c1, s.r0, s.c.dmg, { src: s.id }); else emit('whiff'); });
     },
@@ -263,14 +296,15 @@ export function createPt(x) {
     hitTile(c1, s.r0, base, { src: s.id });
   }
   function fire(seq, replay) {
-    const s = replay ? { ...seq, replay: true, lead: 0, stopped: false } : seq;
-    (ATK[s.id] || ATK.pt_cannon)(s);
+    const s = replay ? { ...seq, replay: true, lead: 0, stopped: false, hits: 0 } : seq;
+    const was = firing; firing = s;
+    try { (ATK[s.id] || ATK.pt_cannon)(s); } finally { firing = was; }
     if (replay) emit('ptReplay', { c: s.c0, r: s.r0, id: s.id });
   }
 
   function canUse(c, i) {
     if (lockT > 0 && MOVERS.includes(c.id)) return 'Heavy Guard: you can\'t move yet';
-    if (c.type === 'power' && has(c.id)) return c.n + ' is already active';
+    if (c.type === 'power' && has(c.id) && (powers.get(c.id).up || !(hand[i] && hand[i].up && hand[i].id === c.id))) return c.n + ' is already active';
     switch (c.id) {
       case 'pt_step_sword': return ownFree(P.c + 1, P.r) ? '' : 'No room to step forward';
       case 'pt_backflip': return ownFree(P.c - 1, P.r) ? '' : 'No room to step back';
@@ -281,7 +315,7 @@ export function createPt(x) {
       case 'pt_rock_cube': return freeFloor(P.c + 1, P.r) ? '' : 'No room for a block there';
       case 'pt_echo': return lastAtk ? '' : 'No attack to repeat yet';
       case 'pt_second_wind': return hand.some((cp, k) => k !== i && cp && def(cp) && def(cp).type === 'skill') ? '' : 'No other skill to exhaust';
-      case 'pt_burning_pact': return hand.some((cp, k) => k !== i && cp) ? '' : 'No other card to exhaust';
+      case 'pt_burning_pact': return hand.some((cp, k) => k !== i && cp && !isCurse(cp)) ? '' : 'No other card to exhaust';
     }
     return '';
   }
@@ -307,7 +341,7 @@ export function createPt(x) {
   function use(i, cp, c) {
     const why = canUse(c, i);
     if (why) { emit('nope', { slot: i }); emit('banner', { text: why }); return; }
-    if (c.id === 'pt_burning_pact') { target = { kind: 'pact', slot: i, cur: hand.findIndex((h, k) => k !== i && h) }; emit('ptTarget', { kind: 'pact' }); return; }
+    if (c.id === 'pt_burning_pact') { target = { kind: 'pact', slot: i, cur: hand.findIndex((h, k) => k !== i && h && !isCurse(h)) }; emit('ptTarget', { kind: 'pact' }); return; }
     if (c.id === 'pt_checkmate') { target = { kind: 'mate', slot: i, c: !E.dead ? E.c : x.efront(), r: !E.dead ? E.r : 1 }; emit('ptTarget', { kind: 'mate' }); return; }
     const seq = c.type === 'attack' ? seqOf(c, cp) : null;
     begin(i, cp, c);
@@ -317,7 +351,7 @@ export function createPt(x) {
       if (!split && props.some(p => p.kind === 'dummy')) { split = true; at(700, () => { const d = props.find(p => p.kind === 'dummy'); if (!d) return;
         const rows = [0, 1, 2].filter(r => r !== E.r).sort((a, b) => Math.abs(b - E.r) - Math.abs(a - E.r));
         for (const r of rows) for (const c of [5, 4]) if (freeFloor(c, r)) { emit('ptPropGone', { id: d.id, kind: 'dummy', c: d.c, r: d.r, how: 'move' }); d.c = c; d.r = r; emit('ptProp', { id: d.id, kind: 'dummy', c, r }); return; } }); }
-      if (doubleTap) { doubleTap = false; emit('ptArm', { k: 'doubleTap', on: false }); at(C('pt_double_tap').delay || 400, () => fire(seq, true)); }
+      if (doubleTap) { const dt = doubleTap; doubleTap = null; emit('ptArm', { k: 'doubleTap', on: false }); at(dt.delay || 400, () => { fire(seq, true); if (dt.repBlock) gain(dt.repBlock); }); }
       return;
     }
     skill(c);
@@ -325,25 +359,25 @@ export function createPt(x) {
   function skill(c) {
     switch (c.id) {
       case 'pt_brace': gain(c.block); break;
-      case 'pt_riposte': ripT = c.ripMs; emit('ptArm', { k: 'riposte', on: true }); break;
-      case 'pt_panel_steal': x.steal(c.ms); break;
-      case 'pt_double_tap': doubleTap = true; emit('ptArm', { k: 'doubleTap', on: true }); break;
-      case 'pt_sidestep': { const nr = sideRow(); if (nr == null) break; const from = [P.c, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to: [P.c, nr] }); x.mover.place(P.c, nr); gain(c.block); break; }
-      case 'pt_backflip': { const from = [P.c, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to: [P.c - 1, P.r] }); x.mover.place(P.c - 1, P.r); gain(c.block); x.addNextDraw(c.drawNext); break; }
+      case 'pt_riposte': ripT = c.ripMs; ripC = c; emit('ptArm', { k: 'riposte', on: true }); break;
+      case 'pt_panel_steal': { const ext = ready(RELIC.chain) ? rel(RELIC.chain).ms || 0 : 0; if (x.steal(c.ms + ext) && ext) fireRel(RELIC.chain); break; }
+      case 'pt_double_tap': doubleTap = c; emit('ptArm', { k: 'doubleTap', on: true }); break;
+      case 'pt_sidestep': { const nr = sideRow(); if (nr == null) break; const from = [P.c, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to: [P.c, nr] }); x.mover.place(P.c, nr); gain(c.block); moved(); break; }
+      case 'pt_backflip': { const from = [P.c, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to: [P.c - 1, P.r] }); x.mover.place(P.c - 1, P.r); gain(c.block); x.addNextDraw(c.drawNext); moved(); break; }
       case 'pt_heavy_guard': gain(c.block); lockT = c.lockMs; emit('ptArm', { k: 'lock', on: true }); break;
       case 'pt_grass_seed': { const to = [P.c + 3, P.r]; emit('lob', { card: c, from: [P.c, P.r], to, ms: c.lobMs });
         at(c.lobMs, () => { for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) { const gc = to[0] + dc, gr = to[1] + dr;
           if (!onBoard(gc, gr) || x.isHole(gc, gr)) continue; const g = grassAt(gc, gr); if (g) g.t = c.ms; else grass.push({ c: gc, r: gr, t: c.ms }); }
           emit('ptGrass', { c: to[0], r: to[1] }); }); break; }
-      case 'pt_black_bomb': { const to = [P.c + 3, P.r]; emit('lob', { card: c, from: [P.c, P.r], to, ms: c.lobMs }); addProp('bomb', to[0], to[1], c.hp, c.ms, c.lobMs); break; }
-      case 'pt_rock_cube': addProp('cube', P.c + 1, P.r, c.hp); break;
+      case 'pt_black_bomb': { const to = [P.c + 3, P.r]; emit('lob', { card: c, from: [P.c, P.r], to, ms: c.lobMs }); const b = addProp('bomb', to[0], to[1], c.hp, c.ms, c.lobMs); b.blast = c.blast; break; }
+      case 'pt_rock_cube': { const q = addProp('cube', P.c + 1, P.r, c.hp); q.launch = c.launch; q.tick = c.tick; break; }
       case 'pt_second_wind': {
         let n = 0; hand.forEach((cp, k) => { if (cp && def(cp) && def(cp).type === 'skill') { hand[k] = null; exhaust(cp); n++; } });
         if (n) gain(c.block * n); break; }
       case 'pt_echo': {
         const s = lastAtk; if (!s) break;
         marks.push({ kind: 'echo', c: s.c0, r: s.r0, t: c.delay, max: c.delay, id: s.id });
-        at(c.delay, () => fire(s, true)); break; }
+        at(c.delay, () => fire(s, true)); if (c.armBlock) gain(c.armBlock); break; }
     }
   }
 
@@ -351,7 +385,7 @@ export function createPt(x) {
     if (!target) return false;
     if (a === 'guard' || a === 'dodge') { target = null; emit('ptTarget', { kind: null }); emit('banner', { text: 'Cancelled' }); return true; }
     if (target.kind === 'pact') {
-      const opts = hand.map((h, k) => (h && k !== target.slot ? k : -1)).filter(k => k >= 0);
+      const opts = hand.map((h, k) => (h && k !== target.slot && !isCurse(h) ? k : -1)).filter(k => k >= 0);
       if (a === 'prev' || a === 'next') { const j = opts.indexOf(target.cur), d = a === 'next' ? 1 : -1; target.cur = opts[(j + d + opts.length) % opts.length]; emit('select'); return true; }
       if (/^s\d$/.test(a)) { const k = +a[1]; if (opts.includes(k)) { target.cur = k; emit('select'); } return true; }
       if (a === 'use') {
@@ -373,6 +407,7 @@ export function createPt(x) {
         at(c.delay, () => {
           emit('burst', { card: c, tiles: [[tc, tr]] }); emit('ptMate', { c: tc, r: tr });
           if (enemyAt(tc, tr)) hitEnemy(c.mate, { indirect: true, src: 'pt_checkmate' });
+          else if (ready(RELIC.heart)) heart(tc, tr);
           const q = propAt(tc, tr); if (q) { q.hp = Math.max(0, q.hp - c.mate); if (q.hp <= 0) removeProp(q, 'broken'); }
           if (P.c === tc && P.r === tr && !P.dead) x.hurtPlayer(c.mate);
         });
@@ -394,6 +429,7 @@ export function createPt(x) {
     const cp = draft.hand[i], c = def(cp);
     const draws = c.id === 'pt_seek' || c.draw > 0;
     if (draft.noDraw && draws) { emit('fail'); draft.msg = 'Battle Trance: no more draws this draft'; return; }
+    if (draft.sealed && c.id === 'pt_seek') { emit('fail'); draft.msg = 'Sealed Fate: you can\'t search your piles this draft'; return; }
     switch (c.id) {
       case 'pt_quick_study': {
         x.takeOut(i); draft.msg = ''; emit('spell', { id: c.id, at: i });
@@ -405,9 +441,11 @@ export function createPt(x) {
         draft.hand[i] = null; draft.sel = draft.sel.filter(k => k !== i); emit('spell', { id: c.id, at: i });
         exhaust(cp, 'draft'); x.selfHurt(c.hpCost); x.dealIn(x.drawN(c.draw)); break; }
       case 'pt_seek': {
-        const pile = [...x.drawPile()].sort((a, b) => (def(a).n || '').localeCompare(def(b).n || ''));
-        if (!pile.length) { emit('fail'); draft.msg = 'Your draw pile is empty'; return; }
-        picker = { kind: 'seek', src: cp.uid, opts: pile, cur: 0, title: 'Seek: choose a card (C to cancel)' }; draft.msg = picker.title; emit('ptPicker', { on: true }); break; }
+        const byName = (a, b) => (def(a).n || '').localeCompare(def(b).n || '') || (a.up ? 1 : 0) - (b.up ? 1 : 0);
+        const fromDraw = x.drawPile().filter(q => def(q) && !isCurse(q)).sort(byName), fromDiscard = c.seekDiscard ? x.discard.filter(q => def(q) && !isCurse(q)).sort(byName) : [];
+        const pile = [...fromDraw, ...fromDiscard];
+        if (!pile.length) { emit('fail'); draft.msg = c.seekDiscard ? 'Your draw and discard piles are empty' : 'Your draw pile is empty'; return; }
+        picker = { kind: 'seek', src: cp.uid, opts: pile, from: pile.map(q => (fromDiscard.includes(q) ? 'discard' : 'draw')), cur: 0, title: fromDiscard.length ? 'Seek: choose a card, faded ones are from your discard (C to cancel)' : 'Seek: choose a card (C to cancel)' }; draft.msg = picker.title; emit('ptPicker', { on: true }); break; }
       case 'pt_sacrifice': {
         const ok = draft.hand.some((h, k) => h && k !== i && !draft.sel.includes(k));
         if (!ok) { emit('fail'); draft.msg = 'No other card to exhaust'; return; }
@@ -435,7 +473,7 @@ export function createPt(x) {
         if (!cp || j === src || draft.sel.includes(j)) { emit('fail'); return true; }
         const me = draft.hand[src]; draft.hand[j] = null; draft.hand[src] = null; draft.sel = draft.sel.filter(k => k !== j && k !== src);
         mode = null; draft.msg = ''; emit('spell', { id: 'pt_sacrifice', at: src }); emit('discard', { at: j });
-        exhaust(cp, 'draft'); x.dealIn(x.drawN(def(me).draw)); x.discard.push(...(me.parts || [me]));
+        exhaust(cp, 'draft'); x.dealIn(x.drawN(def(me).draw)); x.discard.push(...(me.parts || [me])); blockQ += def(me).queueBlock || 0;
         draft.cur = Math.max(0, draft.hand.findIndex(Boolean)); return true;
       }
       if (a === 'go') { emit('fail'); return true; }
@@ -446,7 +484,7 @@ export function createPt(x) {
   function choose(cp) {
     const p = picker; picker = null; draft.msg = ''; emit('ptPicker', { on: false });
     if (p.kind === 'seek') {
-      const pile = x.drawPile(), k = pile.indexOf(cp); if (k >= 0) pile.splice(k, 1);
+      const pile = x.drawPile(), k = pile.indexOf(cp); if (k >= 0) pile.splice(k, 1); else { const j = x.discard.indexOf(cp); if (j >= 0) x.discard.splice(j, 1); }
       const src = draft.hand.findIndex(h => h && h.uid === p.src);
       if (src >= 0) { const me = draft.hand[src]; draft.hand[src] = null; draft.sel = draft.sel.filter(q => q !== src); emit('spell', { id: 'pt_seek', at: src }); exhaust(me, 'draft'); }
       x.dealIn([cp]); draft.cur = Math.max(0, draft.hand.findIndex(Boolean));
@@ -456,19 +494,67 @@ export function createPt(x) {
     }
   }
   function onDraftOpen(fill) {
-    draft.noDraw = false; mode = null; picker = null; target = null;
+    relIv.clear();
+    draft.noDraw = false; draft.sealed = false; mode = null; picker = null; target = null;
     if (!headbutt) return false;
     const h = headbutt; headbutt = null;
-    const opts = x.discard.filter(cp => cp.uid !== h.src && def(cp));
+    const opts = x.discard.filter(cp => cp.uid !== h.src && def(cp) && !isCurse(cp));
     if (!opts.length) return false;
     picker = { kind: 'headbutt', opts, cur: 0, fill, title: 'Headbutt: put a card on top of your deck (C to skip)' }; draft.msg = picker.title; emit('ptPicker', { on: true });
     return true;
   }
 
+  function spend(cp, c) { spentC.add(cp.uid); stats.curses[c.id] = (stats.curses[c.id] || 0) + 1; emit('ptCurse', { id: c.id, spent: true }); }
+  function onDraw(cp) {
+    if (!isCurse(cp) || spentC.has(cp.uid)) return cp;
+    if (ready(RELIC.locket)) { fireRel(RELIC.locket); emit('banner', { text: `Ash Locket: ${def(cp).n} burns away` }); exhaust(cp, 'draw'); return false; }
+    const c = def(cp);
+    if (c.trigger !== 'draw') return cp;
+    if (c.loseGold) { const n = Math.max(0, Math.min(c.loseGold, x.gold() - goldLost)); goldLost += n; emit('banner', { text: n ? `Toll: lost ${n} gold` : 'Toll: no gold to take' }); }
+    if (c.seal) { draft.sealed = true; emit('banner', { text: 'Sealed Fate: no searching this draft' }); }
+    spend(cp, c); return cp;
+  }
+  function onDraftClose() {
+    for (const cp of draft.hand) {
+      if (!isCurse(cp) || spentC.has(cp.uid)) continue;
+      const c = def(cp); if (c.trigger !== 'close') continue;
+      if (c.loseHp) { const n = Math.max(0, Math.min(c.loseHp, Math.ceil(P.hp) - 1)); if (n) { P.hp -= n; x.stats.taken += n; emit('hurt', { dmg: n, curse: true }); onHurt(); } }
+      if (c.cutBlock) lead = c.cutBlock;
+      if (c.cutDraw) lostDraw += c.cutDraw;
+      spend(cp, c);
+    }
+    if (!closes++ && ready(RELIC.buckle)) { fireRel(RELIC.buckle); blockQ += rel(RELIC.buckle).block || 0; }
+  }
+  function takeLostDraw() { const n = lostDraw; lostDraw = 0; return n; }
+
+  function moved() { if (!ready(RELIC.ticket)) return; fireRel(RELIC.ticket); gain(rel(RELIC.ticket).block || 0); }
+  function onHurt() {
+    const r = rel(RELIC.light);
+    if (!ready(RELIC.light) || P.dead || P.hp <= 0 || P.hp > P.max * (r.at || .3)) return;
+    fireRel(RELIC.light); emit('banner', { text: 'Last Light' });
+    if (draft.open || !closes) blockQ += r.block || 0; else gain(r.block || 0);
+  }
+  function heart(tc, tr) {
+    fireRel(RELIC.heart); const dmg = rel(RELIC.heart).dmg || 0;
+    const t = [[tc + 1, tr], [tc - 1, tr], [tc, tr - 1], [tc, tr + 1]].filter(([c, r]) => onBoard(c, r) && c >= x.efront());
+    emit('burst', { card: { c: '#c9a24a' }, tiles: t }); emit('banner', { text: 'Hourglass Heart' });
+    for (const [c, r] of t) {
+      if (enemyAt(c, r)) hitEnemy(dmg, { indirect: true, src: RELIC.heart });
+      const q = propAt(c, r); if (q) { q.hp = Math.max(0, q.hp - dmg); emit('ptPropHit', { id: q.id, c, r, d: dmg }); if (q.hp <= 0) removeProp(q, 'broken'); }
+    }
+  }
+  function relicView() {
+    return [...RL.values()].map(r => {
+      const spent = relUsed.has(r.id) || relIv.has(r.id);
+      const t = r.id === RELIC.bell && !spent ? `${Math.min(exhaustN, r.count || 3)}/${r.count || 3}` : '';
+      return { id: r.id, spent, t };
+    });
+  }
+
   function onDeflect() {
     if (ripT <= 0 || E.dead) return;
     ripT = 0; stats.ripostes++; emit('ptArm', { k: 'riposte', on: false });
-    const c = C('pt_riposte'); emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'slash' });
+    const c = ripC || C('pt_riposte'); ripC = null; emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'slash' });
     hitEnemy(c.rip, { indirect: true, posture: c.ripPost, src: 'pt_riposte' });
   }
   function onDefend() { if (gat && !gat.cancel && gt() < gat.until) { gat.cancel = true; stats.volleyCancels++; return true; } return false; }
@@ -479,7 +565,8 @@ export function createPt(x) {
 
   function update(dt, dirPressed) {
     held = x.held();
-    if (ritesQ > 0) { const n = ritesQ; ritesQ = 0; for (let k = 0; k < n; k++) zap('pt_funeral_rites', C('pt_funeral_rites').zap); }
+    if (blockQ > 0) { const v = blockQ; blockQ = 0; gain(v); }
+    if (ritesQ > 0) { const n = ritesQ; ritesQ = 0; for (let k = 0; k < n; k++) zap('pt_funeral_rites', pw('pt_funeral_rites').zap); }
     if (ripT > 0) { ripT -= dt; if (ripT <= 0) { ripT = 0; emit('ptArm', { k: 'riposte', on: false }); } }
     if (lockT > 0) { lockT -= dt; if (lockT <= 0) { lockT = 0; emit('ptArm', { k: 'lock', on: false }); } }
     if (E.guardOff > 0) E.guardOff = Math.max(0, E.guardOff - dt);
@@ -499,7 +586,7 @@ export function createPt(x) {
   }
 
   return {
-    use, cast, press, draftPress, onDraftOpen, onDeflect, onDefend, onLand, onBlockSpend, update, strike, addProp,
+    use, cast, press, draftPress, onDraftOpen, onDraw, onDraftClose, takeLostDraw, isCurse, onHurt, onDeflect, onDefend, onLand, onBlockSpend, update, strike, addProp,
     propAt, solidAt, grassAt, canUse,
     get emergency() { return emergencyOn; },
     get locked() { return lockT > 0; },
@@ -509,7 +596,11 @@ export function createPt(x) {
     get powers() { return [...powers.keys()]; },
     get props() { return props; }, get grass() { return grass; }, get marks() { return marks; },
     get exhausted() { return exhaustN; },
-    get armed() { return { riposte: ripT, doubleTap, lock: lockT }; },
+    spent: cp => !!(cp && spentC.has(cp.uid)),
+    get goldLost() { return goldLost; },
+    get lead() { return lead; },
+    get relics() { return relicView(); },
+    get armed() { return { riposte: ripT, doubleTap: !!doubleTap, lock: lockT }; },
     get lastAttack() { return lastAtk ? lastAtk.id : null; },
     stats,
   };

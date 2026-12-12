@@ -418,10 +418,31 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
   };
 
+  const DELTA = { dmg: 'Damage', hits: 'Hits', block: 'Block', heal: 'Heal', posture: 'Posture', cost: 'Cost', draw: 'Draw', hp: 'HP', blast: 'Blast', launch: 'Launch',
+    splash: 'Splash', path: 'Path', broken: 'Vs broken', weak: 'Weak hit', per: 'Per card', cap: 'Cap', plus: 'Bonus', postPlus: 'Posture bonus', zap: 'Zap',
+    rip: 'Riposte', ripPost: 'Riposte posture', mate: 'Mark', hpCost: 'HP cost', discard: 'Discard', drawNext: 'Next draw', visits: 'Bounces', maxHits: 'Max hits',
+    retBlock: 'Block on return', repBlock: 'Block on repeat', armBlock: 'Block on arming', queueBlock: 'Block after Focus' };
+  const MS = { delay: 'Delay', ripMs: 'Riposte window', lockMs: 'Locked', ms: 'Lasts', telegraph: 'Mark delay', hole: 'Hole lasts' };
+  function upDelta(a, b) {
+    if (!a || !b) return '';
+    const out = [];
+    for (const k of Object.keys(b)) {
+      if (a[k] === b[k] || typeof b[k] !== 'number') continue;
+      if (k === 'mult') out.push(`Damage bonus ${Math.round(((a[k] || 1) - 1) * 100)}% → ${Math.round((b[k] - 1) * 100)}%`);
+      else if (DELTA[k]) out.push(`${DELTA[k]} ${a[k] || 0} → ${b[k]}`);
+      else if (MS[k]) out.push(`${MS[k]} ${((a[k] || 0) / 1000).toFixed(1)} s → ${(b[k] / 1000).toFixed(1)} s`);
+    }
+    if (b.seekDiscard && !a.seekDiscard) out.push('Also searches your discard pile');
+    if (!a.exhaust !== !b.exhaust) out.push(b.exhaust ? 'Now exhausts' : 'No longer exhausts');
+    return out.join(' · ') || (b.text !== a.text ? b.text : '');
+  }
+
   function renderPreview(L) {
     const el = L.el.querySelector('.preview'); if (!el) return;
     const i = L.focusEl && L.focusEl.dataset.i != null ? +L.focusEl.dataset.i : -1, cp = L.props.deck[i];
-    el.innerHTML = cp && (!L.props.filter || L.props.filter(cp)) ? `<div class="pv">${cardHTML(cp, def(cp), CARD_ICONS, { full: true })}<span>→</span>${cardHTML(L.props.preview(cp), def(L.props.preview(cp)), CARD_ICONS, { full: true })}</div>` : '';
+    if (!(cp && (!L.props.filter || L.props.filter(cp)))) { el.innerHTML = ''; return; }
+    const nx = L.props.preview(cp), d = upDelta(def(cp), def(nx));
+    el.innerHTML = `<div class="pv">${cardHTML(cp, def(cp), CARD_ICONS, { full: true })}<span>→</span>${cardHTML(nx, def(nx), CARD_ICONS, { full: true })}</div>${d ? `<div class="pvd">${esc(d)}</div>` : ''}`;
   }
   function onOpen(name, p, L) {
     const once = { deck: 'viewer_open', cardInfo: 'card_info_open', cardbase: 'cardbase_open', eventResult: 'result_reveal', reward: 'gain_gold' }[name];

@@ -35,6 +35,10 @@ export const GROUPS = [
     { k: 'ptGuardBreakMs', d: 2500, min: 0, max: 8000, step: 100, u: 'ms', hint: 'How long a broken guard stays down.' },
     { k: 'ptCopyLog', t: 'btn', label: 'Copy the playtest log', hint: 'Copies every reward shown, picked or skipped and every fight (cards played, damage by card, Block used, volley cancels, ripostes, holes, attacks lost to exhaust, Ember Strikes) as JSON.' },
     { k: 'ptClearLog', t: 'btn', label: 'Clear the playtest log', hint: 'Empties the playtest log in this browser.' },
+    { k: 'ptRelicCommon', d: 90, min: 0, max: 400, step: 5, u: 'g', hint: "The pedlar's price for a common Playtest 02 relic." },
+    { k: 'ptRelicUncommon', d: 130, min: 0, max: 400, step: 5, u: 'g', hint: "The pedlar's price for an uncommon Playtest 02 relic." },
+    { k: 'ptRelicRare', d: 175, min: 0, max: 400, step: 5, u: 'g', hint: "The pedlar's price for a rare Playtest 02 relic." },
+    { k: 'curseMax', d: 2, min: 0, max: 6, step: 1, u: '', hint: 'A deck holds at most this many curses, never two of the same name. A bargain that would break this is greyed out.' },
     { k: 'blockCap', d: 50, min: 0, max: 200, step: 5, u: '', hint: 'Block stacks up to this. Block soaks HP damage after guard and armour, and clears when the draft opens.' },
   ]},
   { h: 'Music', rows: [

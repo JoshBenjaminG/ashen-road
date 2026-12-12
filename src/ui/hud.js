@@ -5,6 +5,8 @@ import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 import { gsap } from 'gsap';
 import { cardSfx } from '../audio.js';
+import { UI_ICONS, RELIC_ICONS } from '../../content/icons.js';
+import { RELICS } from '../../content/cards.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -24,7 +26,7 @@ export function cardHTML(cp, c, icons) {
 }
 
 export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) {
-  const root = el('div', 'hud'); stageEl.append(root);
+  const root = el('div', 'hud'); stageEl.append(root); root.style.setProperty('--spent', `url("${UI_ICONS.curse_spent}")`);
   root.innerHTML = `
     <div class="hud-kit"><div class="port"><canvas></canvas></div>
       <div class="kbars"><div class="kin"><div class="khp"><b></b><i></i><span></span></div><div class="kfoc" title="Focus: hold the Focus button once it fills"><i></i></div></div></div>
@@ -209,10 +211,12 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   function drawPt(f) {
     const pt = f.pt, a = pt ? pt.armed : null;
     const items = pt ? [...pt.powers.map(id => ({ id, cls: 'on' })), ...(a.riposte > 0 ? [{ id: 'pt_riposte', cls: 'arm', t: (a.riposte / 1000).toFixed(1) }] : []),
-      ...(a.doubleTap ? [{ id: 'pt_double_tap', cls: 'arm' }] : []), ...(a.lock > 0 ? [{ id: 'pt_heavy_guard', cls: 'lock' }] : [])] : [];
+      ...(a.doubleTap ? [{ id: 'pt_double_tap', cls: 'arm' }] : []), ...(a.lock > 0 ? [{ id: 'pt_heavy_guard', cls: 'lock' }] : []),
+      ...pt.relics.map(r => ({ id: r.id, cls: 'rel' + (r.spent ? ' spent' : ''), t: r.t, rel: true }))] : [];
     const ex = pt ? pt.exhausted : 0, key = items.map(i => i.id + i.cls + (i.t || '')).join(',') + '|' + ex;
     if (key !== lastPow) { lastPow = key;
-      kpow.innerHTML = items.map(i => { const c = f.def({ id: i.id }); return `<i class="${i.cls}" title="${c ? c.n : i.id}">${icons[i.id] ? `<img src="${icons[i.id]}" alt="">` : ''}${i.t ? `<b>${i.t}</b>` : ''}</i>`; }).join('')
+      kpow.innerHTML = items.map(i => { const c = i.rel ? RELICS[i.id] : f.def({ id: i.id }), src = i.rel ? RELIC_ICONS[i.id] : icons[i.id];
+        return `<i class="${i.cls}" title="${c ? esc(c.n + (i.rel ? ': ' + c.text : '')) : i.id}">${src ? `<img src="${src}" alt="">` : ''}${i.t ? `<b>${i.t}</b>` : ''}</i>`; }).join('')
         + (ex ? `<span class="kex" title="Exhausted this fight">${ex} exhausted</span>` : '');
       kpow.hidden = !items.length && !ex; }
     if (!kpow.hidden) { const kb = kblk.hidden ? 0 : kblk.offsetWidth + 8; kpow.style.left = ((port.hidden ? 0 : port.offsetWidth + 6) + kb) + 'px'; }
@@ -229,7 +233,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; lastComp = ''; lastCur = -1; if (goFocus) draftGo(false); return; }
     if (stageEl.clientWidth !== fanW) layoutFan();
     const pk = f.pt && f.pt.picker, list = pk ? pk.opts : d.hand, cur = pk ? pk.cur : d.cur;
-    const key = (pk ? 'P' + pk.kind : '') + list.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
+    const spent = cp => !!(cp && f.pt && f.pt.spent(cp));
+    const key = (pk ? 'P' + pk.kind : '') + list.map(c => (c ? c.uid + (spent(c) ? 's' : '') : '-')).join(',') + '|' + d.sel.join(',') + '|' + cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
     draftEl.classList.toggle('discarding', d.discarding > 0 || !!(f.pt && f.pt.mode)); draftEl.classList.toggle('picking', !!pk);
     dmsg.textContent = d.msg || ''; dmsg.hidden = !d.msg;
@@ -246,7 +251,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       dcards.replaceChildren(...els); layoutFan(); dealt(fresh);
     }
     if (lastCur >= 0 && cur !== lastCur) cardSfx('card_hover', T.cardHoverVol); lastCur = cur;
-    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); });
+    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); e.classList.toggle('from-discard', !!(pk && pk.from && pk.from[i] === 'discard')); e.classList.toggle('spent', spent(list[i])); });
   }
 
 

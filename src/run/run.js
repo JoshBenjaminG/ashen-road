@@ -27,13 +27,15 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function ptOffer() {
     const kits = content.PT_KITS || [], pool = kits.flatMap(k => k.cards), own = new Set(run.deck.map(c => c.id));
     const ownsFire = (content.PT_FIRE || []).some(id => own.has(id));
-    const ok = id => CARDS[id] && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id) && (ownsFire || !(content.PT_NEEDS_FIRE || []).includes(id));
+    const ok = id => CARDS[id] && CARDS[id].type !== 'curse' && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id) && (ownsFire || !(content.PT_NEEDS_FIRE || []).includes(id));
     const taken = new Set(), pick = list => { const id = shuffled(list.filter(x => ok(x) && !taken.has(x)))[0] || shuffled(pool.filter(x => ok(x) && !taken.has(x)))[0]; if (id) taken.add(id); return id; };
     const ownedKits = kits.filter(k => k.cards.some(id => own.has(id))), related = ownedKits.length ? ownedKits.flatMap(k => k.cards) : pool;
     return [pick(content.PT_BASIC || []), pick(related), pick(pool)].filter(Boolean).map(id => copy(id, CARDS, { rand }));
   }
-  const ptOne = () => { const own = new Set(run.deck.map(c => c.id)), p = (content.PT_KITS || []).flatMap(k => k.cards).filter(id => CARDS[id] && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id)); return p.length ? rnd(p) : null; };
+  const ptOne = () => { const own = new Set(run.deck.map(c => c.id)), p = (content.PT_KITS || []).flatMap(k => k.cards).filter(id => CARDS[id] && CARDS[id].type !== 'curse' && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id)); return p.length ? rnd(p) : null; };
   const relicOps = ops => (ops || []).some(o => o.op === 'relic' || relicOps(o.then) || relicOps(o.else));
+  const opsWith = (ops, f) => (ops || []).some(o => f(o) || opsWith(o.then, f) || opsWith(o.else, f));
+  const retired = id => pt() && CARDS[id] && !CARDS[id].pt;
   const ACTS = content.ACTS && content.ACTS.length ? content.ACTS : [{ id: 'road', name: 'The road', stage: 'ashroad', boss: 'revenant' }];
   const nActs = () => Math.max(1, Math.min(ACTS.length, T.acts | 0 || ACTS.length));
   const actOf = () => ACTS[Math.min(run && run.act || 0, ACTS.length - 1)];
@@ -47,6 +49,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
   const cname = cp => (cp ? (def(cp) || {}).n + (cp.up ? '+' : '') : '');
   const rname = id => (RELICS[id] || {}).n || id;
+  const isCurse = id => !!(CARDS[id] && CARDS[id].type === 'curse');
+  const curseOps = ops => { const out = []; opsWith(ops, o => { if (o.op === 'addCard' && o.id && isCurse(o.id)) out.push(o.id); return false; }); return out; };
   const canUp = cp => { const c = CARDS[cp.id]; return !cp.up && c && c.up && !c.unplayable && c.rarity !== 'curse'; };
   let run = null;
 
@@ -112,7 +116,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   const flaskCap = () => Math.max(0, T.flasks + run.flasks + (relicMods().flasks || 0) - ((run.asc || 0) >= 3 ? 1 : 0));
   const flaskNow = () => (run.flaskNow == null ? flaskCap() : Math.min(run.flaskNow, flaskCap()));
-  const priceOf = it => it.kind === 'remove' ? T.priceRemove : it.kind === 'relic' ? T.priceRelic :
+  const relicPrice = id => { const r = RELICS[id] || {}; return r.pt ? ({ common: T.ptRelicCommon, uncommon: T.ptRelicUncommon, rare: T.ptRelicRare })[r.rarity] ?? T.priceRelic : T.priceRelic; };
+  const priceOf = it => it.kind === 'remove' ? T.priceRemove : it.kind === 'relic' ? relicPrice(it.id) :
     ({ rare: T.priceRare, uncommon: T.priceUncommon })[(CARDS[it.card.id] || {}).rarity] || T.priceCommon;
   const cardsOf = r => Object.values(CARDS).filter(c => c.rarity === r).map(c => c.id);
   function rollCard(exclude) {
@@ -121,9 +126,11 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     return p.length ? rnd(p) : null;
   }
   const threeCards = () => { if (pt()) return ptOffer(); const ids = []; for (let i = 0; i < 3; i++) { const c = rollCard(ids); if (c) ids.push(c); } return ids.map(id => copy(id, CARDS, { rand })); };
+  const has = n => n === 'curse' ? run.deck.some(c => isCurse(c.id)) : n === 'sword' ? run.deck.some(c => (CARDS[c.id] || {}).sword) : run.deck.some(c => c.id === n);
+  const fits = r => !r.needs || r.needs.every(g => g.some(has));
+  const relicPool = () => Object.values(RELICS).filter(r => r.rarity !== 'boss' && !run.relics.includes(r.id) && !!r.pt === !!pt() && (!pt() || fits(r)));
   function rollRelic(pool) {
-    if (pt()) return null;
-    const all = Object.values(RELICS).filter(r => r.rarity !== 'boss' && !run.relics.includes(r.id)), p = pool ? all.filter(r => r.rarity === pool) : all;
+    const all = relicPool(), p = pool ? all.filter(r => r.rarity === pool) : all;
     const r = p.length ? rnd(p) : all.length ? rnd(all) : null; return r ? r.id : null;
   }
   function gainRelic(id) {
@@ -222,7 +229,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
     const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;
     const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;
-    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
+    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, gold: run.gold, relics: run.relics.map(id => RELICS[id]).filter(r => r && r.pt), hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
   function openDoor() {
@@ -241,6 +248,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function afterFight(out, kind, enemyId) {
     if (out.pt) ptLog({ kind: 'fight', enemy: enemyId, won: !!out.won, hp: out.hp, deck: run.deck.map(c => c.id), ...out.pt });
     run.hp = out.hp; run.flaskNow = out.flasks;
+    const toll = Math.min(run.gold, Math.max(0, out.goldLost | 0)); run.gold -= toll;
     if (out.removed && out.removed.length) {
       const gone = run.deck.filter(c => out.removed.includes(c.uid)); run.deck = run.deck.filter(c => !out.removed.includes(c.uid));
       if (gone.length) log('remove', 'Silenced', `${gone.map(cname).join(', ')} left the deck.`);
@@ -248,7 +256,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     if (out.won && out.door === 'alive') openDoor();
     else if (out.door === 'broken') log('door', 'Door', 'The door broke.');
     for (const [k, v] of Object.entries(out.stats || {})) run.stats[k] = (run.stats[k] || 0) + v;
-    const st = out.stats || {}, detail = out.skipped ? '(Skipped for testing.)' : `${st.dealt || 0} dealt, ${st.taken || 0} taken, ${st.parries || 0} deflect${st.parries === 1 ? '' : 's'}, ${st.flasks || 0} flask${st.flasks === 1 ? '' : 's'}.`;
+    const st = out.stats || {}, detail = out.skipped ? '(Skipped for testing.)' : `${st.dealt || 0} dealt, ${st.taken || 0} taken, ${st.parries || 0} deflect${st.parries === 1 ? '' : 's'}, ${st.flasks || 0} flask${st.flasks === 1 ? '' : 's'}.${toll ? ` Toll took ${toll} gold.` : ''}`;
     const title = { boss: 'Boss', event: 'Ambush', elite: 'Elite' }[kind] || 'Fight', type = kind === 'event' ? 'fight' : kind;
     if (!out.won) { run.killedBy = out.enemyName; log(type, title, `Fell to ${theName(out.enemyName)}. ${detail}`); return finish('defeat'); }
     cue('fight_won', enemyId, () => won(out, kind, type, title, detail));
@@ -263,7 +271,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     reward(run.afterElite);
   }
   function reward(elite) {
-    const cards = pt() ? ptOffer() : threeCards(), relic = pt() ? null : rollRelic(elite ? (rand() < .5 ? 'uncommon' : 'rare') : null);
+    const cards = pt() ? ptOffer() : threeCards(), relic = pt() && !elite ? null : rollRelic(elite ? (rand() < .5 ? 'uncommon' : 'rare') : null);
     ui.show('reward', { cards, relic, view: view(), onPick: pick => {
       if (pt()) ptLog({ kind: 'reward', shown: cards.map(c => c.id), picked: pick && pick.type === 'card' ? pick.card.id : null });
       let t = 'Took nothing.';
@@ -321,7 +329,15 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
 
   function reqCheck(ch) {
     const q = ch.req || {};
-    if (pt() && relicOps(ch.ops)) return { ok: false, why: 'No relics in this build' };
+    if (pt() && relicOps(ch.ops) && !relicPool().length) return { ok: false, why: 'No relic here you could use' };
+    if (opsWith(ch.ops, o => o.op === 'upgrade' && o.all && (retired(o.all) || !run.deck.some(c => c.id === o.all && canUp(c))))) return { ok: false, why: 'Nothing here to upgrade' };
+    if (opsWith(ch.ops, o => o.op === 'upgrade' && !o.all) && !run.deck.some(canUp)) return { ok: false, why: 'Nothing left to upgrade' };
+    if (q.hasCard && retired(q.hasCard)) return { ok: false, why: 'Not in this build' };
+    const adds = curseOps(ch.ops), held = run.deck.filter(c => isCurse(c.id));
+    if (adds.length) {
+      const dup = adds.find(id => held.some(c => c.id === id)); if (dup) return { ok: false, why: `You already carry ${CARDS[dup].n}` };
+      if (held.length + adds.length > T.curseMax) return { ok: false, why: `You can carry ${T.curseMax} curse${T.curseMax === 1 ? '' : 's'} at most` };
+    }
     if (q.minHp && run.hp < q.minHp) return { ok: false, why: `Needs ${q.minHp} HP` };
     if (q.minDeck && run.deck.length < q.minDeck) return { ok: false, why: `Needs ${q.minDeck} cards` };
     if (q.minGold && run.gold < q.minGold) return { ok: false, why: `Needs ${q.minGold} gold` };
@@ -369,7 +385,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     step();
   }
   function event(rare = false) {
-    const all = Object.values(EVENTS), pool = all.filter(e => !!e.rare === rare), evs = pool.length ? pool : all;
+    const all = Object.values(EVENTS).filter(e => !e.pt || pt()), pool = all.filter(e => !!e.rare === rare), evs = pool.length ? pool : all;
     if (!evs.length) { log('event', '?', 'The road was quiet.'); run.floorsCleared = run.floor + 1; return next(); }
     const ev = rnd(evs); run.floorsCleared = Math.max(run.floorsCleared, run.floor);
     cue('event', ev.id);
