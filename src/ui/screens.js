@@ -1,6 +1,7 @@
 import { cardHTML } from './hud.js';
 import { DW, DH } from './carddemo.js';
 import { codeLabel } from '../combat/codes.js';
+import { mapTile, MAP } from '../combat/grid.js';
 import { T } from '../tuning.js';
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -25,19 +26,30 @@ function pix(name, cls = '') {
   return `<svg class="pix ${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
 }
 const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant', fog: 'Hidden' };
-const gcol = n => n.row - 1, grow = n => (n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))));
+const gcol = n => mapTile(n).c, grow = n => mapTile(n).r;
+const onPath = s => s === 'done' || s === 'here';
+const edgeCls = (a, b) => (onPath(a.state) && onPath(b.state) ? 'path' : a.state === 'here' && b.state === 'current' ? 'open' : a.state === 'passed' || b.state === 'passed' ? 'gone' : '');
+function gridEdges(rows) {
+  const all = rows.flat(), by = Object.fromEntries(all.map(n => [n.id, n]));
+  return all.flatMap(a => (a.next || []).map(id => by[id]).filter(b => b && a.state !== 'fog' && b.state !== 'fog').map(b => ({ a, b, cls: edgeCls(a, b) })));
+}
 const nodeLabel = n => `${n.name || NODE_NAME[n.type] || n.type}${n.stain ? `, your bloodstain: ${n.stain} gold` : ''}`;
 export function gridFlat(rows, chibi) {
   const all = rows.flat(), at = (c, r) => all.find(n => gcol(n) === c && grow(n) === r);
-  let h = '';
-  for (let c = -1; c <= 6; c++) for (let r = 0; r < 3; r++) {
-    const n = at(c, r), board = c >= 0 && c < 6;
-    if (!board && r !== 1) continue;
-    const st = n ? n.state : 'none', here = st === 'here', ty = n ? n.type : 'none';
+  const C0 = MAP.c0 - 1, NC = MAP.c1 - MAP.c0 + 3, NR = MAP.r1 - MAP.r0 + 1, mid = (MAP.r0 + MAP.r1) / 2;
+  const cell = (n, c, r, board) => {
+    const st = n ? n.state : 'none', here = st === 'here', ty = n ? n.type : 'none', end = !board;
     const icon = here ? `<img class="ghead" src="${chibi}" alt="Kit">` : n && ty !== 'oath' && ty !== 'fog' ? pix(ty, 'nico') : '';
-    h += `<div class="gcell${board ? ' slab' : ''} t-${ty} s-${st}" style="grid-column:${c + 2};grid-row:${r + 1}" ${n ? `aria-label="${esc(here ? 'Kit is here' : nodeLabel(n))}"` : ''}>${icon}${st === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}${n && n.stain ? `<span class="nstain">${pix('stain')}</span>` : ''}</div>`;
-  }
-  return `<div class="gridflat">${h}</div>`;
+    const row = end ? `${Math.floor(r - MAP.r0) + 1} / span 2` : `${r - MAP.r0 + 1}`;
+    return `<div class="gcell${board ? ' slab' : ' end'} t-${ty} s-${st}" style="grid-column:${c - C0 + 1};grid-row:${row}" ${n ? `aria-label="${esc(here ? 'Kit is here' : nodeLabel(n))}"` : ''}>${icon}${st === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}${n && n.stain ? `<span class="nstain">${pix('stain')}</span>` : ''}</div>`;
+  };
+  let h = '';
+  for (let c = MAP.c0; c <= MAP.c1; c++) for (let r = MAP.r0; r <= MAP.r1; r++) h += cell(at(c, r), c, r, true);
+  for (const n of all.filter(n => n.type === 'oath' || n.type === 'boss')) h += cell(n, gcol(n), mid, false);
+  const X = c => c - C0 + .5, Y = r => r - MAP.r0 + .5;
+  const lines = gridEdges(rows).map(({ a, b, cls }) => { const x1 = X(gcol(a)), y1 = Y(grow(a)), x2 = X(gcol(b)), y2 = Y(grow(b)), L = Math.hypot(x2 - x1, y2 - y1) || 1, k = .3 / L;
+    return `<line class="${cls}" x1="${(x1 + (x2 - x1) * k).toFixed(3)}" y1="${(y1 + (y2 - y1) * k).toFixed(3)}" x2="${(x2 - (x2 - x1) * k).toFixed(3)}" y2="${(y2 - (y2 - y1) * k).toFixed(3)}" vector-effect="non-scaling-stroke"/>`; }).join('');
+  return `<div class="gridflat" style="--gcols:${NC};--grows:${NR}">${h}<svg class="glinks" viewBox="0 0 ${NC} ${NR}" preserveAspectRatio="none" aria-hidden="true">${lines}</svg></div>`;
 }
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
@@ -222,8 +234,9 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
           return `<button type="button" class="node gnode t-${n.type} s-${n.state}" data-gc="${gcol(n)}" data-gr="${grow(n)}" ${live ? `data-f data-id="${n.id}"` : 'tabindex="-1"'} aria-label="${esc(n.state === 'here' ? 'Kit is here' : nodeLabel(n))}">
             <span class="dia" aria-hidden="true"></span>${n.state === 'here' || n.type === 'fog' ? '' : pix(n.type, 'nico')}${n.state === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}
             ${n.stain && n.state !== 'fog' ? `<span class="nstain" title="Your bloodstain: ${n.stain} gold">${pix('stain')}</span>` : ''}</button>`; }).join('');
-        L.mount(`${bar(p.view)}<div class="gridmap">${tiles}</div><div class="gridfoot">${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}${lvl}</div>`,
-          { focusSel: `.gnode[data-f][data-gr="${here ? grow(here) : 1}"]` });
+        const links = gridEdges(p.view.map).map(({ a, b, cls }) => `<line class="${cls}" data-ac="${gcol(a)}" data-ar="${grow(a)}" data-bc="${gcol(b)}" data-br="${grow(b)}"/>`).join('');
+        L.mount(`${bar(p.view)}<div class="gridmap"><svg class="glinks" aria-hidden="true">${links}</svg>${tiles}</div><div class="gridfoot">${p.notice ? `<p class="mnote">${esc(p.notice)}</p>` : ''}${lvl}</div>`,
+          { focusSel: '.gnode[data-f]' });
         L.on('.gnode[data-id]', el => p.onEnter(el.dataset.id));
         return;
       }

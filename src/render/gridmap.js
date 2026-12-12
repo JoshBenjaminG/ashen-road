@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
-import { TILE, tileX, tileZ } from '../combat/grid.js';
+import { TILE, tileX, tileZ, mapTile } from '../combat/grid.js';
 import { H } from './pipeline.js';
 import { texture, blob } from '../stage/pixeltex.js';
 import { chibiCanvas, CHIBI_W, CHIBI_H } from './chibi.js';
 
-export const tileOfNode = n => (n ? { c: n.row - 1, r: n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))) } : { c: -1, r: 1 });
+export const tileOfNode = mapTile;
 
 export function createGridMap({ scene, air, palette }) {
   const tex = texture(chibiCanvas(palette), { wrap: false, mip: false });
@@ -28,6 +28,7 @@ export function createGridMap({ scene, air, palette }) {
       active = true; root.visible = true; t0 = instant ? 1e9 : 0; kitAt = kitPos ? kitPos.clone() : null;
       kitScale = instant ? 0 : 1; pop = instant ? 1 : 0;
     },
+    poof() { if (active && root.visible) { puff(root.position, 16); root.visible = false; } },
     leave() { active = false; root.visible = false; kitScale = 1; hopT = -1; holdT = -1; hopDone = null; },
         hop(tile, done) {
       if (!active || this.busy) return false;
@@ -64,6 +65,14 @@ export function createGridMap({ scene, air, palette }) {
       _v.set(tileX(0), .12, 0).project(camera); const x0 = sx(_v); _v.set(tileX(1), .12, 0).project(camera);
       grid.style.setProperty('--gs', Math.max(8, sx(_v) - x0).toFixed(1) + 'px');
       grid.style.opacity = Math.max(0, Math.min(1, (te - .7) / .3)).toFixed(3);
+      const gs = Math.max(8, sx(_v) - x0);
+      for (const el of grid.querySelectorAll('.glinks line')) {
+        _v.set(tileX(+el.dataset.ac), .12, tileZ(+el.dataset.ar)).project(camera); const x1 = sx(_v), y1 = sy(_v);
+        _v.set(tileX(+el.dataset.bc), .12, tileZ(+el.dataset.br)).project(camera); const x2 = sx(_v), y2 = sy(_v);
+        const L = Math.hypot(x2 - x1, y2 - y1) || 1, k = Math.min(.4, gs * .27 / L);
+        el.setAttribute('x1', (x1 + (x2 - x1) * k).toFixed(1)); el.setAttribute('y1', (y1 + (y2 - y1) * k).toFixed(1));
+        el.setAttribute('x2', (x2 - (x2 - x1) * k).toFixed(1)); el.setAttribute('y2', (y2 - (y2 - y1) * k).toFixed(1));
+      }
       for (const el of grid.querySelectorAll('[data-gc]')) {
         _v.set(tileX(+el.dataset.gc), .12, tileZ(+el.dataset.gr)).project(camera);
         el.style.left = sx(_v).toFixed(1) + 'px'; el.style.top = sy(_v).toFixed(1) + 'px';

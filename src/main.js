@@ -12,7 +12,7 @@ import { createRewind } from './ui/rewind.js';
 import { loadSheet, Sprite, SPRITE_ZOOM } from './render/sprite.js';
 import { createAttackLab } from './ui/attacklab.js';
 import { doorSheet } from './render/door.js';
-import { tileX, tileZ } from './combat/grid.js';
+import { tileX, tileZ, onBoard } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
 import { createScreens, gridFlat } from './ui/screens.js';
@@ -111,7 +111,7 @@ function setMode(m) {
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';
-  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else view.reset();
+  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); stage.mapTiles(false); } else view.reset();
   peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight;
@@ -135,20 +135,25 @@ const cues = createCues({ player, CAST, SCRIPT,
   onStart: () => { if (fight && inFight()) { fight.release('guard'); fight.release('focus'); } } });
 window.__hd.scenes = { player, cues };
 
-let labBack = null;
+let labBack = null, descending = null, descendLeft = 0, descended = false, camDown = false;
 let mapStyle = 'grid'; try { const k = localStorage.getItem('ashenHD.mapStyle'); if (k === 'grid' || k === 'road') mapStyle = k; } catch (e) {}
 function gridFor(name, p, snap) {
   if (name === 'map' && p.view && p.view.mapStyle === 'grid') {
     const here = p.view.map.flat().find(n => n.state === 'here');
-    rig.top(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position);
-  } else { if (gridmap.active) gridmap.leave(); rig.top(false, true); }
+    rig.top(true, snap); stage.mapTiles(true, snap); gridmap.enter(tileOfNode(here), snap, kitSprite.root.position);
+  } else { if (gridmap.active) gridmap.leave(); rig.top(false, true); stage.mapTiles(false); }
 }
 function gridProps(p) {
   if (!(p.view && p.view.mapStyle === 'grid')) return p;
   const go = p.onEnter;
-  return { ...p, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n || n.state !== 'current') return;
+  return { ...p, onEnter: id => { const n = p.view.map.flat().find(x => x.id === id); if (!n || n.state !== 'current' || descending) return;
     if (!gridmap.active) return go(id);
-    if (gridmap.hop(tileOfNode(n), () => go(id))) stageEl.querySelector(`.scr .gnode[data-id="${id}"]`)?.classList.add('to'); } };
+    const fightTile = ['fight', 'elite', 'boss'].includes(n.type) && T.mapDescendMs + T.mapCamMs > 0;
+    const then = () => { if (!fightTile) return go(id);
+      stage.mapTiles(false); stageEl.querySelector('.scr .gridmap')?.classList.add('gone'); camDown = false;
+      const t = tileOfNode(n); if (!onBoard(t.c, t.r)) gridmap.poof();
+      descending = () => go(id); descendLeft = T.mapDescendMs + T.mapCamMs; };
+    if (gridmap.hop(tileOfNode(n), then)) stageEl.querySelector(`.scr .gnode[data-id="${id}"]`)?.classList.add('to'); } };
 }
 runner = createRunner({
   content,
@@ -168,11 +173,12 @@ runner = createRunner({
     settings: () => openSettings(),
   },
   startFight(o, onEnd) {
+    const wiped = !descended; descended = false;
     goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow, door: o.door,
         enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
       if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
-      cues.fightStart(o.enemyId); }, true);
+      cues.fightStart(o.enemyId); }, wiped);
   },
 });
 window.__hd.runner = runner;
@@ -433,7 +439,9 @@ function frame(now) {
   SPRITE_ZOOM.k = T.zoomPixelSnap ? Math.max(1, Math.round(rig.zoomScale * RES.s) / RES.s) : Math.max(1, rig.zoomScale);
   const fs = fight && inFight() ? fight.timeScale : 1;
   const wdt = dt * ws * fs;
-  stage.update(wdt, time, rig.camera);
+  stage.update(wdt, time, rig.camera, dt);
+  if (descending) { descendLeft -= dt; if (!camDown && descendLeft <= T.mapCamMs) { camDown = true; rig.top(false); gridmap.poof(); }
+    if (descendLeft <= 0) { const go = descending; descending = null; descended = true; go(); } }
   air.update(wdt, time);
   if (live && mode === 'lab') attackLab.update(fight, dt);
   if (live) { if (clash.active) view.place(fight);

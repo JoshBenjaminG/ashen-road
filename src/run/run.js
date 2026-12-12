@@ -10,11 +10,6 @@ const ROW_TYPES = [null, { fight: 1 }, { fight: .6, event: .4 }, { fight: .4, ev
   { camp: .4, shop: .3, event: .3 }, { fight: .45, elite: .3, event: .25 }, { fight: .45, event: .3, shop: .25 },
   { fight: .35, elite: .35, event: .3 }, { camp: 1 }, null];
 export const NROWS = ROW_TYPES.length;
-export const GRID_COLS = 6, GRID_ROWS = GRID_COLS + 2;
-export const GRID_TYPES = (() => { const w = {}, mid = ROW_TYPES.slice(1, -1);
-  for (const r of mid) for (const [k, v] of Object.entries(r)) w[k] = (w[k] || 0) + v / mid.length; return w; })();
-export const GRID_NO_ELITE = 2;
-export const GRID_EARLY_TYPES = Object.fromEntries(Object.entries(GRID_TYPES).filter(([k]) => k !== 'elite'));
 export const MAP_STYLES = ['grid', 'road'];
 export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 
@@ -36,17 +31,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   const canUp = cp => { const c = CARDS[cp.id]; return !cp.up && c && c.up && !c.unplayable && c.rarity !== 'curse'; };
   let run = null;
 
-  function genMap() { return styleNow() === 'road' ? genRoad() : genGrid(); }
-  function genGrid() {
-    let id = 0; const node = (row, lane, type) => ({ id: 'n' + id++, row, lane, type, next: [] });
-    const rows = [[node(0, 1, 'oath')]];
-    for (let c = 1; c <= GRID_COLS; c++) rows.push([0, 1, 2].map(l => node(c, l, wpick(c <= GRID_NO_ELITE ? GRID_EARLY_TYPES : GRID_TYPES))));
-    rows.push([node(GRID_ROWS - 1, 1, 'boss')]);
-    for (let r = 0; r < rows.length - 1; r++) for (const n of rows[r]) n.next = rows[r + 1].map(m => m.id);
-    const tiles = rows.slice(1, -1).flat();
-    for (const t of ['shop', 'elite', 'camp']) if (!tiles.some(n => n.type === t)) { const c = tiles.filter(n => !['shop', 'elite', 'camp'].includes(n.type) && (t !== 'elite' || n.row > GRID_NO_ELITE)); if (c.length) rnd(c).type = t; }
-    return { rows, style: 'grid' };
-  }
+  function genMap() { const m = genRoad(); m.style = styleNow(); return m; }
   function genRoad() {
     const rows = []; let id = 0;
     for (let r = 0; r < NROWS; r++) {
@@ -204,8 +189,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function openDoor() {
     const here = nodeOf(run.node); if (!here) return;
     if (isGrid()) {
-      const ahead = (run.map.rows[here.row + 1] || []).filter(n => n.type !== 'boss' && n.type !== 'door'); if (!ahead.length) return;
-      const t = rnd(ahead); t.type = 'door'; t.door = true; log('door', 'Door', 'The door held. A tile ahead turned gold.'); return;
+      const ahead = (run.map.rows[here.row + 1] || []).filter(n => here.next.includes(n.id) && n.type !== 'boss' && n.type !== 'door'); if (!ahead.length) return;
+      const t = rnd(ahead); t.type = 'door'; t.door = true; log('door', 'Door', 'The door held. A tile on your path turned gold.'); return;
     }
     const row = run.map.rows[here.row], used = row.map(n => n.lane);
     const lane = [here.lane + 1, here.lane - 1, here.lane + .5, here.lane - .5].find(l => l >= -.5 && l <= 3.5 && !used.some(u => Math.abs(u - l) < .5)) ?? here.lane + .5;
