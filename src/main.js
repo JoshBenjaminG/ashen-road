@@ -14,6 +14,7 @@ import { createAttackLab } from './ui/attacklab.js';
 import { doorSheet } from './render/door.js';
 import { tileX, tileZ, VIEW } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
+import { createPtView, loadPtArt } from './render/ptview.js';
 import { createHud } from './ui/hud.js';
 import { createScreens, gridFlat } from './ui/screens.js';
 import { createGridMap, tileOfNode } from './render/gridmap.js';
@@ -34,7 +35,7 @@ import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { ACTS } from '../content/acts.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
-import { KIT, STARTER, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
+import { KIT, STARTER, PT_STARTER, PT_KITS, PT_BASIC, PT_FIRE, PT_NEEDS_FIRE, PT_MULTI, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
 import { CAST, SCRIPT } from '../content/scenes.js';
 import { createPlayer } from './scenes/player.js';
 import { createCues } from './scenes/cues.js';
@@ -91,7 +92,7 @@ function menuShown() {
 
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
-const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
+const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, PT_STARTER, PT_KITS, PT_BASIC, PT_FIRE, PT_NEEDS_FIRE, PT_MULTI, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
 const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), chibi, sound: (e, v) => retro(e, v) });
 const peekEl = document.createElement('div'); peekEl.className = 'gpeek'; peekEl.hidden = true; stageEl.append(peekEl);
 function peek(on) {
@@ -101,6 +102,7 @@ function peek(on) {
 
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
+const ptView = createPtView({ scene: stage.scene, air, rig, art: await loadPtArt(), foeSprite: id => VARIANTS[id] ? new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }) : null, faceOf: id => VIEW.flip === lookOf(id).left });
 let wasCamp = false;
 let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind, gridmap };
@@ -111,8 +113,7 @@ function setMode(m) {
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';
-  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); flipSides(false); }
-  peek(false);
+  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight;
 }
@@ -121,11 +122,10 @@ function flipSides(on) {
   if (VIEW.flip === on) return; VIEW.flip = on; stage.reflow(); view.reflow();
 }
 function beginFight(enemyId, opts, onEnd, flip = false) {
-  view.reset(); rewind.reset(); rig.release(1);
-  if (foeSprite) stage.scene.remove(foeSprite.root);
+  view.reset(); ptView.reset(); rewind.reset(); rig.release(1);  if (foeSprite) stage.scene.remove(foeSprite.root);
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true; fightFoe = enemyId; flipSides(flip && ENEMIES[enemyId].tier !== 'boss');
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
-  fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
+  fight = createFight({ cards: CARDS, fusions: T.pt02 ? [] : FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
   view.place(fight);
   if (fight.door) setTimeout(() => retro('treasure_door_appears'), 350);
@@ -183,7 +183,7 @@ window.__hd.runner = runner;
 
 const ORDER = [...new Set([...ENCOUNTERS.normal, ...(ENCOUNTERS.elite || []), ...(ENCOUNTERS.boss || []), ...Object.keys(ENEMIES)])];
 const foeSel = document.getElementById('foeSel');
-foeSel.innerHTML = ORDER.map(id => `<option value="${id}">${ENEMIES[id].tier === 'boss' ? 'Boss: ' : ENEMIES[id].tier === 'elite' ? 'Elite: ' : ''}${ENEMIES[id].name}</option>`).join('');
+foeSel.innerHTML = ORDER.map(id => `<option value="${id}">${ENEMIES[id].tier === 'boss' ? 'Boss: ' : ENEMIES[id].tier === 'elite' ? 'Elite: ' : ENEMIES[id].tier === 'playtest' ? 'Playtest: ' : ''}${ENEMIES[id].name}</option>`).join('');
 let labFoe = 'conscript';
 try { if (!localStorage.getItem('ashenHD.foe.v2')) { localStorage.removeItem('ashenHD.foe'); localStorage.setItem('ashenHD.foe.v2', '1'); }
   const k = localStorage.getItem('ashenHD.foe'); if (ENEMIES[k]) labFoe = k; } catch (e) {}
@@ -195,6 +195,12 @@ let labStage = ACTS[0].stage; try { const k = localStorage.getItem('ashenHD.stag
 stageSel.value = labStage;
 stageSel.addEventListener('change', () => { labStage = stageSel.value; try { localStorage.setItem('ashenHD.stage', labStage); } catch (e) {} stageSel.blur(); if (mode === 'lab') useStage(labStage); });
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
+const kitSel = document.getElementById('kitSel');
+kitSel.innerHTML = '<option value="">Starters only</option>' + PT_KITS.map(k => `<option value="${k.id}">${k.n}</option>`).join('');
+let labKit = ''; try { const k = localStorage.getItem('ashenHD.ptKit'); if (PT_KITS.some(x => x.id === k)) labKit = k; } catch (e) {}
+kitSel.value = labKit;
+kitSel.addEventListener('change', () => { labKit = kitSel.value; try { localStorage.setItem('ashenHD.ptKit', labKit); } catch (e) {} kitSel.blur(); if (mode === 'lab') startLab(); });
+window.__hd.setKit = id => { kitSel.value = id; kitSel.dispatchEvent(new Event('change')); };
 const mapSel = document.getElementById('mapSel'); mapSel.value = mapStyle;
 mapSel.addEventListener('change', () => { mapStyle = mapSel.value === 'road' ? 'road' : 'grid'; try { localStorage.setItem('ashenHD.mapStyle', mapStyle); } catch (e) {} mapSel.blur(); });
 const hitSliders = [['crackHits', 'panelCrackHits'], ['holeHits', 'panelHoleHits']].map(([id, k]) => {
@@ -214,9 +220,11 @@ rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
   hitSliders.forEach(f => f());
-  setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
-  beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null, !!T.flipLab);
-  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
+  setMode('lab'); useStage(labStage);
+  const kit = T.pt02 && PT_KITS.find(k => k.id === labKit), extra = kit ? kit.cards.map(e => copyEntry(e, CARDS)) : [];
+  labDeck = [...(T.pt02 ? PT_STARTER.deck : TRIAL_DECK).map(e => copyEntry(e, CARDS)), ...extra];
+  beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null, !!T.flipLab);
+  if (kit) hud.say(`${kit.n} kit: ${kit.q}`);  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
 window.__hd.setFoe = id => { foeSel.value = id; foeSel.dispatchEvent(new Event('change')); };
@@ -302,6 +310,10 @@ RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || 
 RACK_ACTIONS.testYouDied = () => died.play();
 RACK_ACTIONS.musicTestEnd = () => { const t = TRACKS[music.current]; if (t) music.seek((typeof t.loop === 'function' ? t.loop() : t.loop)[1] - 4); };
 RACK_ACTIONS.musicTestOutro = () => music.outro(T.outroFade);
+RACK_ACTIONS.ptCopyLog = () => { const log = runner.ptLog(), txt = JSON.stringify(log, null, 1);
+  const done = ok => hud.say(ok ? `Copied ${log.length} log entries` : 'Could not copy: the log is in localStorage, ashenHD.pt02.log');
+  try { navigator.clipboard.writeText(txt).then(() => done(true), () => done(false)); } catch (e) { done(false); } };
+RACK_ACTIONS.ptClearLog = () => { runner.ptClear(); hud.say('Playtest log cleared'); };
 RACK_ACTIONS.musicVisit = song => {
   while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop();
   const go = { map: ['map'], camp: ['camp'], pedlar: ['shop'], event: ['event'], neon: ['fight', 0], elite: ['elite'], battle: ['fight', 1] }[song];
@@ -398,7 +410,7 @@ function frame(now) {
   player.update(dt);
   if (clash.active) clashWas = true; else if (clashWas) { clashWas = false; hud.holdDraft(T.drawAfterClash); }
   const live = fight && inFight(), paused = live && (!!screens.overlay || player.active || clash.active);
-  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight);
+  if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); ptView.onEvent(e, fight);
     if (!(T.youDiedOn && e.k === 'banner' && e.text === 'Fallen')) hud.onEvent(e, fight);
     if (e.k === 'fallen' && T.youDiedOn) died.play();
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
@@ -457,7 +469,7 @@ function frame(now) {
   air.update(wdt, time);
   if (live && mode === 'lab') attackLab.update(fight, dt);
   if (live) { if (clash.active) view.place(fight);
-    if (!paused) { view.update(fight, wdt, time); hud.update(fight, wdt, time);
+    if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }
     foeSprite.update(rig.camera, pitch);
     const dr = fight.door; doorSprite.root.visible = !!dr && dr.hp > 0;

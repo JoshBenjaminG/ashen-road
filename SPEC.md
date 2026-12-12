@@ -158,6 +158,13 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 
 ---
 
+### Playtest 02: the card set
+The 48 Playtest 02 cards are the game's cards (Tuning › Playtest 02, `pt02`, on by default; off brings back the old cards, relics and fusions, which stay in the code).
+- **The cards** are wild and deal their printed damage. Attacks, Skills, Draft cards (played in Focus) and Powers (one of each, for the fight). Block (from Brace, Sidestep and the rest) soaks damage after guard and clears when the draft opens. Some cards leave objects on the board: rock cubes, black bombs, grass, Checkmate marks.
+- **A run** starts with ten cards (Cannon ×2, Long Sword ×2, Wide Sword, Grenade, Brace ×2, Quick Study ×2) and no relic. Each reward offers one simple card, one related to a kit you own, and one of anything. No relics; no fusions.
+- **The Testing Grounds** has a Kit picker: the starter plus a kit's six cards, its first two in the opening draft. Five playtest enemies test particular things: the Duelist, the Runner, the Shield Bearer (guards until hit by a guard breaker), the Pair (a stand-in second target) and Endurance (1600 HP).
+- **The log** (Tuning › Playtest 02: Copy log, Clear log) records every offer, pick and fight.
+
 ## 4. The run, screens and tools: everything carries over
 
 - **The campfire** has the menu's fire sounds: the torch catches as you arrive (the sconce sound, `sconceVol`), then the fire crackles for as long as you're there (`campFireVol`).

@@ -100,6 +100,7 @@ The sprites are generated: `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow S
 - `node tools/validate.mjs` checks the content against the contract.
 - `node tools/test_rules.mjs` tests the fight rules (card codes, the draft, steps, card damage, deflect, guard).
 - `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
+- `node tools/test_pt.mjs` tests the Playtest 02 cards: each card's rules and the combinations the playtest asks about.
 - `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
 
 ## Working together

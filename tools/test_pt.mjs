@@ -1,0 +1,126 @@
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+const { createFight } = await import('../src/combat/fight.js');
+const { CARDS, FUSIONS } = await import('../content/cards.js');
+const { ENEMIES } = await import('../content/enemies.js');
+const { copy } = await import('../src/combat/codes.js');
+const { T } = await import('../src/tuning.js');
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.dimOn = 0; T.blockCap = 50; T.hitOnStrike = 1;
+
+function mk(hand, { at = [1, 1], foe = [4, 1], deck = [], hp = 200 } = {}) {
+  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(id => copy(id, CARDS)), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5 });
+  f.press('go');
+  hand.forEach((id, i) => { f.hand[i] = id ? copy(id, CARDS) : null; });
+  f.mover.place(at[0], at[1]); f.E.c = f.E.x = f.E.fx = foe[0]; f.E.r = f.E.y = f.E.fy = foe[1];
+  return f;
+}
+const run = (f, ms, dirs = [], held = null) => { for (let t = 0; t < ms; t += 1000 / 60) f.update(1000 / 60, dirs, held); };
+const use = (f, slot, ms = 700, held = null) => { f.press('s' + slot); run(f, ms, [], held); };
+const dealt = (f, fn) => { const h0 = f.E.hp; fn(); return h0 - f.E.hp; };
+
+{ const f = mk(['pt_strength', 'pt_double_tap', 'pt_gatling']); use(f, 0); use(f, 1);
+  ok(dealt(f, () => use(f, 2, 3500)) === 192, 'Strength + Gatling Gun + Double Tap: 12 x 16 = 192 on a stationary target'); }
+{ const f = mk(['pt_strength', 'pt_double_tap', 'pt_gatling']); use(f, 0); use(f, 1);
+  const d = dealt(f, () => { const h0 = f.E.hp; f.press('s2'); for (let k = 0; k < 200 && h0 - f.E.hp < 32; k++) run(f, 1000 / 60); f.press('guard'); run(f, 3000); f.release('guard'); });
+  ok(d === 64, `cancel the volley after two shots: four hits in all for 64 (${d})`); }
+{ const f = mk(['pt_juggernaut', 'pt_brace', 'pt_brace', 'pt_shield_bash'], { foe: [3, 1], at: [2, 1] }); use(f, 0);
+  const z = dealt(f, () => { use(f, 1); use(f, 2); });
+  ok(f.P.blk === 50 && z === 70, `Juggernaut + two Brace: 50 Block and 70 indirect damage (${f.P.blk}, ${z})`);
+  const b = dealt(f, () => use(f, 3));
+  ok(b === 150 && f.P.blk === 0, `Shield Bash then deals 150 and spends the Block (${b}, ${f.P.blk})`); }
+{ const f = mk(['pt_panel_steal', 'pt_close_quarters', 'pt_finisher'], { at: [2, 1], foe: [5, 1] }); use(f, 0); use(f, 1);
+  run(f, 300, ['right']); run(f, 300); f.E.broken = 6000;
+  ok(f.P.c === 3, `Panel Steal lets Kit step onto D2 (column ${f.P.c})`);
+  const d = dealt(f, () => use(f, 2));
+  ok(d === 215, `Close Quarters + Finisher from D2 on a broken target on F2: 215 (${d})`); }
+{ const f = mk(['pt_strength', 'pt_close_quarters', 'pt_grass_seed', 'pt_fire_blade', 'pt_fire_blade'], { at: [1, 1], foe: [3, 1] }); use(f, 0); use(f, 1); use(f, 2);
+  ok(f.pt.grass.length === 9, `Grass Seed from B2 covers a 3 x 3 patch around E2 (${f.pt.grass.length} tiles)`);
+  f.mover.place(2, 1); const g = dealt(f, () => use(f, 3));
+  ok(g === 248, `Strength + Fire Blade + Close Quarters on grass: (85 + 4 + 35) x 2 = 248 (${g})`);
+  const b = dealt(f, () => use(f, 4));
+  ok(b === 124, `the next hit on the now bare floor deals 124 (${b})`); }
+{ const f = mk(['pt_double_tap', 'pt_crack'], { at: [1, 1], foe: [4, 1] }); use(f, 0);
+  const d = dealt(f, () => use(f, 1, 1200));
+  const holes = [0, 1, 2, 3, 4, 5].flatMap(c => [0, 1, 2].map(r => f.panAt(c, r))).filter(p => p && p.k === 'hole').length;
+  ok(d === 160 && holes === 1, `Crack + Double Tap: one hole, two 80-damage shots (${holes} hole, ${d})`); }
+{ const f = mk(['pt_everything_burns', 'pt_cannon', 'pt_echo'], { deck: ['pt_cannon'] }); use(f, 0);
+  const a = dealt(f, () => use(f, 1)); const ex = f.pile.exhausted;
+  const e = dealt(f, () => use(f, 2, 2600));
+  ok(a === 105 && ex === 1 && e === 105 && f.pile.exhausted === 1, `Everything Burns + Echo: Cannon 105, exhausts once; Echo replays 105 and exhausts nothing more (${a}, ${e}, ${f.pile.exhausted})`); }
+{ const f = mk(['pt_air_shot'], { at: [1, 1], foe: [3, 1] }); use(f, 0);
+  ok(f.E.c === 4, `Air Shot pushes D2 back to E2 (column ${f.E.c})`); }
+{ const f = mk(['pt_train_arrow', 'pt_train_arrow'], { at: [0, 1], foe: [5, 1] });
+  const d = dealt(f, () => use(f, 0, 1000)); f.mover.place(2, 1); f.E.c = f.E.x = 3;
+  const d2 = dealt(f, () => use(f, 1, 1000));
+  ok(d === 125 && d2 === 25, `Train Arrow: A2 to F2 is five arrows for 125, C2 to D2 is 25 (${d}, ${d2})`); }
+{ const f = mk(['pt_air_hockey'], { at: [2, 1], foe: [4, 1] });
+  const d = dealt(f, () => use(f, 0, 1600));
+  ok(d === 110, `Air Hockey: a stationary E2 foe takes 110 across the puck's path (${d})`); }
+{ const f = mk(['pt_yo_yo'], { at: [1, 1], foe: [3, 1] }); const d = dealt(f, () => use(f, 0, 1000));
+  const g = mk(['pt_yo_yo'], { at: [1, 1], foe: [4, 1] }); const d2 = dealt(g, () => use(g, 0, 1000));
+  ok(d === 20 && d2 === 90, `Yo-Yo from B2: 20 on D2, 90 on E2 (${d}, ${d2})`); }
+{ const f = mk(['pt_fire_pot'], { at: [2, 1], foe: [4, 1] }); const d = dealt(f, () => use(f, 0, 1000));
+  const g = mk(['pt_fire_pot'], { at: [2, 1], foe: [5, 1] }); const d2 = dealt(g, () => use(g, 0, 1000));
+  const h = mk(['pt_fire_pot'], { at: [2, 1], foe: [5, 0] }); const d3 = dealt(h, () => use(h, 0, 1000));
+  ok(d === 65 && d2 === 30 && d3 === 0, `Fire Pot from C2: E2 65, F2 30, F1 safe (${d}, ${d2}, ${d3})`); }
+{ const f = mk(['pt_wind_racket'], { at: [2, 1], foe: [3, 1] }); use(f, 0);
+  ok(f.E.c === 5, `Wind Racket blows D2 to F2 on an open lane (column ${f.E.c})`); }
+{ const f = mk(['pt_rock_cube', 'pt_air_shot'], { at: [1, 1], foe: [3, 1] }); use(f, 0);
+  ok(f.pt.props.length === 1 && f.pt.props[0].c === 2, 'Rock Cube from B2 sits on C2');
+  const d = dealt(f, () => use(f, 1, 900));
+  ok(d === 120 && f.pt.props.length === 0, `Air Shot launches it into D2 for 120 (${d})`); }
+{ const f = mk(['pt_black_bomb', 'pt_fire_pot'], { at: [1, 1], foe: [3, 1] }); use(f, 0);
+  ok(f.pt.props.some(p => p.kind === 'bomb' && p.c === 4), 'Black Bomb from B2 lands on E2');
+  const d = dealt(f, () => use(f, 1, 1000));
+  ok(d === 65 + 150 && !f.pt.props.length, `Fire Pot hits D2 for 65 and its splash sets off the bomb for 150 (${d})`); }
+{ const f = mk(['pt_spreader'], { at: [1, 1], foe: [4, 1] }); f.pt.addProp('dummy', 3, 1, 200);
+  const p = f.pt.props[0], d = dealt(f, () => use(f, 0));
+  ok(200 - p.hp === 55 && d === 35, `Spreader: the target on D2 takes 55, the one on E2 takes 35 (${200 - p.hp}, ${d})`); }
+{ const f = mk(['pt_crack', 'pt_summon_black'], { at: [1, 1], foe: [4, 2] }); f.E.r = f.E.y = f.E.fy = 1; f.E.c = f.E.x = 4;
+  use(f, 0); const d = dealt(f, () => use(f, 1, 900));
+  ok(d === 150, `Summon Black over the hole Crack left: 150 to the nearest enemy (${d})`); }
+{ const f = mk(['pt_sidestep'], { at: [1, 1] }); use(f, 0, 600, ['up']);
+  ok(f.P.r === 0 && f.P.blk === 12, `Sidestep holding up: B2 to B1 with 12 Block (${f.P.c},${f.P.r}, ${f.P.blk})`); }
+{ const f = mk(['pt_backflip', 'pt_backflip'], { at: [0, 1] }); use(f, 0);
+  ok(f.P.c === 0 && f.P.blk === 0 && f.hand[0], 'Backflip at A2 is refused and costs nothing');
+  f.mover.place(2, 1); use(f, 1); ok(f.P.c === 1 && f.P.blk === 15, `Backflip from C2 reaches B2 with 15 Block (${f.P.c}, ${f.P.blk})`); }
+{ const f = mk(['pt_brace', 'pt_heavy_guard', 'pt_shield_bash'], { at: [1, 1], foe: [3, 1] }); f.P.blk = 20; use(f, 1, 100);
+  ok(f.P.blk === 50 && f.pt.locked, `Heavy Guard: 20 Block reaches 50, and Kit is rooted (${f.P.blk})`);
+  run(f, 300, ['up']); ok(f.P.r === 1, 'rooted: a move does nothing'); run(f, 400); ok(!f.pt.locked, 'and the lock ends'); }
+{ const f = mk(['pt_juggernaut', 'pt_second_wind', 'pt_brace', 'pt_sidestep', 'pt_funeral_rites'], { foe: [3, 1] }); use(f, 0); use(f, 4);
+  const d = dealt(f, () => use(f, 1));
+  ok(f.P.blk === 36 && d === 35 + 40, `Second Wind exhausts two Skills for 36 Block; Juggernaut fires once, Funeral Rites twice (${f.P.blk}, ${d})`); }
+{ const f = mk(['pt_juggernaut', 'pt_burning_pact', 'pt_long_sword'], { foe: [3, 1] }); use(f, 0);
+  f.press('s1'); run(f, 100); ok(!!f.pt.targeting, 'Burning Pact asks which card to burn');
+  const d = dealt(f, () => { f.press('use'); run(f, 400); });
+  ok(f.P.blk === 30 && d === 35 && f.pile.exhausted === 1 && !f.hand[2], `it burns the spare sword: 30 Block, 35 from Juggernaut (${f.P.blk}, ${d})`); }
+{ const f = mk(['pt_checkmate', 'pt_wind_racket'], { at: [2, 1], foe: [3, 1] }); f.press('s0'); run(f, 50);
+  for (let k = 0; k < 3; k++) { f.update(1000 / 60, ['right']); run(f, 50); }
+  f.press('use'); run(f, 100); use(f, 1, 300);
+  const d = dealt(f, () => run(f, 3000));
+  ok(f.E.c === 5 && d === 250, `Checkmate on F2, then Wind Racket pushes the foe onto it: 250 (${f.E.c}, ${d})`); }
+{ const f = mk(['pt_cannon', 'pt_headbutt'], { at: [2, 1], foe: [3, 1], deck: ['pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace'] });
+  use(f, 0); use(f, 1); f.draft.hand.fill(null);
+  f.press('focus'); run(f, T.boutMs + T.focusMs + 600);
+  ok(f.draft.open && f.pt.picker && f.pt.picker.kind === 'headbutt', 'after a Headbutt hit, the next draft opens on a choice from the discard');
+  if (f.pt.picker) { const cp = f.pt.picker.opts.find(c => c.id === 'pt_cannon'); f.pt.picker.cur = f.pt.picker.opts.indexOf(cp); f.press('pick');
+    ok(!f.pt.picker && f.draft.hand.includes(cp), 'the chosen Cannon goes on top of the deck and is the first card dealt'); } }
+{ const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: ['pt_blood_offering', 'pt_cannon', 'pt_cannon', 'pt_brace', 'pt_brace', 'pt_long_sword', 'pt_long_sword', 'pt_wide_sword', 'pt_grenade', 'pt_funeral_rites'].map(id => copy(id, CARDS)), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp: 9, maxHp: 200, rand: () => .5 });
+  const k = f.draft.hand.findIndex(cp => cp && cp.id === 'pt_blood_offering');
+  if (k >= 0) { f.draft.cur = k; const n0 = f.draft.hand.filter(Boolean).length; f.press('pick');
+    ok(f.P.hp === 1 && f.draft.hand.filter(Boolean).length === n0 + 2 && f.pile.exhausted === 1, `Blood Offering at 9 HP: pay 8 (now ${f.P.hp}), draw 3, exhaust itself`); }
+  else ok(true, 'Blood Offering not dealt with this seed; skipped'); }
+{ const f = mk([], { deck: ['pt_cannon', 'pt_brace', 'pt_long_sword', 'pt_seek', 'pt_wide_sword', 'pt_grenade', 'pt_panel_steal', 'pt_hammer'] });
+  f.press('focus'); run(f, T.boutMs + T.focusMs + 600);
+  const k = f.draft.open ? f.draft.hand.findIndex(cp => cp && cp.id === 'pt_seek') : -1;
+  if (k >= 0) { f.draft.cur = k; f.press('pick'); ok(!!f.pt.picker && f.pt.picker.kind === 'seek', 'Seek opens a choice from the draw pile');
+    const want = f.pt.picker && f.pt.picker.opts[0]; f.press('pick'); ok(f.draft.hand.includes(want) && !f.pt.picker, `the chosen card (${want.id}) joins the draft`); }
+  else ok(true, 'Seek not dealt with this seed; skipped'); }
+{ const f = mk(['pt_checkmate'], { at: [2, 1], foe: [5, 1] }); f.press('s0'); run(f, 50); f.press('use'); run(f, 100);
+  const g = mk([], { at: [2, 1], foe: [5, 1] }); const d = dealt(g, () => run(g, 3500));
+  ok(d === 0, 'a new fight starts with nothing pending from the last one'); }
+{ const f = mk(['pt_everything_burns', 'pt_cannon'], { deck: [] }); use(f, 0); use(f, 1); run(f, 200);
+  ok(f.pt.emergency, 'Everything Burns with every attack exhausted unlocks the Ember Strike');
+  f.mover.place(3, 1); f.E.c = f.E.x = 4; const d = dealt(f, () => use(f, 2, 1200));
+  ok(d === 25, `the Ember Strike hits one tile ahead for 25 (${d})`); }
+console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);

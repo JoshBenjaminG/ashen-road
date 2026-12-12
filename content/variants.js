@@ -3,6 +3,11 @@ export const VARIANTS = {
     hair: '#8f8a86', hairDark: '#5f5a58', hairDeep: '#3c3837', cloth: '#3a2a22', clothLight: '#6e4b35',
     skirt: '#7a4a2e', skirtDark: '#4f2f1f', skin: '#cfc6bb', skinShade: '#9c8e86', eye: '#ff8a2a', glint: '#ffd9a0' } },
   sentry: { name: 'Hollow Sentry', scale: 1, sheet: 'sentry' },
+  pt_duelist: { name: 'Duelist', scale: 1, swap: { hair: '#d8d2c4', hairDark: '#a49d90', hairDeep: '#6e685f', cloth: '#2a2a36', clothLight: '#6a6a88', skirt: '#4a4a66', skirtDark: '#2e2e44', eye: '#e6bb55' } },
+  pt_runner: { name: 'Runner', scale: 1, swap: { hair: '#c8a060', hairDark: '#8a6a3a', hairDeep: '#5a4426', cloth: '#2a3a2a', clothLight: '#5a7a4a', skirt: '#6a8a4a', skirtDark: '#3e5a2e', eye: '#c8f2e6' } },
+  pt_shield: { name: 'Shield Bearer', scale: 1, sheet: 'sentry' },
+  pt_pair: { name: 'Pair', scale: 1, swap: { hair: '#8f8a86', hairDark: '#5f5a58', hairDeep: '#3c3837', cloth: '#3a2a22', clothLight: '#6e4b35', skirt: '#7a4a2e', skirtDark: '#4f2f1f', eye: '#ff8a2a' } },
+  pt_endurance: { name: 'Endurance', scale: 1, swap: { hair: '#2e2b30', hairDark: '#1f1d22', hairDeep: '#151318', cloth: '#3a2030', clothLight: '#8a4a6a', skirt: '#6a3050', skirtDark: '#40203a', eye: '#ff6a8a' } },
   gravepicker: { name: 'Gravepicker', scale: 1, swap: {
     hair: '#d8d2c4', hairDark: '#a49d90', hairDeep: '#6e685f', cloth: '#2a3326', clothLight: '#4d5a3f',
     skirt: '#46503a', skirtDark: '#2e3527', skin: '#c9c0aa', skinShade: '#958c78', eye: '#b9e07a' } },

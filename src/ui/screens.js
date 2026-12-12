@@ -212,7 +212,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
           <p class="stats">HP <b>${k.maxHp}</b> · Flasks <b>${k.flasks}</b></p>
           <div class="perk"><b>${esc(k.perk.n)}</b><span>${esc(k.perk.text)}</span></div>
           <div class="foot"><button data-f data-a="back">Back</button><button data-f data-a="swear" class="go">Swear the oath</button></div></div></div>`, { focusSel: '[data-a=swear]', onBack: p.onBack });
-        L.on('[data-a=swear]', step2); L.on('[data-a=back]', () => p.onBack());
+        L.on('[data-a=swear]', () => (p.bonus.length ? step2() : p.onConfirm(null))); L.on('[data-a=back]', () => p.onBack());
       };
       const step2 = () => {
         L.mount(() => `<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck.</p>
@@ -306,10 +306,10 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       L.on('.pick', el => openInfo(p.deck[+el.dataset.i])); L.on('[data-a=back]', () => p.onBack());
     },
     cardbase(p, L) {
-      const ORDER = ['starter', 'common', 'uncommon', 'rare', 'fusion', 'curse', 'versus'];
-      const NAME = { starter: 'Starter', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', fusion: 'Fusions', curse: 'Curses', versus: 'Versus only' };
+      const ORDER = ['starter', 'common', 'uncommon', 'rare', 'fusion', 'curse', 'versus', 'playtest'];
+      const NAME = { starter: 'Starter', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', fusion: 'Fusions', curse: 'Curses', versus: 'Versus only', playtest: 'Playtest 02' };
       let up = !!p.up;
-      const all = Object.values(CARDS).sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity) || a.n.localeCompare(b.n));
+      const all = Object.values(CARDS).filter(c => !T.pt02 || c.pt).sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity) || a.n.localeCompare(b.n));
       const cps = all.map((c, i) => ({ uid: -1 - i, id: c.id, up: up && !!c.up, code: c.codes || '*' }));
       const draw = () => {
         cps.forEach((cp, i) => { cp.up = up && !!all[i].up; });

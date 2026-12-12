@@ -16,10 +16,10 @@ export function tagHTML(cp) {
 }
 export function cardHTML(cp, c, icons) {
   if (!c) return '<div class="card empty"></div>';
-  const big = c.unplayable ? '—' : c.dmg ? `${c.dmg}${c.hits > 1 ? '×' + c.hits : ''}` : c.heal ? `+${c.heal}` : c.guard ? `${Math.round(c.guard * 100)}%` : c.step ? (c.step > 0 ? '→' : '←') : c.draw || c.drawSword ? `+${c.draw || c.drawSword}` : '✦';
+  const big = c.big != null ? c.big : c.unplayable ? '—' : c.dmg ? `${c.dmg}${c.hits > 1 ? '×' + c.hits : ''}` : c.heal ? `+${c.heal}` : c.guard ? `${Math.round(c.guard * 100)}%` : c.block ? String(c.block) : c.step ? (c.step > 0 ? '→' : '←') : c.draw || c.drawSword ? `+${c.draw || c.drawSword}` : '✦';
   const icon = icons[cp.id] ? `<img src="${icons[cp.id]}" alt="" draggable="false">` : '';
   return `<div class="card r-${esc(c.rarity || 'common')}${cp.up ? ' up' : ''}${cp.parts ? ' fused' : ''}" style="--c:${esc(c.c || '#e0bf62')}">
-    ${tagHTML(cp)}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
+    ${tagHTML(cp)}${c.type ? `<i class="ty ty-${esc(c.type)}" title="${esc(c.type[0].toUpperCase() + c.type.slice(1))}"></i>` : ''}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
     <div class="big">${esc(big)}</div></div>`;
 }
 
@@ -28,7 +28,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   root.innerHTML = `
     <div class="hud-kit"><div class="port"><canvas></canvas></div>
       <div class="kbars"><div class="kin"><div class="khp"><b></b><i></i><span></span></div><div class="kfoc" title="Focus: hold the Focus button once it fills"><i></i></div></div></div>
-      <div class="flasks"></div></div>
+      <div class="flasks"></div><div class="kblock" hidden title="Block: soaks HP damage until the next draft"><img src="assets/ui/block.svg" alt=""><span></span></div><div class="kpow" hidden></div></div>
+    <div class="ptprompt" hidden></div>
     <div class="hud-foe"><div class="fbar"><div class="fin"><b></b><i></i><em class="p2mark"></em><span></span></div></div><div class="who"></div></div>
     <div class="post kit"><i></i></div><div class="post foe"><i></i></div>
     <div class="over-card"></div>
@@ -39,11 +40,13 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     <div class="draft" hidden>
       <div class="ddeck"><i></i><i></i><i></i></div>
       <div class="dcards"></div>
+      <div class="dmsg"></div>
       <div class="dfoot"><button type="button" class="dgo">Fight</button></div>
     </div>`;
   const $ = s => root.querySelector(s);
   const hp = $('.khp i'), hpGhost = $('.khp b'), hpT = $('.khp span'), fl = $('.flasks'), foc = $('.kfoc i'), focBox = $('.kfoc'), kitBox = $('.hud-kit'), kbars = $('.kbars');
-  const kin = $('.kin'), khp = $('.khp');
+  const kin = $('.kin'), khp = $('.khp'), kblk = $('.kblock'), kblkN = $('.kblock span'), kpow = $('.kpow'), dmsg = $('.dmsg'), ptPrompt = $('.ptprompt');
+  let lastPow = '', lastPrompt = '';
   let ghost = 1, ghostWait = 0;
   const ehp = $('.fin i'), eGhost = $('.fin b'), ehpT = $('.fin span'), ename = $('.hud-foe .who'), p2m = $('.p2mark'), fbar = $('.fbar'), fin = $('.fin'), foeBox = $('.hud-foe');
   let eghost = 1, eghostWait = 0, eLast = null;
@@ -87,7 +90,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   function draftGo(v) { goFocus = !!v; dgo.classList.toggle('cur', goFocus); draftEl.classList.toggle('go-focus', goFocus); }
   dcards.addEventListener('contextmenu', e => { const c = e.target.closest('[data-i]'); if (!c) return; e.preventDefault(); press('__dinfo' + c.dataset.i); });
   dcards.addEventListener('mouseover', e => { const c = e.target.closest('[data-i]'); if (!c) return; if (goFocus) draftGo(false); press('__cur' + c.dataset.i); });
-  dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
+  dcards.addEventListener('click', e => { const c = e.target.closest('[data-i]'); if (!c) return; const i = +c.dataset.i; if (draftEl.classList.contains('picking')) { press('s' + i); return; } press('__cur' + i); press(e.shiftKey ? 'combine' : 'pick'); });
 
   const v = new THREE.Vector3();
   function toStage(x, y, z) {
@@ -171,9 +174,11 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     if (red > 0) { pg.globalCompositeOperation = 'source-atop'; pg.fillStyle = `rgba(255,44,32,${red})`; pg.fillRect(0, 0, PW, PH); pg.globalCompositeOperation = 'source-over'; }
   }
   function drawHand(f) {
-    const key = f.hand.map(c => c ? c.uid + (c.up ? '+' : '') : '-').join(',') + '|' + f.sel;
+    const tg = f.pt && f.pt.targeting, aim = tg && tg.kind === 'pact' ? tg.cur : -1;
+    const key = f.hand.map(c => c ? c.uid + (c.up ? '+' : '') : '-').join(',') + '|' + f.sel + '|' + aim + '|' + (f.pt && f.pt.emergency);
     if (key === lastHand) return; lastHand = key;
-    slots.forEach((b, i) => { const cp = f.hand[i]; b.innerHTML = `<span class="k">${i + 1}</span>` + cardHTML(cp, f.def(cp), icons); b.classList.toggle('sel', i === f.sel && !!cp); });
+    slots.forEach((b, i) => { const cp = f.hand[i]; b.innerHTML = `<span class="k">${i + 1}</span>` + (cp || !(f.pt && f.pt.emergency) ? cardHTML(cp, f.def(cp), icons) : '<div class="card ember"><div class="nm">Ember Strike</div><div class="big">25</div></div>');
+      b.classList.toggle('sel', i === f.sel && !!cp); b.classList.toggle('aim', i === aim); });
     const order = []; for (let k = 0; k < 5; k++) { const c = f.hand[(f.sel + k) % 5]; if (c) order.push(c); }
     overCard.innerHTML = order.map((c, i) => { const src = tileSrc(c.id); return src ? `<img src="${src}" alt="" style="--i:${i};z-index:${10 - i}">` : ''; }).join('');
     const top = order[0] && f.def(order[0]); cardName.textContent = top ? top.n + (order[0].up ? '+' : '') : '';
@@ -201,6 +206,20 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       e.style.setProperty('--fr', (c * T.fanAngle).toFixed(2) + 'deg'); e.style.setProperty('--fy', (c * c * T.fanArc * ch).toFixed(1) + 'px'); e.style.setProperty('--z', i + 1); });
     draftEl.style.setProperty('--lift', T.fanLift); draftEl.style.setProperty('--grow', T.fanGrow);
   }
+  function drawPt(f) {
+    const pt = f.pt, a = pt ? pt.armed : null;
+    const items = pt ? [...pt.powers.map(id => ({ id, cls: 'on' })), ...(a.riposte > 0 ? [{ id: 'pt_riposte', cls: 'arm', t: (a.riposte / 1000).toFixed(1) }] : []),
+      ...(a.doubleTap ? [{ id: 'pt_double_tap', cls: 'arm' }] : []), ...(a.lock > 0 ? [{ id: 'pt_heavy_guard', cls: 'lock' }] : [])] : [];
+    const ex = pt ? pt.exhausted : 0, key = items.map(i => i.id + i.cls + (i.t || '')).join(',') + '|' + ex;
+    if (key !== lastPow) { lastPow = key;
+      kpow.innerHTML = items.map(i => { const c = f.def({ id: i.id }); return `<i class="${i.cls}" title="${c ? c.n : i.id}">${icons[i.id] ? `<img src="${icons[i.id]}" alt="">` : ''}${i.t ? `<b>${i.t}</b>` : ''}</i>`; }).join('')
+        + (ex ? `<span class="kex" title="Exhausted this fight">${ex} exhausted</span>` : '');
+      kpow.hidden = !items.length && !ex; }
+    if (!kpow.hidden) { const kb = kblk.hidden ? 0 : kblk.offsetWidth + 8; kpow.style.left = ((port.hidden ? 0 : port.offsetWidth + 6) + kb) + 'px'; }
+    const tg = pt && pt.targeting, vic = tg && tg.kind === 'pact' && f.hand[tg.cur] && f.def(f.hand[tg.cur]);
+    const pr = tg ? (tg.kind === 'pact' ? `Burning Pact: burn ${vic ? vic.n : 'a card'}? Q/E or 1–5 to change, use to confirm, guard to cancel` : 'Checkmate: aim with the arrows, use to confirm, guard to cancel') : '';
+    if (pr !== lastPrompt) { lastPrompt = pr; ptPrompt.textContent = pr; ptPrompt.hidden = !pr; }
+  }
   function drawDraft(f, dt) {
     if (draftHold > 0) { draftHold -= dt; if (f.draft.open) { draftEl.hidden = true; stageEl.classList.remove('drafting'); return; } }
     const d = f.draft;
@@ -209,13 +228,15 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     if (d.open) { stageEl.style.setProperty('--dblur', (T.draftBlur * stageEl.clientHeight / H).toFixed(2) + 'px'); stageEl.style.setProperty('--ddim', T.draftDim); }
     draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; lastComp = ''; lastCur = -1; if (goFocus) draftGo(false); return; }
     if (stageEl.clientWidth !== fanW) layoutFan();
-    const key = d.hand.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + d.cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
+    const pk = f.pt && f.pt.picker, list = pk ? pk.opts : d.hand, cur = pk ? pk.cur : d.cur;
+    const key = (pk ? 'P' + pk.kind : '') + list.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
-    draftEl.classList.toggle('discarding', d.discarding > 0);
-    const comp = d.hand.map(c => (c ? c.uid + (c.up ? '+' : '') : '-')).join(',');
+    draftEl.classList.toggle('discarding', d.discarding > 0 || !!(f.pt && f.pt.mode)); draftEl.classList.toggle('picking', !!pk);
+    dmsg.textContent = d.msg || ''; dmsg.hidden = !d.msg;
+    const comp = (pk ? 'P' : '') + list.map(c => (c ? c.uid + (c.up ? '+' : '') : '-')).join(',');
     if (comp !== lastComp) {
       lastComp = comp; const fresh = [], keep = new Set();
-      const els = d.hand.map(cp => {
+      const els = list.map(cp => {
         if (!cp) { const g = el('div', 'dc'); g.innerHTML = '<div class="dflip"><div class="card gone"></div></div>'; return g; }
         keep.add(cp.uid); let e = dEls.get(cp.uid);
         if (!e) { e = el('div', 'dc'); e.innerHTML = `<div class="dflip">${cardHTML(cp, f.def(cp), icons, { full: true })}<div class="cback"></div></div>`; dEls.set(cp.uid, e); fresh.push(e); }
@@ -224,8 +245,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       for (const u of [...dEls.keys()]) if (!keep.has(u)) dEls.delete(u);
       dcards.replaceChildren(...els); layoutFan(); dealt(fresh);
     }
-    if (lastCur >= 0 && d.cur !== lastCur) cardSfx('card_hover', T.cardHoverVol); lastCur = d.cur;
-    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', d.sel.includes(i)); e.classList.toggle('cur', i === d.cur); e.classList.toggle('src', i === d.src); });
+    if (lastCur >= 0 && cur !== lastCur) cardSfx('card_hover', T.cardHoverVol); lastCur = cur;
+    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); });
   }
 
 
@@ -240,6 +261,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     hp.style.width = (v * BW).toFixed(1) + 'px'; hpGhost.style.width = (ghost * BW).toFixed(1) + 'px';
     hpT.hidden = !T.hudNumbers; if (T.hudNumbers) hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
     kitBox.classList.toggle('low', !P.dead && v < T.portLow); fl.hidden = !T.hudFlasks;
+    kblk.hidden = !(P.blk > 0 || T.pt02); if (!kblk.hidden) { kblk.classList.toggle('zero', !(P.blk > 0)); kblkN.textContent = Math.round(P.blk || 0); kblk.style.left = (port.hidden ? 0 : port.offsetWidth + 6) + 'px'; }
     kbars.style.setProperty('--cut', (kbars.offsetHeight * T.hudCut).toFixed(1) + 'px'); kbars.style.setProperty('--bw', T.hudBarW + 'cqw');
     const rattle = (el, t) => { if (t >= T.hudShakeMs || T.hudShake <= 0) { if (el.style.transform) el.style.transform = ''; return; }
       const a = T.hudShake * stageEl.clientHeight / H * (1 - t / T.hudShakeMs);
@@ -266,7 +288,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     postF.hidden = !(E.post > 0 || E.broken > 0) || E.dead; place(postF, fp[0], fp[1]); postF.firstChild.style.width = (E.broken > 0 ? E.broken / E.brokenMax * 100 : E.post) + '%'; postF.classList.toggle('broken', E.broken > 0);
     const oc = toStage(tileX(P.c), .12, tileZ(P.r)); place(overCard, oc[0], oc[1] - 50 * oc[2]); overCard.style.setProperty('--px', oc[2] + 'px');
     overCard.hidden = cardName.hidden = f.draft.open || P.dead;
-    drawHand(f); drawDraft(f, dt);
+    drawHand(f); drawDraft(f, dt); drawPt(f);
     bannerT -= dt; if (bannerT <= 0) banner.classList.remove('on');
     const showTurn = f.intro > 0;
     turn.classList.toggle('on', showTurn);

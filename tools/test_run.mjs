@@ -265,6 +265,40 @@ for (const choice of [0, 1, 2]) {
   ok(evShown && evShown.rare, `behind it, a rare event (${evShown && evShown.id})`);
   ok(r.run.choosing && r.run.node === doorNode.id, 'and from it the road goes on');
 }
+{ const ptc = { ...base, PT_STARTER: K.PT_STARTER, PT_KITS: K.PT_KITS, PT_BASIC: K.PT_BASIC, PT_FIRE: K.PT_FIRE, PT_NEEDS_FIRE: K.PT_NEEDS_FIRE, PT_MULTI: K.PT_MULTI };
+  const was = T.pt02; T.pt02 = 1;
+  const allPt = d => d.every(c => C.CARDS[c.id] && C.CARDS[c.id].pt);
+  for (const [id, ev] of Object.entries(V.EVENTS)) ev.choices.forEach((ch, ci) => {
+    let done = false, blocked = null;
+    const { r } = rig({ ...ptc, EVENTS: { [id]: ev } }, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done) { const n = r.run.map.rows[1][0]; n.type = 'event'; done = true; r.run.gold = 999; p.onEnter(n.id); } return; }
+      if (name === 'event') { const q = p.canChoose(p.event.choices[ci]); blocked = !q.ok && /relic/i.test(q.why || ''); if (blocked) return; return p.onChoose(ci); }
+      if (name === 'cardPick') { const k = p.deck.findIndex(c => !p.filter || p.filter(c)); return p.onPick(k < 0 ? null : k); }
+      if (name === 'eventResult') return p.onContinue();
+      if (name === 'reward') return p.onPick(p.cards && p.cards[0] ? { type: 'card', card: p.cards[0] } : null);
+    });
+    r.newRun();
+    const relicy = JSON.stringify(ch.ops || []).includes('"relic"');
+    ok(blocked === relicy, `playtest ${id} / ${ch.label}: relic choice ${relicy ? 'not blocked' : 'blocked'}`);
+    ok(allPt(r.run.deck), `playtest ${id} / ${ch.label}: an old card got in (${r.run.deck.filter(c => !C.CARDS[c.id].pt).map(c => c.id)})`);
+    ok(!r.run.relics.length, `playtest ${id} / ${ch.label}: gained a relic`);
+  });
+  for (const site of ['shop', 'camp']) { let step = 0, items = null;
+    const { r } = rig(ptc, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!step++) { const n = r.run.map.rows[1][0]; n.type = site; r.run.gold = 999; p.onEnter(n.id); } return; }
+      if (name === 'shop') { items = p.items; return p.onLeave(); }
+      if (name === 'event') return p.onChoose(2);
+      if (name === 'reward') { items = p.cards.map(card => ({ kind: 'card', card })); return p.onPick(null); }
+      if (name === 'eventResult') return p.onContinue();
+    });
+    const dig = T.digRelic; T.digRelic = 100; r.newRun(); T.digRelic = dig;
+    ok(items && items.length, `playtest ${site}: nothing offered`);
+    ok(items && items.every(it => it.kind === 'remove' || (it.kind === 'card' && C.CARDS[it.card.id].pt)), `playtest ${site}: offered ${items && items.map(it => it.kind === 'card' ? it.card.id : it.kind)}`);
+  }
+  T.pt02 = was;
+}
 { const rows = [];
   const { r, fights } = rig(base, (name, p) => {
     if (name === 'oath') return p.onConfirm(null);

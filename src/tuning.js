@@ -27,6 +27,16 @@ export const GROUPS = [
     { k: 'pauseSndVol', d: .4, min: 0, max: 2, step: .05, u: '×', hint: 'The pause menu opening and closing, on top of the retro pack level.' },
     { k: 'musicFade', d: 1400, min: 0, max: 5000, step: 100, u: 'ms', hint: 'One song fading out as the next one starts.' },
   ]},
+  { h: 'Playtest 02', rows: [
+    { k: 'pt02', d: 1, t: 'tog', hint: "New runs and the Testing Grounds start with the playtest's ten-card deck (Cannon, Long Sword, Wide Sword, Grenade, Brace, Quick Study), no bonus card and no starting relic. Saves already going keep their decks." },
+    { k: 'ptStrikeDmg', d: 25, min: 0, max: 100, step: 5, u: '', hint: "Everything Burns' Ember Strike: once every attack is exhausted, using an empty slot strikes one tile ahead for this." },
+    { k: 'ptStrikeRec', d: 1000, min: 100, max: 3000, step: 50, u: 'ms', hint: "The Ember Strike's recovery." },
+    { k: 'ptGuardCut', d: .25, min: 0, max: 1, step: .05, u: '×', hint: "A guarding playtest enemy (the Shield bearer) takes this share of damage, and no posture, until a Hammer breaks its guard." },
+    { k: 'ptGuardBreakMs', d: 2500, min: 0, max: 8000, step: 100, u: 'ms', hint: 'How long a broken guard stays down.' },
+    { k: 'ptCopyLog', t: 'btn', label: 'Copy the playtest log', hint: 'Copies every reward shown, picked or skipped and every fight (cards played, damage by card, Block used, volley cancels, ripostes, holes, attacks lost to exhaust, Ember Strikes) as JSON.' },
+    { k: 'ptClearLog', t: 'btn', label: 'Clear the playtest log', hint: 'Empties the playtest log in this browser.' },
+    { k: 'blockCap', d: 50, min: 0, max: 200, step: 5, u: '', hint: 'Block stacks up to this. Block soaks HP damage after guard and armour, and clears when the draft opens.' },
+  ]},
   { h: 'Music', rows: [
     { k: 'battleMusic', d: 1, t: 'tog', hint: 'Fights have music: Against the Odds for elites, Neon Requiem in the neon city, Before You Were Born everywhere else.' },
     { k: 'sceneMusic', d: 1, t: 'tog', hint: 'The road has music: A Road Without End on the map, Stay a Little Longer at the campfire, The Ash Pedlar in the shop, Beneath the Water at events.' },

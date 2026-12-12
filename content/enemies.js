@@ -811,6 +811,46 @@ export const ENEMIES = {
       ],
     },
   },
+  pt_duelist: {
+    id: "pt_duelist", name: "Duelist", hp: 520, tier: "playtest",
+    move: { every: [2200, 3200], ms: 160 }, gap: [1700, 2600], postureMult: 1, breakMs: 2200, punish: 650,
+    attacks: [
+      { id: "pt_row", name: "Row Shot", w: 3, pattern: "playerRow", aligned: true, windup: 760, dmg: 22, parryable: true, kind: "physical", range: "ranged", fx: "beam" },
+      { id: "pt_rush", name: "Rush", w: 2, pattern: "blink", windup: 620, dmg: 30, parryable: true, kind: "physical", range: "melee", fx: "thrust", recovery: 900 },
+    ],
+  },
+  pt_runner: {
+    id: "pt_runner", name: "Runner", hp: 480, tier: "playtest",
+    move: { every: [500, 900], ms: 120 }, gap: [1600, 2400], postureMult: 1, breakMs: 2000, punish: 600,
+    attacks: [
+      { id: "pt_fire", name: "Standing Fire", w: 3, pattern: "playerRow", windup: 1000, dmg: 24, parryable: true, kind: "physical", range: "ranged", fx: "beam", recovery: 1000 },
+    ],
+  },
+  pt_shield: {
+    id: "pt_shield", name: "Shield Bearer", hp: 560, tier: "playtest", ptGuard: { open: 900 },
+    move: { every: [2400, 3400], ms: 180 }, gap: [1900, 2800], postureMult: .9, breakMs: 2200, punish: 650,
+    attacks: [
+      { id: "pt_pair_cut", name: "Two Cuts", w: 3, pattern: "target", windup: 640, dmg: 22, parryable: true, kind: "physical", range: "melee", fx: "slash", repeat: { n: 1, gap: 260 } },
+    ],
+  },
+  pt_pair: {
+    id: "pt_pair", name: "Pair", hp: 420, tier: "playtest", ptPartner: { look: "gravepicker", hp: 300, at: [0, -1] },
+    move: { every: [1800, 2800], ms: 170 }, gap: [1800, 2700], postureMult: 1, breakMs: 2200, punish: 650,
+    attacks: [
+      { id: "pt_chop", name: "Chop", w: 3, pattern: "target", windup: 660, dmg: 24, parryable: true, kind: "physical", range: "melee", fx: "slash" },
+    ],
+  },
+  pt_endurance: {
+    id: "pt_endurance", name: "Endurance", hp: 1600, tier: "playtest",
+    move: { every: [1800, 2800], ms: 170 }, gap: [1600, 2400], postureMult: .8, breakMs: 2000, punish: 650,
+    attacks: [
+      { id: "pt_e_chop", name: "Chop", w: 3, pattern: "target", windup: 640, dmg: 20, parryable: true, kind: "physical", range: "melee", fx: "slash" },
+      { id: "pt_e_row", name: "Row Shot", w: 2, pattern: "playerRow", windup: 760, dmg: 18, parryable: true, kind: "physical", range: "ranged", fx: "beam" },
+      { id: "pt_e_cross", name: "Cross", w: 1, pattern: "cross", windup: 820, dmg: 22, parryable: true, kind: "physical", range: "ranged", fx: "burst" },
+    ],
+  },
 };
+
+export const PT_FIXTURES = ["pt_duelist", "pt_runner", "pt_shield", "pt_pair", "pt_endurance"];
 
 export const ENCOUNTERS = { normal: ["conscript", "gravepicker", "keybearer", "sapper", "lancer", "sentry"], elite: ["captain"], boss: ["revenant"] };

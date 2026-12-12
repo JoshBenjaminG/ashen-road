@@ -39,6 +39,12 @@ cleave: {
 - **A card in a deck** is a copy: `{ uid, id, up, code }`, made by `copy(id, CARDS, { up, rand, code })` in `src/combat/codes.js`. `code` is one of its card's codes, rolled unless given. `copyEntry('cleave:a', CARDS)` reads a deck entry with a fixed code (the starter deck is written that way, in `content/kit.js`). `compatible(cards)` is the draft rule: all the same card, or all one code, with `*` matching any. A fused copy's code is `*`. A saved copy from before codes (`rank`/`suit`) gets a code when the run loads.
 - **Balance anchors:** Kit has 200 HP; normal enemies 290–350, the Captain 560, the Revenant 760. Cleave (80 damage, one tile ahead) is the baseline.
 
+### Playtest 02 cards (`pt_*` in `CARDS`, the `PT_*` lists in `content/kit.js`)
+- 48 cards with ids `pt_<name>`, `pt: true`, `wild: true` (codes `*`), `rarity: 'playtest'`, and `type`: `'attack'`, `'skill'`, `'draft'` (played in Focus) or `'power'` (lasts the fight, one of each). `big` is the number on the card face. Their own fields carry their numbers (`hits`, `gap`, `splash`, `block`, `plus`, `zap`, `mult`, `blast`, `hp`, `launch`, `ms`, `lobMs`, `delay`, `per`, `cap`, `mate`, `rip`, `ripPost`, `ripMs`, `draw`, `drawNext`, `hpCost`, `lockMs` and so on); `src/combat/pt.js` reads them.
+- They deal their printed damage: no attribute or relic bonuses, and no doubling on a posture-broken enemy. The playtest pipeline adds Strength, then Close Quarters on swords, multiplies by Everything Burns and by 2 for fire on grass, then rounds down. Skills, Powers, blasts, launched cubes, Riposte and Checkmate are indirect: no bonuses.
+- `PT_STARTER` (`{ id, n, deck }`, ten cards), `PT_KITS` (`[{ id, n, q, cards }]`: seven kits of six, `q` the question each tests), `PT_BASIC`, `PT_FIRE`, `PT_NEEDS_FIRE` (offered only once a `PT_FIRE` card is owned), `PT_MULTI` (never offered).
+- Enemies with `tier: 'playtest'` are test fixtures: `ptGuard: { open }` guards until a guard-breaking hit, then stays open `open` ms; `ptPartner: { look, hp, at }` puts a stand-in partner on the board at offset `at`.
+
 ### Fusions (`FUSIONS`, in `content/cards.js`)
 `[[partA, partB, resultId], ...]`, in either order. In the draft, mark one card, then its partner (Combine). The pair becomes `resultId`, upgraded if either part was. Results have `rarity: 'fusion'`; rewards, events and transforms never offer them. When a fused card is played its two parts go to the discard, so the deck is the same after the fight.
 
@@ -136,6 +142,14 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - `result()`: `{ won, hp, flasks, stats, enemyName, removed, door, board }` (`board` is a copy of `HITS`), what the run carries away; `removed` is the uids Silencer took out of the deck; `door` is `null` (none), `'alive'` or `'broken'`. A won fight with `door: 'alive'` adds a map node `{ type: 'door', door: true }` in the current row beside the current node, with the current node's `next`, and puts it first in the current node's `next`. On the grid map it instead turns a random tile of the next column into the door (its `type` becomes `'door'`, `door: true`); fights in the grid's last column never have a door.
 - `devEnd(win)`: end at once (testing).
 - Also exported: `SEQ` and `STRIKE` (card animation timings), `LOB_MS`, `MULTI_MS`.
+
+### Playtest 02 (`src/combat/pt.js`, `src/render/ptview.js`)
+- `createPt(ctx)` is made inside `createFight` and is `fight.pt`: `use`, `cast`, `press`, `draftPress`, `onDraftOpen`, `onDeflect`, `onDefend`, `onLand`, `onBlockSpend`, `update`, `strike` (Ember Strike, the free move with an empty hand while emergency is on), `addProp`, and the getters `props`, `grass`, `marks`, `powers`, `targeting`, `picker`, `mode`, `locked`, `stats`. Its scheduled calls are tagged `pt: true` in `later`.
+- Board objects (`props`): `{ id, kind: 'cube' | 'bomb' | 'dummy', c, r, hp, max, t }`. They block movement and take hits.
+- Block: `P.blk`, capped by `blockCap`, spent on damage after guard, cleared when the draft opens.
+- `result().pt` is the fight's playtest stats, or `null`.
+- `createPtView({ scene, air, rig, art, foeSprite, faceOf })` draws props, grass, marks and the Checkmate cursor and plays the `pt*` events; `loadPtArt()` loads `assets/pt/`.
+- With `pt02` on, a run starts from `PT_STARTER` with no bonus card and no relic, every card offer (rewards, the pedlar, digging, events that add or transform a card) draws playtest cards only, no relic is offered anywhere (event choices that give one are disabled), fusions are off, and the Cardbase lists only playtest cards. Each offer, pick and fight is logged.
 
 ### The run (`src/run/run.js`)
 `createRunner({ ui, startFight, content, rand, cue, mapStyle })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors and draws the map again).
@@ -249,6 +263,8 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 | `ashenHD.tuning.v1` | tuning rack values that differ from the defaults (so a changed default reaches every browser that hasn't moved that slider) |
 | `ashenHD.tuning.v1.reset` | which of `RESET`'s one-time resets (in `src/tuning.js`) this browser has had: each drops its settings' saved values once, so new defaults chosen for everyone take effect |
 | `ashenHD.foe` | the Testing Grounds' opponent |
+| `ashenHD.ptKit` | the Testing Grounds' playtest kit (empty for none) |
+| `ashenHD.pt02.log` | the playtest log: every reward offered and picked, and each fight's playtest stats (the last 500) |
 | `ashenHD.stage` | the Testing Grounds' stage |
 | `ashenHD.mapStyle` | the Testing Grounds' Map: `'grid'` (default) or `'road'`, for new runs and acts |
 | `ashenHD.scenes.draft.v1` | `{ cast, script, at }`: the Scene Director's edits, which the game plays instead of `content/scenes.js` until they're discarded |
