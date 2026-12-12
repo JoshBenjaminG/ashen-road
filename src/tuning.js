@@ -2,6 +2,7 @@ const KEY = 'ashenHD.tuning.v1';
 
 export const GROUPS = [
   { h: 'Movement (Battle Network 6)', rows: [
+    { k: 'stepDirs', d: 1, t: 'tog', hint: "On: Kit's steps back, up and down each have their own frames. Off: every direction uses the forward step." },
     { k: 'moveOut', d: 50, min: 0, max: 200, step: 2, u: 'ms', hint: 'The hitbox stays on the old panel this long.' },
     { k: 'moveIn', d: 84, min: 0, max: 250, step: 2, u: 'ms', hint: 'Landing on the new panel.' },
     { k: 'moveEnd', d: 84, min: 0, max: 250, step: 2, u: 'ms', hint: 'Locked in place after landing.' },
