@@ -1354,6 +1354,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 80, text: "Shoot the first enemy in your row for 80." },
     rarity: "playtest",
   },
   pt_long_sword: {
@@ -1382,6 +1383,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 125, text: "Slash the next 2 panels in your row for 125." },
     rarity: "playtest",
   },
   pt_wide_sword: {
@@ -1410,6 +1412,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { posture: 25, text: "Slash the column ahead for 110 damage and 25 posture per enemy." },
     rarity: "playtest",
   },
   pt_grenade: {
@@ -1438,6 +1441,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 155, text: "Throw a bomb 3 panels ahead. It explodes after 0.6 s for 155." },
     rarity: "playtest",
   },
   pt_brace: {
@@ -1466,6 +1470,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { block: 35, text: "Gain 35 Block until your next Focus." },
     rarity: "playtest",
   },
   pt_quick_study: {
@@ -1496,6 +1501,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { draw: 3, text: "Discard 1 other card from this draft. Draw 3." },
     rarity: "playtest",
   },
   pt_panel_steal: {
@@ -1525,6 +1531,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { ms: 11000, text: "Claim the enemy's front column for 11 s. Occupied panels stay theirs." },
     rarity: "playtest",
   },
   pt_gatling: {
@@ -1554,6 +1561,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { hits: 8, text: "Fire 8 shots down your row for 12 each. Guard or dodge to stop firing." },
     rarity: "playtest",
   },
   pt_riposte: {
@@ -1585,6 +1593,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { ripMs: 6000, ripPost: 30, text: "For 6 s, your next deflect strikes the attacker for 80 damage and 30 posture." },
     rarity: "playtest",
   },
   pt_strength: {
@@ -1614,6 +1623,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { plus: 6, text: "Power. Your attacks deal 6 extra damage per hit this fight." },
     rarity: "playtest",
   },
   pt_juggernaut: {
@@ -1643,6 +1653,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { zap: 45, text: "Power. Whenever you gain Block, deal 45 to the nearest enemy." },
     rarity: "playtest",
   },
   pt_close_quarters: {
@@ -1673,6 +1684,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { plus: 45, postPlus: 15, text: "Power. Sword hits deal 45 extra damage and 15 extra posture this fight." },
     rarity: "playtest",
   },
   pt_double_tap: {
@@ -1702,6 +1714,8 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    repBlock: 0,
+    up: { repBlock: 12, text: "Repeat your next attack from the same panel after 0.4 s. Gain 12 Block when it repeats, even on a miss." },
     rarity: "playtest",
   },
   pt_shield_bash: {
@@ -1731,6 +1745,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 75, text: "Hit the first enemy within 2 panels ahead for 75 plus twice your Block. Spend all Block." },
     rarity: "playtest",
   },
   pt_finisher: {
@@ -1760,6 +1775,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { broken: 245, text: "Slash the next 2 panels for 65. Deal 245 instead to posture-broken enemies." },
     rarity: "playtest",
   },
   pt_air_shot: {
@@ -1787,6 +1803,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 55, text: "Shoot the first target in your row for 55. Push it back 1 panel." },
     rarity: "playtest",
   },
   pt_sonic_wave: {
@@ -1815,6 +1832,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 90, text: "Send a ground wave down your row for 90 per enemy." },
     rarity: "playtest",
   },
   pt_spreader: {
@@ -1843,6 +1861,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { splash: 60, text: "Hit the first target in your row for 55. Deal 60 to each adjacent enemy." },
     rarity: "playtest",
   },
   pt_fire_blade: {
@@ -1872,6 +1891,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 105, text: "Burn the column ahead for 105. Ignite grass and bombs." },
     rarity: "playtest",
   },
   pt_step_sword: {
@@ -1900,6 +1920,8 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    retBlock: 0,
+    up: { retBlock: 18, text: "Step forward 1 panel, sweep the next column for 95 and return. Gain 18 Block on return. Repeats grant none." },
     rarity: "playtest",
   },
   pt_wood_strike: {
@@ -1927,6 +1949,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 135, posture: 20, text: "Strike the farthest column for 135 damage and 20 posture." },
     rarity: "playtest",
   },
   pt_wind_racket: {
@@ -1954,6 +1977,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 65, text: "Sweep the next column for 65. Blow enemies to the back." },
     rarity: "playtest",
   },
   pt_yo_yo: {
@@ -1983,6 +2007,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 40, text: "Throw 3 panels ahead. Deal 20 on the way and hit 3 times for 40 each at the tip." },
     rarity: "playtest",
   },
   pt_train_arrow: {
@@ -2012,6 +2037,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 31, text: "Fire 1 arrow plus 1 per empty panel before the target. Each deals 31." },
     rarity: "playtest",
   },
   pt_hammer: {
@@ -2039,6 +2065,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { posture: 55, text: "Smash the panel ahead for 55 damage and 55 posture. Break guard." },
     rarity: "playtest",
   },
   pt_fire_pot: {
@@ -2069,6 +2096,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 80, splash: 45, text: "Lob fire 2 panels ahead. Deal 80 on impact and 45 to adjacent enemies." },
     rarity: "playtest",
   },
   pt_sidestep: {
@@ -2098,6 +2126,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { block: 20, text: "Move 1 row up or down in the held direction. Gain 20 Block." },
     rarity: "playtest",
   },
   pt_crack: {
@@ -2126,6 +2155,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 105, text: "Tear up the panel ahead and throw it down your row for 105." },
     rarity: "playtest",
   },
   pt_summon_black: {
@@ -2156,6 +2186,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 205, text: "If a hole is directly ahead, a phantom hits the nearest enemy for 205. Otherwise, deal 55 ahead." },
     rarity: "playtest",
   },
   pt_grass_seed: {
@@ -2186,6 +2217,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { ms: 10000, text: "Grow grass 3 panels ahead for 10 s. The next fire hit on each grassy panel deals double damage." },
     rarity: "playtest",
   },
   pt_black_bomb: {
@@ -2218,6 +2250,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { blast: 185, text: "Plant a bomb 3 panels ahead. Ignite it within 6 s to deal 185 across enemy territory." },
     rarity: "playtest",
   },
   pt_rock_cube: {
@@ -2249,6 +2282,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { hp: 140, launch: 145, text: "Place a 140 HP cube directly ahead. Launch it with wind for 145 damage." },
     rarity: "playtest",
   },
   pt_air_hockey: {
@@ -2280,6 +2314,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 27, text: "Bounce a puck diagonally through enemy territory for 27 per hit." },
     rarity: "playtest",
   },
   pt_backflip: {
@@ -2310,6 +2345,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { block: 25, text: "Step back 1 panel. Gain 25 Block and draw 1 extra card next Focus." },
     rarity: "playtest",
   },
   pt_heavy_guard: {
@@ -2340,6 +2376,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { block: 55, lockMs: 400, text: "Gain 55 Block. You can't move for 0.4 s." },
     rarity: "playtest",
   },
   pt_blood_offering: {
@@ -2370,6 +2407,7 @@ export const CARDS = {
     step: 0,
     unplayable: false,
     calm: false,
+    up: { hpCost: 4, text: "Pay 4 HP to draw 3. Requires at least 5 HP. Exhaust." },
     rarity: "playtest",
   },
   pt_seek: {
@@ -2399,6 +2437,8 @@ export const CARDS = {
     step: 0,
     unplayable: false,
     calm: false,
+    seekDiscard: false,
+    up: { seekDiscard: true, text: "Add 1 non-curse card from your draw or discard pile to this draft. Exhaust." },
     rarity: "playtest",
   },
   pt_headbutt: {
@@ -2426,6 +2466,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 90, text: "Hit the panel ahead for 90. On hit, put a card from your discard pile on top of your deck." },
     rarity: "playtest",
   },
   pt_sacrifice: {
@@ -2455,6 +2496,8 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    queueBlock: 0,
+    up: { queueBlock: 15, text: "Exhaust another card in this draft. Draw 2 now. Gain 15 Block when combat resumes." },
     rarity: "playtest",
   },
   pt_burning_pact: {
@@ -2485,6 +2528,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { block: 45, text: "Exhaust another ready card. Gain 45 Block and draw 2 extra cards next Focus." },
     rarity: "playtest",
   },
   pt_second_wind: {
@@ -2514,6 +2558,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { block: 25, text: "Exhaust all other Skills in your combat hand. Gain 25 Block per Skill exhausted." },
     rarity: "playtest",
   },
   pt_battle_trance: {
@@ -2543,6 +2588,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { draw: 4, text: "Draw 4. You can't draw or search again this draft." },
     rarity: "playtest",
   },
   pt_funeral_rites: {
@@ -2572,6 +2618,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { zap: 28, text: "Power. Whenever you exhaust a card, deal 28 to the nearest enemy." },
     rarity: "playtest",
   },
   pt_ashen_blade: {
@@ -2603,6 +2650,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { per: 28, text: "Slash the next 2 panels for 50 plus 28 per card exhausted this fight. Count up to 7 cards." },
     rarity: "playtest",
   },
   pt_everything_burns: {
@@ -2632,6 +2680,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { mult: 2, text: "Power. Your attacks deal double damage this fight. Exhaust each attack after use." },
     rarity: "playtest",
   },
   pt_regret: {
@@ -2662,6 +2711,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { dmg: 65, cap: 140, text: "Slash the next 2 panels for 65 plus 1 per missing HP, up to 140 bonus damage." },
     rarity: "playtest",
   },
   pt_echo: {
@@ -2691,6 +2741,8 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    armBlock: 0,
+    up: { armBlock: 20, text: "Gain 20 Block now. Repeat your previous attack from its original panel after 2 s." },
     rarity: "playtest",
   },
   pt_checkmate: {
@@ -2721,6 +2773,7 @@ export const CARDS = {
     exhaust: false,
     unplayable: false,
     calm: false,
+    up: { mate: 330, text: "Mark an enemy panel. In 3 s, deal 330 to whoever stands there." },
     rarity: "playtest",
   },
 };

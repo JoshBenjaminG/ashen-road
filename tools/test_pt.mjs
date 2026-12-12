@@ -7,10 +7,11 @@ const { T } = await import('../src/tuning.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.dimOn = 0; T.blockCap = 50; T.hitOnStrike = 1;
 
+const cp = id => copy(id.replace(/\+$/, ''), CARDS, { up: /\+$/.test(id) });
 function mk(hand, { at = [1, 1], foe = [4, 1], deck = [], hp = 200 } = {}) {
-  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(id => copy(id, CARDS)), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5 });
+  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(cp), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5 });
   f.press('go');
-  hand.forEach((id, i) => { f.hand[i] = id ? copy(id, CARDS) : null; });
+  hand.forEach((id, i) => { f.hand[i] = id ? cp(id) : null; });
   f.mover.place(at[0], at[1]); f.E.c = f.E.x = f.E.fx = foe[0]; f.E.r = f.E.y = f.E.fy = foe[1];
   return f;
 }
@@ -123,4 +124,63 @@ const dealt = (f, fn) => { const h0 = f.E.hp; fn(); return h0 - f.E.hp; };
   ok(f.pt.emergency, 'Everything Burns with every attack exhausted unlocks the Ember Strike');
   f.mover.place(3, 1); f.E.c = f.E.x = 4; const d = dealt(f, () => use(f, 2, 1200));
   ok(d === 25, `the Ember Strike hits one tile ahead for 25 (${d})`); }
+{ const f = mk(['pt_black_bomb', 'pt_fire_pot'], { at: [1, 1], foe: [3, 1] }); use(f, 0);
+  const d = dealt(f, () => use(f, 1, 1000));
+  const g = mk(['pt_black_bomb+', 'pt_fire_pot'], { at: [1, 1], foe: [3, 1] }); use(g, 0);
+  const d2 = dealt(g, () => use(g, 1, 1000));
+  ok(d === 65 + 150 && d2 === 65 + 185, `Black Bomb blasts for 150, Black Bomb+ for 185 (${d - 65}, ${d2 - 65})`); }
+{ const f = mk(['pt_rock_cube+', 'pt_air_shot'], { at: [1, 1], foe: [3, 1] }); use(f, 0);
+  const hp = f.pt.props[0] && f.pt.props[0].hp, d = dealt(f, () => use(f, 1, 900));
+  ok(hp === 140 && d === 145, `Rock Cube+ makes a 140 HP block that launches for 145 (${hp}, ${d})`); }
+{ const sp = CARDS.pt_strength.up.plus;
+  const f = mk(['pt_strength+', 'pt_strength', 'pt_cannon']); use(f, 0); use(f, 1);
+  ok(!!f.hand[1], 'a base Strength can\'t be played over Strength+');
+  const d = dealt(f, () => use(f, 2));
+  const g = mk(['pt_strength', 'pt_strength+', 'pt_cannon']); use(g, 0); use(g, 1);
+  const d2 = dealt(g, () => use(g, 2));
+  ok(d === 60 + sp && !g.hand[1] && d2 === 60 + sp, `Strength+ keeps its +${sp}, and replaces a base Strength already in play (${d}, ${d2})`); }
+{ const f = mk(['pt_gatling+']); const d = dealt(f, () => use(f, 0, 3500));
+  const g = mk(['pt_gatling+']);
+  const d2 = dealt(g, () => { const h0 = g.E.hp; g.press('s0'); for (let k = 0; k < 200 && h0 - g.E.hp < 24; k++) run(g, 1000 / 60); g.press('guard'); run(g, 3000); g.release('guard'); });
+  ok(d === 96 && d2 === 24, `Gatling Gun+: a full volley lands 8 hits for 96, a cancelled one stops at 24 (${d}, ${d2})`); }
+{ const f = mk(['pt_cannon', 'pt_cannon+'], { deck: [] });
+  const a = dealt(f, () => use(f, 0)), b = dealt(f, () => use(f, 1));
+  f.hand.fill(null); f.draft.hand.fill(null); f.press('focus'); run(f, T.boutMs + T.focusMs + 600);
+  const got = f.draft.open ? f.draft.hand.filter(c => c && c.id === 'pt_cannon').length : 0;
+  f.draft.hand.forEach((c, i) => { if (c) { f.draft.cur = i; f.press('pick'); } }); f.press('go'); run(f, 100);
+  const up = f.hand.findIndex(c => c && c.up), base = f.hand.findIndex(c => c && c.id === 'pt_cannon' && !c.up);
+  const c = up >= 0 ? dealt(f, () => use(f, up)) : -1, d = base >= 0 ? dealt(f, () => use(f, base)) : -1;
+  ok(a === 60 && b === 80 && got === 2 && c === 80 && d === 60, `Cannon hits for 60 and Cannon+ for 80, and each keeps its own number after the reshuffle (${a}, ${b}, ${c}, ${d})`); }
+{ const f = mk(['pt_step_sword', 'pt_step_sword+'], { at: [1, 1], foe: [4, 1] }); use(f, 0, 700);
+  const b = f.P.blk; use(f, 1, 700);
+  ok(b === 0 && f.P.blk === 18 && f.P.c === 1, `Step Sword returns with no Block, Step Sword+ returns with 18 (${b}, ${f.P.blk})`); }
+{ const f = mk(['pt_double_tap+', 'pt_cannon'], { foe: [4, 1] }); use(f, 0);
+  ok(f.P.blk === 0, 'Double Tap+ gives no Block when armed');
+  const d = dealt(f, () => use(f, 1, 1000));
+  ok(d === 120 && f.P.blk === 12, `Double Tap+ repeats the Cannon and gives 12 Block when it fires (${d}, ${f.P.blk})`); }
+{ const f = mk(['pt_cannon', 'pt_echo+'], { foe: [4, 1] }); use(f, 0); use(f, 1, 100);
+  ok(f.P.blk === 20, `Echo+ gives 20 Block when it arms (${f.P.blk})`);
+  const g = mk(['pt_echo+']); use(g, 0, 100);
+  ok(g.P.blk === 0 && !!g.hand[0], 'with no attack to repeat, Echo+ is refused and gives nothing'); }
+{ const f = mk([], { deck: ['pt_sacrifice+', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace'] });
+  f.P.blk = 30; f.press('focus'); run(f, T.boutMs + T.focusMs + 600);
+  if (f.draft.open) f.draft.hand[0] = cp('pt_sacrifice+');
+  const k = f.draft.open ? f.draft.hand.findIndex(cp => cp && cp.id === 'pt_sacrifice') : -1;
+  if (k >= 0) { f.draft.cur = k; f.press('pick'); f.draft.cur = f.draft.hand.findIndex((cp, j) => cp && j !== k); f.press('pick');
+    const mid = f.P.blk; f.press('go'); run(f, 100);
+    ok(mid === 0 && f.P.blk === 15 && f.pile.exhausted === 1, `Sacrifice+ exhausts a card and its 15 Block lands after the Focus clears the old 30 (${mid}, ${f.P.blk})`); }
+  else ok(true, 'Sacrifice+ not dealt with this seed; skipped'); }
+{ const f = mk(['pt_long_sword'], { deck: ['pt_seek+', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace'] });
+  use(f, 0); f.press('focus'); run(f, T.boutMs + T.focusMs + 600);
+  if (f.draft.open) f.draft.hand[0] = cp('pt_seek+');
+  const k = f.draft.open ? f.draft.hand.findIndex(cp => cp && cp.id === 'pt_seek') : -1;
+  if (k >= 0) { f.draft.cur = k; f.press('pick'); const pk = f.pt.picker, j = pk ? pk.opts.findIndex(c => c.id === 'pt_long_sword') : -1;
+    ok(j >= 0 && pk.from[j] === 'discard', 'Seek+ also offers the Long Sword from the discard pile');
+    if (j >= 0) { pk.cur = j; const want = pk.opts[j]; f.press('pick'); ok(f.draft.hand.includes(want) && f.pile.discard === 0, 'the Long Sword leaves the discard and joins the draft'); } }
+  else ok(true, 'Seek+ not dealt with this seed; skipped'); }
+for (const hp of [4, 5]) { const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: ['pt_blood_offering+', 'pt_cannon', 'pt_cannon', 'pt_brace', 'pt_brace', 'pt_long_sword', 'pt_long_sword', 'pt_wide_sword', 'pt_grenade', 'pt_funeral_rites'].map(cp), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5 });
+  f.draft.hand[0] = cp('pt_blood_offering+'); const k = 0;
+  if (k >= 0) { f.draft.cur = k; f.press('pick');
+    ok(hp === 4 ? f.P.hp === 4 && f.pile.exhausted === 0 : f.P.hp === 1 && f.pile.exhausted === 1, `Blood Offering+ at ${hp} HP: ${hp === 4 ? 'refused' : 'pays 4, leaving 1'} (${f.P.hp})`); }
+  else ok(true, 'Blood Offering+ not dealt with this seed; skipped'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);

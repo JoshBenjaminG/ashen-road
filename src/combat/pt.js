@@ -10,7 +10,7 @@ export function createPt(x) {
   const C = id => cards[id] || {};
   const powers = new Map(), props = [], grass = [], marks = [];
   const stats = { played: {}, dmg: {}, volleyCancels: 0, blockUsed: 0, ripostes: 0, holes: 0, lostToExhaust: 0, emergency: 0, launches: 0, blasts: 0 };
-  let exhaustN = 0, ripT = 0, doubleTap = false, lastAtk = null, lockT = 0, gat = null, target = null, picker = null, mode = null;
+  let exhaustN = 0, ripT = 0, ripC = null, doubleTap = null, blockQ = 0, lastAtk = null, lockT = 0, gat = null, target = null, picker = null, mode = null;
   let ritesQ = 0, headbutt = null, emergencyOn = false, propId = 1, held = null, split = false;
 
   const onBoard = (c, r) => c >= 0 && c <= 5 && r >= 0 && r <= 2;
@@ -21,6 +21,7 @@ export function createPt(x) {
   const ownFree = (c, r) => onBoard(c, r) && c <= x.front() && !x.isHole(c, r) && !x.occupied(c, r) && !propAt(c, r);
   const grassAt = (c, r) => grass.find(g => g.c === c && g.r === r);
   const has = id => powers.has(id);
+  const pw = id => (powers.has(id) ? def(powers.get(id)) : C(id));
   const credit = (id, d) => { stats.dmg[id] = (stats.dmg[id] || 0) + d; };
 
   function firstSolid(c0, r) { for (let k = c0 + 1; k <= 5; k++) if (solidAt(k, r)) return k; return null; }
@@ -28,16 +29,16 @@ export function createPt(x) {
   function amount(base, o) {
     let d = base;
     if (!o.indirect) {
-      if (has('pt_strength')) d += C('pt_strength').plus;
-      if (o.sword && has('pt_close_quarters')) d += C('pt_close_quarters').plus;
-      if (has('pt_everything_burns')) d *= C('pt_everything_burns').mult;
+      if (has('pt_strength')) d += pw('pt_strength').plus;
+      if (o.sword && has('pt_close_quarters')) d += pw('pt_close_quarters').plus;
+      if (has('pt_everything_burns')) d *= pw('pt_everything_burns').mult;
     }
     return d;
   }
   function hitEnemy(d, o) {
     if (E.dead) return 0;
     d = Math.floor(d);
-    let post = o.indirect ? (o.posture || 0) : (o.posture || 0) + (o.sword && has('pt_close_quarters') ? C('pt_close_quarters').postPlus : 0);
+    let post = o.indirect ? (o.posture || 0) : (o.posture || 0) + (o.sword && has('pt_close_quarters') ? pw('pt_close_quarters').postPlus : 0);
     if (E.guarding > 0 && !o.breakGuard) { d = Math.max(1, Math.floor(d * T.ptGuardCut)); post = 0; emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); }
     else if (E.guarding > 0 && o.breakGuard) { E.guarding = 0; E.guardOff = T.ptGuardBreakMs; emit('banner', { text: 'Guard broken' }); }
     x.hitEnemy(d, true); credit(o.src || '?', d);
@@ -74,7 +75,7 @@ export function createPt(x) {
     removeProp(p, 'blast'); stats.blasts++;
     const tiles = []; for (let c = x.efront(); c <= 5; c++) for (let r = 0; r < 3; r++) tiles.push([c, r]);
     emit('burst', { tiles, card: { c: '#ff8a2a' } }); emit('ptBlast', { c: p.c, r: p.r });
-    const blast = C('pt_black_bomb').blast || 150;
+    const blast = p.blast || C('pt_black_bomb').blast || 150;
     for (const [c, r] of tiles) {
       if (enemyAt(c, r)) hitEnemy(blast, { indirect: true, src: 'pt_black_bomb' });
       const q = propAt(c, r); if (q && q !== p) { q.hp = Math.max(0, q.hp - blast); if (q.hp <= 0) removeProp(q, 'broken'); }
@@ -82,7 +83,7 @@ export function createPt(x) {
   }
   function launch(p) {
     removeProp(p, 'launch'); stats.launches++;
-    const tick = C('pt_rock_cube').tick || 60, dmg = C('pt_rock_cube').launch || 120, r = p.r;
+    const tick = p.tick || C('pt_rock_cube').tick || 60, dmg = p.launch || C('pt_rock_cube').launch || 120, r = p.r;
     let end = p.c;
     for (let k = p.c + 1; ; k++) {
       if (k > 5 || x.isHole(k, r)) { end = k; break; }
@@ -108,14 +109,14 @@ export function createPt(x) {
 
   function gain(v) {
     const was = P.blk; x.gainBlock(v);
-    if (P.blk > was && has('pt_juggernaut')) zap('pt_juggernaut', C('pt_juggernaut').zap);
+    if (P.blk > was && has('pt_juggernaut')) zap('pt_juggernaut', pw('pt_juggernaut').zap);
   }
   function zap(src, d) { if (E.dead) return; emit('ptZap', { src, c: E.c, r: E.r }); hitEnemy(d, { indirect: true, src }); }
   function exhaust(cp, from = 'fight') {
     const c = def(cp); x.exhausted.push(...(cp.parts || [cp])); exhaustN++;
     if (c && c.type === 'attack') stats.lostToExhaust++;
     emit('ptExhaust', { id: cp.id });
-    if (has('pt_funeral_rites')) { if (draft.open) ritesQ++; else zap('pt_funeral_rites', C('pt_funeral_rites').zap); }
+    if (has('pt_funeral_rites')) { if (draft.open) ritesQ++; else zap('pt_funeral_rites', pw('pt_funeral_rites').zap); }
   }
 
   function allCards() { return [...x.drawPile(), ...x.discard, ...hand.filter(Boolean), ...draft.hand.filter(Boolean)]; }
@@ -123,7 +124,7 @@ export function createPt(x) {
 
   function seqOf(c, cp) {
     return { c, id: c.id, cp, c0: P.c, r0: P.r, lead: T.hitOnStrike ? x.strike(c.anim) : 0,
-      snap: { block: P.blk, exhausted: Math.min(C('pt_ashen_blade').cap || 7, exhaustN), lost: Math.min(C('pt_regret').cap || 120, Math.max(0, P.max - P.hp)) } };
+      snap: { block: P.blk, exhausted: Math.min((c.id === 'pt_ashen_blade' && c.cap) || C('pt_ashen_blade').cap || 7, exhaustN), lost: Math.min((c.id === 'pt_regret' && c.cap) || C('pt_regret').cap || 120, Math.max(0, P.max - P.hp)) } };
   }
 
   const twoAhead = s => [[s.c0 + 1, s.r0], [s.c0 + 2, s.r0]].filter(([c, r]) => onBoard(c, r));
@@ -184,7 +185,7 @@ export function createPt(x) {
       if (!s.replay) {
         const from = [P.c, P.r], to = [P.c + 1, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to }); x.mover.place(to[0], to[1]);
         s.col = to[0] + 1; P.rec = Math.max(P.rec, 420);
-        at(100, () => sweep()); at(300, () => { if (P.dead) return; if (P.c === to[0] && P.r === to[1] && ownFree(from[0], from[1])) { emit('cardStep', { from: to, to: from }); x.mover.place(from[0], from[1]); } });
+        at(100, () => sweep()); at(300, () => { if (P.dead) return; if (P.c === to[0] && P.r === to[1] && ownFree(from[0], from[1])) { emit('cardStep', { from: to, to: from }); x.mover.place(from[0], from[1]); if (s.c.retBlock) gain(s.c.retBlock); } });
       } else at(0, () => sweep());
       function sweep() { const t = column(s.col); slash(s, t, 'wide'); let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, src: s.id }) || h; if (!h) emit('whiff'); }
     },
@@ -270,7 +271,7 @@ export function createPt(x) {
 
   function canUse(c, i) {
     if (lockT > 0 && MOVERS.includes(c.id)) return 'Heavy Guard: you can\'t move yet';
-    if (c.type === 'power' && has(c.id)) return c.n + ' is already active';
+    if (c.type === 'power' && has(c.id) && (powers.get(c.id).up || !(hand[i] && hand[i].up && hand[i].id === c.id))) return c.n + ' is already active';
     switch (c.id) {
       case 'pt_step_sword': return ownFree(P.c + 1, P.r) ? '' : 'No room to step forward';
       case 'pt_backflip': return ownFree(P.c - 1, P.r) ? '' : 'No room to step back';
@@ -317,7 +318,7 @@ export function createPt(x) {
       if (!split && props.some(p => p.kind === 'dummy')) { split = true; at(700, () => { const d = props.find(p => p.kind === 'dummy'); if (!d) return;
         const rows = [0, 1, 2].filter(r => r !== E.r).sort((a, b) => Math.abs(b - E.r) - Math.abs(a - E.r));
         for (const r of rows) for (const c of [5, 4]) if (freeFloor(c, r)) { emit('ptPropGone', { id: d.id, kind: 'dummy', c: d.c, r: d.r, how: 'move' }); d.c = c; d.r = r; emit('ptProp', { id: d.id, kind: 'dummy', c, r }); return; } }); }
-      if (doubleTap) { doubleTap = false; emit('ptArm', { k: 'doubleTap', on: false }); at(C('pt_double_tap').delay || 400, () => fire(seq, true)); }
+      if (doubleTap) { const dt = doubleTap; doubleTap = null; emit('ptArm', { k: 'doubleTap', on: false }); at(dt.delay || 400, () => { fire(seq, true); if (dt.repBlock) gain(dt.repBlock); }); }
       return;
     }
     skill(c);
@@ -325,9 +326,9 @@ export function createPt(x) {
   function skill(c) {
     switch (c.id) {
       case 'pt_brace': gain(c.block); break;
-      case 'pt_riposte': ripT = c.ripMs; emit('ptArm', { k: 'riposte', on: true }); break;
+      case 'pt_riposte': ripT = c.ripMs; ripC = c; emit('ptArm', { k: 'riposte', on: true }); break;
       case 'pt_panel_steal': x.steal(c.ms); break;
-      case 'pt_double_tap': doubleTap = true; emit('ptArm', { k: 'doubleTap', on: true }); break;
+      case 'pt_double_tap': doubleTap = c; emit('ptArm', { k: 'doubleTap', on: true }); break;
       case 'pt_sidestep': { const nr = sideRow(); if (nr == null) break; const from = [P.c, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to: [P.c, nr] }); x.mover.place(P.c, nr); gain(c.block); break; }
       case 'pt_backflip': { const from = [P.c, P.r]; x.stepOff(P.c, P.r); emit('cardStep', { from, to: [P.c - 1, P.r] }); x.mover.place(P.c - 1, P.r); gain(c.block); x.addNextDraw(c.drawNext); break; }
       case 'pt_heavy_guard': gain(c.block); lockT = c.lockMs; emit('ptArm', { k: 'lock', on: true }); break;
@@ -335,15 +336,15 @@ export function createPt(x) {
         at(c.lobMs, () => { for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) { const gc = to[0] + dc, gr = to[1] + dr;
           if (!onBoard(gc, gr) || x.isHole(gc, gr)) continue; const g = grassAt(gc, gr); if (g) g.t = c.ms; else grass.push({ c: gc, r: gr, t: c.ms }); }
           emit('ptGrass', { c: to[0], r: to[1] }); }); break; }
-      case 'pt_black_bomb': { const to = [P.c + 3, P.r]; emit('lob', { card: c, from: [P.c, P.r], to, ms: c.lobMs }); addProp('bomb', to[0], to[1], c.hp, c.ms, c.lobMs); break; }
-      case 'pt_rock_cube': addProp('cube', P.c + 1, P.r, c.hp); break;
+      case 'pt_black_bomb': { const to = [P.c + 3, P.r]; emit('lob', { card: c, from: [P.c, P.r], to, ms: c.lobMs }); const b = addProp('bomb', to[0], to[1], c.hp, c.ms, c.lobMs); b.blast = c.blast; break; }
+      case 'pt_rock_cube': { const q = addProp('cube', P.c + 1, P.r, c.hp); q.launch = c.launch; q.tick = c.tick; break; }
       case 'pt_second_wind': {
         let n = 0; hand.forEach((cp, k) => { if (cp && def(cp) && def(cp).type === 'skill') { hand[k] = null; exhaust(cp); n++; } });
         if (n) gain(c.block * n); break; }
       case 'pt_echo': {
         const s = lastAtk; if (!s) break;
         marks.push({ kind: 'echo', c: s.c0, r: s.r0, t: c.delay, max: c.delay, id: s.id });
-        at(c.delay, () => fire(s, true)); break; }
+        at(c.delay, () => fire(s, true)); if (c.armBlock) gain(c.armBlock); break; }
     }
   }
 
@@ -405,9 +406,11 @@ export function createPt(x) {
         draft.hand[i] = null; draft.sel = draft.sel.filter(k => k !== i); emit('spell', { id: c.id, at: i });
         exhaust(cp, 'draft'); x.selfHurt(c.hpCost); x.dealIn(x.drawN(c.draw)); break; }
       case 'pt_seek': {
-        const pile = [...x.drawPile()].sort((a, b) => (def(a).n || '').localeCompare(def(b).n || ''));
-        if (!pile.length) { emit('fail'); draft.msg = 'Your draw pile is empty'; return; }
-        picker = { kind: 'seek', src: cp.uid, opts: pile, cur: 0, title: 'Seek: choose a card (C to cancel)' }; draft.msg = picker.title; emit('ptPicker', { on: true }); break; }
+        const byName = (a, b) => (def(a).n || '').localeCompare(def(b).n || '') || (a.up ? 1 : 0) - (b.up ? 1 : 0);
+        const fromDraw = [...x.drawPile()].sort(byName), fromDiscard = c.seekDiscard ? x.discard.filter(q => def(q)).sort(byName) : [];
+        const pile = [...fromDraw, ...fromDiscard];
+        if (!pile.length) { emit('fail'); draft.msg = c.seekDiscard ? 'Your draw and discard piles are empty' : 'Your draw pile is empty'; return; }
+        picker = { kind: 'seek', src: cp.uid, opts: pile, from: pile.map(q => (fromDiscard.includes(q) ? 'discard' : 'draw')), cur: 0, title: fromDiscard.length ? 'Seek: choose a card, faded ones are from your discard (C to cancel)' : 'Seek: choose a card (C to cancel)' }; draft.msg = picker.title; emit('ptPicker', { on: true }); break; }
       case 'pt_sacrifice': {
         const ok = draft.hand.some((h, k) => h && k !== i && !draft.sel.includes(k));
         if (!ok) { emit('fail'); draft.msg = 'No other card to exhaust'; return; }
@@ -435,7 +438,7 @@ export function createPt(x) {
         if (!cp || j === src || draft.sel.includes(j)) { emit('fail'); return true; }
         const me = draft.hand[src]; draft.hand[j] = null; draft.hand[src] = null; draft.sel = draft.sel.filter(k => k !== j && k !== src);
         mode = null; draft.msg = ''; emit('spell', { id: 'pt_sacrifice', at: src }); emit('discard', { at: j });
-        exhaust(cp, 'draft'); x.dealIn(x.drawN(def(me).draw)); x.discard.push(...(me.parts || [me]));
+        exhaust(cp, 'draft'); x.dealIn(x.drawN(def(me).draw)); x.discard.push(...(me.parts || [me])); blockQ += def(me).queueBlock || 0;
         draft.cur = Math.max(0, draft.hand.findIndex(Boolean)); return true;
       }
       if (a === 'go') { emit('fail'); return true; }
@@ -446,7 +449,7 @@ export function createPt(x) {
   function choose(cp) {
     const p = picker; picker = null; draft.msg = ''; emit('ptPicker', { on: false });
     if (p.kind === 'seek') {
-      const pile = x.drawPile(), k = pile.indexOf(cp); if (k >= 0) pile.splice(k, 1);
+      const pile = x.drawPile(), k = pile.indexOf(cp); if (k >= 0) pile.splice(k, 1); else { const j = x.discard.indexOf(cp); if (j >= 0) x.discard.splice(j, 1); }
       const src = draft.hand.findIndex(h => h && h.uid === p.src);
       if (src >= 0) { const me = draft.hand[src]; draft.hand[src] = null; draft.sel = draft.sel.filter(q => q !== src); emit('spell', { id: 'pt_seek', at: src }); exhaust(me, 'draft'); }
       x.dealIn([cp]); draft.cur = Math.max(0, draft.hand.findIndex(Boolean));
@@ -468,7 +471,7 @@ export function createPt(x) {
   function onDeflect() {
     if (ripT <= 0 || E.dead) return;
     ripT = 0; stats.ripostes++; emit('ptArm', { k: 'riposte', on: false });
-    const c = C('pt_riposte'); emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'slash' });
+    const c = ripC || C('pt_riposte'); ripC = null; emit('slashFx', { card: c, tiles: [[E.c, E.r]], kind: 'slash' });
     hitEnemy(c.rip, { indirect: true, posture: c.ripPost, src: 'pt_riposte' });
   }
   function onDefend() { if (gat && !gat.cancel && gt() < gat.until) { gat.cancel = true; stats.volleyCancels++; return true; } return false; }
@@ -479,7 +482,8 @@ export function createPt(x) {
 
   function update(dt, dirPressed) {
     held = x.held();
-    if (ritesQ > 0) { const n = ritesQ; ritesQ = 0; for (let k = 0; k < n; k++) zap('pt_funeral_rites', C('pt_funeral_rites').zap); }
+    if (blockQ > 0) { const v = blockQ; blockQ = 0; gain(v); }
+    if (ritesQ > 0) { const n = ritesQ; ritesQ = 0; for (let k = 0; k < n; k++) zap('pt_funeral_rites', pw('pt_funeral_rites').zap); }
     if (ripT > 0) { ripT -= dt; if (ripT <= 0) { ripT = 0; emit('ptArm', { k: 'riposte', on: false }); } }
     if (lockT > 0) { lockT -= dt; if (lockT <= 0) { lockT = 0; emit('ptArm', { k: 'lock', on: false }); } }
     if (E.guardOff > 0) E.guardOff = Math.max(0, E.guardOff - dt);
@@ -509,7 +513,7 @@ export function createPt(x) {
     get powers() { return [...powers.keys()]; },
     get props() { return props; }, get grass() { return grass; }, get marks() { return marks; },
     get exhausted() { return exhaustN; },
-    get armed() { return { riposte: ripT, doubleTap, lock: lockT }; },
+    get armed() { return { riposte: ripT, doubleTap: !!doubleTap, lock: lockT }; },
     get lastAttack() { return lastAtk ? lastAtk.id : null; },
     stats,
   };

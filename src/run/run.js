@@ -34,6 +34,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   const ptOne = () => { const own = new Set(run.deck.map(c => c.id)), p = (content.PT_KITS || []).flatMap(k => k.cards).filter(id => CARDS[id] && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id)); return p.length ? rnd(p) : null; };
   const relicOps = ops => (ops || []).some(o => o.op === 'relic' || relicOps(o.then) || relicOps(o.else));
+  const opsWith = (ops, f) => (ops || []).some(o => f(o) || opsWith(o.then, f) || opsWith(o.else, f));
+  const retired = id => pt() && CARDS[id] && !CARDS[id].pt;
   const ACTS = content.ACTS && content.ACTS.length ? content.ACTS : [{ id: 'road', name: 'The road', stage: 'ashroad', boss: 'revenant' }];
   const nActs = () => Math.max(1, Math.min(ACTS.length, T.acts | 0 || ACTS.length));
   const actOf = () => ACTS[Math.min(run && run.act || 0, ACTS.length - 1)];
@@ -322,6 +324,9 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function reqCheck(ch) {
     const q = ch.req || {};
     if (pt() && relicOps(ch.ops)) return { ok: false, why: 'No relics in this build' };
+    if (opsWith(ch.ops, o => o.op === 'upgrade' && o.all && (retired(o.all) || !run.deck.some(c => c.id === o.all && canUp(c))))) return { ok: false, why: 'Nothing here to upgrade' };
+    if (opsWith(ch.ops, o => o.op === 'upgrade' && !o.all) && !run.deck.some(canUp)) return { ok: false, why: 'Nothing left to upgrade' };
+    if (q.hasCard && retired(q.hasCard)) return { ok: false, why: 'Not in this build' };
     if (q.minHp && run.hp < q.minHp) return { ok: false, why: `Needs ${q.minHp} HP` };
     if (q.minDeck && run.deck.length < q.minDeck) return { ok: false, why: `Needs ${q.minDeck} cards` };
     if (q.minGold && run.gold < q.minGold) return { ok: false, why: `Needs ${q.minGold} gold` };

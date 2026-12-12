@@ -246,7 +246,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       dcards.replaceChildren(...els); layoutFan(); dealt(fresh);
     }
     if (lastCur >= 0 && cur !== lastCur) cardSfx('card_hover', T.cardHoverVol); lastCur = cur;
-    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); });
+    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); e.classList.toggle('from-discard', !!(pk && pk.from && pk.from[i] === 'discard')); });
   }
 
 
