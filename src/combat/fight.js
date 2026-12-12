@@ -400,7 +400,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       while (lc <= 5 && isHole(lc, tr)) lc++;
       if (lc <= 5 && (lc !== E.c || tr !== E.r)) { emit('blink', { who: 'e', from: [E.c, E.r], to: [lc, tr] }); E.home = E.home || { c: E.c, r: E.r }; E.c = lc; E.r = tr; E.x = E.fx = lc; E.y = E.fy = tr; E.mt = 1; }
     }
-    emit('land', { tiles: w.tiles, atk: a }); leavePanels(w.tiles, a && a.leave);
+    emit('land', { tiles: w.tiles, atk: a, defl: w.defl || null }); leavePanels(w.spared || w.tiles, a && a.leave);
     if (a && a.rip) { const hit = !P.dead && P.r === E.r; emit('shot', { r: E.r, c0: E.ripC ?? E.c, c1: hit ? P.c : -1, kind: 'slab', foe: true }); E.ripC = null; }
     if (a && a.steal && !E.dead) enemySteal(a.steal);
     if (a && a.repeat && w.rep < a.repeat.n && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.repeat.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a, w.rep + 1); } });
@@ -506,16 +506,19 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
     for (let i = warns.length - 1; i >= 0; i--) {
       const w = warns[i]; w.t += dt; if (w.t < w.dur) continue;
-      warns.splice(i, 1); strikeTiles(w.tiles);
-      if (onTiles(w.tiles, P.c, P.r) && !P.dead) {
-        if (P.pst === 1 && w.parryable) parried(w);
+      warns.splice(i, 1);
+      const onKit = onTiles(w.tiles, P.c, P.r) && !P.dead, defl = onKit && P.pst === 1 && w.parryable;
+      if (defl) { w.spared = w.tiles.filter(([c, r]) => c !== P.c || r !== P.r); w.defl = [P.c, P.r]; }
+      strikeTiles(w.spared || w.tiles);
+      if (onKit) {
+        if (defl) parried(w);
         else if (P.block && P.gbrk <= 0 && dodgeT <= 0 && w.guardable) guarded(w);
         else if (dodgeT > 0) emit('evade');
         else if (P.inv <= 0) hurtPlayer(w.dmg);
       }
       if (door && door.hp > 0 && onTiles(w.tiles, door.c, door.r)) { door.hp--; emit(door.hp > 0 ? 'doorHit' : 'doorBreak', { c: door.c, r: door.r, hp: door.hp }); }
       if (!w.sub) enemyLand(w);
-      else { emit('land', { tiles: w.tiles, atk: w.atk, sub: true }); leavePanels(w.tiles, w.atk && w.atk.leave);
+      else { emit('land', { tiles: w.tiles, atk: w.atk, sub: true, defl: w.defl || null }); leavePanels(w.spared || w.tiles, w.atk && w.atk.leave);
         const a = w.atk; if (a && a.then && !warns.some(x => x.wave) && !E.dead && E.broken <= 0 && !P.dead) later.push({ at: gt + (a.then.gap || 260), enemy: true, fn: () => { if (!E.dead && E.broken <= 0 && !P.dead) enemyAttack(a.then); } }); }
     }
     for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {

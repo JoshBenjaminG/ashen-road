@@ -185,8 +185,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.shake(1);
       case 'fallen': rig.shake(.8); break;
       case 'warn': sfx.warn(); break;
-      case 'land': for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {};
-          if (a.fx === 'flame') burst([[c, r]]); else if (a.fx === 'shock') { ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xd8c8b8, 300, 1); air.puff(p.x, p.z, 8); }
+      case 'land': for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {}, kept = e.defl && e.defl[0] === c && e.defl[1] === r;
+          if (a.fx === 'flame') { if (!kept) burst([[c, r]]); } else if (a.fx === 'shock') { ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xd8c8b8, 300, 1); air.puff(p.x, p.z, 8); }
           else { const m = billboard(T_STREAK, 0xff5a3a, 1, .22); m.position.set(p.x, .4, p.z); effect(m, 160, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(-.7 * fwd()); o.scale.setScalar(1 + u * .4); o.scale.x *= fwd(); o.material.opacity = 1 - u; }); } }
         sfx.land(); break;
       case 'blink': { const sp = e.who === 'p' ? kitSprite : foeSprite; ghost(sp, e.who === 'p' ? 0x4f7c82 : 0x8a3a3a, .8);
