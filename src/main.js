@@ -123,7 +123,7 @@ function beginFight(enemyId, opts, onEnd) {
   if (foeSprite) stage.scene.remove(foeSprite.root);
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true;
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
-  fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
+  fight = createFight({ cards: CARDS, fusions: T.pt02 ? [] : FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
   view.place(fight);
   if (fight.door) setTimeout(() => retro('treasure_door_appears'), 350);

@@ -32,6 +32,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const ownedKits = kits.filter(k => k.cards.some(id => own.has(id))), related = ownedKits.length ? ownedKits.flatMap(k => k.cards) : pool;
     return [pick(content.PT_BASIC || []), pick(related), pick(pool)].filter(Boolean).map(id => copy(id, CARDS, { rand }));
   }
+  const ptOne = () => { const own = new Set(run.deck.map(c => c.id)), p = (content.PT_KITS || []).flatMap(k => k.cards).filter(id => CARDS[id] && !(CARDS[id].type === 'power' && own.has(id)) && !(content.PT_MULTI || []).includes(id)); return p.length ? rnd(p) : null; };
+  const relicOps = ops => (ops || []).some(o => o.op === 'relic' || relicOps(o.then) || relicOps(o.else));
   const ACTS = content.ACTS && content.ACTS.length ? content.ACTS : [{ id: 'road', name: 'The road', stage: 'ashroad', boss: 'revenant' }];
   const nActs = () => Math.max(1, Math.min(ACTS.length, T.acts | 0 || ACTS.length));
   const actOf = () => ACTS[Math.min(run && run.act || 0, ACTS.length - 1)];
@@ -109,8 +111,9 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     let p = cardsOf(r).filter(id => !exclude.includes(id)); if (!p.length) p = ['common', 'uncommon', 'rare'].flatMap(cardsOf).filter(id => !exclude.includes(id));
     return p.length ? rnd(p) : null;
   }
-  const threeCards = () => { const ids = []; for (let i = 0; i < 3; i++) { const c = rollCard(ids); if (c) ids.push(c); } return ids.map(id => copy(id, CARDS, { rand })); };
+  const threeCards = () => { if (pt()) return ptOffer(); const ids = []; for (let i = 0; i < 3; i++) { const c = rollCard(ids); if (c) ids.push(c); } return ids.map(id => copy(id, CARDS, { rand })); };
   function rollRelic(pool) {
+    if (pt()) return null;
     const all = Object.values(RELICS).filter(r => r.rarity !== 'boss' && !run.relics.includes(r.id)), p = pool ? all.filter(r => r.rarity === pool) : all;
     const r = p.length ? rnd(p) : all.length ? rnd(all) : null; return r ? r.id : null;
   }
@@ -309,13 +312,14 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
 
   function reqCheck(ch) {
     const q = ch.req || {};
+    if (pt() && relicOps(ch.ops)) return { ok: false, why: 'No relics in this build' };
     if (q.minHp && run.hp < q.minHp) return { ok: false, why: `Needs ${q.minHp} HP` };
     if (q.minDeck && run.deck.length < q.minDeck) return { ok: false, why: `Needs ${q.minDeck} cards` };
     if (q.minGold && run.gold < q.minGold) return { ok: false, why: `Needs ${q.minGold} gold` };
     if (q.hasCard && !run.deck.some(c => c.id === q.hasCard)) return { ok: false, why: `Needs ${(CARDS[q.hasCard] || {}).n || q.hasCard}` };
     return { ok: true };
   }
-  const addFromPool = pool => { const ids = cardsOf(pool); return ids.length ? rnd(ids) : null; };
+  const addFromPool = pool => { if (pt()) return pool === 'curse' ? null : ptOne(); const ids = cardsOf(pool); return ids.length ? rnd(ids) : null; };
   function execOps(ops, notes, done) {
     let i = 0;
     const chg = (t, cp) => notes.changes.push({ t, card: cp });
@@ -339,7 +343,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
           return pickCard('Upgrade a card', 'Choose a card to make stronger.', canUp, c => ({ ...c, up: true }), k => { if (k != null) up(k); step(); }, false);
         }
         case 'transform': {
-          const into = () => { const p = Object.values(CARDS).filter(c => !['starter', 'curse', 'fusion', 'versus', 'playtest'].includes(c.rarity)).map(c => c.id); return p.length ? rnd(p) : 'cleave'; };
+          const into = () => { if (pt()) return ptOne() || run.deck[0].id; const p = Object.values(CARDS).filter(c => !['starter', 'curse', 'fusion', 'versus', 'playtest'].includes(c.rarity)).map(c => c.id); return p.length ? rnd(p) : 'cleave'; };
           const tf = k => { const n = copy(into(), CARDS, { rand }); notes.push(`${cname(run.deck[k])} became ${cname(n)}.`); chg('remove', run.deck[k]); chg('add', n); run.deck[k] = n; };
           if (o.random) { if (run.deck.length) tf(rand() * run.deck.length | 0); return step(); }
           return pickCard('Transform a card', 'It becomes a random card.', null, null, k => { if (k != null) tf(k); step(); }, false);

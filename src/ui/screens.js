@@ -299,7 +299,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       const ORDER = ['starter', 'common', 'uncommon', 'rare', 'fusion', 'curse', 'versus', 'playtest'];
       const NAME = { starter: 'Starter', common: 'Common', uncommon: 'Uncommon', rare: 'Rare', fusion: 'Fusions', curse: 'Curses', versus: 'Versus only', playtest: 'Playtest 02' };
       let up = !!p.up;
-      const all = Object.values(CARDS).sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity) || a.n.localeCompare(b.n));
+      const all = Object.values(CARDS).filter(c => !T.pt02 || c.pt).sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity) || a.n.localeCompare(b.n));
       const cps = all.map((c, i) => ({ uid: -1 - i, id: c.id, up: up && !!c.up, code: c.codes || '*' }));
       const draw = () => {
         cps.forEach((cp, i) => { cp.up = up && !!all[i].up; });
