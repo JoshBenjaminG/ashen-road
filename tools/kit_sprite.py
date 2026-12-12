@@ -152,6 +152,9 @@ CELLS = {
     'kit': dict(spec='tools/src/kit/Kit.json', palette={'eye': '#3a83b4', 'glint': '#ffffff'}, anims={
         'idle':    {'rows': [('idle', range(8))], 'ms': 100, 'loop': True},
         'step':    {'rows': [('move', [1, 4, 6])]},
+        'stepBack': {'rows': [('stepback', range(3))]},
+        'stepUp':  {'rows': [('stepup', range(3))]},
+        'stepDown': {'rows': [('stepdown', range(3))]},
         'kick':    {'rows': [('cast', [2, 3, 4, 5, 5, 6, 6, 7, 7])], 'hit': 2},
         'palm':    {'rows': [('kick', [2, 3, 4, 5, 5, 6, 7, 7])], 'hit': 2},
         'rising':  {'rows': [('rise', [1, 2, 3, 4, 5, 6, 7, 7])], 'hit': 3},

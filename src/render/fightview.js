@@ -243,13 +243,14 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       else if (P.bstun > 0 || P.block) cell = A.guard.cells[0];
       else if (f.focus >= 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
       else if (f.dodging) { cell = (A.dash || A.step).cells[A.dash ? 2 : 0]; dx = -.12; lift = 2; }
-      else if (m.phase === 'out') { const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[m.mv.dir]; dx = d[0] * .14; dz = d[1] * .1; lift = 3; cell = A.step.cells[0]; }
-      else if (m.phase === 'in') cell = A.step.cells[1];
-      else if (m.phase === 'end') cell = A.step.cells[2];
+      else if (m.phase === 'out') { const d = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[m.mv.dir]; dx = d[0] * .14; dz = d[1] * .1; lift = 3; cell = stepOf(m).cells[0]; }
+      else if (m.phase === 'in') cell = stepOf(m).cells[1];
+      else if (m.phase === 'end') cell = stepOf(m).cells[2];
       else if (f.FL.drinkT >= 0) { cell = A.idle.cells[0]; lift = Math.sin(f.FL.drinkT / 90) > 0 ? 1 : 0; }
     }
     return { cell, lift, dx, dz };
   }
+  const stepOf = m => (T.stepDirs && m.mv && { left: A.stepBack, up: A.stepUp, down: A.stepDown }[m.mv.dir]) || A.step;
   const deadAt = [-1, -1];
   function foeFrame(f, time, E = f.E, spr = foeSprite, k = 0) {
     const gt = f.gt, A = spr.sheet.meta.anims, ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
