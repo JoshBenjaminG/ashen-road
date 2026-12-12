@@ -18,6 +18,7 @@ export const GROUPS = [
   { h: 'Card moves', rows: [
     { k: 'waveMs', d: 90, min: 30, max: 300, step: 10, u: 'ms', hint: 'Sonic Wave: how long it takes to cross each panel.' },
     { k: 'dashMs', d: 320, min: 120, max: 1000, step: 20, u: 'ms', hint: 'Dash: how long Kit stays at the end of the row before she is back where she started.' },
+    { k: 'blinkCd', d: 2500, min: 0, max: 8000, step: 100, u: 'ms', hint: 'After a blink strike, how long before Kit can blink strike again. 0: no wait.' },
   ]},
   { h: 'Impact', rows: [
     { k: 'hitstop', d: 70, min: 0, max: 200, step: 5, u: 'ms' },

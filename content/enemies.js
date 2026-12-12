@@ -874,7 +874,7 @@ export const ENEMIES = {
         "pattern": "playerRow",
         "lock": "row",
         "windup": 620,
-        "dmg": 8,
+        "dmg": 12,
         "range": "ranged",
         "fx": "thrust",
         "parryable": true,
@@ -886,7 +886,7 @@ export const ENEMIES = {
         "pattern": "target",
         "lock": "tile",
         "windup": 900,
-        "dmg": 22,
+        "dmg": 33,
         "fx": "shock",
         "parryable": false,
         "guard": false,
@@ -899,7 +899,7 @@ export const ENEMIES = {
         "pattern": "playerCol",
         "lock": "col",
         "windup": 650,
-        "dmg": 24,
+        "dmg": 36,
         "range": "ranged",
         "parryable": false,
         "guard": false,
@@ -911,7 +911,7 @@ export const ENEMIES = {
         "pattern": "target",
         "lock": "tile",
         "windup": 900,
-        "dmg": 18,
+        "dmg": 27,
         "fx": "shock",
         "parryable": false,
         "guard": false,
@@ -922,7 +922,7 @@ export const ENEMIES = {
     "seqs": {
       "A": {
         "name": "Departure",
-        "rec": 900,
+        "rec": 750,
         "beats": [
           {
             "move": "signal",
@@ -937,7 +937,7 @@ export const ENEMIES = {
       },
       "B": {
         "name": "Inspection",
-        "rec": 1050,
+        "rec": 900,
         "beats": [
           {
             "move": "fare",
@@ -959,7 +959,7 @@ export const ENEMIES = {
       },
       "C": {
         "name": "Platform change",
-        "rec": 1300,
+        "rec": 1150,
         "beats": [
           {
             "move": "express",
@@ -985,7 +985,7 @@ export const ENEMIES = {
       },
       "D": {
         "name": "Last train",
-        "rec": 1350,
+        "rec": 1200,
         "beats": [
           {
             "move": "ticket",
