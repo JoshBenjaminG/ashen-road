@@ -127,6 +127,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   ok(k.stats.parries === dp + 1 && k.P.hp === dhp, `Kit deflects an attack on her tile (parries ${dp} -> ${k.stats.parries})`);
   ok(k.HITS[0][2] === d0 && !k.panAt(0, 2), `a deflect spares Kit's own panel, hits and what the attack leaves (${d0} -> ${k.HITS[0][2]}, ${k.panAt(0, 2)?.k || 'whole'})`);
   ok(k.HITS[1][2] > d1, `the attack's other panels still take it (${d1} -> ${k.HITS[1][2]})`);
+  { const ld = k.events.filter(e => e.k === 'land' && e.atk && e.atk.id === 'test_defl').pop(); ok(ld && ld.defl && ld.defl[0] === 0 && ld.defl[1] === 2, `the landing names the deflected panel, so the view skips its fire there (${ld && JSON.stringify(ld.defl)})`); }
   k.mover.place(1, 1); k.strike(1, 1, (T.panelCrackHits + T.panelHoleHits)); ok(!k.isHole(1, 1), 'a panel worn through under Kit holds while she stands on it');
   k.update(1000 / 60, ['up']); t(400); ok(k.isHole(1, 1) && k.P.r === 0, 'and breaks into a hole once she steps off');
   const b = k.result().board; ok(b.length === 6 && b[0][0] === (T.panelCrackHits + T.panelHoleHits) && b[1][1] === (T.panelCrackHits + T.panelHoleHits), 'the fight reports every panel\'s hits when it ends');
