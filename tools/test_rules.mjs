@@ -122,6 +122,11 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   ok(k.HITS[2][1] === e0 + 1, `with kitPanelHits off, Kit's Cleave leaves the panel alone (${k.HITS[2][1]})`);
   const off0 = k.HITS[0][1]; k.attack({ id: 'test_hit2', w: 1, tiles: [[0, 1]], windup: 200, dmg: 0, parryable: true }); t(400);
   ok(k.HITS[0][1] === off0 + 1, 'but the enemy\'s attacks still wear panels'); T.kitPanelHits = 1;
+  k.mover.place(0, 2); k.P.rec = 0; const d0 = k.HITS[0][2], d1 = k.HITS[1][2], dp = k.stats.parries, dhp = k.P.hp;
+  k.attack({ id: 'test_defl', w: 1, tiles: [[0, 2], [1, 2]], windup: 200, dmg: 5, parryable: true, leave: { k: 'crack' } }); t(150); k.press('guard'); t(250); k.release('guard'); t(300);
+  ok(k.stats.parries === dp + 1 && k.P.hp === dhp, `Kit deflects an attack on her tile (parries ${dp} -> ${k.stats.parries})`);
+  ok(k.HITS[0][2] === d0 && !k.panAt(0, 2), `a deflect spares Kit's own panel, hits and what the attack leaves (${d0} -> ${k.HITS[0][2]}, ${k.panAt(0, 2)?.k || 'whole'})`);
+  ok(k.HITS[1][2] > d1, `the attack's other panels still take it (${d1} -> ${k.HITS[1][2]})`);
   k.mover.place(1, 1); k.strike(1, 1, (T.panelCrackHits + T.panelHoleHits)); ok(!k.isHole(1, 1), 'a panel worn through under Kit holds while she stands on it');
   k.update(1000 / 60, ['up']); t(400); ok(k.isHole(1, 1) && k.P.r === 0, 'and breaks into a hole once she steps off');
   const b = k.result().board; ok(b.length === 6 && b[0][0] === (T.panelCrackHits + T.panelHoleHits) && b[1][1] === (T.panelCrackHits + T.panelHoleHits), 'the fight reports every panel\'s hits when it ends');
