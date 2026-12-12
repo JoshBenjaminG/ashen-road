@@ -233,6 +233,10 @@ export const GROUPS = [
     { k: 'chibiSize', d: .62, min: .3, max: 1.2, step: .02, u: 'tiles', hint: 'The grid map: the size of Kit\'s head on the board.' },
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
   ]},
+  { h: 'Sides', rows: [
+    { k: 'flipHalf', d: 0, t: 'tog', hint: 'From halfway through each act on, fights flip: Kit stands on the right and the enemy on the left. Left and right swap with them, so right still steps toward Kit\'s back. Also in the Testing Grounds\' top bar.' },
+    { k: 'flipLab', d: 0, t: 'tog', hint: 'Testing Grounds: fight flipped (each restart), to try the second half of an act.' },
+  ]},
   { h: 'Treasure door', rows: [
     { k: 'doorChance', d: .1, min: 0, max: 1, step: .05, u: '', hint: 'Chance that a fight or elite has a door on your side. If it stands when you win, a rare ? opens beside you on the map.' },
     { k: 'doorHits', d: 2, min: 1, max: 6, step: 1, u: 'hits', hint: 'Enemy hits the door takes before it breaks.' },

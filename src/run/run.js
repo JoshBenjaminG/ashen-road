@@ -212,7 +212,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;
     const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;
     run.board = null;
-    startFight({ enemyId, kind, door, stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
+    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
   function openDoor() {

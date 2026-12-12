@@ -12,7 +12,7 @@ import { createRewind } from './ui/rewind.js';
 import { loadSheet, Sprite, SPRITE_ZOOM } from './render/sprite.js';
 import { createAttackLab } from './ui/attacklab.js';
 import { doorSheet } from './render/door.js';
-import { tileX, tileZ } from './combat/grid.js';
+import { tileX, tileZ, VIEW } from './combat/grid.js';
 import { createFightView } from './render/fightview.js';
 import { createHud } from './ui/hud.js';
 import { createScreens, gridFlat } from './ui/screens.js';
@@ -111,15 +111,19 @@ function setMode(m) {
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
   hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';
-  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else view.reset();
+  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); flipSides(false); }
   peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight;
 }
-function beginFight(enemyId, opts, onEnd) {
+function flipSides(on) {
+  on = !!on; kitSprite.face(on); if (foeSprite && fightFoe) foeSprite.face(on === lookOf(fightFoe).left);
+  if (VIEW.flip === on) return; VIEW.flip = on; stage.reflow(); view.reflow();
+}
+function beginFight(enemyId, opts, onEnd, flip = false) {
   view.reset(); rewind.reset(); rig.release(1);
   if (foeSprite) stage.scene.remove(foeSprite.root);
-  foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true;
+  foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true; fightFoe = enemyId; flipSides(flip && ENEMIES[enemyId].tier !== 'boss');
   view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
   fight = createFight({ cards: CARDS, fusions: FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
   onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
@@ -170,7 +174,7 @@ runner = createRunner({
   startFight(o, onEnd) {
     goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow, door: o.door,
-        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out));
+        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out), !!T.flipHalf && !!o.half);
       if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
       cues.fightStart(o.enemyId); }, true);
   },
@@ -202,14 +206,16 @@ const hitSliders = [['crackHits', 'panelCrackHits'], ['holeHits', 'panelHoleHits
 });
 const kitHitsEl = document.getElementById('kitHits'), showKitHits = () => { kitHitsEl.checked = !!T.kitPanelHits; };
 kitHitsEl.addEventListener('change', () => { setT('kitPanelHits', kitHitsEl.checked ? 1 : 0); refreshRack('kitPanelHits'); kitHitsEl.blur(); });
-hitSliders.push(showKitHits); showKitHits();
+const flipHalfEl = document.getElementById('flipHalf'), showFlipHalf = () => { flipHalfEl.checked = !!T.flipHalf; };
+flipHalfEl.addEventListener('change', () => { setT('flipHalf', flipHalfEl.checked ? 1 : 0); refreshRack('flipHalf'); flipHalfEl.blur(); });
+hitSliders.push(showKitHits, showFlipHalf); showKitHits(); showFlipHalf();
 rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
 rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
   hitSliders.forEach(f => f());
   setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
-  beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null);
+  beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null, !!T.flipLab);
   if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
@@ -365,7 +371,8 @@ function tick(dt) {
   if (screens.overlay) return;
   for (const a of (fight.draft.open ? inp.draft : inp.pressed)) { if (a === 'info') fightSys('info'); else press(a); }
   for (const a of inp.released) fight.release(a);
-  fight.update(dt, fight.draft.open ? [] : inp.dirPressed, fight.draft.open ? null : inp.held);
+  const mir = a => (VIEW.flip && a === 'left' ? 'right' : VIEW.flip && a === 'right' ? 'left' : a);
+  fight.update(dt, fight.draft.open ? [] : inp.dirPressed.map(mir), fight.draft.open ? null : mir(inp.held));
   if (fight.over) {
     endT += dt;
     const fell = !fight.result().won, wait = n => (fell ? Math.max(n, died.hold + rewind.len) : n);

@@ -253,4 +253,19 @@ for (const choice of [0, 1, 2]) {
   ok(evShown && evShown.rare, `behind it, a rare event (${evShown && evShown.id})`);
   ok(r.run.choosing && r.run.node === doorNode.id, 'and from it the road goes on');
 }
+{ const rows = [];
+  const { r, fights } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map') { if ((r.run.act || 0) > 0) return; for (const row of r.run.map.rows.slice(1, -1)) for (const n of row) n.type = 'fight';
+      const n = p.view.map.flat().find(x => x.state === 'current'); if (n) { rows.push(n.row); p.onEnter(n.id); } return; }
+    if (name === 'reward') return p.onPick(null);
+    if (name === 'cardPick') return p.onPick(null);
+    if (p && p.onContinue) return p.onContinue();
+  }, { mapStyle: 'grid' });
+  r.newRun();
+  const per = GRID_COLS + 2, got = fights.slice(0, rows.length).map((f, i) => [rows[i], f.half]);
+  ok(got.length >= GRID_COLS, `flip at half act: only ${got.length} fights in act 1`);
+  for (const [row, half] of got) ok(half === row * 2 >= per, `flip at half act: column ${row} should${row * 2 >= per ? '' : ' not'} be flagged half`);
+}
+
 console.log(fails ? fails + ' FAILED' : 'ALL RUN CHECKS PASSED'); process.exit(fails ? 1 : 0);
