@@ -94,13 +94,14 @@ The sprites are generated: `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow S
     - Battle Network movement, a card hit, a telegraph, dodge, flask, beam, lob, blink strike, Focus, fusion, posture break, KO and restart
     - a few seconds against every enemy
     - a winning and a losing run through the real screens
+    - a Playtest 02 run: the starter deck, a curse refusing to be readied, a reward, the pedlar's relic slot, the Smith's preview and upgrade, and a relic in a fight
   - Around those it checks the wipe, rebinding a control, the pause menu, the viewers, card info, Attune, the bloodstain and the Ascension unlock.
   - Screenshots go to `qa/`.
   - It needs Playwright for Python: `pip install playwright && playwright install chromium`.
 - `node tools/validate.mjs` checks the content against the contract.
 - `node tools/test_rules.mjs` tests the fight rules (card codes, the draft, steps, card damage, deflect, guard).
 - `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
-- `node tools/test_pt.mjs` tests the Playtest 02 cards: each card's rules and the combinations the playtest asks about.
+- `node tools/test_pt.mjs` tests the Playtest 02 cards, upgrades, curses and relics: each one's rules and the combinations the playtest asks about.
 - `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
 
 ## Working together
