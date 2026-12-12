@@ -174,7 +174,7 @@ runner = createRunner({
   startFight(o, onEnd) {
     goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow, door: o.door,
-        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out), !!T.flipHalf && !!o.half);
+        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out), !!T.flipHalf && !!o.half && o.kind !== 'boss');
       if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
       cues.fightStart(o.enemyId); }, true);
   },
