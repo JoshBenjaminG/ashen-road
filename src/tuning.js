@@ -217,6 +217,11 @@ export const GROUPS = [
   ]},
   { h: 'Opponent', rows: [
     { k: 'enemyDmg', d: 1, min: 0, max: 3, step: .05, u: '×' },
+    { k: 'bossSeqSpeed', d: 1, min: .5, max: 2, step: .05, u: '', hint: "Act bosses: how fast their sequences play. Above 1 every tell and impact comes sooner." },
+    { k: 'bossRecScale', d: 1, min: .3, max: 2, step: .05, u: '', hint: "Act bosses: the recovery after each sequence, compared with its written length. The 1.3 s clean opening scales with it." },
+    { k: 'bossPhase', d: 0, min: 0, max: 3, step: 1, u: '', hint: 'Act bosses: lock the phase for testing. 0 follows HP; 1 to 3 hold that phase.' },
+    { k: 'bossSeq', d: 0, min: 0, max: 5, step: 1, u: '', hint: 'Act bosses: force one sequence for testing. 0 plays them normally; 1 to 5 repeat A to E.' },
+    { k: 'bossTimeline', d: 0, t: 'tog', hint: "Act bosses: show the current phase, sequence and beat at the top of the fight, for testing." },
     { k: 'duoChance', d: .3, min: 0, max: 1, step: .05, u: '', hint: 'Chance that a regular fight (never an elite or boss) has two enemies: a second, different regular enemy joins it.' },
     { k: 'duoAtkRate', d: .333, min: .05, max: 1, step: .01, u: '', hint: 'While two enemies are alive, each attacks this often compared with fighting alone (0.33 = a third as often). Once one falls, the other attacks at its normal rate again.' },
     { k: 'duoStagger', d: 900, min: 0, max: 4000, step: 50, u: 'ms', hint: "Extra wait before the second enemy's first attack, so the two don't open together." },

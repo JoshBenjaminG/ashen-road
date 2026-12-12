@@ -23,6 +23,15 @@ export const VARIANTS = {
   captain: { name: 'Cindermarch Captain', scale: 1, aura: { color: '#ff8a2a', light: 2.5, rate: .5 }, swap: {
     hair: '#b8382f', hairDark: '#86262a', hairDeep: '#4f1618', cloth: '#2a1416', clothLight: '#e0bf62',
     skirt: '#86262a', skirtDark: '#4f1618', boots: '#3a2a20', bootsDark: '#24190f', eye: '#ffc46a' } },
+  architect: { name: 'The Architect', scale: 1, swap: {
+    hair: '#d6dde4', hairDark: '#9aa6b2', hairDeep: '#5e6a76', cloth: '#1b2433', clothLight: '#3fd0e0',
+    skirt: '#24324a', skirtDark: '#151d2b', boots: '#1a1c22', bootsDark: '#0f1014', eye: '#7ff0ff', glint: '#e8ffff' } },
+  blind_ronin: { name: 'The Blind Ronin', scale: 1, swap: {
+    hair: '#2a2628', hairDark: '#1c191a', hairDeep: '#121011', cloth: '#16141a', clothLight: '#7a2a2a',
+    skirt: '#2a2228', skirtDark: '#171316', shirt: '#e8e4dc', shirtShade: '#b8b2a6', eye: '#f4f0e8', glint: '#ffffff' } },
+  hollow_sovereign: { name: 'The Hollow Sovereign', scale: 2, swap: {
+    hair: '#e0bf62', hairDark: '#a88a3e', hairDeep: '#6a5426', cloth: '#221c26', clothLight: '#5a4a68',
+    skirt: '#3a2e40', skirtDark: '#201824', skin: '#8a8490', skinShade: '#5e5a64', eye: '#bfe8ff', glint: '#ffffff' } },
   revenant: { name: 'Ashen Revenant', scale: 2, aura: { color: '#ff7a2a', light: 5, rate: 1.4, trail: true }, swap: {
     hair: '#ffcf8a', hairDark: '#ff8a2a', hairDeep: '#c2501c', cloth: '#1a1517', clothLight: '#3a3035',
     skirt: '#2a2226', skirtDark: '#171214', skin: '#6a6266', skinShade: '#4a4448', shirt: '#ff8a2a', shirtShade: '#c2501c',

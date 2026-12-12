@@ -101,6 +101,7 @@ The sprites are generated: `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow S
 - `node tools/validate.mjs` checks the content against the contract.
 - `node tools/test_rules.mjs` tests the fight rules (card codes, the draft, steps, card damage, deflect, guard).
 - `node tools/test_run.mjs` tests the run: every choice of every event, the pedlar, the campfire, rewards, the map, Attune, the bloodstain, Ascension and abandoning a run.
+- `node tools/test_bosses.mjs` tests the three act bosses: their acceptance checks (every move in a sequence can be escaped by stepping, a break cancels what's pending, Still Water counters once) and two minutes of each, through every phase.
 - `node tools/test_pt.mjs` tests the Playtest 02 cards, upgrades, curses and relics: each one's rules and the combinations the playtest asks about.
 - `node tools/fairness.mjs` checks every enemy attack against Battle Network movement: each one can be stepped out of, deflected, guarded or rolled through.
 - `node tools/balance_sim.mjs --runs=10000 --workers=4 --skill=average` has a bot play whole Playtest 02 runs and writes one line per run to `qa/balance_runs.jsonl` (`--skill` is `sharp`, `average` or `new`; `--lab=1` fights every enemy with the starter deck plus two copies of each card instead). `node tools/balance_report.mjs <files>` turns those into per-enemy, per-card, per-relic and per-curse tables in `qa/balance_summary.json`.

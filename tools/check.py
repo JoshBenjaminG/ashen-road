@@ -13,9 +13,11 @@ fair = subprocess.run(['node', os.path.join(ROOT, 'tools/fairness.mjs')], captur
 print('fairness:', fair.stdout.strip().splitlines()[-1] if fair.stdout.strip() else fair.stderr.strip()[-300:])
 ptt = subprocess.run(['node', os.path.join(ROOT, 'tools/test_pt.mjs')], capture_output=True, text=True)
 print('playtest:', ptt.stdout.strip().splitlines()[-1] if ptt.stdout.strip() else ptt.stderr.strip()[-300:])
+bosst = subprocess.run(['node', os.path.join(ROOT, 'tools/test_bosses.mjs')], capture_output=True, text=True)
+print('bosses:', bosst.stdout.strip().splitlines()[-1] if bosst.stdout.strip() else bosst.stderr.strip()[-300:])
 runt = subprocess.run(['node', os.path.join(ROOT, 'tools/test_run.mjs')], capture_output=True, text=True)
 print('run rules:', runt.stdout.strip().splitlines()[-1] if runt.stdout.strip() else runt.stderr.strip()[-300:])
-fails = ([] if ptt.returncode == 0 else ['playtest card checks failed (node tools/test_pt.mjs)']) + ([] if val.returncode == 0 else ['content check failed (node tools/validate.mjs)']) + ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed']) + ([] if runt.returncode == 0 else ['run rule tests failed'])
+fails = ([] if bosst.returncode == 0 else ['boss checks failed (node tools/test_bosses.mjs)']) + ([] if ptt.returncode == 0 else ['playtest card checks failed (node tools/test_pt.mjs)']) + ([] if val.returncode == 0 else ['content check failed (node tools/validate.mjs)']) + ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed']) + ([] if runt.returncode == 0 else ['run rule tests failed'])
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -284,7 +286,8 @@ with sync_playwright() as p:
                 shot('summary_' + ('lose' if lose else 'win')); click('[data-a=done]'); pg.wait_for_timeout(300)
                 return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
             if cur == 'map':
-                grid = ev("!!document.querySelector('.scr .gridmap')")
+                grid = ev("__hd.screens.current === 'map' ? !!document.querySelector('.scr .gridmap') : null")
+                if grid is None: seen.pop(); continue
                 if grid != (not lose): return f"the {'road' if lose else 'grid'} map should show (Map: {'Road' if lose else 'Grid'} in the Testing Grounds)"
                 env = ev('__hd.stage.env')
                 if not stages or stages[-1] != env: stages.append(env)

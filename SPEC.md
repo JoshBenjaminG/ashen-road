@@ -123,6 +123,11 @@ All numbers below are today's defaults. They stay live-tunable in the new tuning
 - The Testing Grounds can always place one (`doorLab`).
 
 ### Enemies
+- **Act bosses.** Each act ends with its own boss, who plays scripted sequences rather than random attacks:
+  - **The Architect** (act 1, 680 HP): Signal Shots down your row, a Delayed Fare on your tile, an Express down your column, and a Return Ticket that strikes your tile twice, 900 ms apart. Lead her marks away before you move.
+  - **The Blind Ronin** (act 2, 720 HP): every combo opens with the same First Cut, then branches: a Return Cut, Falling Moon, Pursuit or his Last Lesson. His Still Water stance blocks the first direct hit and counters down your row; Hammer breaks it.
+  - **The Hollow Sovereign** (act 3, 880 HP): Royal Cut, Crownfall, a Procession down the outer rows that can end in a Reversal down the middle, Toll and a Judgment cross.
+  - Each has three phases, starting at about 55% (the Sovereign 60%) and 25% (30%) HP, each adding a sequence. Attacks that can't be guarded flash white; ordinary steps always escape them. The Captain stays an elite and the Revenant stays in the game for testing.
 - **Two-enemy fights.** A regular fight has a 30% chance (`duoChance`) of a second, different regular enemy; elites and bosses fight alone. The second stands on the back column, off the first one's row. Each moves and attacks on its own, never onto the other's tile; while both are alive each attacks a third as often (`duoAtkRate`), and never while the other has an attack telegraphed. Once one falls the other attacks at its normal rate. The HUD's bar shows their HP together; each has its own posture bar. The Testing Grounds has a Second picker, and the playtest Pair is a two-enemy fight.
 - Every attack is **telegraphed** on your tiles and lands at the end of its wind-up.
 - **Patterns:** your tile; a cross; your tile and its 8 neighbours; your row; your column; the enemy's row; one column; the front column; random tiles; a checkerboard; an explicit tile list.
@@ -266,7 +271,10 @@ The 48 Playtest 02 cards are the game's cards (Tuning › Playtest 02, `pt02`, o
 | Cinder Sapper | 320 | soot-black hair, ember-orange jacket |
 | Ash Lancer | 300 | pale steel-blue hair, grey coat |
 | Cindermarch Captain (elite) | 560 | crimson and gold, ember aura |
-| Ashen Revenant (boss) | 760 | charcoal and white-hot orange, 2×, ember aura and burning trail |
+| Ashen Revenant (boss, testing only) | 640 | charcoal and white-hot orange, 2×, ember aura and burning trail |
+| The Architect (act 1 boss) | 680 | signal-officer navy with luminous cyan cuffs; placeholder |
+| The Blind Ronin (act 2 boss) | 720 | lacquer black and deep red with a white blindfold; placeholder |
+| The Hollow Sovereign (act 3 boss) | 880 | dark mantle with a gold crown, 2×; placeholder |
 
 **Their animations come from Kit's frames:** the wind-up is the matching attack's first frames (melee attacks use the kick, ranged ones the rising strike), the strike plays the rest of that attack, hurt uses her recoil, and a posture break or defeat uses her kneel.
 

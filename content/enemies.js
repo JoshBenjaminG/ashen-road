@@ -849,8 +849,748 @@ export const ENEMIES = {
       { id: "pt_e_cross", name: "Cross", w: 1, pattern: "cross", windup: 820, dmg: 22, parryable: true, kind: "physical", range: "ranged", fx: "burst" },
     ],
   },
+  architect: {
+    "id": "architect",
+    "name": "The Architect",
+    "hp": 680,
+    "tier": "boss",
+    "start": [
+      4,
+      1
+    ],
+    "move": {
+      "ms": 140
+    },
+    "gap": [
+      1300,
+      1300
+    ],
+    "postureMult": 1,
+    "breakMs": 1600,
+    "attacks": [
+      {
+        "id": "signal",
+        "name": "Signal Shot",
+        "pattern": "playerRow",
+        "lock": "row",
+        "windup": 620,
+        "dmg": 8,
+        "range": "ranged",
+        "fx": "thrust",
+        "parryable": true,
+        "kind": "physical"
+      },
+      {
+        "id": "fare",
+        "name": "Delayed Fare",
+        "pattern": "target",
+        "lock": "tile",
+        "windup": 900,
+        "dmg": 22,
+        "fx": "shock",
+        "parryable": false,
+        "guard": false,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "express",
+        "name": "Express",
+        "pattern": "playerCol",
+        "lock": "col",
+        "windup": 650,
+        "dmg": 24,
+        "range": "ranged",
+        "parryable": false,
+        "guard": false,
+        "kind": "physical"
+      },
+      {
+        "id": "ticket",
+        "name": "Return Ticket",
+        "pattern": "target",
+        "lock": "tile",
+        "windup": 900,
+        "dmg": 18,
+        "fx": "shock",
+        "parryable": false,
+        "guard": false,
+        "kind": "physical",
+        "range": "melee"
+      }
+    ],
+    "seqs": {
+      "A": {
+        "name": "Departure",
+        "rec": 900,
+        "beats": [
+          {
+            "move": "signal",
+            "tell": 0,
+            "hits": [
+              620,
+              940,
+              1260
+            ]
+          }
+        ]
+      },
+      "B": {
+        "name": "Inspection",
+        "rec": 1050,
+        "beats": [
+          {
+            "move": "fare",
+            "tell": 0,
+            "hits": [
+              900
+            ]
+          },
+          {
+            "move": "signal",
+            "tell": 500,
+            "hits": [
+              1120,
+              1440,
+              1760
+            ]
+          }
+        ]
+      },
+      "C": {
+        "name": "Platform change",
+        "rec": 1300,
+        "beats": [
+          {
+            "move": "express",
+            "tell": 0,
+            "hits": [
+              650
+            ]
+          },
+          {
+            "step": "front",
+            "at": 650
+          },
+          {
+            "move": "signal",
+            "tell": 900,
+            "hits": [
+              1520,
+              1840,
+              2160
+            ]
+          }
+        ]
+      },
+      "D": {
+        "name": "Last train",
+        "rec": 1350,
+        "beats": [
+          {
+            "move": "ticket",
+            "tell": 0,
+            "hits": [
+              900,
+              1800
+            ]
+          },
+          {
+            "move": "express",
+            "tell": 950,
+            "hits": [
+              1600
+            ]
+          }
+        ]
+      }
+    },
+    "phases": [
+      {
+        "at": 1,
+        "open": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bag": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      {
+        "at": 0.55,
+        "open": [
+          "D"
+        ],
+        "bag": [
+          "B",
+          "C",
+          "D",
+          "A"
+        ]
+      },
+      {
+        "at": 0.25,
+        "open": [],
+        "bag": [
+          "B",
+          "C",
+          "D",
+          "A"
+        ],
+        "recCut": {
+          "A": 150,
+          "B": 150
+        }
+      }
+    ]
+  },
+  blind_ronin: {
+    "id": "blind_ronin",
+    "name": "The Blind Ronin",
+    "hp": 720,
+    "tier": "boss",
+    "start": [
+      3,
+      1
+    ],
+    "move": {
+      "ms": 140
+    },
+    "gap": [
+      1150,
+      1150
+    ],
+    "postureMult": 0.85,
+    "breakMs": 1500,
+    "attacks": [
+      {
+        "id": "first_cut",
+        "name": "First Cut",
+        "pattern": "playerRow",
+        "lock": "row",
+        "windup": 520,
+        "dmg": 16,
+        "fx": "slash",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "return_cut",
+        "name": "Return Cut",
+        "pattern": "playerCol",
+        "lock": "col",
+        "windup": 350,
+        "dmg": 17,
+        "fx": "slash",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "falling_moon",
+        "name": "Falling Moon",
+        "pattern": "target",
+        "lock": "tileV",
+        "windup": 800,
+        "dmg": 32,
+        "fx": "shock",
+        "leave": {
+          "k": "crack"
+        },
+        "parryable": false,
+        "guard": false,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "pursuit",
+        "name": "Pursuit",
+        "pattern": "playerRow",
+        "lock": "front2",
+        "windup": 450,
+        "dmg": 20,
+        "fx": "thrust",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "counter",
+        "name": "Still Water",
+        "pattern": "playerRow",
+        "lock": "row",
+        "windup": 450,
+        "dmg": 22,
+        "fx": "slash",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      }
+    ],
+    "seqs": {
+      "A": {
+        "name": "Two strokes",
+        "rec": 900,
+        "enter": "frontRow",
+        "beats": [
+          {
+            "move": "first_cut",
+            "tell": 0,
+            "hits": [
+              520
+            ]
+          },
+          {
+            "move": "return_cut",
+            "tell": 600,
+            "hits": [
+              950
+            ]
+          }
+        ]
+      },
+      "B": {
+        "name": "False rhythm",
+        "rec": 1350,
+        "enter": "frontRow",
+        "beats": [
+          {
+            "move": "first_cut",
+            "tell": 0,
+            "hits": [
+              520
+            ]
+          },
+          {
+            "move": "falling_moon",
+            "tell": 600,
+            "hits": [
+              1400
+            ]
+          }
+        ]
+      },
+      "C": {
+        "name": "Pursuit",
+        "rec": 950,
+        "enter": "frontRow",
+        "beats": [
+          {
+            "move": "first_cut",
+            "tell": 0,
+            "hits": [
+              520
+            ]
+          },
+          {
+            "move": "return_cut",
+            "tell": 600,
+            "hits": [
+              950
+            ]
+          },
+          {
+            "move": "pursuit",
+            "tell": 1080,
+            "hits": [
+              1530
+            ]
+          }
+        ]
+      },
+      "D": {
+        "name": "Last Lesson",
+        "rec": 1500,
+        "enter": "frontRow",
+        "maxIn": [
+          1,
+          3
+        ],
+        "beats": [
+          {
+            "move": "first_cut",
+            "tell": 0,
+            "hits": [
+              700
+            ]
+          },
+          {
+            "move": "return_cut",
+            "tell": 730,
+            "hits": [
+              1080
+            ]
+          },
+          {
+            "move": "pursuit",
+            "tell": 1080,
+            "hits": [
+              1530
+            ]
+          },
+          {
+            "move": "falling_moon",
+            "tell": 1530,
+            "hits": [
+              2330
+            ]
+          }
+        ]
+      },
+      "E": {
+        "name": "Still Water",
+        "rec": 700,
+        "recHit": 1000,
+        "beats": [
+          {
+            "stance": 900,
+            "at": 0
+          }
+        ],
+        "counter": {
+          "move": "counter",
+          "ms": 450,
+          "lock": "row"
+        }
+      }
+    },
+    "phases": [
+      {
+        "at": 1,
+        "open": [
+          "A",
+          "B",
+          "E"
+        ],
+        "bag": [
+          "A",
+          "B",
+          "E"
+        ]
+      },
+      {
+        "at": 0.55,
+        "open": [
+          "C"
+        ],
+        "bag": [
+          "A",
+          "C",
+          "B",
+          "E"
+        ]
+      },
+      {
+        "at": 0.25,
+        "open": [
+          "D"
+        ],
+        "bag": [
+          "C",
+          "B",
+          "D",
+          "E"
+        ]
+      }
+    ]
+  },
+  hollow_sovereign: {
+    "id": "hollow_sovereign",
+    "name": "The Hollow Sovereign",
+    "hp": 880,
+    "tier": "boss",
+    "start": [
+      4,
+      1
+    ],
+    "move": {
+      "ms": 140
+    },
+    "gap": [
+      1300,
+      1300
+    ],
+    "postureMult": 0.8,
+    "breakMs": 1800,
+    "attacks": [
+      {
+        "id": "royal_cut",
+        "name": "Royal Cut",
+        "pattern": "playerRow",
+        "lock": "row",
+        "windup": 550,
+        "dmg": 22,
+        "fx": "slash",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "crownfall",
+        "name": "Crownfall",
+        "pattern": "playerCol",
+        "lock": "col",
+        "windup": 750,
+        "dmg": 28,
+        "fx": "shock",
+        "parryable": false,
+        "guard": false,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "procession",
+        "name": "Procession",
+        "pattern": "playerRow",
+        "lock": "row0",
+        "windup": 700,
+        "dmg": 18,
+        "fx": "slash",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "reversal",
+        "name": "Reversal",
+        "pattern": "playerRow",
+        "lock": "row1",
+        "windup": 550,
+        "dmg": 26,
+        "fx": "slash",
+        "parryable": false,
+        "guard": false,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "toll",
+        "name": "Toll",
+        "pattern": "target",
+        "lock": "tile",
+        "windup": 850,
+        "dmg": 20,
+        "fx": "shock",
+        "parryable": false,
+        "guard": false,
+        "kind": "physical",
+        "range": "melee"
+      },
+      {
+        "id": "judgment",
+        "name": "Judgment",
+        "pattern": "cross",
+        "lock": "cross",
+        "windup": 900,
+        "dmg": 32,
+        "fx": "slash",
+        "parryable": true,
+        "kind": "physical",
+        "range": "melee"
+      }
+    ],
+    "seqs": {
+      "A": {
+        "name": "Audience",
+        "rec": 1050,
+        "enter": "home",
+        "beats": [
+          {
+            "move": "royal_cut",
+            "tell": 0,
+            "hits": [
+              550
+            ]
+          },
+          {
+            "move": "crownfall",
+            "tell": 700,
+            "hits": [
+              1450
+            ]
+          }
+        ]
+      },
+      "B": {
+        "name": "Procession",
+        "rec": 1250,
+        "enter": "front",
+        "beats": [
+          {
+            "move": "procession",
+            "tell": 0,
+            "hits": [
+              700
+            ],
+            "lock": "row0"
+          },
+          {
+            "move": "procession",
+            "tell": 0,
+            "hits": [
+              1100
+            ],
+            "lock": "row2"
+          }
+        ]
+      },
+      "C": {
+        "name": "Sentence",
+        "rec": 1400,
+        "enter": "home",
+        "beats": [
+          {
+            "move": "toll",
+            "tell": 0,
+            "hits": [
+              850
+            ]
+          },
+          {
+            "move": "royal_cut",
+            "tell": 400,
+            "hits": [
+              950
+            ]
+          },
+          {
+            "move": "judgment",
+            "tell": 1200,
+            "hits": [
+              2100
+            ]
+          }
+        ]
+      },
+      "D": {
+        "name": "False refuge",
+        "rec": 1450,
+        "enter": "front",
+        "beats": [
+          {
+            "move": "procession",
+            "tell": 0,
+            "hits": [
+              700
+            ],
+            "lock": "row0"
+          },
+          {
+            "move": "procession",
+            "tell": 0,
+            "hits": [
+              1100
+            ],
+            "lock": "row2"
+          },
+          {
+            "move": "reversal",
+            "tell": 1150,
+            "hits": [
+              1700
+            ]
+          },
+          {
+            "move": "crownfall",
+            "tell": 1800,
+            "hits": [
+              2550
+            ]
+          }
+        ]
+      },
+      "E": {
+        "name": "Empty throne",
+        "rec": 1600,
+        "enter": "front",
+        "noRepeat": true,
+        "beats": [
+          {
+            "move": "judgment",
+            "tell": 0,
+            "hits": [
+              900
+            ]
+          },
+          {
+            "move": "crownfall",
+            "tell": 1050,
+            "hits": [
+              1800
+            ]
+          },
+          {
+            "move": "procession",
+            "tell": 1950,
+            "hits": [
+              2650
+            ],
+            "lock": "row0"
+          },
+          {
+            "move": "procession",
+            "tell": 1950,
+            "hits": [
+              3050
+            ],
+            "lock": "row2"
+          },
+          {
+            "move": "reversal",
+            "tell": 3100,
+            "hits": [
+              3650
+            ]
+          }
+        ]
+      }
+    },
+    "phases": [
+      {
+        "at": 1,
+        "open": [
+          "A",
+          "B",
+          "C"
+        ],
+        "bag": [
+          "A",
+          "B",
+          "C"
+        ]
+      },
+      {
+        "at": 0.6,
+        "open": [
+          "D"
+        ],
+        "bag": [
+          "D",
+          "C",
+          "A",
+          "B"
+        ]
+      },
+      {
+        "at": 0.3,
+        "open": [
+          "E"
+        ],
+        "bag": [
+          "D",
+          "B",
+          "E",
+          "A"
+        ]
+      }
+    ]
+  }
 };
 
 export const PT_FIXTURES = ["pt_duelist", "pt_runner", "pt_shield", "pt_pair", "pt_endurance"];
 
-export const ENCOUNTERS = { normal: ["conscript", "gravepicker", "keybearer", "sapper", "lancer", "sentry"], elite: ["captain"], boss: ["revenant"] };
+export const ENCOUNTERS = { normal: ["conscript", "gravepicker", "keybearer", "sapper", "lancer", "sentry"], elite: ["captain"], boss: ["architect", "blind_ronin", "hollow_sovereign", "revenant"] };

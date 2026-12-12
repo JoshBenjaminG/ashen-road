@@ -3,6 +3,7 @@ import { T } from '../tuning.js';
 import { createMover } from './movement.js';
 import { compatible, copy, WILD } from './codes.js';
 import { createPt } from './pt.js';
+import { createBoss } from './bosses.js';
 
 export const STRIKE = { slash: 55, thrust: 60, cast: 95, throw: 110, shoot: 95, backflip: 0 };
 export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 25, 50, 70, 70, 55, 55, 60], cast: [30, 30, 35, 50, 70, 55, 55, 60],
@@ -36,7 +37,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const mkFoe = (d, c, r, hpv) => { const h = Math.max(1, Math.round((hpv ?? d.hp) * enemyHpMult * (partnerDef ? T.duoHp : 1))); return { def: d, c, r, x: c, y: r, fx: c, fy: r, mt: 1, hp: h, max: h, dmgMult: enemyDmgMult, post: 0, postT: 0,
     broken: 0, brokenMax: 1, dead: false, charge: 0, cT0: 0, atk: null, swing: 0, swT0: 0, home: null, p2: false,
     moveCd: 1200, atkCd: d.tier === 'boss' ? 1300 : 1900, flash: 0, kb: 0, guarding: 0, guardOff: 0, openT: 0 }; };
-  const foes = [mkFoe(enemyDef, 4, 1)];
+  const foes = [mkFoe(enemyDef, ...(enemyDef.start || [4, 1]))];
   if (partnerDef) { const f2 = mkFoe(partnerDef, 5, rand() < .5 ? 0 : 2, partnerHp); f2.atkCd += T.duoStagger; foes.push(f2); }
   let E = foes[0];
   const withFoe = (F, fn) => { const was = E; E = F; try { return fn(); } finally { E = was; } };
@@ -110,6 +111,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function resolve(hit, c) {
     if (!hit) { emit('whiff'); return; }
+    if (E.stance > 0 && E.boss && E.boss.onStanceHit(false)) { emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); return; }
     if (c.pt) { hitEnemy(c.dmg, true); if (c.posture && !E.dead) addPosture(c.posture); return; }
     let dmg = c.dmg * multOf('dmgMult') * multOf(c.anim === 'cast' ? 'castMult' : 'meleeMult');
     if (E.broken > 0) dmg *= c.vsBroken || 1;
@@ -427,6 +429,13 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     return [[pc, pr]];
   }
   const enemyBusy = () => later.some(l => l.enemy && l.foe === E);
+  function bossWarn(mv, tiles, dur) {
+    const a = { ...mv, windup: Math.round(dur) }, dmg = Math.round(mv.dmg * T.enemyDmg * (E.dmgMult || 1));
+    warns.push({ parryable: mv.parryable !== false, guardable: mv.guard !== false, atk: a, rep: 0, dmg, tiles, t: 0, dur });
+    E.charge = dur; E.cT0 = gt; E.atk = a; E.last = { tiles, dmg, name: mv.name }; emit('warn', { atk: a });
+  }
+  function bossMove(c, r) { eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
+  const bossFree = (c, r) => c >= efront() && c <= 5 && r >= 0 && r <= 2 && !isHole(c, r) && !(P.c === c && P.r === r) && !foeAt(c, r) && !doorAt(c, r) && !(pt && pt.propAt(c, r));
   function enemyAttack(a, rep = 0, seeked = false, dimmed = false) {
     a = a || pickAttack(); if (!a) return;
     if (a.seek && T.seek && !rep && !seeked && E.r !== P.r && !otherAt(E.c, P.r)) {
@@ -509,7 +518,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (E.home && E.swing <= 0 && E.broken <= 0) { const h = E.home; E.home = null; emit('blink', { who: 'e', from: [E.c, E.r], to: [h.c, h.r] }); E.c = h.c; E.r = h.r; E.x = E.fx = h.c; E.y = E.fy = h.r; E.mt = 1; }
       if (ED.phase2 && !E.p2 && E.hp <= E.max * (ED.phase2.at || .5)) { E.p2 = true; if (ED.phase2.banner) emit('banner', { text: ED.phase2.banner, big: true }); emit('phase2'); }
       const mv = ED.move;
-      if (mv && T.enemyMove && !E.home && E.charge <= 0 && E.broken <= 0 && !(E.swing > 0) && !enemyBusy()) {
+      if (mv && !ED.seqs && T.enemyMove && !E.home && E.charge <= 0 && E.broken <= 0 && !(E.swing > 0) && !enemyBusy()) {
         E.moveCd -= dt;
         if (E.moveCd <= 0) {
           const evr = mv.every || [800, 1700]; E.moveCd = evr[0] + rand() * (evr[1] - evr[0]);
@@ -518,7 +527,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
           if (o.length) { const [c, r] = o[rand() * o.length | 0]; eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
         }
       }
-      if (T.enemyAtk && aiOn && E.broken <= 0) {
+      if (ED.seqs && E.boss && T.enemyAtk && aiOn) E.boss.tick(dt);
+      if (T.enemyAtk && aiOn && E.broken <= 0 && !ED.seqs) {
         E.atkCd -= dt;
         if (E.atkCd <= 0 && !E.home && !foeWarns() && !enemyBusy() && !(duo() && othersWarn())) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM * (duo() ? 1 / Math.max(.05, T.duoAtkRate) : 1); enemyAttack(); }
       }
@@ -606,13 +616,14 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     nextSel: i => { for (let k = 1; k < 5; k++) { const j = (i + k) % 5; if (hand[j]) { sel = j; break; } } },
     addNextDraw: n => { nextDraw += n; }, held: () => lastHeld, strike: k => STRIKE[k] || 0,
   });
+  for (const F of foes) if (F.def.seqs) F.boss = createBoss({ def: F.def, P, get E() { return E; }, rand, emit, front, efront, free: bossFree, move: bossMove, warn: bossWarn, mine: foeWarns });
   for (const k of Object.keys(pt)) { const fn = Object.getOwnPropertyDescriptor(pt, k).value; if (typeof fn === 'function') pt[k] = (...a) => withFoe(E, () => fn(...a)); }
   pt.onHurt();
   openDraft();
 
   return {
     pt,
-    P, E: foes[0], foes, PAN, HITS, strike: strikeTile, hand, draft, warns, FL, stats, mover, cards, def,    get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
+    P, E: foes[0], foes, PAN, HITS, strike: strikeTile, get boss() { return foes[0].boss ? foes[0].boss.state : null; }, hand, draft, warns, FL, stats, mover, cards, def,    get sel() { return sel; }, get energy() { return energy; }, get gt() { return gt; },
     get focus() { return focusP; }, get timeScale() { return timeScale(); }, get boutT() { return boutT; }, get boutMs() { return eff.boutMs(); }, get bouts() { return bouts; },
     get dodging() { return dodgeT > 0; }, get dodgeCd() { return dodgeCd; },
     get intro() { return intro; }, get over() { return over; }, get overT() { return overT; }, get stop() { return stop; },
@@ -628,6 +639,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
+    devPosture(v) { if (!over) addPosture(v); },
     devEnd(win) { if (over) return; draft.open = false; if (win) { for (const G of live()) withFoe(G, () => { E.broken = 0; hitEnemy(E.hp); }); } else { P.inv = 0; P.block = false; P.pst = 0; hurtPlayer(Math.max(1, P.hp)); } },
   };
 }

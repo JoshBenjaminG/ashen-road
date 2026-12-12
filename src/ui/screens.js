@@ -24,7 +24,8 @@ function pix(name, cls = '') {
     r += `<rect x="${x}" y="${y}" width="${x2 - x}" height="1"${ch === 'o' ? ' class="p2"' : ''}/>`; x = x2; } });
   return `<svg class="pix ${cls}" viewBox="0 0 ${w} ${h}" shape-rendering="crispEdges" aria-hidden="true" fill="currentColor">${r}</svg>`;
 }
-const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant', fog: 'Hidden' };
+const NODE_NAME = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: 'Event', door: 'Door', shop: 'Pedlar', camp: 'Campfire', boss: 'Boss', fog: 'Hidden' };
+const bossFalls = r => `${(r.lastBoss || 'The Revenant').replace(/^the /i, 'The ')} falls`;
 const gcol = n => n.row - 1, grow = n => (n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))));
 const nodeLabel = n => `${n.name || NODE_NAME[n.type] || n.type}${n.stain ? `, your bloodstain: ${n.stain} gold` : ''}`;
 function gridLinks(all) {
@@ -188,7 +189,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
     history(p, L) {
       const row = (r, i) => `<button class="hrow ${esc(r.result)}" data-f data-i="${i}"><span>${new Date(r.endedAt).toLocaleString()}</span><b>${r.result === 'victory' ? 'Victory' : r.result === 'defeat' ? 'Defeat' : 'Abandoned'}${r.asc ? ` <small>A${r.asc}</small>` : ''}</b>
-        <span>${r.floorsCleared} / ${r.floors || 11} floors</span><span>${r.killedBy ? 'fell to ' + esc(r.killedBy) : r.result === 'victory' ? 'the Revenant falls' : ''}</span></button>
+        <span>${r.floorsCleared} / ${r.floors || 11} floors</span><span>${r.killedBy ? 'fell to ' + esc(r.killedBy) : r.result === 'victory' ? esc(bossFalls(r)).replace(/^The /, 'the ') : ''}</span></button>
         <div class="hlog" hidden>${(r.log || []).map(l => `<div><b>${esc(l.floor)}</b> ${esc(l.title)}: ${esc(l.text)} <em>${esc(l.hpAfter)} HP</em></div>`).join('')}</div>`;
       L.mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
@@ -282,7 +283,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
     summary(p, L) {
       const r = p.rec, st = r.stats || {}, t = Math.round((st.timeMs || 0) / 1000);
-      L.mount(`<div class="panel wide summary ${esc(r.result)}"><h2>${r.result === 'victory' ? 'The Revenant falls' : r.result === 'defeat' ? 'Fallen on the road' : 'Abandoned'}</h2>
+      L.mount(`<div class="panel wide summary ${esc(r.result)}"><h2>${r.result === 'victory' ? esc(bossFalls(r)) : r.result === 'defeat' ? 'Fallen on the road' : 'Abandoned'}</h2>
         <p class="sub">${r.asc ? `Ascension ${r.asc} · ` : ''}${r.floorsCleared} of ${p.nrows} floors · ${Math.floor(t / 60)}m ${t % 60}s · ${st.dealt || 0} dealt · ${st.taken || 0} taken · ${st.parries || 0} deflects${r.killedBy ? ` · fell to ${esc(r.killedBy)}` : ''}${r.result === 'defeat' && r.gold ? ` · ${r.gold} gold left where you fell` : ''}</p>
         ${p.unlocked ? `<p class="unlock">Ascension ${p.unlocked} unlocked: ${esc(ASC_TEXT[p.unlocked])}</p>` : ''}
         <div class="hlog open">${(r.log || []).map(l => `<div><b>${esc(l.floor)}</b> ${esc(l.title)}: ${esc(l.text)} <em>${esc(l.hpAfter)} HP</em></div>`).join('')}</div>
