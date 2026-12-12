@@ -82,6 +82,25 @@ for (const [id, e] of Object.entries(ENEMIES)) {
   if (!e.attacks || !e.attacks.length) err(`${w}: no attacks`);
   (e.attacks || []).forEach(a => attack(a, `${w} attack ${a.id}`));
   if (e.phase2) (e.phase2.attacks || []).forEach(a => attack(a, `${w} phase 2 attack ${a.id}`));
+  if (e.seqs) {
+    const mv = new Set((e.attacks || []).map(a => a.id)), LOCKS = ['row', 'col', 'tile', 'tileV', 'front2', 'row0', 'row1', 'row2', 'cross'];
+    if (e.start && (!Array.isArray(e.start) || e.start[0] < 3 || e.start[0] > 5 || e.start[1] < 0 || e.start[1] > 2)) err(`${w}: start should be [column 3–5, row 0–2]`);
+    for (const [k, q] of Object.entries(e.seqs)) {
+      const sw = `${w} sequence ${k}`;
+      if (!num(q.rec) || q.rec < 0) err(`${sw}: rec (recovery ms) should be a number`);
+      if (!Array.isArray(q.beats) || !q.beats.length) err(`${sw}: no beats`);
+      for (const b of q.beats || []) {
+        if (b.stance) { if (!q.counter || !mv.has(q.counter.move)) err(`${sw}: a stance needs counter.move, one of the enemy's attacks`); continue; }
+        if (b.step) { if (!['front', 'frontRow', 'home'].includes(b.step)) err(`${sw}: step "${b.step}"`); continue; }
+        if (!mv.has(b.move)) err(`${sw}: move "${b.move}" isn't one of the enemy's attacks`);
+        const lock = b.lock || ((e.attacks || []).find(a => a.id === b.move) || {}).lock;
+        if (!LOCKS.includes(lock)) err(`${sw}: lock "${lock}" isn't one of ${LOCKS.join(', ')}`);
+        if (!num(b.tell) || !Array.isArray(b.hits) || !b.hits.length || b.hits.some(h => !num(h) || h < b.tell + 150)) err(`${sw}: each beat needs a tell and hits at least 150 ms after it`);
+      }
+    }
+    if (!Array.isArray(e.phases) || !e.phases.length) err(`${w}: sequences need phases`);
+    for (const [i, p] of (e.phases || []).entries()) for (const id of [...(p.open || []), ...(p.bag || [])]) if (!e.seqs[id]) err(`${w} phase ${i + 1}: no sequence "${id}"`);
+  }
   const v = VAR.VARIANTS[id];
   if (!v) err(`${w}: no look in content/variants.js`);
   else { if (!Number.isInteger(v.scale) || v.scale < 1) err(`variant ${id}: scale should be a whole number ≥ 1`);

@@ -52,6 +52,7 @@ export function createPt(x) {
     if (x.E.dead) return 0;
     d = Math.floor(d);
     let post = o.indirect ? (o.posture || 0) : (o.posture || 0) + (o.sword && has('pt_close_quarters') ? pw('pt_close_quarters').postPlus : 0);
+    if (x.E.stance > 0 && !o.indirect && x.E.boss) { if (x.E.boss.onStanceHit(!!o.breakGuard)) { emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); credit(o.src || '?', 0); return 0; } }
     const guarded = x.E.guarding > 0 && !o.breakGuard;
     if (guarded) { d = Math.max(1, Math.floor(d * T.ptGuardCut)); post = 0; emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); }
     else if (x.E.guarding > 0 && o.breakGuard) { x.E.guarding = 0; x.E.guardOff = T.ptGuardBreakMs; emit('banner', { text: 'Guard broken' }); }

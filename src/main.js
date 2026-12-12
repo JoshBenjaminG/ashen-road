@@ -110,7 +110,7 @@ let fight = null, foeSprite = null, foe2Sprite = null, fightFoe2 = null, mode = 
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind, gridmap };
 window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop; window.__hd.hud = hud;
 
-function setMode(m) {
+function setMode(m) { document.getElementById('bossline').hidden = true;
   if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); rig.release(1); }
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
@@ -118,6 +118,12 @@ function setMode(m) {
   if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight; if (foe2Sprite) foe2Sprite.root.visible = inFight;
+}
+const bossLineEl = document.getElementById('bossline');
+function bossLine(f) {
+  const b = T.bossTimeline && f && f.boss; bossLineEl.hidden = !b; if (!b) return;
+  const L = b.log || {}, waitS = b.wait > 0 && !b.seq ? ` · recovering ${(b.wait / 1000).toFixed(1)} s` : '';
+  bossLineEl.textContent = `Phase ${b.band} · ${b.seq ? `${b.seq} ${L.name || ''} · ${b.stance ? 'Still Water' : L.beat || ''}` : 'between sequences'}${waitS}${f.E.broken > 0 ? ' · broken' : ''}`;
 }
 function flipSides(on) {
   on = !!on; kitSprite.face(on); if (foeSprite && fightFoe) foeSprite.face(on === lookOf(fightFoe).left); if (foe2Sprite && fightFoe2) foe2Sprite.face(on === lookOf(fightFoe2).left);
@@ -481,7 +487,7 @@ function frame(now) {
   air.update(wdt, time);
   if (live && mode === 'lab') attackLab.update(fight, dt);
   if (live) { if (clash.active) view.place(fight);
-    if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time);
+    if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time); bossLine(fight);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }
     foeSprite.update(rig.camera, pitch); if (foe2Sprite) foe2Sprite.update(rig.camera, pitch);
     const dr = fight.door; doorSprite.root.visible = !!dr && dr.hp > 0;

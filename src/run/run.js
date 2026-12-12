@@ -17,7 +17,7 @@ export const GRID_TYPES = (() => { const w = {}, mid = ROW_TYPES.slice(1, -1);
 export const GRID_NO_ELITE = 2;
 export const GRID_EARLY_TYPES = Object.fromEntries(Object.entries(GRID_TYPES).filter(([k]) => k !== 'elite'));
 export const MAP_STYLES = ['grid', 'road'];
-export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
+export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Boss' };
 
 export function createRunner({ ui, startFight, content, rand = Math.random, cue = (on, arg, then) => { if (then) then(); }, mapStyle = 'grid' }) {
   const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
@@ -149,7 +149,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const rec = { id: run.id, startedAt: run.startedAt, endedAt: Date.now(), result, starter: run.starter || content.STARTER.id, hp: run.hp, maxHp: run.maxHp, level: run.level,
       deck: run.deck.map(cname), relics: [...run.relics], floorsCleared: result === 'victory' ? nActs() * perAct() : at() + Math.max(0, run.floorsCleared),
       floors: nActs() * perAct(), act: run.act || 0,
-      killedBy: run.killedBy || null, log: run.log, stats: { ...run.stats, timeMs: Date.now() - run.startedAt }, asc: run.asc || 0, gold: run.gold };
+      killedBy: run.killedBy || null, lastBoss: (ENEMIES[actOf().boss] || {}).name || null, log: run.log, stats: { ...run.stats, timeMs: Date.now() - run.startedAt }, asc: run.asc || 0, gold: run.gold };
     const h = history(); h.unshift(rec); store(HIST_KEY, h.slice(0, 50)); store(RUN_KEY, null); run = null;
     return rec;
   }
