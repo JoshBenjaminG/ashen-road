@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
-import { TILE, tileX, tileZ } from '../combat/grid.js';
+import { TILE, boardX as tileX, tileZ } from '../combat/grid.js';
 import { H } from './pipeline.js';
 import { texture, blob } from '../stage/pixeltex.js';
 import { chibiCanvas, CHIBI_W, CHIBI_H } from './chibi.js';

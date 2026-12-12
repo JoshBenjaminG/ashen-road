@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { W, H } from '../render/pipeline.js';
-import { tileX, tileZ } from '../combat/grid.js';
+import { tileX, tileZ, fwd } from '../combat/grid.js';
 import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 import { gsap } from 'gsap';
@@ -279,10 +279,10 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     switch (e.k) {
       case 'hit': foeRattle = 0; num(ex, .25 + .7 * foeScale, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
       case 'hurt': num(kx, .95, kz, e.dmg, 'hurt'); portHurt(); break;
-      case 'chip': num(kx - .2, .75, kz, e.dmg, 'chip'); portHurt(); break;
-      case 'burn': num(kx + .15, .9, kz, e.dmg, 'burn'); portHurt(); break;
-      case 'guard': num(kx + .25, 1, kz, 'GUARD', 'guard'); break;
-      case 'deflect': num(kx + .25, 1.05, kz, 'DEFLECT', 'deflect'); break;
+      case 'chip': num(kx - .2 * fwd(), .75, kz, e.dmg, 'chip'); portHurt(); break;
+      case 'burn': num(kx + .15 * fwd(), .9, kz, e.dmg, 'burn'); portHurt(); break;
+      case 'guard': num(kx + .25 * fwd(), 1, kz, 'GUARD', 'guard'); break;
+      case 'deflect': num(kx + .25 * fwd(), 1.05, kz, 'DEFLECT', 'deflect'); break;
       case 'evade': num(kx, 1, kz, 'EVADE', 'calm'); break;
       case 'heal': if (e.v > 0) num(kx, 1, kz, '+' + e.v, 'heal'); break;
       case 'num': num(kx, 1.1, kz, e.text, e.cls); break;
