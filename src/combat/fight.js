@@ -6,6 +6,8 @@ import { compatible, copy, WILD } from './codes.js';
 export const STRIKE = { slash: 55, thrust: 60, cast: 95 };
 export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 25, 50, 70, 70, 55, 55, 60], cast: [30, 30, 35, 50, 70, 55, 55, 60] };
 export const LOB_MS = 380, MULTI_MS = 90;
+export const panelMax = () => T.panelCrackHits + T.panelHoleHits;
+export const panelFloor = n => (n >= panelMax() ? 'hole' : n >= T.panelCrackHits ? 'crack' : null);
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
 export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false }) {
@@ -24,7 +26,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const panAt = (c, r) => (c >= 0 && c < 6 && r >= 0 && r < 3 ? PAN[c][r] : null);
   const isHole = (c, r) => { const p = panAt(c, r); return !!(p && p.k === 'hole'); };
   const HITS = [0, 1, 2, 3, 4, 5].map(() => [0, 0, 0]);
-  const floorOf = n => (n >= 2 * T.panelHits ? 'hole' : n >= T.panelHits ? 'crack' : null);
+  const floorOf = panelFloor;
   const lasting = k => ({ k, t: Infinity, t0: Infinity });
 
   const P = { hp: hp ?? 200, max: maxHp ?? 200, rec: 0, inv: 0, guard: 0, guardT: 0, block: false, pst: 0, pt: 0, lastPress: -9e9,
@@ -124,7 +126,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const standing = (c, r) => (!P.dead && P.c === c && P.r === r) || occupied(c, r);
   function strikeTile(c, r, n = 1) {
     if (!T.hazards || c < 0 || c > 5 || r < 0 || r > 2 || isHole(c, r)) return;
-    HITS[c][r] = Math.min(2 * T.panelHits, HITS[c][r] + n);
+    HITS[c][r] = Math.min(panelMax(), HITS[c][r] + n);
     let k = floorOf(HITS[c][r]); if (k === 'hole' && standing(c, r)) k = 'crack';
     const cur = PAN[c][r]; if (!k || (cur && cur.k === 'fire' && k !== 'hole') || (cur && cur.k === k)) return;
     PAN[c][r] = lasting(k); emit('panel', { c, r, k });

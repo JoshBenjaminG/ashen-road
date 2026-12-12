@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { tileX, tileZ } from '../combat/grid.js';
-import { SEQ } from '../combat/fight.js';
+import { SEQ, panelFloor } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
 import { retro, cardSfx } from '../audio.js';
 
@@ -325,7 +325,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   }
   function showBoard(board) {
     for (const cl of cells) { const h = board ? (board[cl.c] || [])[cl.r] || 0 : 0;
-      cl.crack.visible = h >= T.panelHits && h < 2 * T.panelHits; cl.slab.visible = h < 2 * T.panelHits; }
+      const k = panelFloor(h); cl.crack.visible = k === 'crack'; cl.slab.visible = k !== 'hole'; }
   }
   return { update, reset, onEvent, setFoe, place, showBoard };
 }

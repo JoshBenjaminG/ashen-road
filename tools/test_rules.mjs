@@ -78,8 +78,8 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   k.t(4000); ok(!k.stolen && k.P.c === 2, `when it ends, the column goes back and Kit with it (${k.P.c})`);
   k = setup('crack', 1, 1, 4, 1); k.press('use'); k.t(100);
   ok(k.HITS[2][1] === 1 + T.panelHoleBonus && k.panAt(2, 1)?.k === 'crack' && k.hits() === 1, `Crack hits the panel ahead for ${1 + T.panelHoleBonus}, cracking it, and the throw hits the enemy (${k.HITS[2][1]})`);
-  k.strike(2, 1, T.panelHits); k.t(20000); ok(k.isHole(2, 1), 'ten hits make a hole, and it stays for the rest of the fight');
-  k = setup('crack', 2, 0, 4, 1); k.strike(3, 0, 2 * T.panelHits); const enemyHole = k.isHole(3, 0); T.enemyMove = 1;
+  k.strike(2, 1, T.panelHoleHits); k.t(20000); ok(k.isHole(2, 1), 'ten hits make a hole, and it stays for the rest of the fight');
+  k = setup('crack', 2, 0, 4, 1); k.strike(3, 0, (T.panelCrackHits + T.panelHoleHits)); const enemyHole = k.isHole(3, 0); T.enemyMove = 1;
   let onHole = false; for (let i = 0; i < 35; i++) { k.t(100); if (k.isHole(3, 0) && k.E.c === 3 && k.E.r === 0) onHole = true; } T.enemyMove = 0;
   ok(enemyHole && !onHole, "the enemy keeps off a hole on its side");
 }
@@ -95,7 +95,7 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   let k = setup('cluster_bomb', 1, 1, 4, 0); k.press('use'); k.t(600); ok(k.hits() === 1, 'Cluster Bomb hits anywhere in the column 3 ahead');
   k = setup('fault_line', 0, 1, 5, 1); k.press('use'); k.t(800);
   ok(k.hits() === 1 && k.HITS[3][1] === 1 + T.panelCrackBonus && k.HITS[4][1] === 1 + T.panelCrackBonus && k.HITS[2][1] === 1, `Fault Line hits every panel it crosses, the enemy's ${T.panelCrackBonus} more (${k.HITS.map(c => c[1])})`);
-  k.E.c = k.E.x = 4; k.E.r = k.E.y = 1; k.strike(4, 1, 2 * T.panelHits);
+  k.E.c = k.E.x = 4; k.E.r = k.E.y = 1; k.strike(4, 1, (T.panelCrackHits + T.panelHoleHits));
   ok(!k.isHole(4, 1) && k.panAt(4, 1)?.k === 'crack', 'a panel worn through under the enemy holds while it stands there');
   T.enemyMove = 1; for (let i = 0; i < 60 && k.E.c === 4 && k.E.r === 1; i++) k.t(100); T.enemyMove = 0;
   ok(k.isHole(4, 1), 'and breaks into a hole when it steps off');
@@ -105,20 +105,21 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   const k = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => C('cleave')), enemyDef: ENEMIES.conscript, rand: () => .5 });
   k.press('pick'); k.press('go'); k.mover.place(1, 1);
   const t = ms => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60); };
-  for (let n = 1; n < T.panelHits; n++) k.strike(0, 0);
-  ok(!k.panAt(0, 0), `${T.panelHits - 1} hits leave a panel healthy`);
-  k.strike(0, 0); ok(k.panAt(0, 0)?.k === 'crack', `the ${T.panelHits}th cracks it`);
-  for (let n = 0; n < T.panelHits; n++) k.strike(0, 0); ok(k.isHole(0, 0), `${T.panelHits} more make a hole`);
-  t(30000); ok(k.isHole(0, 0) && k.HITS[0][0] === 2 * T.panelHits, 'cracks and holes never heal in a fight');
-  k.strike(0, 0, 3); ok(k.HITS[0][0] === 2 * T.panelHits, 'a hole takes no more hits');
+  for (let n = 1; n < T.panelCrackHits; n++) k.strike(0, 0);
+  ok(!k.panAt(0, 0), `${T.panelCrackHits - 1} hits leave a panel healthy`);
+  k.strike(0, 0); ok(k.panAt(0, 0)?.k === 'crack', `the ${T.panelCrackHits}th cracks it`);
+  for (let n = 1; n < T.panelHoleHits; n++) k.strike(0, 0); ok(!k.isHole(0, 0), `${T.panelHoleHits - 1} more leave it cracked`);
+  k.strike(0, 0); ok(k.isHole(0, 0), `the ${T.panelHoleHits}th more makes a hole`);
+  t(30000); ok(k.isHole(0, 0) && k.HITS[0][0] === (T.panelCrackHits + T.panelHoleHits), 'cracks and holes never heal in a fight');
+  k.strike(0, 0, 3); ok(k.HITS[0][0] === (T.panelCrackHits + T.panelHoleHits), 'a hole takes no more hits');
   const a = { id: 'test_hit', w: 1, tiles: [[1, 0], [2, 2]], windup: 200, dmg: 0, parryable: true };
   const h0 = k.HITS[1][0], h1 = k.HITS[2][2]; k.attack(a); t(400);
   ok(k.HITS[1][0] === h0 + 1 && k.HITS[2][2] === h1 + 1, `an enemy attack hits each panel it lands on once (${k.HITS[1][0]}, ${k.HITS[2][2]})`);
   const e0 = k.HITS[2][1]; Object.assign(k.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 }); k.hand[0] = C('cleave'); k.P.rec = 0; k.press('s0'); t(300);
   ok(k.HITS[2][1] === e0 + 1, `Kit's Cleave hits the panel it lands on (${e0} -> ${k.HITS[2][1]})`);
-  k.mover.place(1, 1); k.strike(1, 1, 2 * T.panelHits); ok(!k.isHole(1, 1), 'a panel worn through under Kit holds while she stands on it');
+  k.mover.place(1, 1); k.strike(1, 1, (T.panelCrackHits + T.panelHoleHits)); ok(!k.isHole(1, 1), 'a panel worn through under Kit holds while she stands on it');
   k.update(1000 / 60, ['up']); t(400); ok(k.isHole(1, 1) && k.P.r === 0, 'and breaks into a hole once she steps off');
-  const b = k.result().board; ok(b.length === 6 && b[0][0] === 2 * T.panelHits && b[1][1] === 2 * T.panelHits, 'the fight reports every panel\'s hits when it ends');
+  const b = k.result().board; ok(b.length === 6 && b[0][0] === (T.panelCrackHits + T.panelHoleHits) && b[1][1] === (T.panelCrackHits + T.panelHoleHits), 'the fight reports every panel\'s hits when it ends');
 }
 {
   T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.hitOnStrike = 0; T.seek = 1;

@@ -101,7 +101,7 @@ for (const choice of [0, 1, 2]) {
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
 }
 { let step = 0, views = [], boardAtFight = [];
-  const H = 2 * T.panelHits, board = [[0, 0, 0], [H, H, H], [H, T.panelHits, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const H = (T.panelCrackHits + T.panelHoleHits), board = [[0, 0, 0], [H, H, H], [H, T.panelCrackHits, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const ui = { show(name, p) {
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'reward') return p.onPick(null);

@@ -1,5 +1,6 @@
 import { T } from '../tuning.js';
 import { copy, copyEntry, reserveUids, withCode } from '../combat/codes.js';
+import { panelFloor } from '../combat/fight.js';
 
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;
@@ -74,7 +75,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function floorAt(n) {
     if (!isGrid() || !run.board || !n || n.type === 'oath' || n.type === 'boss') return null;
     const h = (run.board[n.row - 1] || [])[n.lane] || 0;
-    return h >= 2 * T.panelHits ? 'hole' : h >= T.panelHits ? 'crack' : null;
+    return panelFloor(h);
   }
   function choicesOf(here) {
     if (!here) return [];

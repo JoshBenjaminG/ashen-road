@@ -1,4 +1,4 @@
-import { T, buildRack, setT, RACK_ACTIONS } from './tuning.js';
+import { T, buildRack, setT, refreshRack, RACK_ACTIONS } from './tuning.js';
 import { createPipeline, RES } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { createStage, STAGES } from './stage/stage.js';
@@ -193,8 +193,17 @@ stageSel.addEventListener('change', () => { labStage = stageSel.value; try { loc
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
 const mapSel = document.getElementById('mapSel'); mapSel.value = mapStyle;
 mapSel.addEventListener('change', () => { mapStyle = mapSel.value === 'road' ? 'road' : 'grid'; try { localStorage.setItem('ashenHD.mapStyle', mapStyle); } catch (e) {} mapSel.blur(); });
+const hitSliders = [['crackHits', 'panelCrackHits'], ['holeHits', 'panelHoleHits']].map(([id, k]) => {
+  const el = document.getElementById(id), out = el.nextElementSibling;
+  const show = () => { el.value = T[k]; out.textContent = T[k]; };
+  el.addEventListener('input', () => { setT(k, +el.value); out.textContent = T[k]; refreshRack(k); });
+  el.addEventListener('change', () => el.blur());
+  show(); return show;
+});
+rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
+  hitSliders.forEach(f => f());
   setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null);
   if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
