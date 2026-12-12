@@ -16,10 +16,10 @@ export function tagHTML(cp) {
 }
 export function cardHTML(cp, c, icons) {
   if (!c) return '<div class="card empty"></div>';
-  const big = c.unplayable ? '—' : c.dmg ? `${c.dmg}${c.hits > 1 ? '×' + c.hits : ''}` : c.heal ? `+${c.heal}` : c.guard ? `${Math.round(c.guard * 100)}%` : c.step ? (c.step > 0 ? '→' : '←') : c.draw || c.drawSword ? `+${c.draw || c.drawSword}` : '✦';
+  const big = c.unplayable ? '—' : c.dmg ? `${c.dmg}${c.hits > 1 ? '×' + c.hits : ''}` : c.heal ? `+${c.heal}` : c.guard ? `${Math.round(c.guard * 100)}%` : c.block ? String(c.block) : c.step ? (c.step > 0 ? '→' : '←') : c.draw || c.drawSword ? `+${c.draw || c.drawSword}` : '✦';
   const icon = icons[cp.id] ? `<img src="${icons[cp.id]}" alt="" draggable="false">` : '';
   return `<div class="card r-${esc(c.rarity || 'common')}${cp.up ? ' up' : ''}${cp.parts ? ' fused' : ''}" style="--c:${esc(c.c || '#e0bf62')}">
-    ${tagHTML(cp)}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
+    ${tagHTML(cp)}${c.type ? `<i class="ty ty-${esc(c.type)}" title="${esc(c.type[0].toUpperCase() + c.type.slice(1))}"></i>` : ''}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
     <div class="big">${esc(big)}</div></div>`;
 }
 
@@ -28,7 +28,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   root.innerHTML = `
     <div class="hud-kit"><div class="port"><canvas></canvas></div>
       <div class="kbars"><div class="kin"><div class="khp"><b></b><i></i><span></span></div><div class="kfoc" title="Focus: hold the Focus button once it fills"><i></i></div></div></div>
-      <div class="flasks"></div></div>
+      <div class="flasks"></div><div class="kblock" hidden title="Block: soaks HP damage until the next draft"><img src="assets/ui/block.svg" alt=""><span></span></div></div>
     <div class="hud-foe"><div class="fbar"><div class="fin"><b></b><i></i><em class="p2mark"></em><span></span></div></div><div class="who"></div></div>
     <div class="post kit"><i></i></div><div class="post foe"><i></i></div>
     <div class="over-card"></div>
@@ -43,7 +43,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     </div>`;
   const $ = s => root.querySelector(s);
   const hp = $('.khp i'), hpGhost = $('.khp b'), hpT = $('.khp span'), fl = $('.flasks'), foc = $('.kfoc i'), focBox = $('.kfoc'), kitBox = $('.hud-kit'), kbars = $('.kbars');
-  const kin = $('.kin'), khp = $('.khp');
+  const kin = $('.kin'), khp = $('.khp'), kblk = $('.kblock'), kblkN = $('.kblock span');
   let ghost = 1, ghostWait = 0;
   const ehp = $('.fin i'), eGhost = $('.fin b'), ehpT = $('.fin span'), ename = $('.hud-foe .who'), p2m = $('.p2mark'), fbar = $('.fbar'), fin = $('.fin'), foeBox = $('.hud-foe');
   let eghost = 1, eghostWait = 0, eLast = null;
@@ -240,6 +240,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     hp.style.width = (v * BW).toFixed(1) + 'px'; hpGhost.style.width = (ghost * BW).toFixed(1) + 'px';
     hpT.hidden = !T.hudNumbers; if (T.hudNumbers) hpT.textContent = `${Math.max(0, Math.ceil(P.hp))} / ${P.max}`;
     kitBox.classList.toggle('low', !P.dead && v < T.portLow); fl.hidden = !T.hudFlasks;
+    kblk.hidden = !(P.blk > 0 || T.pt02); if (!kblk.hidden) { kblk.classList.toggle('zero', !(P.blk > 0)); kblkN.textContent = Math.round(P.blk || 0); kblk.style.left = (port.hidden ? 0 : port.offsetWidth + 6) + 'px'; }
     kbars.style.setProperty('--cut', (kbars.offsetHeight * T.hudCut).toFixed(1) + 'px'); kbars.style.setProperty('--bw', T.hudBarW + 'cqw');
     const rattle = (el, t) => { if (t >= T.hudShakeMs || T.hudShake <= 0) { if (el.style.transform) el.style.transform = ''; return; }
       const a = T.hudShake * stageEl.clientHeight / H * (1 - t / T.hudShakeMs);

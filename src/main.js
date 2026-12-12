@@ -34,7 +34,7 @@ import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { ACTS } from '../content/acts.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
-import { KIT, STARTER, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
+import { KIT, STARTER, PT_STARTER, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
 import { CAST, SCRIPT } from '../content/scenes.js';
 import { createPlayer } from './scenes/player.js';
 import { createCues } from './scenes/cues.js';
@@ -91,7 +91,7 @@ function menuShown() {
 
 const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
-const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
+const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, PT_STARTER, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
 const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), chibi, sound: (e, v) => retro(e, v) });
 const peekEl = document.createElement('div'); peekEl.className = 'gpeek'; peekEl.hidden = true; stageEl.append(peekEl);
 function peek(on) {
@@ -195,7 +195,7 @@ const mapSel = document.getElementById('mapSel'); mapSel.value = mapStyle;
 mapSel.addEventListener('change', () => { mapStyle = mapSel.value === 'road' ? 'road' : 'grid'; try { localStorage.setItem('ashenHD.mapStyle', mapStyle); } catch (e) {} mapSel.blur(); });
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
-  setMode('lab'); useStage(labStage); labDeck = TRIAL_DECK.map(e => copyEntry(e, CARDS));
+  setMode('lab'); useStage(labStage); labDeck = (T.pt02 ? PT_STARTER.deck : TRIAL_DECK).map(e => copyEntry(e, CARDS));
   beginFight(labFoe, { deck: labDeck, mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null);
   if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }

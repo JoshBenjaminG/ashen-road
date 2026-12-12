@@ -20,7 +20,7 @@ const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >>
 export function createCardDemo(sheet, foeSheet = sheet) {
   const A = sheet.meta.anims, F = sheet.meta.frames, FA = foeSheet.meta.anims, FF = foeSheet.meta.frames;
   const kitImg = recolour(sheet, null), foeImg = recolour(foeSheet, VARIANTS.conscript.swap);
-  const CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells };
+  const CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells };
   let raf = 0, cv = null, g = null, card = null, plan = null, t0 = 0;
   const tc = document.createElement('canvas'), tg = tc.getContext('2d');
 

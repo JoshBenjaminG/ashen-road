@@ -67,6 +67,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .kfoc.ready i{background:linear-gradient(#ffffff,#dff8f0);box-shadow:inset 0 1px 0 #fff,0 0 12px #c8f2e6}
 .khp span{position:absolute;left:8px;top:50%;transform:translateY(-50%);font:600 clamp(10px,1.9cqh,14px)/1 Inter,sans-serif;color:#fff6ea;text-shadow:0 1px 2px #000}.khp span[hidden]{display:none}
 .hud-kit>.flasks{position:absolute;left:0;top:calc(100% + 6px)}.hud-kit>.flasks[hidden]{display:none}
+.hud-kit>.kblock{position:absolute;top:calc(100% + 5px);display:flex;align-items:center;gap:4px;font:700 clamp(12px,2.6cqh,18px)/1 "Pixelify Sans",monospace;color:#e9eff0;text-shadow:0 1px 0 #000;transition:opacity .2s}
+.hud-kit>.kblock[hidden]{display:none}.kblock img{height:clamp(14px,3.2cqh,22px);width:auto}.kblock.zero{opacity:.35}
 .port{flex:none;line-height:0;background:radial-gradient(#2a2026,#120e14);border:1px solid color-mix(in srgb,#ff3a2a calc(var(--red,0)*100%),#4a3d33);box-shadow:0 0 0 1px #000,0 0 calc(var(--red,0)*14px) rgba(255,50,30,calc(var(--red,0)*.9))}.port[hidden]{display:none}
 .port canvas{display:block;image-rendering:pixelated}
 .who{font:700 clamp(11px,2.2cqh,17px)/1 "Pixelify Sans",monospace;color:var(--text);text-shadow:0 1px 0 #000,0 0 6px #000;margin-bottom:3px}
@@ -114,6 +116,8 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .card.r-curse{--c:#8a6fb8;filter:saturate(.6)}
 .tag{position:absolute;left:3px;top:2px;font:700 11px/1 "Pixelify Sans",monospace;color:#e8e2d6;background:#0b090e;border:1px solid #3a3030;padding:1px 3px;border-radius:2px}
 .tag.red{color:#ff6a5a}.tag.wild{color:#c8f2e6}
+.card .ty{position:absolute;right:4px;top:4px;width:9px;height:9px;background:url(assets/ui/type_badges.png) no-repeat;background-size:36px 9px;image-rendering:pixelated}
+.ty-attack{background-position:0 0}.ty-skill{background-position:-9px 0}.ty-draft{background-position:-18px 0}.ty-power{background-position:-27px 0}
 #hand{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:640px;width:100%;margin:0 auto}
 #hand .slot{position:relative;height:112px;padding:0;background:none;border:0;cursor:pointer}
 #hand .slot .k{position:absolute;right:5px;top:3px;z-index:1;font:500 10px "Pixelify Sans",monospace;color:#7a7068}

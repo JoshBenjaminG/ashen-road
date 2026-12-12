@@ -85,9 +85,9 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     effect(m, 160, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.y = 1 - u * .8; o.material.opacity = 1 - u * u; });
     lightUp(x0 + w / 2, .6, tileZ(r), color, 3);
   }
-  function lob(from, to, color) {
+  function lob(from, to, color, ms = 380) {
     const m = billboard(T_ORB, color, .2, .2), a = tilePos(from[0], from[1], .55), b = tilePos(to[0], to[1], .2);
-    effect(m, 380, (u, o) => { o.position.lerpVectors(a, b, u); o.position.y += Math.sin(u * Math.PI) * 1.1; o.quaternion.copy(rig.camera.quaternion);
+    effect(m, ms, (u, o) => { o.position.lerpVectors(a, b, u); o.position.y += Math.sin(u * Math.PI) * 1.1; o.quaternion.copy(rig.camera.quaternion);
       if (Math.random() < .5) air.spark(o.position.x, o.position.y, o.position.z, color, 1, { spread: .2, life: 220, grav: 0 }); });
   }
   function burst(tiles, color = 0xff8a2a) {
@@ -153,7 +153,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'card': sfx.use(); cardSfx('card_play', T.cardPlayVol); input.rumble(.25, 0, 40); break;
       case 'slashFx': slashFx(e.tiles, col, e.kind); break;
       case 'beam': beam(e.r, e.c0, e.c1, col); break;
-      case 'lob': lob(e.from, e.to, col); sfx.lob(); break;
+      case 'lob': lob(e.from, e.to, col, e.ms); sfx.lob(); break;
       case 'burst': burst(e.tiles); sfx.boom(); rig.shake(.15); break;
       case 'shot': shot(e.r, e.c0, e.c1, col, e.kind); sfx.shot(); break;
       case 'wave': wavePanel(e.c, e.r, col); sfx.wave(); rig.shake(.08); break;
@@ -174,6 +174,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'evade': ghost(kitSprite, 0xc8f2e6, .6); retro('player_evade'); break;
       case 'dodge': sfx.dodge(); ghost(kitSprite, 0xc8f2e6, .8); break;
       case 'ward': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x9fc6d6, 400, 1); sfx.raise(); break;
+      case 'blockGain': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0x9fc6d6, 360, .8); sfx.raise(); break;
+      case 'blockSpend': ring(new THREE.Vector3(kp.x, TOP + .02, kp.z), 0xe9eff0, 240, .6); break;
       case 'heal': air.spark(kp.x, .3, kp.z, 0xb9e07a, 14, { up: 1.2, spread: .5, life: 600, grav: -.5 }); sfx.heal(); break;
       case 'break': if (T.breakFlash > 0) { popFlash(ep, 0xe0bf62, 1.2 * T.breakFlash, 260); lightUp(ep.x, .8, ep.z, 0xe0bf62, 9 * T.breakFlash); } rig.shake(.8);
       case 'pbreak': rig.shake(.6); sfx.pbreak(); input.rumble(1, .8, 240); break;
@@ -211,7 +213,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
   }
 
-  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells };
+  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells };
   function seqFrame(kind, since) {
     const s = SEQ[kind], cs = ANIM_CELLS[kind]; let t = 0;
     for (let i = 0; i < s.length; i++) { t += s[i]; if (since < t) return { cell: cs[i], rec: i >= s.length - 3 }; }

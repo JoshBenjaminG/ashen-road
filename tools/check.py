@@ -26,7 +26,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width': 1280, 'height': 980})
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, dodgeOn:1, renderScale:1}))")
+    pg.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({pt02:0, enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, dodgeOn:1, renderScale:1}))")
     pg.goto(f'http://127.0.0.1:{PORT}/index.html')
     pg.wait_for_function('window.__hd && window.__hd.runner', timeout=20000)
     pg.wait_for_timeout(1200)

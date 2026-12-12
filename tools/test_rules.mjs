@@ -254,4 +254,22 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   t(450); ok(!k.dim && k.warns.length === 1, 'when the dim lifts, the attack is telegraphed as usual');
   T.dimOn = 0; t(1200); ok(k.attack(a) && !k.dim && k.warns.length === 1, 'with dimOn off, a dim attack is an ordinary one'); T.dimOn = 1;
 }
+{ T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.blockCap = 50; T.focusMs = 1200; T.focusCurve = 1; T.dimOn = 0;
+  const mk = (id, mods = {}) => createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 10 }, () => copy(id, CARDS)), enemyDef: ENEMIES.conscript, mods, rand: () => .5 });
+  const run = (k, ms, dirs = []) => { for (let x = 0; x < ms; x += 1000 / 60) k.update(1000 / 60, dirs, null); };
+  const pick3 = k => { k.press('pick'); k.press('right'); k.press('pick'); k.press('right'); k.press('pick'); k.press('go'); run(k, 100); };
+  const k = mk('pt_brace'); pick3(k);
+  k.press('use'); run(k, 300); ok(k.P.blk === 25, `Brace gives 25 Block (${k.P.blk})`);
+  k.press('use'); run(k, 300); k.press('use'); run(k, 300); ok(k.P.blk === 50, `Block stacks to its cap of 50 (${k.P.blk})`);
+  const a = ENEMIES.conscript.attacks[0], hp0 = k.P.hp; k.attack(a); run(k, 3000);
+  const d = Math.round(a.dmg);
+  ok(k.P.hp === hp0 - Math.max(0, d - 50) && k.P.blk === Math.max(0, 50 - d), `an unguarded ${d} hit spends Block first: HP ${hp0} -> ${k.P.hp}, Block 50 -> ${k.P.blk}`);
+  run(k, T.boutMs + 100); const before = k.P.blk; k.press('focus'); run(k, 1300); ok(before > 0 && k.draft.open && k.P.blk === 0, `Block clears when the draft opens (${before} -> ${k.P.blk})`);
+  const s = mk('pt_long_sword', { meleeMult: 1.16, dmgMult: 1.2 }); pick3(s); s.E.c = s.E.x = 3; s.E.r = s.E.y = 1;
+  run(s, 200, ['right']); run(s, 300); const e0 = s.E.hp; s.press('use'); run(s, 400);
+  ok(s.E.hp === e0 - 100, `a playtest card deals its printed damage, whatever the attribute and relic bonuses (${e0 - s.E.hp})`);
+  const g = mk('pt_grenade'); pick3(g); g.E.c = g.E.x = 4; g.E.r = g.E.y = 1; const g0 = g.E.hp; g.press('use');
+  run(g, 500); const mid = g.E.hp; run(g, 400);
+  ok(mid === g0 && g.E.hp === g0 - 120, `Grenade lands on the panel 3 ahead after about 0.6 s for 120 (${g0} -> ${mid} -> ${g.E.hp})`);
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

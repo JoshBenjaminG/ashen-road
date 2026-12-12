@@ -155,6 +155,8 @@ CELLS = {
         'kick':    {'rows': [('cast', [2, 3, 4, 5, 5, 6, 6, 7, 7])], 'hit': 2},
         'palm':    {'rows': [('kick', [2, 3, 4, 5, 5, 6, 7, 7])], 'hit': 2},
         'rising':  {'rows': [('rise', [1, 2, 3, 4, 5, 6, 7, 7])], 'hit': 3},
+        'throw':   {'rows': [('throw', range(8))], 'hit': 3},
+        'shoot':   {'rows': [('shoot', range(8))], 'hit': 3},
         'guard':   {'rows': [('guard', range(8))], 'ms': 100, 'loop': True},
         'deflect': {'rows': [('parry', [2, 4])]},
         'hurt':    {'rows': [('hit', [2, 3])]},

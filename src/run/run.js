@@ -19,7 +19,9 @@ export const MAP_STYLES = ['grid', 'road'];
 export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Ashen Revenant' };
 
 export function createRunner({ ui, startFight, content, rand = Math.random, cue = (on, arg, then) => { if (then) then(); }, mapStyle = 'grid' }) {
-  const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
+  const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
+  const pt = () => !!(T.pt02 && content.PT_STARTER);
+  const starterNow = () => (pt() ? content.PT_STARTER : content.STARTER);
   const ACTS = content.ACTS && content.ACTS.length ? content.ACTS : [{ id: 'road', name: 'The road', stage: 'ashroad', boss: 'revenant' }];
   const nActs = () => Math.max(1, Math.min(ACTS.length, T.acts | 0 || ACTS.length));
   const actOf = () => ACTS[Math.min(run && run.act || 0, ACTS.length - 1)];
@@ -115,7 +117,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   const save = () => store(RUN_KEY, run);
   const history = () => load(HIST_KEY) || [];
   function fileRun(result) {
-    const rec = { id: run.id, startedAt: run.startedAt, endedAt: Date.now(), result, starter: STARTER.id, hp: run.hp, maxHp: run.maxHp, level: run.level,
+    const rec = { id: run.id, startedAt: run.startedAt, endedAt: Date.now(), result, starter: run.starter || content.STARTER.id, hp: run.hp, maxHp: run.maxHp, level: run.level,
       deck: run.deck.map(cname), relics: [...run.relics], floorsCleared: result === 'victory' ? nActs() * perAct() : at() + Math.max(0, run.floorsCleared),
       floors: nActs() * perAct(), act: run.act || 0,
       killedBy: run.killedBy || null, log: run.log, stats: { ...run.stats, timeMs: Date.now() - run.startedAt }, asc: run.asc || 0, gold: run.gold };
@@ -154,12 +156,12 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   function finishSilently(result) { fileRun(result); }
   function oath() {
-    const bonus = shuffled(BONUS_POOL.filter(id => CARDS[id])).slice(0, 3).map(id => copy(id, CARDS, { rand }));
+    const STARTER = starterNow(), bonus = pt() ? [] : shuffled(BONUS_POOL.filter(id => CARDS[id])).slice(0, 3).map(id => copy(id, CARDS, { rand }));
     ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => (ascState().max ? chooseAsc() : (run = null, menu())), onConfirm: pick => {
-      run.deck = STARTER.deck.map(e => copyEntry(e, CARDS, { rand }));
+      run.deck = STARTER.deck.map(e => copyEntry(e, CARDS, { rand })); run.starter = STARTER.id;
       let txt = `${KIT.n} swore the ${STARTER.n} oath.`;
       if (STARTER.relic) { gainRelic(STARTER.relic); txt += ` Carries ${rname(STARTER.relic)}.`; }
-      if (pick) { run.deck.push(pick); txt += ` Took ${cname(pick)}.`; } else txt += ' Took no bonus card.';
+      if (pick) { run.deck.push(pick); txt += ` Took ${cname(pick)}.`; } else if (bonus.length) txt += ' Took no bonus card.';
       run.node = run.map.rows[0][0].id; run.path = [run.node]; log('oath', 'Oath', txt);
       run.floorsCleared = 1; run.floor = 0; run.choosing = true; map(); cue('oath_sworn');
     } });
@@ -325,7 +327,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
           return pickCard('Upgrade a card', 'Choose a card to make stronger.', canUp, c => ({ ...c, up: true }), k => { if (k != null) up(k); step(); }, false);
         }
         case 'transform': {
-          const into = () => { const p = Object.values(CARDS).filter(c => !['starter', 'curse', 'fusion', 'versus'].includes(c.rarity)).map(c => c.id); return p.length ? rnd(p) : 'cleave'; };
+          const into = () => { const p = Object.values(CARDS).filter(c => !['starter', 'curse', 'fusion', 'versus', 'playtest'].includes(c.rarity)).map(c => c.id); return p.length ? rnd(p) : 'cleave'; };
           const tf = k => { const n = copy(into(), CARDS, { rand }); notes.push(`${cname(run.deck[k])} became ${cname(n)}.`); chg('remove', run.deck[k]); chg('add', n); run.deck[k] = n; };
           if (o.random) { if (run.deck.length) tf(rand() * run.deck.length | 0); return step(); }
           return pickCard('Transform a card', 'It becomes a random card.', null, null, k => { if (k != null) tf(k); step(); }, false);
@@ -437,10 +439,11 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   };
   function devRun() {
     if (run) return;
+    const STARTER = starterNow();
     run = { id: Date.now().toString(36), startedAt: Date.now(), asc: ascState().pick, hp: KIT.maxHp, maxHp: KIT.maxHp, deck: STARTER.deck.map(e => copyEntry(e, CARDS, { rand })), relics: [], gold: T.goldStart,
       level: 1, points: 0, attrs: { ...KIT.attrs }, flasks: KIT.flasks - 3, flaskNow: null, floor: 0, node: null, path: [], map: null,
       choosing: false, log: [], stats: {}, floorsCleared: 0, killedBy: null, after: null, stock: null, act: 0 };
-    if (STARTER.relic) gainRelic(STARTER.relic);
+    run.starter = STARTER.id; if (STARTER.relic) gainRelic(STARTER.relic);
     devAct(0);
   }
   function devAct(k) {

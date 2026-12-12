@@ -12,6 +12,9 @@ export const TRIAL_DECK = [...STARTER.deck, 'ember_bolt', 'ember_bolt', 'fire_po
   'pot_of_deerg', 'swordsman', 'disgraceful_charity', 'self_destruct', 'reversal_cannon', 'goblin_mode',
   'pinwheel', 'bull_market', 'neuter', 'silencer'];
 
+export const PT_STARTER = { id: 'playtest02', n: 'Playtest 02', blurb: 'Move to aim, close distance, cover a column, predict a landing, block damage and improve a draft.',
+  deck: ['pt_cannon', 'pt_cannon', 'pt_long_sword', 'pt_long_sword', 'pt_wide_sword', 'pt_grenade', 'pt_brace', 'pt_brace', 'pt_quick_study', 'pt_quick_study'] };
+
 export const ATTRIBUTES = [
   { id: 'vig', n: 'Vigor', what: 'Max HP', per: '+10 max HP' },
   { id: 'res', n: 'Resolve', what: 'Posture from guarded hits', per: 'Guarded hits build 4% less posture' },

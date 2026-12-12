@@ -204,7 +204,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
           <p class="stats">HP <b>${k.maxHp}</b> · Flasks <b>${k.flasks}</b></p>
           <div class="perk"><b>${esc(k.perk.n)}</b><span>${esc(k.perk.text)}</span></div>
           <div class="foot"><button data-f data-a="back">Back</button><button data-f data-a="swear" class="go">Swear the oath</button></div></div></div>`, { focusSel: '[data-a=swear]', onBack: p.onBack });
-        L.on('[data-a=swear]', step2); L.on('[data-a=back]', () => p.onBack());
+        L.on('[data-a=swear]', () => (p.bonus.length ? step2() : p.onConfirm(null))); L.on('[data-a=back]', () => p.onBack());
       };
       const step2 = () => {
         L.mount(() => `<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck.</p>
