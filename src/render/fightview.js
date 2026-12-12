@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { tileX, tileZ, fwd } from '../combat/grid.js';
-import { SEQ, panelFloor } from '../combat/fight.js';
+import { SEQ } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
 import { retro, cardSfx } from '../audio.js';
 
@@ -341,9 +341,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(foeSprite.sheet.meta.anims.idle.cells[0]); deadAt[0] = -1; foeSprite.shadow.visible = true; }
     const F2 = f.foes && f.foes[1]; if (foe2 && F2) { foe2.sprite.root.position.set(tileX(F2.x), 0, tileZ(F2.y)); foe2.sprite.setFrame(foe2.sprite.sheet.meta.anims.idle.cells[0]); deadAt[1] = -1; foe2.sprite.shadow.visible = true; }
   }
-  function showBoard(board) {
-    for (const cl of cells) { const h = board ? (board[cl.c] || [])[cl.r] || 0 : 0;
-      const k = panelFloor(h); cl.crack.visible = k === 'crack'; cl.slab.visible = k !== 'hole'; }
-  }
+  function showBoard() { for (const cl of cells) { cl.crack.visible = false; cl.slab.visible = true; } }
   return { update, reset, onEvent, setFoe, place, showBoard, reflow };
 }

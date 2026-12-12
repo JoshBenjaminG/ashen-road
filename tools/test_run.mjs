@@ -102,7 +102,6 @@ for (const choice of [0, 1, 2]) {
   ok(r.view().mapStyle === 'grid' && r.view().map.length === GRID_ROWS, 'the view says it is the grid');
 }
 { let step = 0, views = [];
-  const H = (T.panelCrackHits + T.panelHoleHits), board = [[0, 0, 0], [H, H, H], [H, T.panelCrackHits, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]];
   const ui = { show(name, p) {
     if (name === 'oath') return p.onConfirm(null);
     if (name === 'reward') return p.onPick(null);
@@ -112,7 +111,7 @@ for (const choice of [0, 1, 2]) {
     if (step === 1) { step++; const R = r.run.map.rows, off = R[2].find(n => !R[1][1].next.includes(n.id)); if (off) { p.onEnter(off.id); if (r.run.floor !== 2) return; }
       const on = R[2].find(n => n.id === R[1][1].next[0]); on.type = 'fight'; return p.onEnter(on.id); }
   }, overlay() {}, close() {}, lab() {} };
-  const startFight = (o, onEnd) => onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x', board });
+  const startFight = (o, onEnd) => onEnd({ won: true, hp: o.hp, flasks: o.flaskNow, stats: {}, enemyName: 'x' });
   const r = createRunner({ ui, startFight, content: base, mapStyle: 'grid' }); r.newRun();
   const v = views[1], here = r.run.map.rows[1][1];
   ok(v && v.board === undefined && v.map.flat().every(n => n.floor === undefined), 'a fight\'s cracks and holes never reach the map');
