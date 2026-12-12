@@ -12,7 +12,7 @@ export const panelMax = () => T.panelCrackHits + T.panelHoleHits;
 export const panelFloor = n => (n >= panelMax() ? 'hole' : n >= T.panelCrackHits ? 'crack' : null);
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [], gold = 0 }) {
+export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [], gold = 0, relics = [] }) {
   const ev = [];
   const emit = (k, o = {}) => ev.push({ ...o, k });
   const mod = k => mods[k] || 0;
@@ -107,6 +107,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     stats.taken += Math.min(d, Math.max(0, P.hp)); P.hp -= d;
     if (!isBlock) { P.inv = 800; stop = Math.max(stop, T.hitstop * .6); emit('hurt', { dmg: d }); } else emit('chip', { dmg: d });
     if (P.hp <= 0) { P.hp = 0; P.dead = true; warns.length = 0; later.length = 0; emit('fallen'); emit('banner', { text: 'Fallen' }); over = { won: false }; overT = 0; }
+    else if (d > 0 && pt) pt.onHurt();
   }
   function spendBlock(d) {
     if (P.blk <= 0 || d <= 0) return d;
@@ -119,10 +120,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   function burnPlayer(d) {
     if (P.dead || d <= 0) return; d = spendBlock(d); if (d <= 0) return; stats.taken += Math.min(d, P.hp); P.hp -= d; emit('burn', { dmg: d }); if (T.hitCancel) cancelFocus();
     if (P.hp <= 0) { P.hp = 0; P.dead = true; emit('fallen'); emit('banner', { text: 'Fallen' }); over = { won: false }; overT = 0; }
+    else if (pt) pt.onHurt();
   }
   function selfHurt(d) {
     if (P.dead || d <= 0) return; stats.taken += Math.min(d, P.hp); P.hp -= d; emit('hurt', { dmg: d }); if (T.hitCancel) cancelFocus();
     if (P.hp <= 0) { P.hp = 0; P.dead = true; warns.length = 0; later.length = 0; emit('fallen'); emit('banner', { text: 'Fallen' }); over = { won: false }; overT = 0; }
+    else if (pt) pt.onHurt();
   }
   function parried() {
     P.pst = 0; P.pt = 0; P.deflT = gt; stats.parries++;
@@ -174,7 +177,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (!E.dead && E.c <= PCOL[1]) { const nc = [1, 2, 3].map(d => PCOL[1] + d).find(x => x <= 5 && !isHole(x, E.r)); if (nc) { E.fx = E.x; E.fy = E.y; E.c = nc; E.mt = 0; emit('enemyStep'); } }
     if (E.home && E.home.c <= PCOL[1]) E.home.c = PCOL[1] + 1;
   }
-  function steal(ms) { if (lostT > 0) lostT = 0; else stealT = Math.max(stealT, ms); setCols(); }
+  function steal(ms) { const won = !(lostT > 0); if (won) stealT = Math.max(stealT, ms); else lostT = 0; setCols(); return won; }
   function endSteal() { stealT = 0; setCols(); }
   function enemySteal(ms) { if (stealT > 0) stealT = 0; else lostT = Math.max(lostT, ms); setCols(); }
   function rip() {
@@ -310,7 +313,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const n = eff.dealt(); while (draft.hand.length < n) draft.hand.push(null);
     const open = []; for (let i = 0; i < n; i++) if (!draft.hand[i]) open.push(i);
     const cut = pt ? pt.takeLostDraw() : 0, take = open.length ? Math.max(1, open.length - cut) : 0;
-    for (const i of open.slice(0, take)) draft.hand[i] = drawCard();
+    for (const i of open.slice(0, take)) draft.hand[i] = drawCard() || null;
     for (const i of open.slice(take).reverse()) draft.hand.splice(i, 1);
     if (open.length > take) emit('banner', { text: `Lost Hour: ${open.length - take} fewer card${open.length - take === 1 ? '' : 's'}` });
     for (let i = draft.hand.length - 1; i >= n; i--) if (!draft.hand[i]) draft.hand.splice(i, 1);
@@ -320,7 +323,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   const picked = () => draft.sel.map(i => draft.hand[i]);
   function dealIn(cps) { for (const cp of cps) { const k = draft.hand.indexOf(null); if (k >= 0) draft.hand[k] = cp; else draft.hand.push(cp); } }
-  function drawN(n) { const out = []; for (let k = 0; k < n; k++) { const cp = drawCard(); if (!cp) break; out.push(cp); } return out; }
+  function drawN(n) { const out = []; for (let k = 0; k < n; k++) { const cp = drawCard(); if (cp === false) continue; if (!cp) break; out.push(cp); } return out; }
   function drawSwords(n) {
     const out = [];
     for (const pile of [draw, discard]) for (let k = 0; k < pile.length && out.length < n; ) { if (def(pile[k]) && def(pile[k]).sword) out.push(pile.splice(k, 1)[0]); else k++; }
@@ -573,7 +576,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
 
   pt = createPt({
-    P, E, PAN, hand, draft, later, emit, cards, def, rand, stats,
+    P, E, PAN, hand, draft, later, emit, cards, def, rand, stats, relics,
     gt: () => gt, isHole, panAt, kitStrike, occupied, doorAt, front, efront, mover, stepOff, steal, hitEnemy, addPosture, gainBlock, selfHurt, hurtPlayer,
     drawN, dealIn, takeOut, finishDiscard, castSpell, cancelFocus,
     get discard() { return discard; }, get exhausted() { return exhausted; }, drawPile: () => draw, gold: () => gold,
@@ -581,6 +584,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     addNextDraw: n => { nextDraw += n; }, held: () => lastHeld, strike: k => STRIKE[k] || 0,
   });
   if (enemyDef.ptPartner) { const pp = enemyDef.ptPartner, d = pt.addProp('dummy', E.c + pp.at[0], E.r + pp.at[1], pp.hp); d.look = pp.look; }
+  pt.onHurt();
   openDraft();
 
   return {

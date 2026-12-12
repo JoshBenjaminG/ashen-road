@@ -5,7 +5,8 @@ import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 import { gsap } from 'gsap';
 import { cardSfx } from '../audio.js';
-import { UI_ICONS } from '../../content/icons.js';
+import { UI_ICONS, RELIC_ICONS } from '../../content/icons.js';
+import { RELICS } from '../../content/cards.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -210,10 +211,12 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   function drawPt(f) {
     const pt = f.pt, a = pt ? pt.armed : null;
     const items = pt ? [...pt.powers.map(id => ({ id, cls: 'on' })), ...(a.riposte > 0 ? [{ id: 'pt_riposte', cls: 'arm', t: (a.riposte / 1000).toFixed(1) }] : []),
-      ...(a.doubleTap ? [{ id: 'pt_double_tap', cls: 'arm' }] : []), ...(a.lock > 0 ? [{ id: 'pt_heavy_guard', cls: 'lock' }] : [])] : [];
+      ...(a.doubleTap ? [{ id: 'pt_double_tap', cls: 'arm' }] : []), ...(a.lock > 0 ? [{ id: 'pt_heavy_guard', cls: 'lock' }] : []),
+      ...pt.relics.map(r => ({ id: r.id, cls: 'rel' + (r.spent ? ' spent' : ''), t: r.t, rel: true }))] : [];
     const ex = pt ? pt.exhausted : 0, key = items.map(i => i.id + i.cls + (i.t || '')).join(',') + '|' + ex;
     if (key !== lastPow) { lastPow = key;
-      kpow.innerHTML = items.map(i => { const c = f.def({ id: i.id }); return `<i class="${i.cls}" title="${c ? c.n : i.id}">${icons[i.id] ? `<img src="${icons[i.id]}" alt="">` : ''}${i.t ? `<b>${i.t}</b>` : ''}</i>`; }).join('')
+      kpow.innerHTML = items.map(i => { const c = i.rel ? RELICS[i.id] : f.def({ id: i.id }), src = i.rel ? RELIC_ICONS[i.id] : icons[i.id];
+        return `<i class="${i.cls}" title="${c ? esc(c.n + (i.rel ? ': ' + c.text : '')) : i.id}">${src ? `<img src="${src}" alt="">` : ''}${i.t ? `<b>${i.t}</b>` : ''}</i>`; }).join('')
         + (ex ? `<span class="kex" title="Exhausted this fight">${ex} exhausted</span>` : '');
       kpow.hidden = !items.length && !ex; }
     if (!kpow.hidden) { const kb = kblk.hidden ? 0 : kblk.offsetWidth + 8; kpow.style.left = ((port.hidden ? 0 : port.offsetWidth + 6) + kb) + 'px'; }

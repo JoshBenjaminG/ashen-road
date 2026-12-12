@@ -116,7 +116,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
   const flaskCap = () => Math.max(0, T.flasks + run.flasks + (relicMods().flasks || 0) - ((run.asc || 0) >= 3 ? 1 : 0));
   const flaskNow = () => (run.flaskNow == null ? flaskCap() : Math.min(run.flaskNow, flaskCap()));
-  const priceOf = it => it.kind === 'remove' ? T.priceRemove : it.kind === 'relic' ? T.priceRelic :
+  const relicPrice = id => { const r = RELICS[id] || {}; return r.pt ? ({ common: T.ptRelicCommon, uncommon: T.ptRelicUncommon, rare: T.ptRelicRare })[r.rarity] ?? T.priceRelic : T.priceRelic; };
+  const priceOf = it => it.kind === 'remove' ? T.priceRemove : it.kind === 'relic' ? relicPrice(it.id) :
     ({ rare: T.priceRare, uncommon: T.priceUncommon })[(CARDS[it.card.id] || {}).rarity] || T.priceCommon;
   const cardsOf = r => Object.values(CARDS).filter(c => c.rarity === r).map(c => c.id);
   function rollCard(exclude) {
@@ -125,9 +126,11 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     return p.length ? rnd(p) : null;
   }
   const threeCards = () => { if (pt()) return ptOffer(); const ids = []; for (let i = 0; i < 3; i++) { const c = rollCard(ids); if (c) ids.push(c); } return ids.map(id => copy(id, CARDS, { rand })); };
+  const has = n => n === 'curse' ? run.deck.some(c => isCurse(c.id)) : n === 'sword' ? run.deck.some(c => (CARDS[c.id] || {}).sword) : run.deck.some(c => c.id === n);
+  const fits = r => !r.needs || r.needs.every(g => g.some(has));
+  const relicPool = () => Object.values(RELICS).filter(r => r.rarity !== 'boss' && !run.relics.includes(r.id) && !!r.pt === !!pt() && (!pt() || fits(r)));
   function rollRelic(pool) {
-    if (pt()) return null;
-    const all = Object.values(RELICS).filter(r => r.rarity !== 'boss' && !run.relics.includes(r.id)), p = pool ? all.filter(r => r.rarity === pool) : all;
+    const all = relicPool(), p = pool ? all.filter(r => r.rarity === pool) : all;
     const r = p.length ? rnd(p) : all.length ? rnd(all) : null; return r ? r.id : null;
   }
   function gainRelic(id) {
@@ -226,7 +229,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const hpM = (standIn ? 1.5 : 1) * (a >= 2 ? 1.15 : 1) * actHp, dmM = (standIn ? 1.25 : 1) * (a >= 1 ? 1.15 : 1) * (a >= 5 && (kind === 'elite' || kind === 'boss') ? 1.2 : 1) * actDm;
     const here = nodeOf(run.node), lastCol = isGrid() && here && here.row >= run.map.rows.length - 2;
     const door = (kind === 'fight' || kind === 'elite') && !lastCol && rand() < T.doorChance;
-    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, gold: run.gold, hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
+    startFight({ enemyId, kind, door, half: run.floor * 2 >= perAct(), stage: actOf().stage, deck: run.deck, gold: run.gold, relics: run.relics.map(id => RELICS[id]).filter(r => r && r.pt), hp: run.hp, maxHp: run.maxHp, flaskCap: flaskCap(), flaskNow: flaskNow(), mods: fightMods(), enemyHpMult: hpM, enemyDmgMult: dmM, view: view() },
       out => afterFight(out, kind, enemyId));
   }
   function openDoor() {
@@ -268,7 +271,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     reward(run.afterElite);
   }
   function reward(elite) {
-    const cards = pt() ? ptOffer() : threeCards(), relic = pt() ? null : rollRelic(elite ? (rand() < .5 ? 'uncommon' : 'rare') : null);
+    const cards = pt() ? ptOffer() : threeCards(), relic = pt() && !elite ? null : rollRelic(elite ? (rand() < .5 ? 'uncommon' : 'rare') : null);
     ui.show('reward', { cards, relic, view: view(), onPick: pick => {
       if (pt()) ptLog({ kind: 'reward', shown: cards.map(c => c.id), picked: pick && pick.type === 'card' ? pick.card.id : null });
       let t = 'Took nothing.';
@@ -326,7 +329,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
 
   function reqCheck(ch) {
     const q = ch.req || {};
-    if (pt() && relicOps(ch.ops)) return { ok: false, why: 'No relics in this build' };
+    if (pt() && relicOps(ch.ops) && !relicPool().length) return { ok: false, why: 'No relic here you could use' };
     if (opsWith(ch.ops, o => o.op === 'upgrade' && o.all && (retired(o.all) || !run.deck.some(c => c.id === o.all && canUp(c))))) return { ok: false, why: 'Nothing here to upgrade' };
     if (opsWith(ch.ops, o => o.op === 'upgrade' && !o.all) && !run.deck.some(canUp)) return { ok: false, why: 'Nothing left to upgrade' };
     if (q.hasCard && retired(q.hasCard)) return { ok: false, why: 'Not in this build' };

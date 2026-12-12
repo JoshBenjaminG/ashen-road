@@ -280,9 +280,10 @@ for (const choice of [0, 1, 2]) {
     });
     r.newRun();
     const relicy = JSON.stringify(ch.ops || []).includes('"relic"');
-    ok(blocked === relicy, `playtest ${id} / ${ch.label}: relic choice ${relicy ? 'not blocked' : 'blocked'}`);
+    ok(!blocked, `playtest ${id} / ${ch.label}: relic choice is greyed out though Brass Buckle and Last Light always fit`);
     ok(allPt(r.run.deck), `playtest ${id} / ${ch.label}: an old card got in (${r.run.deck.filter(c => !C.CARDS[c.id].pt).map(c => c.id)})`);
-    ok(!r.run.relics.length, `playtest ${id} / ${ch.label}: gained a relic`);
+    ok(r.run.relics.every(rid => C.RELICS[rid].pt), `playtest ${id} / ${ch.label}: an old relic got in (${r.run.relics})`);
+    ok(relicy || !r.run.relics.length, `playtest ${id} / ${ch.label}: gained a relic with no relic in the choice`);
   });
   for (const site of ['shop', 'camp']) { let step = 0, items = null;
     const { r } = rig(ptc, (name, p) => {
@@ -293,9 +294,9 @@ for (const choice of [0, 1, 2]) {
       if (name === 'reward') { items = p.cards.map(card => ({ kind: 'card', card })); return p.onPick(null); }
       if (name === 'eventResult') return p.onContinue();
     });
-    const dig = T.digRelic; T.digRelic = 100; r.newRun(); T.digRelic = dig;
+    const dig = T.digRelic; T.digRelic = site === 'camp' ? 0 : 100; r.newRun(); T.digRelic = dig;
     ok(items && items.length, `playtest ${site}: nothing offered`);
-    ok(items && items.every(it => it.kind === 'remove' || (it.kind === 'card' && C.CARDS[it.card.id].pt)), `playtest ${site}: offered ${items && items.map(it => it.kind === 'card' ? it.card.id : it.kind)}`);
+    ok(items && items.every(it => it.kind === 'remove' || (it.kind === 'card' && C.CARDS[it.card.id].pt) || (it.kind === 'relic' && C.RELICS[it.id].pt)), `playtest ${site}: offered ${items && items.map(it => it.kind === 'card' ? it.card.id : it.kind === 'relic' ? it.id : it.kind)}`);
   }
   { const shown = [];
     for (let k = 0; k < 60; k++) { let step = 0;
@@ -337,6 +338,49 @@ for (const choice of [0, 1, 2]) {
     }, { out: { goldLost: 6 } });
     r.newRun();
     ok(r.run.gold >= T.goldFight - 5 && r.run.log.some(l => /Toll took 4 gold/.test(l.text)), `Toll can only take the gold you have: 4 of 6 (${r.run.gold})`); }
+  { const fitsDeck = (rid, deck) => (C.RELICS[rid].needs || []).every(g => g.some(n => n === 'curse' ? deck.some(c => C.CARDS[c.id].type === 'curse') : n === 'sword' ? deck.some(c => C.CARDS[c.id].sword) : deck.some(c => c.id === n)));
+    const seen = {}, priced = []; let unfit = [];
+    for (let k = 0; k < 120; k++) { let step = 0;
+      const { r } = rig(ptc, (name, p) => {
+        if (name === 'oath') return p.onConfirm(null);
+        if (name === 'map') { if (!step++) { const n = r.run.map.rows[1][0]; n.type = 'shop'; if (k % 3 === 0) r.run.deck.push({ uid: 9100, id: 'pt_curse_toll', up: false, code: '*' }); p.onEnter(n.id); } return; }
+        if (name === 'shop') { for (const it of p.items) if (it.kind === 'relic') { seen[it.id] = (seen[it.id] || 0) + 1; priced.push([it.id, it.price]); if (!fitsDeck(it.id, r.run.deck)) unfit.push(it.id); } return p.onLeave(); }
+      });
+      r.newRun(); }
+    ok(Object.keys(seen).length >= 2 && Object.keys(seen).every(id => C.RELICS[id].pt), `pedlar offers Playtest 02 relics only (${Object.keys(seen)})`);
+    ok(!unfit.length, `pedlar only offers relics the deck can use (offered ${unfit.slice(0, 3)})`);
+    ok(!seen.pt_relic_hourglass_heart && !seen.pt_relic_twin_watch, 'no Checkmate, Double Tap or Echo in the starting deck, so no Hourglass Heart or Twin Watch');
+    ok(seen.pt_relic_ash_locket > 0, `with a curse in the deck, Ash Locket can be offered (${seen.pt_relic_ash_locket || 0})`);
+    const want = { common: T.ptRelicCommon, uncommon: T.ptRelicUncommon, rare: T.ptRelicRare };
+    ok(priced.every(([id, pr]) => pr === want[C.RELICS[id].rarity]), `pedlar relic prices follow the tier (${priced.slice(0, 3).map(x => x.join(' '))})`);
+    ok(T.ptRelicCommon === 90 && T.ptRelicUncommon === 130 && T.ptRelicRare === 175, 'relic prices default to 90, 130 and 175'); }
+  for (const kind of ['fight', 'elite']) { let done = false, offered;
+    const { r, fights } = rig(ptc, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done) { const n = r.run.map.rows[1][0]; n.type = kind; done = true; p.onEnter(n.id); } return; }
+      if (name === 'reward') { offered = p.relic; return p.onPick(p.relic ? { type: 'relic', id: p.relic } : null); }
+    });
+    r.newRun();
+    if (kind === 'fight') ok(!offered, `playtest: an ordinary fight offers no relic (${offered})`);
+    else ok(offered && C.RELICS[offered].pt && r.run.relics.includes(offered), `playtest: an elite offers a Playtest 02 relic you can take (${offered})`); }
+  { let done = false;
+    const { r, fights } = rig(ptc, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done) { r.run.relics.push('pt_relic_brass_buckle', 'ember_locket'); const n = r.run.map.rows[1][0]; n.type = 'fight'; done = true; p.onEnter(n.id); } return; }
+      if (name === 'reward') return p.onPick(null);
+    });
+    r.newRun();
+    ok(fights[0] && fights[0].relics.map(x => x.id).join() === 'pt_relic_brass_buckle', `the fight gets the Playtest 02 relics you carry (${fights[0] && fights[0].relics.map(x => x.id)})`); }
+  { let done = false;
+    const { r } = rig(ptc, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done) { const n = r.run.map.rows[1][0]; n.type = 'camp'; done = true; p.onEnter(n.id); } return; }
+      if (name === 'event') return p.onChoose(2);
+      if (name === 'eventResult') return p.onContinue();
+      if (name === 'reward') return p.onPick(null);
+    });
+    const dig = T.digRelic; T.digRelic = 100; r.newRun(); T.digRelic = dig;
+    ok(r.run.relics.length === 1 && C.RELICS[r.run.relics[0]].pt, `digging at the campfire can turn up a Playtest 02 relic (${r.run.relics})`); }
   T.pt02 = was;
 }
 { const rows = [];

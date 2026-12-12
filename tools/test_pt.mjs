@@ -1,6 +1,6 @@
 globalThis.localStorage = { getItem: () => null, setItem() {} };
 const { createFight } = await import('../src/combat/fight.js');
-const { CARDS, FUSIONS } = await import('../content/cards.js');
+const { CARDS, FUSIONS, RELICS } = await import('../content/cards.js');
 const { ENEMIES } = await import('../content/enemies.js');
 const { copy } = await import('../src/combat/codes.js');
 const { T } = await import('../src/tuning.js');
@@ -8,8 +8,8 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
 T.enemyAtk = 0; T.enemyMove = 0; T.turnBanner = 0; T.dimOn = 0; T.blockCap = 50; T.hitOnStrike = 1;
 
 const cp = id => copy(id.replace(/\+$/, ''), CARDS, { up: /\+$/.test(id) });
-function mk(hand, { at = [1, 1], foe = [4, 1], deck = [], hp = 200 } = {}) {
-  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(cp), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5 });
+function mk(hand, { at = [1, 1], foe = [4, 1], deck = [], hp = 200, relics = [] } = {}) {
+  const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: deck.map(cp), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => .5, relics: relics.map(id => RELICS[id]) });
   f.press('go');
   hand.forEach((id, i) => { f.hand[i] = id ? cp(id) : null; });
   f.mover.place(at[0], at[1]); f.E.c = f.E.x = f.E.fx = foe[0]; f.E.r = f.E.y = f.E.fy = foe[1];
@@ -183,7 +183,7 @@ for (const hp of [4, 5]) { const f = createFight({ cards: CARDS, fusions: FUSION
   if (k >= 0) { f.draft.cur = k; f.press('pick');
     ok(hp === 4 ? f.P.hp === 4 && f.pile.exhausted === 0 : f.P.hp === 1 && f.pile.exhausted === 1, `Blood Offering+ at ${hp} HP: ${hp === 4 ? 'refused' : 'pays 4, leaving 1'} (${f.P.hp})`); }
   else ok(true, 'Blood Offering+ not dealt with this seed; skipped'); }
-const fresh = (o = {}) => createFight({ cards: CARDS, fusions: FUSIONS, deck: (o.deck || Array(12).fill('pt_brace')).map(id => typeof id === 'string' ? cp(id) : id), top: o.top || [], gold: o.gold || 0, enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp: o.hp ?? 200, maxHp: 200, rand: () => .5 });
+const fresh = (o = {}) => createFight({ cards: CARDS, fusions: FUSIONS, deck: (o.deck || Array(12).fill('pt_brace')).map(id => typeof id === 'string' ? cp(id) : id), top: o.top || [], gold: o.gold || 0, relics: (o.relics || []).map(id => RELICS[id]), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp: o.hp ?? 200, maxHp: 200, rand: () => .5 });
 const deal = (f, ids) => { f.draft.hand = ids.map(id => (id ? cp(id) : null)); f.draft.cur = 0; return f.draft.hand; };
 const focus = f => { f.press('focus'); run(f, T.boutMs + T.focusMs + 600); };
 { const f = fresh(); const h = deal(f, ['pt_curse_blood_debt', 'pt_brace']); f.draft.cur = 0; f.press('pick');
@@ -219,4 +219,50 @@ for (const gold of [4, 50]) { const toll = cp('pt_curse_toll'); const f = fresh(
 { const was = T.draftDeal; T.draftDeal = 2; const a = cp('pt_curse_dead_letter'), b = cp('pt_curse_blood_debt'), br = cp('pt_brace');
   const f = fresh({ deck: [br, a, b], top: [a, b] }); T.draftDeal = was;
   ok(f.draft.hand.includes(br), 'the opening deal holds at least one card you can ready, even with curses on top'); }
+
+const R = id => 'pt_relic_' + id, relicState = (f, id) => f.pt.relics.find(r => r.id === R(id)) || {};
+{ const f = mk(['pt_long_sword', 'pt_long_sword'], { foe: [3, 1], relics: [R('frayed_scabbard')] });
+  use(f, 0); const a = f.E.post; use(f, 1); const b = f.E.post;
+  ok(Math.abs(a - 20 * (ENEMIES.conscript.postureMult || 1)) < .5 && Math.abs(b - a) < .5 && relicState(f, 'frayed_scabbard').spent, `Frayed Scabbard: the first Sword hit adds 20 posture, the second adds none (${a.toFixed(1)}, ${b.toFixed(1)})`); }
+{ const f = fresh({ relics: [R('brass_buckle')] }); f.press('go'); run(f, 100); const a = f.P.blk;
+  f.hand.fill(null); focus(f); f.press('go'); run(f, 100);
+  ok(a === 15 && f.P.blk === 0, `Brass Buckle: 15 Block once the opening draft closes, and only then (${a}, then ${f.P.blk})`); }
+{ const f = fresh({ hp: 50, relics: [R('last_light')] }); f.press('go'); run(f, 100);
+  ok(f.P.blk === 35 && relicState(f, 'last_light').spent, `Last Light: starting at 50 of 200 HP gives 35 Block when combat begins (${f.P.blk})`); }
+{ const f = fresh({ hp: 64, relics: [R('last_light')] }); deal(f, ['pt_blood_offering', 'pt_brace']); f.draft.cur = 0; f.press('pick');
+  const inDraft = f.P.blk; f.press('go'); run(f, 100);
+  ok(f.P.hp === 56 && inDraft === 0 && f.P.blk === 35, `Last Light: Blood Offering to 56 HP in the draft queues 35 Block for when combat resumes (${f.P.hp} HP, ${f.P.blk} Block)`); }
+{ const f = mk(['pt_grass_seed', 'pt_fire_blade', 'pt_fire_blade'], { at: [1, 1], foe: [3, 1], deck: Array(12).fill('pt_brace'), relics: [R('pressed_clover')] });
+  const n0 = f.draft.hand.filter(Boolean).length; use(f, 0); f.mover.place(2, 1); use(f, 1); use(f, 2);
+  f.hand.fill(null); focus(f);
+  ok(f.draft.hand.filter(Boolean).length === n0 + 1, `Pressed Clover: igniting grass twice still draws just 1 extra next Focus (${n0} to ${f.draft.hand.filter(Boolean).length})`); }
+{ const f = mk(['pt_sidestep', 'pt_sidestep'], { relics: [R('return_ticket')] }); use(f, 0); const a = f.P.blk; use(f, 1);
+  ok(a === 24 && f.P.blk === 36, `Return Ticket: the first Sidestep gives 12 + 12 Block, the second only its own 12 (${a}, ${f.P.blk})`); }
+{ const f = mk(['pt_step_sword'], { at: [1, 1], foe: [4, 1], relics: [R('return_ticket')] }); f.press('s0'); run(f, 60);
+  ok(f.P.blk === 12, `Return Ticket: Step Sword's outward step counts (${f.P.blk} Block before the return)`); }
+{ const f = mk(['pt_gatling', 'pt_gatling', 'pt_double_tap', 'pt_train_arrow'], { foe: [4, 1], relics: [R('counting_beads')] });
+  use(f, 0, 1500); const a = f.P.blk; use(f, 1, 1500);
+  ok(a === 12 && f.P.blk === 12, `Counting Beads: a 6-hit Gatling Gun gives 12 Block, once per Focus interval (${a}, ${f.P.blk})`); }
+{ const f = mk(['pt_double_tap', 'pt_train_arrow'], { at: [1, 1], foe: [3, 1], relics: [R('counting_beads')] });
+  use(f, 0); use(f, 1, 1500);
+  ok(f.P.blk === 0, `Counting Beads: repeated hits don't count toward the 4 (${f.P.blk} Block from 2 + 2 arrows)`); }
+{ const f = mk(['pt_second_wind', 'pt_brace', 'pt_brace', 'pt_brace'], { deck: Array(12).fill('pt_brace'), relics: [R('mourning_bell')] });
+  const n0 = f.draft.hand.filter(Boolean).length, t0 = relicState(f, 'mourning_bell').t; use(f, 0); f.hand.fill(null); focus(f);
+  ok(t0 === '0/3' && relicState(f, 'mourning_bell').spent && f.draft.hand.filter(Boolean).length === n0 + 2, `Mourning Bell: 3 exhausted means 2 extra cards next Focus (${n0} to ${f.draft.hand.filter(Boolean).length})`); }
+{ const f = mk(['pt_panel_steal', 'pt_panel_steal'], { relics: [R('surveyors_chain')] }); use(f, 0, 100); const a = f.stolen; run(f, 12000); use(f, 1, 100);
+  ok(a > CARDS.pt_panel_steal.ms + 2500 && f.stolen <= CARDS.pt_panel_steal.ms, `Surveyor's Chain: the first steal lasts 3 s longer, the next one doesn't (${Math.round(a)}, ${Math.round(f.stolen)})`); }
+{ const f = mk(['pt_crack'], { at: [1, 1], foe: [4, 1], relics: [R('surveyors_chain')] }); use(f, 0, 50);
+  ok(f.PAN[2][1] && f.PAN[2][1].t0 === CARDS.pt_crack.hole + 3000, `Surveyor's Chain: Crack's hole lasts 3 s longer (${f.PAN[2][1] && f.PAN[2][1].t0})`); }
+{ const f = mk(['pt_air_shot', 'pt_air_shot'], { at: [1, 1], foe: [3, 1], relics: [R('broken_spur')] });
+  use(f, 0); const a = f.E.post, c1 = f.E.c; use(f, 1);
+  ok(c1 === 4 && Math.abs(a - 15 * (ENEMIES.conscript.postureMult || 1)) < .5 && Math.abs(f.E.post - a) < .5, `Broken Spur: the first push adds 15 posture, the next push that interval adds none (${a.toFixed(1)}, ${f.E.post.toFixed(1)})`); }
+{ const f = mk(['pt_double_tap', 'pt_cannon'], { foe: [3, 1], relics: [R('twin_watch')] }); use(f, 0); use(f, 1, 1200);
+  ok(f.pile.draw === 1 && f.pile.discard === 1 && relicState(f, 'twin_watch').spent, `Twin Watch: the repeat's hit puts the Cannon back on top of the draw pile (draw ${f.pile.draw}, discard ${f.pile.discard})`); }
+{ const toll = cp('pt_curse_toll'); const f = fresh({ deck: [toll, ...Array(8).fill('pt_brace')], top: [toll], gold: 50, relics: [R('ash_locket')] });
+  ok(f.result().goldLost === 0 && !f.draft.hand.includes(toll) && f.pt.exhausted === 1 && f.draft.hand.filter(Boolean).length === T.draftDeal - 1,
+    `Ash Locket exhausts Toll before any gold is lost, and the draw isn't replaced (${f.result().goldLost} gold, ${f.draft.hand.filter(Boolean).length} cards)`); }
+{ const f = mk(['pt_checkmate', 'pt_checkmate'], { foe: [4, 1], relics: [R('hourglass_heart')] });
+  const miss = () => { f.press('s' + f.hand.findIndex(Boolean)); run(f, 200); run(f, 20, ['right']); run(f, 20); f.press('use'); run(f, 3300); };
+  const a = dealt(f, miss), b = dealt(f, miss);
+  ok(a === 125 && b === 0, `Hourglass Heart: a missed Checkmate beside the foe deals 125, once per fight (${a}, ${b})`); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);
