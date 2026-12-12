@@ -5,16 +5,16 @@ const C = await import('../content/cards.js'), E = await import('../content/enem
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } };
 const base = { CARDS: C.CARDS, RELICS: C.RELICS, EVENTS: V.EVENTS, SITES: V.SITES, ENEMIES: E.ENEMIES, ENCOUNTERS: E.ENCOUNTERS, KIT: K.KIT, STARTER: K.STARTER, BONUS_POOL: C.BONUS_POOL, ATTRIBUTES: K.ATTRIBUTES, attrMods: K.attrMods };
 
-function rig(content, plan, { lose = false, mapStyle = 'road' } = {}) {
+function rig(content, plan, { lose = false, mapStyle = 'road', out = {} } = {}) {
   const seen = [], fights = [];
   const run1 = (name, p) => { seen.push(name); try { plan(name, p, seen); } catch (e) { fails++; console.log('FAIL thrown on', name, e.message); } };
   const ui = { show: run1, overlay: (name, p) => run1('ov:' + name, p), close() { seen.push('close'); }, lab() {} };
-  const startFight = (o, onEnd) => { seen.push('fight:' + o.enemyId); fights.push(o); onEnd({ won: !lose, hp: lose ? 0 : o.hp, flasks: o.flaskNow, stats: {}, enemyName: E.ENEMIES[o.enemyId].name }); };
+  const startFight = (o, onEnd) => { seen.push('fight:' + o.enemyId); fights.push(o); onEnd({ won: !lose, hp: lose ? 0 : o.hp, flasks: o.flaskNow, stats: {}, enemyName: E.ENEMIES[o.enemyId].name, ...out }); };
   const r = createRunner({ ui, startFight, content, mapStyle });
   return { r, seen, fights };
 }
 
-for (const [id, ev] of Object.entries(V.EVENTS)) ev.choices.forEach((ch, ci) => {
+for (const [id, ev] of Object.entries(V.EVENTS)) if (!ev.pt) ev.choices.forEach((ch, ci) => {
   let done = false;
   const { r, seen } = rig({ ...base, EVENTS: { [id]: ev } }, (name, p) => {
     if (name === 'menu') return;
@@ -297,6 +297,46 @@ for (const choice of [0, 1, 2]) {
     ok(items && items.length, `playtest ${site}: nothing offered`);
     ok(items && items.every(it => it.kind === 'remove' || (it.kind === 'card' && C.CARDS[it.card.id].pt)), `playtest ${site}: offered ${items && items.map(it => it.kind === 'card' ? it.card.id : it.kind)}`);
   }
+  { const shown = [];
+    for (let k = 0; k < 60; k++) { let step = 0;
+      const { r } = rig(ptc, (name, p) => {
+        if (name === 'oath') return p.onConfirm(null);
+        if (name === 'map') { if (!step++) { const n = r.run.map.rows[1][0]; n.type = k % 2 ? 'shop' : 'fight'; r.run.gold = 999; p.onEnter(n.id); } return; }
+        if (name === 'shop') { p.items.forEach(it => it.card && shown.push(it.card.id)); return p.onLeave(); }
+        if (name === 'reward') { p.cards.forEach(c => shown.push(c.id)); return p.onPick(null); }
+      });
+      r.newRun(); }
+    ok(shown.length > 100 && shown.every(id => C.CARDS[id].pt && C.CARDS[id].type !== 'curse'), `playtest: no curse or retired card in a reward or pedlar card slot (${shown.length} offered)`); }
+  { const ev = V.EVENTS.unsent_letter; let why = [], done = false;
+    const { r } = rig({ ...ptc, EVENTS: { unsent_letter: ev } }, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done) { const n = r.run.map.rows[1][0]; n.type = 'event'; done = true; r.run.gold = 10;
+        r.run.deck.push({ uid: 9001, id: 'pt_curse_toll', up: false, code: '*' }); p.onEnter(n.id); } return; }
+      if (name === 'event') { why = p.event.choices.map(c => p.canChoose(c)); return p.onChoose(0); }
+      if (name === 'eventResult') return p.onContinue();
+    });
+    r.newRun();
+    const curses = r.run.deck.filter(c => C.CARDS[c.id].type === 'curse').map(c => c.id).sort();
+    ok(why[0].ok && !why[1].ok && /already carry Toll/.test(why[1].why), `The Unsent Letter: the Toll bargain is greyed out while you carry Toll (${why[1].why})`);
+    ok(r.run.gold === 70 && curses.join() === 'pt_curse_dead_letter,pt_curse_toll', `taking the fare adds Dead Letter and 60 gold (${r.run.gold}, ${curses})`);
+    let why2 = null, done2 = false;
+    const { r: r2 } = rig({ ...ptc, EVENTS: { red_forge: V.EVENTS.red_forge } }, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done2) { const n = r2.run.map.rows[1][0]; n.type = 'event'; done2 = true;
+        r2.run.deck.push({ uid: 9001, id: 'pt_curse_toll', up: false, code: '*' }, { uid: 9002, id: 'pt_curse_dead_letter', up: false, code: '*' }); p.onEnter(n.id); } return; }
+      if (name === 'event') { why2 = p.event.choices.map(c => p.canChoose(c)); return p.onChoose(3); }
+      if (name === 'eventResult') return p.onContinue();
+    });
+    r2.newRun();
+    ok(why2 && why2.slice(0, 3).every(q => !q.ok && /2 curses at most/.test(q.why)) && why2[3].ok, `The Red Forge: every bargain is greyed out with two curses in the deck (${why2 && why2[0].why})`); }
+  { let done = false;
+    const { r } = rig(ptc, (name, p) => {
+      if (name === 'oath') return p.onConfirm(null);
+      if (name === 'map') { if (!done) { const n = r.run.map.rows[1][0]; n.type = 'fight'; done = true; r.run.gold = 4; p.onEnter(n.id); } return; }
+      if (name === 'reward') return p.onPick(null);
+    }, { out: { goldLost: 6 } });
+    r.newRun();
+    ok(r.run.gold >= T.goldFight - 5 && r.run.log.some(l => /Toll took 4 gold/.test(l.text)), `Toll can only take the gold you have: 4 of 6 (${r.run.gold})`); }
   T.pt02 = was;
 }
 { const rows = [];

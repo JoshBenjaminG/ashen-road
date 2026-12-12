@@ -5,6 +5,7 @@ import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 import { gsap } from 'gsap';
 import { cardSfx } from '../audio.js';
+import { UI_ICONS } from '../../content/icons.js';
 
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -24,7 +25,7 @@ export function cardHTML(cp, c, icons) {
 }
 
 export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) {
-  const root = el('div', 'hud'); stageEl.append(root);
+  const root = el('div', 'hud'); stageEl.append(root); root.style.setProperty('--spent', `url("${UI_ICONS.curse_spent}")`);
   root.innerHTML = `
     <div class="hud-kit"><div class="port"><canvas></canvas></div>
       <div class="kbars"><div class="kin"><div class="khp"><b></b><i></i><span></span></div><div class="kfoc" title="Focus: hold the Focus button once it fills"><i></i></div></div></div>
@@ -229,7 +230,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     draftEl.hidden = !d.open; if (!d.open) { lastDraft = ''; lastComp = ''; lastCur = -1; if (goFocus) draftGo(false); return; }
     if (stageEl.clientWidth !== fanW) layoutFan();
     const pk = f.pt && f.pt.picker, list = pk ? pk.opts : d.hand, cur = pk ? pk.cur : d.cur;
-    const key = (pk ? 'P' + pk.kind : '') + list.map(c => (c ? c.uid : '-')).join(',') + '|' + d.sel.join(',') + '|' + cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
+    const spent = cp => !!(cp && f.pt && f.pt.spent(cp));
+    const key = (pk ? 'P' + pk.kind : '') + list.map(c => (c ? c.uid + (spent(c) ? 's' : '') : '-')).join(',') + '|' + d.sel.join(',') + '|' + cur + '|' + d.src + '|' + d.msg + '|' + d.discarding + '|' + f.hand.map(c => c ? c.uid : '-').join(',');
     if (key === lastDraft) return; lastDraft = key;
     draftEl.classList.toggle('discarding', d.discarding > 0 || !!(f.pt && f.pt.mode)); draftEl.classList.toggle('picking', !!pk);
     dmsg.textContent = d.msg || ''; dmsg.hidden = !d.msg;
@@ -246,7 +248,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
       dcards.replaceChildren(...els); layoutFan(); dealt(fresh);
     }
     if (lastCur >= 0 && cur !== lastCur) cardSfx('card_hover', T.cardHoverVol); lastCur = cur;
-    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); e.classList.toggle('from-discard', !!(pk && pk.from && pk.from[i] === 'discard')); });
+    [...dcards.children].forEach((e, i) => { e.dataset.i = i; e.classList.toggle('picked', !pk && d.sel.includes(i)); e.classList.toggle('cur', i === cur); e.classList.toggle('src', !pk && i === d.src); e.classList.toggle('from-discard', !!(pk && pk.from && pk.from[i] === 'discard')); e.classList.toggle('spent', spent(list[i])); });
   }
 
 

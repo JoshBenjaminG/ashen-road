@@ -183,4 +183,40 @@ for (const hp of [4, 5]) { const f = createFight({ cards: CARDS, fusions: FUSION
   if (k >= 0) { f.draft.cur = k; f.press('pick');
     ok(hp === 4 ? f.P.hp === 4 && f.pile.exhausted === 0 : f.P.hp === 1 && f.pile.exhausted === 1, `Blood Offering+ at ${hp} HP: ${hp === 4 ? 'refused' : 'pays 4, leaving 1'} (${f.P.hp})`); }
   else ok(true, 'Blood Offering+ not dealt with this seed; skipped'); }
+const fresh = (o = {}) => createFight({ cards: CARDS, fusions: FUSIONS, deck: (o.deck || Array(12).fill('pt_brace')).map(id => typeof id === 'string' ? cp(id) : id), top: o.top || [], gold: o.gold || 0, enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp: o.hp ?? 200, maxHp: 200, rand: () => .5 });
+const deal = (f, ids) => { f.draft.hand = ids.map(id => (id ? cp(id) : null)); f.draft.cur = 0; return f.draft.hand; };
+const focus = f => { f.press('focus'); run(f, T.boutMs + T.focusMs + 600); };
+{ const f = fresh(); const h = deal(f, ['pt_curse_blood_debt', 'pt_brace']); f.draft.cur = 0; f.press('pick');
+  ok(!f.draft.sel.length && /curse/.test(f.draft.msg), `a curse can't be readied (${f.draft.msg})`); }
+{ const f = fresh(); deal(f, ['pt_quick_study', 'pt_curse_blood_debt', 'pt_brace']); f.draft.cur = 0; f.press('pick'); f.draft.cur = 1; f.press('pick'); f.press('go'); run(f, 100);
+  ok(f.P.hp === 200 && f.pile.discard >= 1, `Blood Debt discarded by Quick Study before the draft closes costs nothing (${f.P.hp} HP)`); }
+{ const f = fresh({ hp: 3 }); const [bd] = deal(f, ['pt_curse_blood_debt', 'pt_brace']); f.press('go'); run(f, 100);
+  const a = f.P.hp, spent = f.pt.spent(bd);
+  f.hand.fill(null); focus(f); const still = f.draft.hand.includes(bd); f.press('go'); run(f, 100);
+  ok(a === 1 && spent && still && f.P.hp === 1, `Blood Debt left in at 3 HP ends at 1 HP, shows spent, stays in the draft and never charges again (${a}, ${f.P.hp})`); }
+for (const id of ['pt_sidestep', 'pt_sidestep+']) { const f = fresh(); deal(f, ['pt_curse_lead_thread']); f.press('go'); run(f, 100);
+  ['pt_juggernaut', id].forEach((x, i) => { f.hand[i] = cp(x); }); f.mover.place(1, 1); use(f, 0);
+  const d = dealt(f, () => use(f, 1)), want = id === 'pt_sidestep' ? [0, 0] : [5, 35];
+  ok(f.P.blk === want[0] && d === want[1] && f.pt.lead === 0, `Lead Thread then ${id === 'pt_sidestep' ? 'Sidestep' : 'Sidestep+'} with Juggernaut: ${want[0]} Block and ${want[1]} damage (${f.P.blk}, ${d})`); }
+{ const f = fresh(); deal(f, ['pt_curse_lost_hour', 'pt_brace', 'pt_brace', 'pt_brace', 'pt_brace']);
+  for (let i = 1; i < 5; i++) { f.draft.cur = i; f.press('pick'); } f.press('go'); run(f, 100); f.hand.fill(null); focus(f);
+  ok(f.draft.open && f.draft.hand.length === 4 && f.draft.hand.filter(Boolean).length === 4, `Lost Hour: the next Focus draws 3 into 4 empty slots (${f.draft.hand.filter(Boolean).length - 1} drawn)`);
+  f.draft.hand.forEach((c, i) => { if (c && c.id === 'pt_brace') { f.draft.cur = i; f.press('pick'); } }); f.press('go'); run(f, 100); f.hand.fill(null); focus(f);
+  ok(f.draft.hand.filter(Boolean).length === 5, `and the Focus after that draws in full again (${f.draft.hand.filter(Boolean).length})`); }
+for (const gold of [4, 50]) { const toll = cp('pt_curse_toll'); const f = fresh({ deck: [toll, ...Array(8).fill('pt_brace')], top: [toll], gold });
+  ok(f.draft.hand.includes(toll) && f.result().goldLost === Math.min(6, gold) && f.pt.spent(toll), `Toll drawn with ${gold} gold loses ${Math.min(6, gold)} (${f.result().goldLost})`); }
+{ const sf = cp('pt_curse_sealed_fate'), sk = cp('pt_seek'); const f = fresh({ deck: [sf, sk, ...Array(8).fill('pt_brace')], top: [sf, sk] });
+  const k = f.draft.hand.indexOf(sk); f.draft.cur = k; f.press('pick');
+  ok(f.draft.sealed && !f.pt.picker && f.draft.hand.includes(sk), `Sealed Fate stops Seek for the rest of the draft (${f.draft.msg})`);
+  f.press('go'); run(f, 100); f.hand.fill(null); focus(f); ok(!f.draft.sealed, 'the seal lifts at the next draft'); }
+{ const sk = cp('pt_seek'), bd = cp('pt_curse_blood_debt'); const f = fresh({ deck: [sk, bd, ...Array(8).fill('pt_brace')], top: [sk] });
+  if (f.draft.hand.includes(bd)) f.draft.hand[f.draft.hand.indexOf(bd)] = cp('pt_brace');
+  f.draft.cur = f.draft.hand.indexOf(sk); f.press('pick');
+  ok(!!f.pt.picker && !f.pt.picker.opts.some(c => CARDS[c.id].type === 'curse'), 'Seek never offers a curse'); }
+{ const f = fresh(); deal(f, ['pt_sacrifice', 'pt_curse_blood_debt', 'pt_brace']); f.draft.cur = 0; f.press('pick'); f.draft.cur = 1; f.press('pick');
+  const ex = f.pt.exhausted; f.press('go'); run(f, 100);
+  ok(ex === 1 && f.P.hp === 200, `Sacrifice can exhaust a curse, and an exhausted Blood Debt costs nothing (${ex} exhausted)`); }
+{ const was = T.draftDeal; T.draftDeal = 2; const a = cp('pt_curse_dead_letter'), b = cp('pt_curse_blood_debt'), br = cp('pt_brace');
+  const f = fresh({ deck: [br, a, b], top: [a, b] }); T.draftDeal = was;
+  ok(f.draft.hand.includes(br), 'the opening deal holds at least one card you can ready, even with curses on top'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);

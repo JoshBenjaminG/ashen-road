@@ -289,6 +289,72 @@ export const EVENTS = {
       },
     ],
   },
+  unsent_letter: {
+    id: "unsent_letter",
+    pt: true,
+    title: "The Unsent Letter",
+    bg: "road",
+    body: "A courier lies face down in the ditch, still holding the strap of his satchel. The ash has settled on him evenly, like snow on a stone.\n\nThe satchel is full of letters, every one of them sealed and none of them delivered. Coins have been sewn into the lining to pay for the road.\n\nOne letter has your name on it. The hand is one you almost know.",
+    choices: [
+      {
+        label: "Take the fare and the letter",
+        hint: "Gain 60 gold. Add the curse Dead Letter.",
+        ops: [{ op: "gold", n: 60 }, { op: "addCard", id: "pt_curse_dead_letter" }],
+        result: "You cut the coins free and keep the letter. You never open it, and you never quite put it down.",
+      },
+      {
+        label: "Empty the lining",
+        hint: "Gain 100 gold. Add the curse Toll.",
+        ops: [{ op: "gold", n: 100 }, { op: "addCard", id: "pt_curse_toll" }],
+        result: "You take every coin. Somewhere behind you a bell rings once, and the road starts to keep count.",
+      },
+      {
+        label: "Take what he owed",
+        hint: "Gain 140 gold. Add the curse Blood Debt.",
+        ops: [{ op: "gold", n: 140 }, { op: "addCard", id: "pt_curse_blood_debt" }],
+        result: "There is a ledger in the satchel too. Your name is in it, and a debt beside it, written in something darker than ink.",
+      },
+      {
+        label: "Close the satchel and go",
+        hint: "No effect.",
+        ops: [],
+        result: "You fold his hands over the strap and leave the letters to wait for someone else.",
+      },
+    ],
+  },
+  red_forge: {
+    id: "red_forge",
+    pt: true,
+    title: "The Red Forge",
+    bg: "shrine",
+    body: "The smithy has no roof and no smith. The forge burns all the same, red to the bottom, and the anvil is warm to the touch.\n\nThe tools are laid out for you. Each has a price chalked beside it on the wall, and none of the prices are in gold.\n\nThe bellows breathe by themselves, slow, like something asleep.",
+    choices: [
+      {
+        label: "Work the iron until it is heavy",
+        hint: "Upgrade 2 cards. Add the curse Lead Thread.",
+        ops: [{ op: "upgrade", pick: true }, { op: "upgrade", pick: true }, { op: "addCard", id: "pt_curse_lead_thread" }],
+        result: "The work comes out true. A grey thread runs through your sleeve afterwards, and your arms feel the weight of it.",
+      },
+      {
+        label: "Feed the forge an hour",
+        hint: "Upgrade 2 cards. Add the curse Lost Hour.",
+        ops: [{ op: "upgrade", pick: true }, { op: "upgrade", pick: true }, { op: "addCard", id: "pt_curse_lost_hour" }],
+        result: "You work through the night. When you look up, the sky is the wrong colour, and you cannot say where the time went.",
+      },
+      {
+        label: "Quench the blade in your name",
+        hint: "Upgrade 2 cards. Add the curse Sealed Fate.",
+        ops: [{ op: "upgrade", pick: true }, { op: "upgrade", pick: true }, { op: "addCard", id: "pt_curse_sealed_fate" }],
+        result: "The steel hisses and takes your name. Some doors in your memory close quietly behind it.",
+      },
+      {
+        label: "Warm your hands and move on",
+        hint: "No effect.",
+        ops: [],
+        result: "You let the forge keep its prices. It breathes on behind you.",
+      },
+    ],
+  },
 };
 
 export const SITES = {
