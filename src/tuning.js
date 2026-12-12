@@ -229,6 +229,8 @@ export const GROUPS = [
     { k: 'mapPitch', d: 89, min: 45, max: 89.5, step: .5, u: '°', hint: 'The grid map: how straight down the camera looks at the board. 90 would be straight down.' },
     { k: 'mapFit', d: 1.12, min: .8, max: 1.8, step: .02, u: '×', hint: 'The grid map: room around the board, the start and the boss. Higher is further out.' },
     { k: 'mapCamMs', d: 650, min: 0, max: 2000, step: 25, u: 'ms', hint: 'The grid map: how long the camera takes to rise overhead after a floor.' },
+    { k: 'mapSwitch', d: .45, min: 0, max: 1, step: .05, hint: 'The grid map: the chance, per pair of neighbouring lanes per column, of a link that lets you change lanes. 0 keeps every lane straight; 1 links every pair.' },
+    { k: 'mapLinkGap', d: .25, min: 0, max: 1, step: .05, hint: 'The grid map: how far each route line stops short of a tile\'s centre, in tiles.' },
     { k: 'mapHopMs', d: 420, min: 100, max: 1200, step: 20, u: 'ms', hint: 'The grid map: the head\'s hop to the tile you picked, before the floor starts.' },
     { k: 'chibiSize', d: .62, min: .3, max: 1.2, step: .02, u: 'tiles', hint: 'The grid map: the size of Kit\'s head on the board.' },
     { k: 'wipeMs', d: 260, min: 0, max: 900, step: 10, u: 'ms', hint: 'The pixel wipe between floors and into fights, each way. 0 is off.' },
