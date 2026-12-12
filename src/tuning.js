@@ -216,6 +216,10 @@ export const GROUPS = [
   ]},
   { h: 'Opponent', rows: [
     { k: 'enemyDmg', d: 1, min: 0, max: 3, step: .05, u: '×' },
+    { k: 'duoChance', d: .3, min: 0, max: 1, step: .05, u: '', hint: 'Chance that a regular fight (never an elite or boss) has two enemies: a second, different regular enemy joins it.' },
+    { k: 'duoAtkRate', d: .333, min: .05, max: 1, step: .01, u: '', hint: 'While two enemies are alive, each attacks this often compared with fighting alone (0.33 = a third as often). Once one falls, the other attacks at its normal rate again.' },
+    { k: 'duoStagger', d: 900, min: 0, max: 4000, step: 50, u: 'ms', hint: "Extra wait before the second enemy's first attack, so the two don't open together." },
+    { k: 'duoHp', d: 1, min: .3, max: 1.5, step: .05, u: '', hint: "Each enemy's HP in a two-enemy fight, compared with fighting it alone." },
     { k: 'atkGap', d: 1900, min: 500, max: 5000, step: 50, u: 'ms', hint: 'Scales the time between attacks (1900 = as authored).' },
     { k: 'enemyMove', d: 1, t: 'tog' }, { k: 'enemyAtk', d: 1, t: 'tog' }, { k: 'seek', d: 1, t: 'tog' }, { k: 'punish', d: 1, t: 'tog' },
     { k: 'hazards', d: 1, t: 'tog' },

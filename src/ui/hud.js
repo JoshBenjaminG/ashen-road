@@ -52,7 +52,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   let ghost = 1, ghostWait = 0;
   const ehp = $('.fin i'), eGhost = $('.fin b'), ehpT = $('.fin span'), ename = $('.hud-foe .who'), p2m = $('.p2mark'), fbar = $('.fbar'), fin = $('.fin'), foeBox = $('.hud-foe');
   let eghost = 1, eghostWait = 0, eLast = null;
-  const postK = $('.post.kit'), postF = $('.post.foe'), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
+  const postK = $('.post.kit'), postF = $('.post.foe'), postF2 = postF.cloneNode(true), overCard = $('.over-card'), nums = $('.nums'), banner = $('.banner'), cardName = $('.card-name');
   const TILE = 18, FACE = TILE - 4, tiles = {};
   function shrink(img) {
     const s = document.createElement('canvas'); s.width = img.width; s.height = img.height; const sg = s.getContext('2d'); sg.drawImage(img, 0, 0);
@@ -256,7 +256,8 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
 
 
   function update(f, dt, time) {
-    const P = f.P, E = f.E;
+    const P = f.P, E = f.E, FS = f.foes || [E], hpSum = FS.reduce((s, F) => s + Math.max(0, F.hp), 0), maxSum = FS.reduce((s, F) => s + F.max, 0);
+    if (!postF2.parentNode) postF.after(postF2);
     drawPortrait(f, dt);
     const v = Math.max(0, P.hp / P.max);
     if (v >= ghost) { ghost = v; ghostWait = T.hudGhostMs; } else if ((ghostWait -= dt) <= 0) ghost = Math.max(v, ghost - T.hudGhostDrain * dt / 1000);
@@ -278,19 +279,21 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     const ready = Math.min(1, f.boutT / f.boutMs);
     foc.style.width = ((f.focus >= 0 ? f.focus : ready) * fw).toFixed(1) + 'px';
     focBox.classList.toggle('ready', ready >= 1); focBox.classList.toggle('charging', f.focus >= 0);
-    ename.hidden = !T.hudFoeName; if (T.hudFoeName) ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + E.def.name + (E.p2 ? ' · enraged' : '');
+    ename.hidden = !T.hudFoeName; if (T.hudFoeName) ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + FS.map(F => F.def.name).join(' & ') + (E.p2 ? ' · enraged' : '');
     root.classList.toggle('boss', E.def.tier === 'boss'); root.classList.toggle('flip', VIEW.flip);
-    const ev = Math.max(0, E.hp / E.max);
+    const ev = Math.max(0, hpSum / maxSum);
     if (E !== eLast) { eLast = E; eghost = ev; }
     if (ev >= eghost) { eghost = ev; eghostWait = T.hudGhostMs; } else if ((eghostWait -= dt) <= 0) eghost = Math.max(ev, eghost - T.hudGhostDrain * dt / 1000);
     const fh = khp.offsetHeight; fbar.style.setProperty('--fh', (fh + 4) + 'px'); fbar.style.setProperty('--bw', T.hudBarW + 'cqw');
     const fcut = (slope * fh).toFixed(1) + 'px'; fbar.style.setProperty('--cut', fcut); fin.style.setProperty('--cut', fcut);
     const FW = fin.offsetWidth; ehp.style.width = (ev * FW).toFixed(1) + 'px'; eGhost.style.width = (eghost * FW).toFixed(1) + 'px';
-    ehpT.hidden = !T.hudNumbers; if (T.hudNumbers) ehpT.textContent = Math.ceil(E.hp);
-    p2m.style.left = ((1 - (E.def.phase2 ? E.def.phase2.at : 0)) * FW).toFixed(1) + 'px'; p2m.hidden = !E.def.phase2 || E.p2;
+    ehpT.hidden = !T.hudNumbers; if (T.hudNumbers) ehpT.textContent = Math.ceil(hpSum);
+    p2m.style.left = ((1 - (E.def.phase2 ? E.def.phase2.at : 0)) * FW).toFixed(1) + 'px'; p2m.hidden = !E.def.phase2 || E.p2 || FS.length > 1;
     const kp = toStage(tileX(P.c), 1.05, tileZ(P.r)), fp = toStage(tileX(E.x), .3 + .82 * foeScale, tileZ(E.y));
     postK.hidden = !(P.post > 0 || P.gbrk > 0); place(postK, kp[0], kp[1]); postK.firstChild.style.width = (P.gbrk > 0 ? 100 : P.post) + '%'; postK.classList.toggle('broken', P.gbrk > 0);
     postF.hidden = !(E.post > 0 || E.broken > 0) || E.dead; place(postF, fp[0], fp[1]); postF.firstChild.style.width = (E.broken > 0 ? E.broken / E.brokenMax * 100 : E.post) + '%'; postF.classList.toggle('broken', E.broken > 0);
+    const F2 = FS[1]; postF2.hidden = !F2 || !(F2.post > 0 || F2.broken > 0) || F2.dead;
+    if (!postF2.hidden) { const p2 = toStage(tileX(F2.x), .3 + .82 * foeScale, tileZ(F2.y)); place(postF2, p2[0], p2[1]); postF2.firstChild.style.width = (F2.broken > 0 ? F2.broken / F2.brokenMax * 100 : F2.post) + '%'; postF2.classList.toggle('broken', F2.broken > 0); }
     const oc = toStage(tileX(P.c), .12, tileZ(P.r)); place(overCard, oc[0], oc[1] - 50 * oc[2]); overCard.style.setProperty('--px', oc[2] + 'px');
     overCard.hidden = cardName.hidden = f.draft.open || P.dead;
     drawHand(f); drawDraft(f, dt); drawPt(f);
@@ -302,7 +305,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   }
 
   function onEvent(e, f) {
-    const P = f.P, E = f.E, kx = tileX(P.c), kz = tileZ(P.r), ex = tileX(E.x), ez = tileZ(E.y);
+    const P = f.P, E = (e.fi && f.foes && f.foes[e.fi]) || f.E, kx = tileX(P.c), kz = tileZ(P.r), ex = tileX(E.x), ez = tileZ(E.y);
     switch (e.k) {
       case 'hit': foeRattle = 0; num(ex, .25 + .7 * foeScale, ez, e.crit ? e.dmg + '!' : e.dmg, e.crit ? 'crit' : ''); break;
       case 'hurt': num(kx, .95, kz, e.dmg, 'hurt'); portHurt(); break;

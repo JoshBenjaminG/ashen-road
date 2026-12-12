@@ -306,4 +306,27 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   run(g, 500); const mid = g.E.hp; run(g, 400);
   ok(mid === g0 && g.E.hp === g0 - 120, `Grenade lands on the panel 3 ahead after about 0.6 s for 120 (${g0} -> ${mid} -> ${g.E.hp})`);
 }
+{
+  T.enemyAtk = 1; T.enemyMove = 1; T.turnBanner = 0; T.clashOn = 0;
+  let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const deck = Array.from({ length: 10 }, () => copy('cleave', CARDS, { code: 'a' }));
+  const mkF = partner => { const fx = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, partnerDef: partner ? ENEMIES.sentry : null, hp: 1e6, maxHp: 1e6, rand: rnd }); fx.press('go'); return fx; };
+  const play = (fx, ms) => { const n = [0, 0]; let shared = 0; for (let t = 0; t < ms; t += 1000 / 60) { fx.update(1000 / 60); for (const e of fx.events.splice(0)) if (e.k === 'warn') n[e.fi || 0]++; if (fx.foes.length > 1 && !fx.foes[0].dead && !fx.foes[1].dead && fx.foes[0].c === fx.foes[1].c && fx.foes[0].r === fx.foes[1].r) shared++; if (fx.draft.open) fx.press('go'); } return { n, shared }; };
+  const solo = play(mkF(false), 120000), d = mkF(true);
+  ok(d.foes.length === 2 && d.foes[1].c === 5 && d.foes[1].r !== 1, `a two-enemy fight puts the second foe on the back column, off the first's row (${d.foes[1].c},${d.foes[1].r})`);
+  const two = play(d, 120000);
+  const ratio = two.n[0] / solo.n[0];
+  ok(ratio > T.duoAtkRate * .6 && ratio < T.duoAtkRate * 1.5, `with two alive, the first attacks about ${Math.round(T.duoAtkRate * 100)}% as often as alone (${two.n[0]} vs ${solo.n[0]} in 2 min)`);
+  ok(two.n[1] > 0 && two.n[1] < solo.n[0] * .7, `the second attacks too, about as rarely (${two.n[1]})`);
+  ok(two.shared === 0, `the two never stand on the same tile (${two.shared} frames)`);
+  const e1 = mkF(true); for (const fz of e1.foes) { fz.c = fz.x = fz.fx = 4; } e1.foes[0].r = e1.foes[0].y = 1; e1.foes[1].r = e1.foes[1].y = 0;
+  e1.foes[1].hp = 1; e1.foes[1].broken = 0;
+  const h0 = e1.foes[0].hp; e1.hand[0] = copy('cleave', CARDS, { code: 'a' }); e1.mover.place(3, 0); e1.press('s0'); for (let t = 0; t < 500; t += 1000 / 60) e1.update(1000 / 60);
+  ok(e1.foes[1].dead && e1.foes[0].hp === h0 && !e1.over, `a Cleave hits the foe in Kit's row; the other is untouched and the fight goes on (${e1.foes[1].dead}, ${e1.over})`);
+  const after = play(e1, 60000).n[0], alone = play(mkF(false), 60000).n[0];
+  ok(after > alone * .6, `once one falls, the other attacks at its normal rate again (${after} vs ${alone} in a minute)`);
+  e1.foes[0].broken = 0; e1.devEnd(true);
+  ok(e1.over && e1.over.won && e1.result().enemyName === 'Hollow Conscript & Hollow Sentry', `the fight is won only when both fall (${e1.result().enemyName})`);
+  T.enemyAtk = 0; T.enemyMove = 0;
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);

@@ -48,7 +48,7 @@ new ResizeObserver(() => pipe.resize()).observe(canvas);
 const stage = createStage(ACTS[0].stage), rig = createCameraRig(), air = createAir(stage.scene, stage.braziers, { ashMax: 3000 }), input = createInput(window);
 function useStage(id) { const was = stage.env; stage.setEnv(id); if (stage.env !== was || !useStage.done) { air.setWeather(stage.weather); useStage.done = true; } }
 useStage(ACTS[0].stage);
-const impact = createImpact({ stageEl, canvas, camera: rig.camera, scene: stage.scene, fighters: () => [kitSprite, foeSprite].filter(Boolean) });
+const impact = createImpact({ stageEl, canvas, camera: rig.camera, scene: stage.scene, fighters: () => [kitSprite, foeSprite, foe2Sprite].filter(Boolean) });
 const rackEl = document.getElementById('rack'); buildRack(rackEl);
 const atkEl = document.getElementById('atklab'), labBtn = document.getElementById('labBtn'), attackLab = createAttackLab({ el: atkEl, sfx: SFX });
 labBtn.addEventListener('click', () => { attackLab.toggle(); labBtn.setAttribute('aria-pressed', String(attackLab.isOpen)); if (attackLab.isOpen) rackEl.hidden = true; labBtn.blur(); });
@@ -102,9 +102,11 @@ function peek(on) {
 
 const sprites = {};
 const foeSpriteFor = id => sprites[id] || (sprites[id] = new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
-const ptView = createPtView({ scene: stage.scene, air, rig, art: await loadPtArt(), foeSprite: id => VARIANTS[id] ? new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }) : null, faceOf: id => VIEW.flip === lookOf(id).left });
+const sprites2 = {}, foe2SpriteFor = id => sprites2[id] || (sprites2[id] = new Sprite(lookOf(id).sheet, { flip: !lookOf(id).left, swap: VARIANTS[id].swap, scale: VARIANTS[id].scale }));
+const partnerOf = (id, want) => { const pp = ENEMIES[id] && ENEMIES[id].ptPartner; if (pp && ENEMIES[pp.enemy]) return { id: pp.enemy, hp: pp.hp ?? null }; return want && ENEMIES[want] ? { id: want, hp: null } : null; };
+const ptView = createPtView({ scene: stage.scene, air, rig, art: await loadPtArt() });
 let wasCamp = false;
-let fight = null, foeSprite = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
+let fight = null, foeSprite = null, foe2Sprite = null, fightFoe2 = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind, gridmap };
 window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop; window.__hd.hud = hud;
 
@@ -115,18 +117,22 @@ function setMode(m) {
   hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';
   if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
   rig.screen(!inFight);
-  if (foeSprite) foeSprite.root.visible = inFight;
+  if (foeSprite) foeSprite.root.visible = inFight; if (foe2Sprite) foe2Sprite.root.visible = inFight;
 }
 function flipSides(on) {
-  on = !!on; kitSprite.face(on); if (foeSprite && fightFoe) foeSprite.face(on === lookOf(fightFoe).left);
+  on = !!on; kitSprite.face(on); if (foeSprite && fightFoe) foeSprite.face(on === lookOf(fightFoe).left); if (foe2Sprite && fightFoe2) foe2Sprite.face(on === lookOf(fightFoe2).left);
   if (VIEW.flip === on) return; VIEW.flip = on; stage.reflow(); view.reflow();
 }
 function beginFight(enemyId, opts, onEnd, flip = false) {
   view.reset(); ptView.reset(); rewind.reset(); rig.release(1);  if (foeSprite) stage.scene.remove(foeSprite.root);
+  if (foe2Sprite) stage.scene.remove(foe2Sprite.root);
+  const pair = partnerOf(enemyId, opts.partnerId); foe2Sprite = pair ? foe2SpriteFor(pair.id) : null; fightFoe2 = pair ? pair.id : null;
+  if (foe2Sprite) { stage.scene.add(foe2Sprite.root); foe2Sprite.root.visible = true; }
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true; fightFoe = enemyId; flipSides(flip && ENEMIES[enemyId].tier !== 'boss');
-  view.setFoe(foeSprite, VARIANTS[enemyId]); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
-  fight = createFight({ cards: CARDS, fusions: T.pt02 ? [] : FUSIONS, enemyDef: ENEMIES[enemyId], ...opts });
-  onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite;
+  view.setFoe(foeSprite, VARIANTS[enemyId], foe2Sprite, pair ? VARIANTS[pair.id] : null); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
+  const { partnerId, ...rest } = opts;
+  fight = createFight({ cards: CARDS, fusions: T.pt02 ? [] : FUSIONS, enemyDef: ENEMIES[enemyId], partnerDef: pair ? ENEMIES[pair.id] : null, partnerHp: pair ? pair.hp : null, ...rest });
+  onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite; window.__hd.foe2Sprite = foe2Sprite;
   view.place(fight);
   if (fight.door) setTimeout(() => retro('treasure_door_appears'), 350);
 }
@@ -174,7 +180,7 @@ runner = createRunner({
   startFight(o, onEnd) {
     goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, gold: o.gold, relics: o.relics, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow, door: o.door,
-        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult }, out => onEnd(out), !!T.flipHalf && !!o.half && o.kind !== 'boss');
+        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult, partnerId: o.partnerId }, out => onEnd(out), !!T.flipHalf && !!o.half && o.kind !== 'boss');
       if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
       cues.fightStart(o.enemyId); }, true);
   },
@@ -223,11 +229,17 @@ function startLab() {
   setMode('lab'); useStage(labStage);
   const kit = T.pt02 && PT_KITS.find(k => k.id === labKit), extra = kit ? kit.cards.map(e => copyEntry(e, CARDS)) : [];
   labDeck = [...(T.pt02 ? PT_STARTER.deck : TRIAL_DECK).map(e => copyEntry(e, CARDS)), ...extra];
-  beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance }, null, !!T.flipLab);
+  beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance, partnerId: labFoe2 || null }, null, !!T.flipLab);
   if (kit) hud.say(`${kit.n} kit: ${kit.q}`);  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
 window.__hd.setFoe = id => { foeSel.value = id; foeSel.dispatchEvent(new Event('change')); };
+const foe2Sel = document.getElementById('foe2Sel');
+foe2Sel.innerHTML = '<option value="">None</option>' + ENCOUNTERS.normal.map(id => `<option value="${id}">${ENEMIES[id].name}</option>`).join('');
+let labFoe2 = ''; try { const k = localStorage.getItem('ashenHD.foe2'); if (ENEMIES[k]) labFoe2 = k; } catch (e) {}
+foe2Sel.value = labFoe2;
+foe2Sel.addEventListener('change', () => { labFoe2 = foe2Sel.value; try { localStorage.setItem('ashenHD.foe2', labFoe2); } catch (e) {} foe2Sel.blur(); if (mode === 'lab') startLab(); });
+window.__hd.setFoe2 = id => { foe2Sel.value = id || ''; foe2Sel.dispatchEvent(new Event('change')); };
 window.__hd.lab = () => startLab();
 
 const inFight = () => mode === 'fight' || mode === 'lab';
@@ -414,7 +426,7 @@ function frame(now) {
     if (!(T.youDiedOn && e.k === 'banner' && e.text === 'Fallen')) hud.onEvent(e, fight);
     if (e.k === 'fallen' && T.youDiedOn) died.play();
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
-    if (e.k === 'break' && foeSprite) { if (T.impactBreak) impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); }
+    if (e.k === 'break' && foeSprite) { const at = (e.fi && foe2Sprite ? foe2Sprite : foeSprite).root.position; if (T.impactBreak) impact.fire(at); breakZoom(at); }
     if (e.k === 'pbreak') { if (T.impactPBreak) impact.fire(kitSprite.root.position); breakZoom(kitSprite.root.position); }
     if (e.k === 'ko' && foeSprite) { if (T.impactKO) impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); }
     if (e.k === 'fallen' && T.impactFall) fallImpact(); }
@@ -471,7 +483,7 @@ function frame(now) {
   if (live) { if (clash.active) view.place(fight);
     if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }
-    foeSprite.update(rig.camera, pitch);
+    foeSprite.update(rig.camera, pitch); if (foe2Sprite) foe2Sprite.update(rig.camera, pitch);
     const dr = fight.door; doorSprite.root.visible = !!dr && dr.hp > 0;
     if (doorSprite.root.visible) { doorSprite.setFrame(dr.hp >= dr.max ? 0 : 1); doorSprite.root.position.set(tileX(dr.c), 0, tileZ(dr.r)); doorSprite.update(rig.camera, pitch); } }
   else {
