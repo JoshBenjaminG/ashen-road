@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { W, H } from '../render/pipeline.js';
-import { tileX, tileZ, fwd } from '../combat/grid.js';
+import { tileX, tileZ, fwd, VIEW } from '../combat/grid.js';
 import { WILD, codeLabel } from '../combat/codes.js';
 import { T } from '../tuning.js';
 import { gsap } from 'gsap';
@@ -252,7 +252,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     foc.style.width = ((f.focus >= 0 ? f.focus : ready) * fw).toFixed(1) + 'px';
     focBox.classList.toggle('ready', ready >= 1); focBox.classList.toggle('charging', f.focus >= 0);
     ename.hidden = !T.hudFoeName; if (T.hudFoeName) ename.textContent = (E.def.tier === 'boss' ? 'Boss · ' : E.def.tier === 'elite' ? 'Elite · ' : '') + E.def.name + (E.p2 ? ' · enraged' : '');
-    root.classList.toggle('boss', E.def.tier === 'boss');
+    root.classList.toggle('boss', E.def.tier === 'boss'); root.classList.toggle('flip', VIEW.flip);
     const ev = Math.max(0, E.hp / E.max);
     if (E !== eLast) { eLast = E; eghost = ev; }
     if (ev >= eghost) { eghost = ev; eghostWait = T.hudGhostMs; } else if ((eghostWait -= dt) <= 0) eghost = Math.max(ev, eghost - T.hudGhostDrain * dt / 1000);
