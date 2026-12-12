@@ -587,7 +587,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
     for (const F of foes) withFoe(F, () => foeTick(dt));
     for (let i = warns.length - 1; i >= 0; i--) {
-      const w = warns[i]; w.t += dt; if (w.t < w.dur) continue;
+      const w = warns[i]; if (!w) continue; w.t += dt; if (w.t < w.dur) continue;
       warns.splice(i, 1);
       withFoe(w.foe || foes[0], () => landWarn(w));
     }
