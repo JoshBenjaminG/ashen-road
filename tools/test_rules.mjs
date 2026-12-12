@@ -329,4 +329,13 @@ ok(f.P.hp === 200 - want && f.P.post > 0, `guarded: took ${200 - f.P.hp} (want $
   ok(e1.over && e1.over.won && e1.result().enemyName === 'Hollow Conscript & Hollow Sentry', `the fight is won only when both fall (${e1.result().enemyName})`);
   T.enemyAtk = 0; T.enemyMove = 0;
 }
+{
+  const deck = Array.from({ length: 10 }, () => copy('cleave', CARDS, { code: 'a' }));
+  const fx = createFight({ cards: CARDS, fusions: FUSIONS, deck, enemyDef: ENEMIES.conscript, partnerDef: ENEMIES.sentry, hp: 1, maxHp: 100, rand: () => .5 });
+  fx.press('go'); fx.mover.place(1, 1);
+  const hitKit = { id: 'test_hit', name: 'Test', pattern: 'target', windup: 300, dmg: 50, parryable: true, kind: 'physical', range: 'ranged' };
+  fx.attack({ ...hitKit, id: 'test_a' }); fx.attack({ ...hitKit, id: 'test_b' });
+  let threw = null; try { for (let t = 0; t < 800; t += 1000 / 60) fx.update(1000 / 60); } catch (e) { threw = e; }
+  ok(!threw && fx.P.dead && fx.over && !fx.over.won, `two attacks landing on Kit in the same frame end the fight without a crash (${threw ? threw.message : 'no error'})`);
+}
 console.log(fails ? fails + ' FAILED' : 'ALL RULE CHECKS PASSED'); process.exit(fails ? 1 : 0);
