@@ -23,6 +23,7 @@ export function createBoss(x) {
     return true;
   }
   function nextId() {
+    if (s.only && D.seqs[s.only]) return s.only;
     const f = T.bossSeq | 0; if (f > 0 && D.seqs[LETTERS[f - 1]]) return LETTERS[f - 1];
     if (s.queue.length) return s.queue.shift();
     for (let k = 0; k < 8; k++) {
@@ -123,6 +124,7 @@ export function createBoss(x) {
       if (s.seq.t >= s.seq.end && s.seq.evs.every(e => e.done) && !x.mine()) finish();
       return;
     }
+    if (s.pause) return;
     if (s.wait > 0) { s.wait -= dt; return; }
     if (want > s.band) {
       for (let b = s.band + 1; b <= want; b++) s.queue.push(...(phases[b].open || []));
@@ -143,8 +145,14 @@ export function createBoss(x) {
     return true;
   }
 
+  function play(id, keep) {
+    if (!D.seqs[id] || x.E.dead) return false;
+    cancel(); s.wait = 0; s.only = keep ? id : null; s.pause = !keep; begin(id); return true;
+  }
+  function release(stop) { if (stop) cancel(); s.only = null; s.pause = false; }
+
   return {
-    tick, onStanceHit, cancel,
-    get state() { return { band: s.band + 1, seq: s.seq && s.seq.id, wait: s.wait, stance: !!s.stance, log: s.log }; },
+    tick, onStanceHit, cancel, play, release,
+    get state() { return { band: s.band + 1, seq: s.seq && s.seq.id, t: s.seq ? s.seq.t * speed() : 0, wait: s.wait, stance: !!s.stance, log: s.log }; },
   };
 }

@@ -343,6 +343,7 @@ export function createPt(x) {
     if (why) { emit('nope', { slot: i }); emit('banner', { text: why }); return; }
     if (c.id === 'pt_burning_pact') { target = { kind: 'pact', slot: i, cur: hand.findIndex((h, k) => k !== i && h && !isCurse(h)) }; emit('ptTarget', { kind: 'pact' }); return; }
     if (c.id === 'pt_checkmate') { target = { kind: 'mate', slot: i, c: !x.E.dead ? x.E.c : x.efront(), r: !x.E.dead ? x.E.r : 1 }; emit('ptTarget', { kind: 'mate' }); return; }
+    if (c.type === 'attack' && (c.anim === 'slash' || c.anim === 'thrust') && (c.shape === 'ahead1' || c.shape === 'ahead2')) x.blinkIn();
     const seq = c.type === 'attack' ? seqOf(c, cp) : null;
     begin(i, cp, c);
     if (seq) {

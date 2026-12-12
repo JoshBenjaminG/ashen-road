@@ -7,7 +7,7 @@ globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => { const [k, v] = a.replace(/^--/, '').split('='); return [k, v ?? '1']; }));
 const RUNS = +(args.runs || 100), SEED = +(args.seed || 1), WORKERS = +(args.workers || 1), OUT = args.out || 'qa/balance_runs.jsonl';
-const PRESETS = { sharp: { react: 250, sigma: 50, slip: .05, miss: .03 }, average: { react: 330, sigma: 80, slip: .12, miss: .18 }, new: { react: 420, sigma: 110, slip: .2, miss: .32 } };
+const PRESETS = { sharp: { react: 250, sigma: 50, slip: .05, miss: .03, blink: .9 }, average: { react: 330, sigma: 80, slip: .12, miss: .18, blink: .6 }, new: { react: 420, sigma: 110, slip: .2, miss: .32, blink: .25 } };
 const SKILL = { ...PRESETS[args.skill || 'average'] };
 for (const k of Object.keys(SKILL)) if (args[k] != null) SKILL[k] = +args[k];
 const PICK = args.pick || 'random';
@@ -85,10 +85,10 @@ function hitsFrom(c, pc, pr, foes, f) {
 
 function playFight(f, rec) {
   const P = f.P, pt = f.pt;
-  let focusTicks = 0, guardHeld = false, focusHeld = false, plan = null, lastPlay = 0, botMs = 0, dumpT = 0;
+  let focusTicks = 0, guardHeld = false, focusHeld = false, plan = null, lastPlay = 0, botMs = 0, dumpT = 0, blinkUp = false, noBlinkT = 0;
   const tried = new Set();
   const press = a => f.press(a), release = a => f.release(a);
-  const inv = { deflects: 0, guards: 0, steps: 0, focus: 0, drinks: 0, dumps: 0 };
+  const inv = { deflects: 0, guards: 0, steps: 0, focus: 0, drinks: 0, dumps: 0, blinks: 0 };
   const draftAt = i => { if (i < 10) press('s' + i); else { const n = f.draft.hand.length; let d = (i - f.draft.cur + n) % n; while (d-- > 0) press('right'); press('pick'); } };
 
   function doDraft() {
@@ -137,6 +137,13 @@ function playFight(f, rec) {
   const front = () => f.border - 1;
   const enterable = (c, r) => c >= 0 && c <= front() && r >= 0 && r <= 2 && !f.isHole(c, r) && !f.foes.some(F => !F.dead && F.c === c && F.r === r) && !(pt.props || []).some(p => p.c === c && p.r === r && p.hp > 0 && p.live) && !(f.door && f.door.hp > 0 && f.door.c === c && f.door.r === r);
   const fireAt = (c, r) => { const q = f.panAt(c, r); return !!(q && q.k === 'fire'); };
+  const blinkable = c => c.type === 'attack' && (c.anim === 'slash' || c.anim === 'thrust') && (c.shape === 'ahead1' || c.shape === 'ahead2');
+  function blinkTo(pc, pr) {
+    const F = f.foes.filter(G => !G.dead && G.r === pr).sort((a, b) => a.c - b.c)[0]; if (!F) return null;
+    const tc = F.c - 1;
+    if (tc === pc || tc < 0 || f.isHole(tc, pr) || f.foes.some(G => !G.dead && G.c === tc && G.r === pr) || (pt.props || []).some(p => p.c === tc && p.r === pr && p.hp > 0 && p.live) || (f.door && f.door.hp > 0 && f.door.c === tc && f.door.r === pr)) return null;
+    return tc;
+  }
   const DIR = [['up', 0, -1], ['down', 0, 1], ['left', -1, 0], ['right', 1, 0]];
   function bfs(goal) {
     const start = [P.c, P.r], key = (c, r) => c * 3 + r, prev = new Map([[key(...start), null]]), q = [start];
@@ -164,6 +171,11 @@ function playFight(f, rec) {
       if (dt && quiet && !pt.armed.doubleTap && value(hitNow[0].c) >= 60) return play(dt.i);
       return play(hitNow[0].i);
     }
+    const bt = SKILL.blink > 0 && f.gt >= noBlinkT ? blinkTo(P.c, P.r) : null;
+    if (bt != null && tm.m[bt][P.r] > 700 && tm.m[P.c][P.r] > 700 && !fireAt(bt, P.r)) {
+      const b = atks.filter(o => can(o) && blinkable(o.c)).sort((a, b) => value(b.c) - value(a.c))[0];
+      if (b) { if (rng() < SKILL.blink) { press('guard'); blinkUp = true; inv.blinks++; return play(b.i); } noBlinkT = f.gt + 1500; }
+    }
     const echo = opts.find(o => o.c.id === 'pt_echo' && can(o));
     if (echo && quiet && pt.lastAttack) return play(echo.i);
     const mate = opts.find(o => o.c.id === 'pt_checkmate' && can(o));
@@ -173,7 +185,7 @@ function playFight(f, rec) {
       for (let c = 0; c <= front(); c++) for (let r = 0; r < 3; r++) {
         if (!(c === P.c && r === P.r) && !enterable(c, r)) continue;
         if (tm.m[c][r] < 300 || fireAt(c, r)) continue;
-        const v = Math.max(0, ...atks.filter(o => hitsFrom(o.c, c, r, foes, f)).map(o => value(o.c)));
+        const v = Math.max(0, ...atks.filter(o => hitsFrom(o.c, c, r, foes, f)).map(o => value(o.c)), ...(SKILL.blink > 0 && blinkTo(c, r) != null ? atks.filter(o => blinkable(o.c)).map(o => value(o.c) * SKILL.blink) : []));
         if (!v) continue;
         const d = Math.abs(c - P.c) + Math.abs(r - P.r), s = v - d * 15;
         if (!best || s > best.s) best = { c, r, s };
@@ -212,6 +224,7 @@ function playFight(f, rec) {
   }
 
   for (let ms = 0; !f.over; ms += DT) {
+    if (blinkUp) { blinkUp = false; if (!guardHeld) release('guard'); }
     if (f.gt > MAX_MS || ms > MAX_MS * 3) { rec.timeout = true; f.devEnd(false); break; }
     if (f.draft.open) { if (guardHeld) { release('guard'); guardHeld = false; } if (focusHeld) { release('focus'); focusHeld = false; } doDraft(); tried.clear(); tick([]); continue; }
     if (f.dim || f.stop > 0 || f.intro > 0) { tick([]); continue; }

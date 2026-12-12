@@ -5,7 +5,7 @@ const DEFAULTS = {
   windup: 700, hits: 1, gap: 300, dmg: 30, recovery: 400, range: 'melee', fx: 'slash',
   parryable: true, guard: true, seek: false, leave: 'none', leaveMs: 4000,
   dim: false, dimMs: 900,
-  loop: false, loopMs: 1200, own: false,
+  loop: false, loopMs: 1200, own: false, bseq: 'A', bloop: false,
 };
 const PRESETS = [
   ['custom', 'The tiles below'], ['target', "Kit's tile"], ['playerRow', "Kit's row"], ['playerCol', "Kit's column"],
@@ -17,7 +17,46 @@ export function createAttackLab({ el, sfx = {} }) {
   let s = { ...DEFAULTS };
   try { s = { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {} };
-  let since = 0, note = '';
+  let since = 0, note = '', bdef = null, bplay = false, bwant = false, stopWant = false, phaseNo = 1;
+  const esc = t => String(t).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+  function lanes(q) {
+    const out = [];
+    for (const b of q.beats) {
+      if (b.step) { out.push({ kind: 'step', at: b.at, name: { front: 'Step: front', frontRow: "Step: Kit's row", home: 'Step: home' }[b.step] || 'Step' }); continue; }
+      if (b.stance) { out.push({ kind: 'stance', at: b.at || 0, end: (b.at || 0) + b.stance, name: 'Still Water' }); continue; }
+      const mv = (bdef.attacks || []).find(a => a.id === b.move) || {};
+      const danger = mv.parryable === false && mv.guard === false;
+      out.push({ kind: 'hit', at: b.tell, end: Math.max(...b.hits), hits: b.hits, name: mv.name || b.move, lock: b.lock || mv.lock || 'tile', danger, guardable: mv.guard !== false, dmg: mv.dmg });
+    }
+    if (q.enter) out.unshift({ kind: 'step', at: 0, name: { front: 'Enters: front', frontRow: "Enters: Kit's row", home: 'Enters: home' }[q.enter] || 'Enters' });
+    return out;
+  }
+  function timeline() {
+    const q = bdef.seqs[s.bseq]; if (!q) return '';
+    const L = lanes(q), ph = (bdef.phases || [])[phaseNo - 1] || {}, cut = (ph.recCut || {})[s.bseq] || 0;
+    const last = Math.max(0, ...L.map(l => l.end ?? l.at)), rec = Math.max(0, q.rec - cut), span = last + rec || 1, pc = ms => (100 * ms / span).toFixed(2) + '%';
+    const LOCK = { row: "Kit's row", col: "Kit's column", tile: "Kit's tile", tileV: 'Kit\'s tile and above and below', front2: 'two front panels', row0: 'top row', row1: 'middle row', row2: 'bottom row', cross: 'cross on Kit' };
+    const rows = L.map(l => {
+      if (l.kind === 'step') return `<div class="al-lane"><span class="al-lname">${esc(l.name)}</span><div class="al-track"><i class="al-step" style="left:${pc(l.at)}" title="${l.at} ms"></i></div></div>`;
+      if (l.kind === 'stance') return `<div class="al-lane"><span class="al-lname">${esc(l.name)}</span><div class="al-track"><i class="al-bar al-stance" style="left:${pc(l.at)};width:${pc(l.end - l.at)}" title="Stance ${l.at}–${l.end} ms, counter: ${esc((q.counter || {}).move || '')}"></i></div></div>`;
+      const cls = l.danger ? ' al-danger' : l.guardable ? '' : ' al-noguard';
+      return `<div class="al-lane"><span class="al-lname" title="${esc(LOCK[l.lock] || l.lock)}, ${l.dmg} damage${l.danger ? ', step out only' : ''}">${esc(l.name)}</span><div class="al-track"><i class="al-bar${cls}" style="left:${pc(l.at)};width:${pc(Math.max(1, l.end - l.at))}" title="Tell at ${l.at} ms"></i>${l.hits.map(h => `<i class="al-hitmark" style="left:${pc(h)}" title="Hit at ${h} ms"></i>`).join('')}</div></div>`;
+    }).join('');
+    return `<div class="al-tl" data-span="${span}">${rows}<div class="al-lane"><span class="al-lname">Recovery</span><div class="al-track"><i class="al-bar al-rec" style="left:${pc(last)};width:${pc(rec)}" title="${rec} ms${cut ? ` (${q.rec} less ${cut} in phase ${phaseNo})` : ''}"></i></div></div><i class="al-head" hidden></i></div>
+      <p class="al-sub">${last + rec} ms in all: last hit at ${last} ms, then ${rec} ms of recovery. Orange can be guarded or deflected; red and white must be stepped out of.</p>`;
+  }
+  function bossPart() {
+    if (!bdef) return '';
+    const ids = Object.keys(bdef.seqs);
+    if (!ids.includes(s.bseq)) s.bseq = ids[0];
+    const inPhase = id => (bdef.phases || []).findIndex(p => (p.open || []).includes(id) || (p.bag || []).includes(id)) + 1;
+    return `<div class="al-boss"><h4>${esc(bdef.name)}: sequences</h4>
+      ${sel('bseq', 'Sequence', ids.map(id => [id, `${id} · ${bdef.seqs[id].name || id}${inPhase(id) > 1 ? ` · P${inPhase(id)}` : ''}`]), 'Pick one of the boss\'s sequences to see its beats and play it.')}
+      ${timeline()}
+      <div class="al-btns"><button type="button" data-a="bplay" class="go">${bplay ? 'Playing…' : 'Play sequence'}</button><button type="button" data-a="bstop">Stop</button></div>
+      ${tog('bloop', 'Play it again after its recovery')}</div>`;
+  }
 
   function attack() {
     const a = { id: 'lab_attack', name: 'Lab attack', w: 1, windup: s.windup, dmg: s.dmg, parryable: s.parryable, kind: 'physical', range: s.range, fx: s.fx, recovery: s.recovery };
@@ -41,7 +80,7 @@ export function createAttackLab({ el, sfx = {} }) {
 
   function draw() {
     const inst = s.type === 'instant', custom = inst && s.preset === 'custom';
-    el.innerHTML = `<h3>Attack Lab</h3>
+    el.innerHTML = `<h3>Attack Lab</h3>${bossPart()}
       <p class="al-sub">Build an attack and the enemy does it. Kit's side: back column on the left, front on the right.</p>
       ${sel('dim', 'Attack', [['', 'Normal'], ['1', 'Dim: the screen dims and time stops']], 'Dim: before it winds up, the world dims and time stops while the enemy plays its attack (Battle Network). Then the telegraph and the hit go on as usual.')}
       ${s.dim ? num('dimMs', 'Dim for', 100, 4000, 50, 'ms', 'How long the screen stays dim, time stopped.') : ''}
@@ -78,6 +117,8 @@ export function createAttackLab({ el, sfx = {} }) {
       s.tiles = on(c, r) ? s.tiles.filter(([x, y]) => !(x === c && y === r)) : [...s.tiles, [c, r]]; save(); draw(); sfx.select?.(); return; }
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     if (a === 'fire') want = true;
+    if (a === 'bplay') { bwant = true; return; }
+    if (a === 'bstop') { bwant = false; stopWant = true; return; }
     if (a === 'reset') { s = { ...DEFAULTS }; note = ''; save(); draw(); }
     if (a === 'copy') {
       const txt = JSON.stringify(attack(), null, 2);
@@ -94,9 +135,21 @@ export function createAttackLab({ el, sfx = {} }) {
     attack,
     update(fight, dt) {
       if (!fight) return;
-      const labOn = !el.hidden;
+      const labOn = !el.hidden, d = fight.E && fight.E.def && fight.E.def.seqs ? fight.E.def : null;
+      if (d !== bdef) { bdef = d; bplay = bwant = false; draw(); }
       fight.ai = !labOn || s.own;
-      if (!labOn) return;
+      if (!labOn) { if (bplay) { bplay = false; fight.bossRelease(true); } return; }
+      if (bdef && fight.boss) {
+        const B = fight.boss, head = el.querySelector('.al-head'), tl = el.querySelector('.al-tl');
+        if (B.band !== phaseNo) { phaseNo = B.band; draw(); }
+        if (stopWant) { stopWant = false; if (bplay) { bplay = false; fight.bossRelease(true); fight.ai = s.own; draw(); } }
+        if (bwant && fight.bossPlay(s.bseq, s.bloop)) { bwant = false; bplay = true; draw(); }
+        if (bplay) {
+          fight.ai = true;
+          if (!B.seq && !s.bloop) { bplay = false; fight.bossRelease(false); fight.ai = s.own; draw(); }
+        }
+        if (head && tl) { const on = bplay && B.seq === s.bseq; head.hidden = !on; if (on) head.style.left = `calc(var(--lw) + (100% - var(--lw)) * ${Math.min(1, B.t / +tl.dataset.span)})`; }
+      }
       if (fight.busy) { since = 0; return; }
       since += dt;
       if (want || (s.loop && since >= s.loopMs)) { if (fight.attack(attack())) { want = false; since = 0; } }
