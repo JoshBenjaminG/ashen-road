@@ -43,7 +43,21 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 .al-row input[type=number]{width:72px}.al-row select{max-width:170px}.al-tog{grid-template-columns:1fr auto}
 .al-grid{display:grid;grid-template-columns:repeat(3,34px);gap:4px;margin:4px 0 8px;justify-content:start}
 .al-cell{width:34px;height:34px;padding:0!important;border:2px solid #2f6f78!important;background:#0e1a1e!important;border-radius:2px}.al-cell.on{background:#ff5a3a!important;border-color:#ffb08a!important}
-.al-btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.al-note{color:var(--gold);font-size:12px;min-height:1em;margin:6px 0 0}.al-copy{width:100%;height:150px;font:11px monospace;margin-top:6px}
+.al-btns{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px}.al-note{color:var(--gold);font-size:12px;min-height:1em;margin:6px 0 0}.al-boss{border:1px solid var(--line);border-radius:3px;padding:6px 8px 8px;margin:4px 0 10px;background:rgba(0,0,0,.18)}
+.al-boss h4{margin:0 0 4px;font:500 13px "Pixelify Sans",monospace;color:var(--gold)}
+.al-tl{--lw:92px;position:relative;margin:6px 0 2px}
+.al-lane{display:grid;grid-template-columns:var(--lw) 1fr;align-items:center;height:16px}
+.al-lname{font-size:11px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:4px}
+.al-track{position:relative;height:10px;background:rgba(255,255,255,.05);border-radius:2px}
+.al-bar{position:absolute;top:2px;height:6px;background:#ff9a2a;border-radius:1px;min-width:2px}
+.al-bar.al-danger{background:repeating-linear-gradient(90deg,#ff2a1a 0 4px,#fff 4px 6px)}
+.al-bar.al-noguard{background:#ff5a3a}
+.al-bar.al-stance{background:#5aa8ff}
+.al-bar.al-rec{background:rgba(120,200,140,.55)}
+.al-hitmark{position:absolute;top:-2px;width:2px;height:14px;background:#fff;transform:translateX(-1px)}
+.al-step{position:absolute;top:1px;width:8px;height:8px;background:#c9a060;transform:translateX(-4px) rotate(45deg)}
+.al-head{position:absolute;top:0;bottom:0;width:2px;background:var(--gold);pointer-events:none;box-shadow:0 0 4px var(--gold)}
+.al-copy{width:100%;height:150px;font:11px monospace;margin-top:6px}
 #rack details{border-bottom:1px solid var(--line);padding:6px 0}
 #rack summary{font:500 15px "Pixelify Sans",monospace;color:var(--gold);cursor:pointer;padding:4px 0}
 .rk{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:5px 0;font-size:13px;color:var(--muted)}

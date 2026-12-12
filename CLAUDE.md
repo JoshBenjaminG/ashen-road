@@ -68,7 +68,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 - **Guard:** hold guard to reduce damage. Each guarded hit fills your **posture** bar, and when it's full your posture breaks and you stagger.
 - **Deflect:** guard pressed just before impact. You take no damage and the enemy's posture goes up.
 - **Blockstun:** short after a melee hit, long after a ranged one. Each attack's `recovery` decides whether you act first.
-- **Blink strike:** guard + a melee card (kick or palm) in the enemy's row.
+- **Blink strike:** guard + a close melee card (slash or thrust; Playtest cards that reach one or two tiles ahead) in the enemy's row.
 
 ## Tone and art
 - **Style:** HD-2D, like Octopath Traveler. Characters, props and textures are hard-edged pixel art: no smoothing, with ordered dithering. The 3D world's light is soft: bloom, depth of field, fog and smooth lighting are welcome. Art pixels sit on a 480×270 grid; the 3D world is drawn at the render scale (`renderScale`, 2× by default) times that, so the pixel art stays hard-edged while light, fog and blur get smoother, then scaled up with nearest-neighbour.

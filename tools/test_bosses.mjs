@@ -83,6 +83,15 @@ for (const id of ['architect', 'blind_ronin', 'hollow_sovereign']) {
     `${ENEMIES[id].name}: two minutes play the openers, change phase twice and reach every sequence without errors (${threw ? threw.message : seen.join('')})`);
   ok(!seen.some((s, i) => i && s === seen[i - 1] && ENEMIES[id].seqs[s].noRepeat), `${ENEMIES[id].name}: no sequence marked never-repeat comes twice in a row`);
 }
+{ const f = boss('blind_ronin', { at: [0, 1] }); f.bossPlay('B', false); const seen = new Set();
+  for (let t = 0; t < 9000; t += DT) { f.update(DT); if (f.boss.seq) seen.add(f.boss.seq); }
+  ok(seen.size === 1 && seen.has('B') && !f.boss.seq, `Attack Lab: playing one sequence runs it once, then the boss holds (${[...seen]})`);
+  f.bossPlay('A', true); const seen2 = []; let last = null;
+  for (let t = 0; t < 12000; t += DT) { f.update(DT); const q = f.boss.seq; if (q && q !== last) seen2.push(q); last = q; }
+  ok(seen2.length >= 3 && seen2.every(q => q === 'A'), `Attack Lab: on a loop it repeats only that sequence (${seen2.join('')})`);
+  f.bossRelease(true); ok(!f.boss.seq, 'Attack Lab: Stop ends it');
+  const seen3 = new Set(); for (let t = 0; t < 12000; t += DT) { f.update(DT); if (f.boss.seq) seen3.add(f.boss.seq); }
+  ok(seen3.size >= 2, `and the boss goes back to its own sequences (${[...seen3]})`); }
 T.bossSeq = 0; T.bossPhase = 0;
 console.log(fails ? fails + ' FAILED' : 'ALL BOSS CHECKS PASSED');
 process.exit(fails ? 1 : 0);

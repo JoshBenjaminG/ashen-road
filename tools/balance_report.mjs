@@ -117,7 +117,7 @@ function analyse(runs) {
   for (const kind of ['fight', 'elite', 'boss']) {
     const fs = ok.flatMap(r => r.fights).filter(f => (f.kind === 'event' ? 'fight' : f.kind) === kind);
     fightShape[kind] = { n: fs.length, seconds: r1(mean(fs.map(f => f.ms)) / 1000), secondsP10: r1(pct(fs.map(f => f.ms), .1) / 1000), secondsP90: r1(pct(fs.map(f => f.ms), .9) / 1000),
-      takenMean: r0(mean(fs.map(f => f.taken))), noDamagePct: r1(100 * mean(fs.map(f => (f.taken === 0 ? 1 : 0)))), cardsPlayed: r1(mean(fs.map(f => f.plays || 0))), focusPerFight: r1(mean(fs.map(f => f.bot ? f.bot.focus : 0))) };
+      takenMean: r0(mean(fs.map(f => f.taken))), noDamagePct: r1(100 * mean(fs.map(f => (f.taken === 0 ? 1 : 0)))), cardsPlayed: r1(mean(fs.map(f => f.plays || 0))), focusPerFight: r1(mean(fs.map(f => f.bot ? f.bot.focus : 0))), blinksPerFight: r1(mean(fs.map(f => (f.bot && f.bot.blinks) || 0))) };
   }
   const deckSize = r1(mean(ok.map(r => (r.fights.at(-1) || { deck: [] }).deck.length)));
   return { overall: { ...overall, finalDeckSize: deckSize }, fightShape, enemies: enemyRows, cards: cardRows, relics: relicRows, curses: curseRows, combos, bigHits: bigHits.slice(0, 10) };

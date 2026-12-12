@@ -40,10 +40,13 @@ with sync_playwright() as p:
     if ev('__hd.music.current') != 'menu': fails.append(f"the menu should play its song: {ev('__hd.music.current')}")
     ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=new]').click()"); pg.wait_for_timeout(120)
     if not ev('__hd.wipe.active') or ev('__hd.screens.current') != 'menu': fails.append('New Run should start the wipe with the menu still up')
-    pg.wait_for_timeout(900)
+    try: pg.wait_for_function("__hd.screens.current === 'oath' && !__hd.wipe.active", timeout=6000)
+    except Exception: pass
     if ev('__hd.screens.current') != 'oath': fails.append(f"after the wipe the Oath should show, got {ev('__hd.screens.current')}")
     if ev('__hd.music.want') is not None: fails.append(f"the menu's song should fade out once you leave the menu: {ev('__hd.music.want')}")
-    ev('__hd.T.wipeMs = 40'); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
+    ev('__hd.T.wipeMs = 40'); pg.keyboard.press('Escape')
+    try: pg.wait_for_function("__hd.screens.current === 'menu' && !__hd.wipe.active", timeout=6000)
+    except Exception: pass
     if ev('__hd.screens.current') != 'menu': fails.append('Esc on the Oath should go back to the menu')
     ev("document.querySelector('.scr [data-a=settings]').click()"); pg.wait_for_timeout(300)
     if ev('__hd.screens.overlay') != 'settings': fails.append('Settings should open over the menu')

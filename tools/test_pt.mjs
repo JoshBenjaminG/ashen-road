@@ -270,4 +270,17 @@ const R = id => 'pt_relic_' + id, relicState = (f, id) => f.pt.relics.find(r => 
   const miss = () => { f.press('s' + f.hand.findIndex(Boolean)); run(f, 200); run(f, 20, ['right']); run(f, 20); f.press('use'); run(f, 3300); };
   const a = dealt(f, miss), b = dealt(f, miss);
   ok(a === 125 && b === 0, `Hourglass Heart: a missed Checkmate beside the foe deals 125, once per fight (${a}, ${b})`); }
+{ const f = mk(['pt_long_sword'], { at: [0, 1], foe: [4, 1] }); f.press('guard'); f.press('s0'); run(f, 120); f.release('guard');
+  const ev = f.events.splice(0), b = ev.find(e => e.k === 'blink' && e.who === 'p'), hit = 20 * ENEMIES.conscript.hp - f.E.hp;
+  run(f, 400); ok(b && b.to[0] === 3 && hit === CARDS.pt_long_sword.dmg && f.P.c === 0 && f.P.r === 1 && f.stats.blinks === 1, `Blink strike: guard + Long Sword in the enemy's row blinks beside it, hits for ${hit} and returns home (${f.P.c},${f.P.r})`); }
+{ const f = mk(['pt_hammer'], { at: [0, 1], foe: [4, 1] }); f.press('guard'); f.press('s0'); run(f, 120); f.release('guard');
+  ok(f.events.some(e => e.k === 'blink' && e.who === 'p'), 'Blink strike: Hammer (thrust, one ahead) blinks too'); }
+{ const f = mk(['pt_long_sword'], { at: [0, 1], foe: [4, 1] }); f.press('s0'); run(f, 120);
+  ok(!f.events.some(e => e.k === 'blink') && f.P.c === 0, 'Blink strike: without guard, Long Sword just swings where Kit stands'); }
+{ const f = mk(['pt_cannon', 'pt_wide_sword'], { at: [0, 1], foe: [4, 1] }); f.press('guard'); f.press('s0'); run(f, 300); f.press('s1'); run(f, 300); f.release('guard');
+  ok(!f.events.some(e => e.k === 'blink'), 'Blink strike: Cannon and Wide Sword never blink'); }
+{ const f = mk(['pt_long_sword'], { at: [0, 1], foe: [4, 1] }); f.breakPanel(3, 1, 9000); f.press('guard'); f.press('s0'); run(f, 120); f.release('guard');
+  ok(!f.events.some(e => e.k === 'blink') && f.P.c === 0, "Blink strike: no blink onto a hole beside the enemy"); }
+{ const f = mk(['pt_long_sword'], { at: [0, 1], foe: [4, 1], foe2: [3, 1] }); f.press('guard'); f.press('s0'); run(f, 120); f.release('guard');
+  const b = f.events.find(e => e.k === 'blink' && e.who === 'p'); ok(b && b.to[0] === 2, `Blink strike: with two enemies in the row it blinks beside the nearer one (${b && b.to})`); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);
