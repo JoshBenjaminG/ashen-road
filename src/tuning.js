@@ -92,7 +92,7 @@ export const GROUPS = [
     { k: 'emberChance', d: .25, min: 0, max: 1, step: .01, u: '', hint: 'Chance per Focus, while under the gate.' },
     { k: 'emberCritAt', d: .25, min: 0, max: 1, step: .01, u: '', hint: 'Share of max HP below which it is critical: the camera version plays and it deals +10%.' },
     { k: 'emberCutinMs', d: 700, min: 200, max: 3000, step: 50, u: 'ms', hint: 'How long the cut-in stops time.' },
-    { k: 'emberCamMs', d: 1100, min: 200, max: 4000, step: 50, u: 'ms', hint: 'How long the critical version stops time: the cut-in, then the camera pushes in.' },
+    { k: 'emberCamMs', d: 1600, min: 200, max: 4000, step: 50, u: 'ms', hint: 'How long the critical version stops time: the cut-in, then the camera pushes in.' },
     { k: 'emberZoom', d: .3, min: 0, max: .8, step: .05, u: '', hint: 'Critical version, the wind-up: how far the camera closes in on Kit after the cut-in.' },
     { k: 'emberWhipZoom', d: .4, min: 0, max: .85, step: .05, u: '', hint: 'Critical version, the impact: how far the camera closes in on the enemy it whips to.' },
     { k: 'emberWhipMs', d: 120, min: 0, max: 600, step: 10, u: 'ms', hint: 'How long the whip from Kit to the enemy takes. 0: a hard cut.' },
