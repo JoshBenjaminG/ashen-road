@@ -11,7 +11,7 @@ export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 2
 export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [], gold = 0, relics = [], partnerDef = null, partnerHp = null }) {
+export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [], gold = 0, relics = [], partnerDef = null, partnerHp = null, lab = false }) {
   const ev = [];
   const emit = (k, o = {}) => ev.push(foes.length > 1 && E !== foes[0] ? { ...o, k, fi: foes.indexOf(E) } : { ...o, k });
   const mod = k => mods[k] || 0;
@@ -67,7 +67,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   const cap = flaskCap ?? T.flasks + mod('flasks'), FL = { n: Math.max(0, Math.min(cap, flaskNow ?? cap)), cap, drinkT: -1, healed: false };
   if (mod('guardStart')) { P.guard = Math.min(.9, mod('guardStart')); P.guardT = 5000; }
-  let dimT = 0, dimMs = 0, dimA = null, dimFoe = null;
+  let dimT = 0, dimMs = 0, dimA = null, dimFoe = null, dimP = null, emberDealt = false;
   let aiOn = true;
   let nextDraw = 0, silenceNext = false; const removed = [];
   let focusHeld = false, focusP = -1, boutT = 0, bouts = 0, nrWarned = false;
@@ -348,8 +348,20 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (open.length > take) emit('banner', { text: `Lost Hour: ${open.length - take} fewer card${open.length - take === 1 ? '' : 's'}` });
     for (let i = draft.hand.length - 1; i >= n; i--) if (!draft.hand[i]) draft.hand.splice(i, 1);
     if (nextDraw) { dealIn(drawN(nextDraw)); nextDraw = 0; }
+    offerEmber();
     draft.discarding = 0; draft.thenDraw = 0;
     draft.sel = []; draft.src = -1; draft.msg = ''; draft.cur = Math.max(0, draft.hand.findIndex(x => x));
+  }
+  function offerEmber() {
+    if (!pt || !T.emberOn || !cards.pt_last_ember) return;
+    const has = [...draft.hand, ...hand].some(cp => cp && cp.id === 'pt_last_ember');
+    if (lab && T.emberLab) { if (!has) { draft.hand.push(copy('pt_last_ember', cards, { rand })); emit('emberDeal'); } return; }
+    if (emberDealt || has || P.hp / P.max >= T.emberGate || rand() >= T.emberChance) return;
+    emberDealt = true; draft.hand.push(copy('pt_last_ember', cards, { rand })); emit('emberDeal');
+  }
+  function playerStop(ms, info = {}) {
+    dimT = dimMs = Math.max(1, ms); dimA = null; dimFoe = null; dimP = info;
+    emit('dim', { ...info, ms: dimMs, player: true });
   }
   const picked = () => draft.sel.map(i => draft.hand[i]);
   function dealIn(cps) { for (const cp of cps) { const k = draft.hand.indexOf(null); if (k >= 0) draft.hand[k] = cp; else draft.hand.push(cp); } }
@@ -483,6 +495,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   function press(a) {
     if (over) return;
+    if (dimP && dimT > 0) return;
     if (draft.open) {
       if (pt && pt.draftPress(a)) return;
       if (a === 'left' || a === 'prev') draftMove(-1); else if (a === 'right' || a === 'next') draftMove(1);
@@ -560,6 +573,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (over) { overT += dt; return; }
     if (dimT > 0) {
       dimT -= dt; if (dimT > 0) return;
+      if (dimP) { dimT = 0; dimP = null; emit('dimEnd', { player: true }); return; }
       dimT = 0; const a = dimA, F = dimFoe || foes[0]; dimA = null; dimFoe = null; withFoe(F, () => { emit('dimEnd'); if (a && !E.dead && !P.dead) enemyAttack(a, 0, true, true); }); return;
     }
     if (stop > 0) { stop = Math.max(0, stop - dt); return; }
@@ -622,7 +636,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   pt = createPt({
     P, get E() { return E; }, setE: F => { E = F; }, foes, foeAt, nearestFoe, PAN, hand, draft, later, emit, cards, def, rand, stats, relics,
     gt: () => gt, isHole, panAt, crackTile, breakTile, blinkIn, occupied, doorAt, front, efront, mover, stepOff, steal, hitEnemy, addPosture, gainBlock, selfHurt, hurtPlayer,
-    drawN, dealIn, takeOut, finishDiscard, castSpell, cancelFocus,
+    drawN, dealIn, takeOut, finishDiscard, castSpell, cancelFocus, playerStop,
     get discard() { return discard; }, get exhausted() { return exhausted; }, drawPile: () => draw, gold: () => gold,
     nextSel: i => { for (let k = 1; k < 5; k++) { const j = (i + k) % 5; if (hand[j]) { sel = j; break; } } },
     addNextDraw: n => { nextDraw += n; }, held: () => lastHeld, strike: k => STRIKE[k] || 0,
@@ -646,7 +660,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     attack(a) { if (over || draft.open || E.dead || E.broken > 0 || P.dead || !a) return false; enemyAttack(a); return true; },
     get ai() { return aiOn; }, set ai(v) { aiOn = !!v; },
     get busy() { return dimT > 0 || warns.length > 0 || enemyBusy() || !!E.home || later.some(l => l.enemy); },
-    get dim() { return dimT > 0 ? { t: dimT, ms: dimMs, atk: dimA, foe: dimFoe } : null; },
+    get dim() { return dimT > 0 ? { t: dimT, ms: dimMs, atk: dimA, foe: dimFoe, player: dimP } : null; },
+    skipStop() { if (dimP && dimT > 0) dimT = Math.min(dimT, 1); },
     get silencing() { return silenceNext; },
     picked, room, compatible, isHole, panAt,
     press, release, update, events: ev,
