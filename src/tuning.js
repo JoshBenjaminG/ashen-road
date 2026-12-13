@@ -268,6 +268,7 @@ export const GROUPS = [
     { k: 'mapFog', d: 0, t: 'tog', hint: 'The grid map\'s fog of war: tiles three or more columns ahead of yours are hidden. The boss always shows.' },
     { k: 'mapPitch', d: 89, min: 45, max: 89.5, step: .5, u: '°', hint: 'The grid map: how straight down the camera looks at the board. 90 would be straight down.' },
     { k: 'mapFit', d: 1.12, min: .8, max: 1.8, step: .02, u: '×', hint: 'The grid map: room around the board, the start and the boss. Higher is further out.' },
+    { k: 'mapSeam', d: 1, t: 'tog', hint: 'The grid map: picking a fight tile glides the camera down into the fight (mapCamMs) with no screen wipe, and a won fight goes to its reward with no wipe either. Off: the wipe as before.' },
     { k: 'mapCamMs', d: 650, min: 0, max: 2000, step: 25, u: 'ms', hint: 'The grid map: how long the camera takes to rise overhead after a floor.' },
     { k: 'mapSwitch', d: .45, min: 0, max: 1, step: .05, hint: 'The grid map: the chance, per pair of neighbouring lanes per column, of a link that lets you change lanes. 0 keeps every lane straight; 1 links every pair.' },
     { k: 'mapLinkGap', d: .25, min: 0, max: 1, step: .05, hint: 'The grid map: how far each route line stops short of a tile\'s centre, in tiles.' },

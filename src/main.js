@@ -125,12 +125,14 @@ let fight = null, foeSprite = null, foe2Sprite = null, fightFoe2 = null, mode = 
 window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, cutin, cardLab, died, rewind, gridmap };
 window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop; window.__hd.hud = hud;
 
-function setMode(m) { document.getElementById('bossline').hidden = true;
+let glide = null, seamLayer = null;
+function setMode(m, seam = false) { document.getElementById('bossline').hidden = true;
   if (m !== mode) { impact.stop(); clash.skip(); cutin.skip(); died.stop(); rewind.stop(); rig.release(1); }
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
-  hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab'; if (m !== 'lab') closeCardLab();
-  if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
+  hudEl.hidden = !inFight || seam; handEl.hidden = true; pickEl.hidden = m !== 'lab'; if (m !== 'lab') closeCardLab();
+  if (inFight && seam) { gridmap.exit(T.mapCamMs, () => kitSprite.root.position); rig.top(false); }
+  else if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight; if (foe2Sprite) foe2Sprite.root.visible = inFight;
 }
@@ -187,8 +189,9 @@ runner = createRunner({
   mapStyle: () => mapStyle,
   ui: {
     show(name, p) {
-      const cur = screens.current, leaving = mode !== 'screen' || (cur === 'map' && name !== 'map') || (cur === 'menu' && name === 'oath')
-        || (MENU_SCENE.has(name) && cur && !MENU_SCENE.has(cur));
+      const seamOut = !!T.mapSeam && mode === 'fight' && name === 'reward' && mapStyle === 'grid';
+      const cur = screens.current, leaving = !seamOut && (mode !== 'screen' || (cur === 'map' && name !== 'map') || (cur === 'menu' && name === 'oath')
+        || (MENU_SCENE.has(name) && cur && !MENU_SCENE.has(cur)));
       const snap = leaving || mode !== 'screen' || !cur || MENU_SCENE.has(cur);
       if (name === 'map') p = gridProps(p);
       goes(() => { setMode('screen'); screens.show(name, p); if (name === 'menu') menuShown(); gridFor(name, p, snap); }, leaving);
@@ -199,14 +202,18 @@ runner = createRunner({
     settings: () => openSettings(),
   },
   startFight(o, onEnd) {
-    goes(() => { setMode('fight'); useStage(o.stage || ACTS[0].stage);
+    const seam = !!T.mapSeam && mode === 'screen' && screens.current === 'map' && gridmap.active && !screens.overlay;
+    const begin = () => { setMode('fight', seam); useStage(o.stage || ACTS[0].stage);
       beginFight(o.enemyId, { deck: o.deck, gold: o.gold, relics: o.relics, mods: o.mods, hp: o.hp, maxHp: o.maxHp, flaskCap: o.flaskCap, flaskNow: o.flaskNow, door: o.door,
-        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult, partnerId: o.partnerId }, out => onEnd(out), !!T.flipHalf && !!o.half && o.kind !== 'boss');
-      if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage });
-      cues.fightStart(o.enemyId); }, true);
+        enemyHpMult: o.enemyHpMult, enemyDmgMult: o.enemyDmgMult, partnerId: o.partnerId }, out => onEnd(out), !!T.flipHalf && !!o.half && o.kind !== 'boss'); };
+    const intro = () => { if (T.clashOn) clash.play(o.enemyId, { stage: o.stage || ACTS[0].stage }); cues.fightStart(o.enemyId); };
+    if (!seam) { goes(() => { begin(); intro(); }, true); return; }
+    seamLayer = stageEl.querySelector('.scr:not(.ovl)'); if (seamLayer) seamLayer.classList.add('seam-out');
+    begin(); glide = { t: 0, ms: Math.max(1, T.mapCamMs), done: intro };
   },
 });
 window.__hd.runner = runner;
+window.__hd.glide = () => glide && { t: glide.t, ms: glide.ms };
 
 const ORDER = [...new Set([...ENCOUNTERS.normal, ...(ENCOUNTERS.elite || []), ...(ENCOUNTERS.boss || []), ...Object.keys(ENEMIES)])];
 const foeSel = document.getElementById('foeSel');
@@ -398,6 +405,10 @@ function tick(dt) {
   const inp = input.poll();
   if (wipe.covering) return;
   if (intro.active) { if (inp.menu.length) intro.skip(); return; }
+  if (glide) {
+    if (fight && inFight()) for (const a of inp.released) fight.release(a);
+    return;
+  }
   if (clash.active) {
     for (const a of inp.menu) if (a === 'confirm' || a === 'esc' || a === 'back' || a === 'pause') clash.skip();
     if (fight && inFight()) for (const a of inp.released) fight.release(a);
@@ -446,12 +457,12 @@ function frame(now) {
   acc += dt * ws; impact.update(dt);
   clash.update(wipe.covering ? 0 : dt); cutin.update(dt); died.update(dt); rewind.update(dt);
   if (clash.shake) rig.hold(clash.shake);
-  cues.pump(!wipe.covering && !intro.active && !clash.active);
+  cues.pump(!wipe.covering && !intro.active && !clash.active && !glide);
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);
   while (acc >= STEP) { acc -= STEP; time += STEP; tick(STEP); }
   player.update(dt);
   if (clash.active) clashWas = true; else if (clashWas) { clashWas = false; hud.holdDraft(T.drawAfterClash); }
-  const live = fight && inFight(), paused = live && (!!screens.overlay || player.active || clash.active);
+  const live = fight && inFight(), paused = live && (!!screens.overlay || player.active || clash.active || !!glide);
   if (fight) for (const e of fight.events.splice(0)) if (live) { view.onEvent(e, fight); ptView.onEvent(e, fight);
     if (!(T.youDiedOn && e.k === 'banner' && e.text === 'Fallen')) hud.onEvent(e, fight);
     if (e.k === 'fallen' && T.youDiedOn) died.play();
@@ -512,7 +523,8 @@ function frame(now) {
   stage.update(wdt, time, rig.camera);
   air.update(wdt, time);
   if (live && mode === 'lab') { attackLab.update(fight, dt); cardLab.update(fight); }
-  if (live) { if (clash.active) view.place(fight);
+  if (live) { if (clash.active || glide) view.place(fight);
+    if (glide) { const ks = gridmap.active ? gridmap.kitScale : 1; kitSprite.root.visible = ks > 0; kitSprite.pivot.scale.set(ks, ks, 1); }
     if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time); bossLine(fight);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }
     foeSprite.update(rig.camera, pitch); if (foe2Sprite) foe2Sprite.update(rig.camera, pitch);
@@ -526,7 +538,15 @@ function frame(now) {
   }
   kitSprite.update(rig.camera, pitch);
   if (gridmap.active) { rig.camera.updateMatrixWorld(); gridmap.update(dt, time, rig.camera);
-    if (mode === 'screen' && screens.current === 'map') gridmap.layout(stageEl.querySelector('.scr:not(.ovl)'), canvas, rig.camera, rig.topAmount); }
+    if (mode === 'screen' && screens.current === 'map') { const L = stageEl.querySelector('.scr:not(.ovl)'); gridmap.layout(L, canvas, rig.camera, rig.topAmount);
+      if (!gridmap.busy && L) { const el = L.querySelector('.gnode:hover') || L.querySelector('.gnode.is-focus'); gridmap.look(el ? { c: +el.dataset.gc, r: +el.dataset.gr } : null); } } }
+  if (glide) {
+    glide.t += dt; if (seamLayer && seamLayer.isConnected) gridmap.layout(seamLayer, canvas, rig.camera, rig.topAmount);
+    if (glide.t >= glide.ms + 80 || mode !== 'fight') {
+      const g = glide; glide = null; if (seamLayer) seamLayer.classList.remove('seam-out'); seamLayer = null;
+      if (mode === 'fight') { screens.hide(); hudEl.hidden = false; g.done(); }
+    }
+  }
   impact.paint();
   pipe.render(stage.scene, rig.camera, rig.focusDist(), fs < 1 ? { ...stage.post, satMul: 1 - T.focusGrey * (1 - fs) } : stage.post);
   fpsTick(now);

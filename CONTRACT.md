@@ -187,6 +187,9 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### The grid map's 3D side (`src/render/gridmap.js`, `src/render/chibi.js`)
 `createGridMap({ scene, air, palette })` returns `{ enter(tile, instant, kitPos), leave(), hop(tile, done), update(dt, time, camera), layout(layerEl, canvas, camera, te), active, busy, kitScale }`. A tile is `{ c, r }` (the start is `c: -1`, the boss `c: 6`); `tileOfNode(node)` gives a map node's. `hop` returns false while one is under way; `done` runs once the head has landed. The camera rig's `top(on, instant)` and `topAmount` (0..1) rise overhead and back. `chibi.js`: `chibiCanvas(palette)` and `chibiURL(palette)`, the placeholder head (18×16) in Kit's palette roles.
+- `look(tile)`: Kit's head looks toward that tile (its pupils move to the matching corner or side of each eye; `null` or her own tile looks straight ahead). `main.js` calls it every frame on the map with the tile under the mouse, else the focused tile. `drawChibi(canvas, palette, look)` in `chibi.js` draws the head with `look: { x, y }` (each -1, 0 or 1).
+- `exit(ms, kitPos)` is the way out into a fight with `mapSeam` on: the head pops away while Kit's sprite grows back in on her fight tile (`kitScale`), over `ms`; then the map leaves on its own. `exiting` is true meanwhile.
+- **Seamless fights (`mapSeam`, on):** picking a fight tile on the grid map doesn't wipe. `startFight` builds the fight at once, the camera comes down from overhead over `mapCamMs` (`rig.top(false)`), the map's layer fades, and the fight and its HUD hold still (`window.__hd.glide()` is `{ t, ms }` meanwhile). When it lands, the clash and the fight's cues start. A won fight goes to its reward with no wipe either, and the camera rises back to the map from there as before.
 - Getters: `current` (the base screen), `overlay` (the top overlay), `focused`.
 
 ### Input (`src/input.js`)
