@@ -205,7 +205,10 @@ with sync_playwright() as p:
     if pos() != [1, 1]: fails.append(f'a tap during a step was buffered: {pos()}, want [1,1]')
     pg.keyboard.down('ArrowLeft'); pg.wait_for_timeout(330); pg.keyboard.up('ArrowLeft'); pg.wait_for_timeout(400)
     if pos() != [0, 1]: fails.append(f'held left -> {pos()}, want [0,1]')
-    pg.keyboard.down('ArrowDown'); pg.wait_for_timeout(500); pg.keyboard.up('ArrowDown'); pg.wait_for_timeout(300)
+    pg.keyboard.down('ArrowDown')
+    try: pg.wait_for_function('__hd.fight.mover.r === 2 && !__hd.fight.mover.busy()', timeout=4000, polling=20)
+    except Exception: pass
+    pg.wait_for_timeout(300); pg.keyboard.up('ArrowDown'); pg.wait_for_timeout(300)
     if pos() != [0, 2]: fails.append(f'held down -> {pos()}, want [0,2] (stops at the edge)')
     ev("""(() => { const f = __hd.fight; f.mover.place(2, 1); Object.assign(f.E, { c: 3, x: 3, r: 1, y: 1, mt: 1 });
       f.hand[0] = { uid: 9001, id: 'cleave', up: false, code: 'a' }; })()""")
