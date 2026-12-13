@@ -211,6 +211,9 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 ### The cut-in (`src/ui/cutin.js`)
 `createCutin({ stageEl, src })` returns `{ play({ title, ms, stage, onEnd }), update(realDt), skip(), active, state() }`: a band in the stage's clash colours (`BAND`, exported by `clash.js`) with Kit's portrait (`assets/kit_cutin.png`, built from `tools/src/cutin/` by `python3 tools/cutin.py`) and the card's name. `main.js` plays it on Kit's `dim`: for the `camera` tier it runs for all but the last 450 ms, then `rig.zoom` closes on Kit and her row (`emberZoom`). Confirm, back or pause during the stop skip it.
 
+### The Card Lab (`src/ui/cardlab.js`)
+`createCardLab({ el, cards, icons, critAt, onGive, onHp })` is the Testing Grounds' Card Lab panel (the Card Lab button). It lists every card (only Playtest 02 cards when `pt02` is on), searchable, base or upgraded. Clicking one calls `onGive(id, up)`: `main.js` puts a fresh copy in the first empty hand slot, or the selected slot when the hand is full. The HP buttons and slider call `onHp(share)`: Kit's HP is set at once, and `hp` (kept in `localStorage`) is the share every Testing Grounds restart starts at. The panel shows when Kit is critical (below `critAt()`).
+
 ### Impact frames (`src/render/impact.js`)
 `createImpact({ stageEl, canvas, camera, scene, fighters })` returns `{ fire(worldPos), update(realDt), paint(), scale, style, active, stop() }`. `main.js` fires it on the fight's `break` and `pbreak` events (Tuning: `impactOn`, `impactBreak`, `impactPBreak`), multiplies the world's clock (the fight's steps, the view, the stage, the air) by `scale` while the slow-down lasts, and calls `paint()` after the sprites' own updates, which draws the fighters black and keeps everything else hidden during the frames. The negative is a CSS `invert` on the canvas; the lines are a 480×270 canvas (`.impact`) between the picture and the HUD. `window.__hd.impact` is the live object.
 
