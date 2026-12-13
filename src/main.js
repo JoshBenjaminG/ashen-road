@@ -241,6 +241,12 @@ const hitSliders = [];
 const flipHalfEl = document.getElementById('flipHalf'), showFlipHalf = () => { flipHalfEl.checked = !!T.flipHalf; };
 flipHalfEl.addEventListener('change', () => { setT('flipHalf', flipHalfEl.checked ? 1 : 0); refreshRack('flipHalf'); flipHalfEl.blur(); });
 hitSliders.push(showFlipHalf); showFlipHalf();
+const kickBtn = document.getElementById('kickBtn'), kickDmgEl = document.getElementById('kickDmg'), kickDmgOut = document.getElementById('kickDmgOut');
+const showKick = () => { const on = !!T.kickOn; kickBtn.textContent = 'Kick: ' + (on ? 'On' : 'Off'); kickBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); kickDmgEl.value = T.kickDmg; kickDmgOut.textContent = T.kickDmg; kickDmgEl.disabled = !on; writeLegend(legendEl, input.controls); };
+kickBtn.addEventListener('click', () => { setT('kickOn', T.kickOn ? 0 : 1); refreshRack('kickOn'); showKick(); kickBtn.blur(); });
+kickDmgEl.addEventListener('input', () => { setT('kickDmg', Math.max(0, Math.min(100, +kickDmgEl.value | 0))); refreshRack('kickDmg'); showKick(); });
+kickDmgEl.addEventListener('change', () => kickDmgEl.blur());
+hitSliders.push(showKick); showKick();
 rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
 rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
@@ -300,7 +306,7 @@ muteBtn.addEventListener('click', () => { setT('sound', T.sound ? 0 : 1); showMu
 showMute();
 function openSettings() {
   const opt = { sound: T.sound, volume: T.volume, music: T.music, rumble: T.rumble };
-  screens.push('settings', { controls: input.controls, actions: ACTIONS.filter(a => a.id !== 'dodge' || T.dodgeOn), opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k === 'sound') showMute(); if (k !== 'rumble') SFX.ui?.(); } });
+  screens.push('settings', { controls: input.controls, actions: ACTIONS.filter(a => (a.id !== 'dodge' || T.dodgeOn) && (a.id !== 'kick' || T.kickOn)), opt, fullscreen, setOpt(k, v) { setT(k, v); opt[k] = v; if (k === 'sound') showMute(); if (k !== 'rumble') SFX.ui?.(); } });
 }
 function selectedCard() { if (!fight) return null; return fight.draft.open ? fight.draft.hand[fight.draft.cur] : fight.hand[fight.sel]; }
 function openPause() {

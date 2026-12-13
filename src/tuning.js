@@ -20,6 +20,11 @@ export const GROUPS = [
     { k: 'dashMs', d: 320, min: 120, max: 1000, step: 20, u: 'ms', hint: 'Dash: how long Kit stays at the end of the row before she is back where she started.' },
     { k: 'blinkCd', d: 2500, min: 0, max: 8000, step: 100, u: 'ms', hint: 'After a blink strike, how long before Kit can blink strike again. 0: no wait.' },
   ]},
+  { h: 'Basic kick', rows: [
+    { k: 'kickOn', d: 1, t: 'tog', hint: "Kit's basic kick: no card, its own button (U, or RT on a pad). It strikes only the panel in front of her. Also in the Testing Grounds' top bar." },
+    { k: 'kickDmg', d: 10, min: 0, max: 100, step: 1, u: '', hint: 'Damage per kick. Also in the Testing Grounds\' top bar.' },
+    { k: 'kickRec', d: 220, min: 0, max: 600, step: 10, u: 'ms', hint: 'After a kick, how long before Kit can act again.' },
+  ]},
   { h: 'Impact', rows: [
     { k: 'hitstop', d: 70, min: 0, max: 200, step: 5, u: 'ms' },
     { k: 'squash', d: 1, t: 'tog' }, { k: 'ghosts', d: 1, t: 'tog', hint: 'Afterimages on steps, dodges and blinks.' },

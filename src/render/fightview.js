@@ -157,6 +157,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'pbump': sfx.bump(); rig.shake(.15); input.rumble(0, .35, 60); break;
       case 'cardStep': ghost(kitSprite); sfx.step(); break;
       case 'card': sfx.use(); cardSfx('card_play', T.cardPlayVol); input.rumble(.25, 0, 40); break;
+      case 'kick': cardSfx('card_kick', T.cardPlayVol); input.rumble(.2, 0, 40); break;
       case 'slashFx': slashFx(e.tiles, col, e.kind); break;
       case 'beam': beam(e.r, e.c0, e.c1, col); break;
       case 'lob': lob(e.from, e.to, col, e.ms); sfx.lob(); break;
@@ -220,7 +221,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
   }
 
-  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells, backflip: (A.backflip || A.dash).cells };
+  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells, backflip: (A.backflip || A.dash).cells, kick: (A.sideKick || A.palm).cells };
   function seqFrame(kind, since) {
     const s = SEQ[kind], cs = ANIM_CELLS[kind]; let t = 0;
     for (let i = 0; i < s.length; i++) { t += s[i]; if (since < t) return { cell: cs[i], rec: i >= s.length - 3 }; }

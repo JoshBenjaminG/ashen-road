@@ -5,13 +5,13 @@ export const ACTIONS = [
   { id: 'up', n: 'Move up' }, { id: 'down', n: 'Move down' }, { id: 'left', n: 'Move left' }, { id: 'right', n: 'Move right' },
   { id: 'use', n: 'Play the selected card' }, { id: 'prev', n: 'Select the previous card' }, { id: 'next', n: 'Select the next card' },
   { id: 's0', n: 'Play slot 1' }, { id: 's1', n: 'Play slot 2' }, { id: 's2', n: 'Play slot 3' }, { id: 's3', n: 'Play slot 4' }, { id: 's4', n: 'Play slot 5' },
-  { id: 'guard', n: 'Guard (press just before a hit: deflect)' }, { id: 'dodge', n: 'Dodge' },
+  { id: 'kick', n: 'Basic kick (no card)' }, { id: 'guard', n: 'Guard (press just before a hit: deflect)' }, { id: 'dodge', n: 'Dodge' },
   { id: 'flask', n: 'Drink a flask' }, { id: 'focus', n: 'Focus (hold: time slows to a stop, then the draft)' },
 ];
 export const DEFAULT_BINDS = {
   up: { keys: ['ArrowUp', 'KeyW'], pad: [12] }, down: { keys: ['ArrowDown', 'KeyS'], pad: [13] },
   left: { keys: ['ArrowLeft', 'KeyA'], pad: [14] }, right: { keys: ['ArrowRight', 'KeyD'], pad: [15] },
-  use: { keys: ['Space', 'KeyJ'], pad: [2, 7] }, prev: { keys: ['KeyQ', 'WheelUp'], pad: [4] }, next: { keys: ['KeyE', 'WheelDown'], pad: [5] },
+  use: { keys: ['Space', 'KeyJ'], pad: [2] }, kick: { keys: ['KeyU'], pad: [7] }, prev: { keys: ['KeyQ', 'WheelUp'], pad: [4] }, next: { keys: ['KeyE', 'WheelDown'], pad: [5] },
   s0: { keys: ['Digit1'], pad: [] }, s1: { keys: ['Digit2'], pad: [] }, s2: { keys: ['Digit3'], pad: [] }, s3: { keys: ['Digit4'], pad: [] }, s4: { keys: ['Digit5'], pad: [] },
   guard: { keys: ['KeyK', 'ShiftLeft'], pad: [6] }, dodge: { keys: ['KeyL'], pad: [1] },
   flask: { keys: ['KeyF'], pad: [0] }, focus: { keys: ['KeyG'], pad: [3] },

@@ -157,6 +157,7 @@ CELLS = {
         'stepDown': {'rows': [('stepdown', range(3))]},
         'kick':    {'rows': [('cast', [2, 3, 4, 5, 5, 6, 6, 7, 7])], 'hit': 2},
         'palm':    {'rows': [('kick', [2, 3, 4, 5, 5, 6, 7, 7])], 'hit': 2},
+        'sideKick': {'rows': [('kick', [1, 2, 3, 4, 5, 6, 7])], 'hit': 1},
         'rising':  {'rows': [('rise', [1, 2, 3, 4, 5, 6, 7, 7])], 'hit': 3},
         'throw':   {'rows': [('throw', range(8))], 'hit': 3},
         'shoot':   {'rows': [('shoot', range(8))], 'hit': 3},

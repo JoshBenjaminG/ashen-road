@@ -597,7 +597,7 @@ export function createPt(x) {
   }
 
   return {
-    use, cast, press, draftPress, onDraftOpen, onDraw, onDraftClose, takeLostDraw, isCurse, onHurt, onDeflect, onDefend, onLand, onBlockSpend, update, strike, addProp,
+    use, cast, press, draftPress, onDraftOpen, onDraw, onDraftClose, takeLostDraw, isCurse, onHurt, onDeflect, onDefend, onLand, onBlockSpend, update, strike, hitTile, addProp,
     propAt, solidAt, grassAt, canUse,
     get emergency() { return emergencyOn; },
     get locked() { return lockT > 0; },

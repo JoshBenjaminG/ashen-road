@@ -21,7 +21,8 @@ python3 -m http.server 8000
 | | Keyboard and mouse | Xbox pad |
 |---|---|---|
 | Move | WASD / arrows | D-pad / left stick |
-| Play the selected card / a slot | Space or J / 1–5 | X or RT |
+| Play the selected card / a slot | Space or J / 1–5 | X |
+| Basic kick (no card: the panel in front of Kit) | U | RT |
 | Select a card | Q / E, mouse wheel | LB / RB |
 | Guard (hold) / deflect (press just before a hit) | K / Left Shift | LT |
 | Dodge (off for now: Tuning → Dodge) | L | B |

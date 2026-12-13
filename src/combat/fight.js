@@ -5,9 +5,10 @@ import { compatible, copy, WILD } from './codes.js';
 import { createPt } from './pt.js';
 import { createBoss } from './bosses.js';
 
-export const STRIKE = { slash: 55, thrust: 60, cast: 95, throw: 110, shoot: 95, backflip: 0 };
+export const STRIKE = { slash: 55, thrust: 60, cast: 95, throw: 110, shoot: 95, backflip: 0, kick: 45 };
 export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 25, 50, 70, 70, 55, 55, 60], cast: [30, 30, 35, 50, 70, 55, 55, 60],
-  throw: [35, 35, 40, 55, 60, 50, 45, 55], shoot: [30, 30, 35, 45, 60, 50, 45, 55], backflip: [40, 45, 45, 45, 45, 45, 45, 50] };
+  throw: [35, 35, 40, 55, 60, 50, 45, 55], shoot: [30, 30, 35, 45, 60, 50, 45, 55], backflip: [40, 45, 45, 45, 45, 45, 45, 50],
+  kick: [45, 40, 60, 70, 60, 55, 60] };
 export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
@@ -76,7 +77,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   later.push = (...a) => Array.prototype.push.apply(later, a.map(l => ('foe' in l ? l : { ...l, foe: E })));
   warns.push = (...a) => Array.prototype.push.apply(warns, a.map(w => (w.foe ? w : Object.assign(w, { foe: E }))));
   const dropFoe = F => { for (let i = warns.length - 1; i >= 0; i--) if (warns[i].foe === F) warns.splice(i, 1); for (let i = later.length - 1; i >= 0; i--) if (later[i].enemy && later[i].foe === F) later.splice(i, 1); };
-  const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, blinks: 0, t0: 0 };
+  const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, blinks: 0, kicks: 0, t0: 0 };
 
   function pullCard() {
     if (!draw.length) { if (!discard.length) return null; draw = shuffle(discard); discard = []; emit('banner', { text: 'Reshuffle' }); emit('reshuffle'); }
@@ -278,6 +279,20 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     const o = from || { c: P.c, r: P.r }, tiles = cardTiles(c, o.c, o.r), hits = Math.max(1, c.hits || 1), c0 = o.c, r0 = o.r;
     const lead = T.hitOnStrike ? STRIKE[c.anim || 'slash'] || 0 : 0;
     for (let h = 0; h < hits; h++) { const go = () => cardHit(c, tiles, c0, r0); if (h === 0 && !lead) go(); else later.push({ at: gt + lead + MULTI_MS * h, fn: go }); }
+  }
+  function kick() {
+    if (!T.kickOn) return;
+    cancelFocus(); P.rec = T.kickRec; P.act = { k: 'kick', t0: gt, card: null }; stats.kicks++;
+    const c = P.c + 1, r = P.r; emit('kick', { c, r });
+    if (T.hitOnStrike) later.push({ at: gt + STRIKE.kick, fn: () => kickHit(c, r) }); else kickHit(c, r);
+  }
+  function kickHit(c, r) {
+    const F = foeAt(c, r), d = Math.max(0, Math.round(T.kickDmg));
+    if (!F) { if (!(pt && pt.hitTile(c, r, d, { indirect: true, src: 'kick' }))) emit('whiff'); return; }
+    withFoe(F, () => {
+      if (E.stance > 0 && E.boss && E.boss.onStanceHit(false)) { emit('num', { who: 'e', text: 'GUARD', cls: 'guard' }); return; }
+      if (pt) pt.hitTile(c, r, d, { indirect: true, src: 'kick' }); else hitEnemy(d, true);
+    });
   }
   function cardHit(c, tiles, c0, r0) {
     if (c.shape === 'wave') {
@@ -507,7 +522,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (pt && pt.targeting && pt.press(a)) return;
     if (a === 'focus') { if (!focusHeld) { focusHeld = true; nrWarned = false; } return; }
     if (a === 'flask') { if (!draft.open) drink(); return; }
-    if (FL.drinkT >= 0 && (a === 'use' || a === 'guard' || a === 'dodge' || /^s\d$/.test(a))) { emit('fail'); return; }
+    if (FL.drinkT >= 0 && (a === 'use' || a === 'guard' || a === 'dodge' || a === 'kick' || /^s\d$/.test(a))) { emit('fail'); return; }
+    if (a === 'kick') { if (T.kickOn) buf.push({ kick: true, t: gt }); return; }
     if (a === 'dodge') return dodge();
     if (a === 'guard') return guardDown();
     if (a === 'prev' || a === 'next') { const d = a === 'next' ? 1 : -1; for (let k = 1; k <= 5; k++) { const j = (sel + d * k + 25) % 5; if (hand[j]) { sel = j; emit('select'); break; } } return; }
@@ -614,7 +630,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     else if (P.post > 0) { P.pzT += dt; if (P.pzT > 600) P.post = Math.max(0, P.post - dt * T.postRegen / 1000); }
 
     while (buf.length) {
-      if (canAct()) { const a = buf.shift(); useCard(a.slot); continue; }
+      if (canAct()) { const a = buf.shift(); if (a.kick) kick(); else useCard(a.slot); continue; }
       if (gt - buf[0].t > T.buffer) { buf.shift(); continue; }
       break;
     }
