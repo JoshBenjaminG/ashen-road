@@ -7,6 +7,8 @@ import { flame as flameStrip } from './stage/pixeltex.js';
 import { createAir } from './render/particles.js';
 import { createImpact } from './render/impact.js';
 import { createClash } from './ui/clash.js';
+import { createCutin } from './ui/cutin.js';
+import { createCardLab } from './ui/cardlab.js';
 import { createYouDied } from './ui/youdied.js';
 import { createRewind } from './ui/rewind.js';
 import { loadSheet, Sprite, SPRITE_ZOOM } from './render/sprite.js';
@@ -24,7 +26,7 @@ import { createWipe } from './ui/wipe.js';
 import { createTitleFire } from './ui/titlefire.js';
 import { createMenuIntro } from './ui/menuintro.js';
 import { createFight } from './combat/fight.js';
-import { copyEntry } from './combat/codes.js';
+import { copy, copyEntry } from './combat/codes.js';
 import { createRunner, NROWS } from './run/run.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
@@ -51,8 +53,20 @@ useStage(ACTS[0].stage);
 const impact = createImpact({ stageEl, canvas, camera: rig.camera, scene: stage.scene, fighters: () => [kitSprite, foeSprite, foe2Sprite].filter(Boolean) });
 const rackEl = document.getElementById('rack'); buildRack(rackEl);
 const atkEl = document.getElementById('atklab'), labBtn = document.getElementById('labBtn'), attackLab = createAttackLab({ el: atkEl, sfx: SFX });
-labBtn.addEventListener('click', () => { attackLab.toggle(); labBtn.setAttribute('aria-pressed', String(attackLab.isOpen)); if (attackLab.isOpen) rackEl.hidden = true; labBtn.blur(); });
-document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; if (!rackEl.hidden && attackLab.isOpen) { attackLab.close(); labBtn.setAttribute('aria-pressed', 'false'); } });
+labBtn.addEventListener('click', () => { attackLab.toggle(); labBtn.setAttribute('aria-pressed', String(attackLab.isOpen)); if (attackLab.isOpen) { rackEl.hidden = true; closeCardLab(); } labBtn.blur(); });
+const clabBtn = document.getElementById('clabBtn');
+const cardLab = createCardLab({ el: document.getElementById('cardlab'), cards: () => Object.values(CARDS).filter(c => !T.pt02 || c.pt), icons: CARD_ICONS, critAt: () => T.emberCritAt,
+  onGive: (id, up) => {
+    if (!fight || mode !== 'lab' || fight.over) return 'Start the Testing Grounds first.';
+    const c = CARDS[id]; if (!c) return '';
+    const k = fight.hand.indexOf(null), slot = k >= 0 ? k : fight.sel;
+    fight.hand[slot] = copy(id, CARDS, { up: up && !!c.up });
+    return `${c.n}${up && c.up ? '+' : ''} is in slot ${slot + 1}.`;
+  },
+  onHp: share => { if (fight && mode === 'lab' && !fight.over) fight.P.hp = Math.max(1, Math.round(fight.P.max * share)); } });
+function closeCardLab() { cardLab.close(); clabBtn.setAttribute('aria-pressed', 'false'); }
+clabBtn.addEventListener('click', () => { cardLab.toggle(); clabBtn.setAttribute('aria-pressed', String(cardLab.isOpen)); if (cardLab.isOpen) { rackEl.hidden = true; attackLab.close(); labBtn.setAttribute('aria-pressed', 'false'); } clabBtn.blur(); });
+document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidden = !rackEl.hidden; if (!rackEl.hidden) closeCardLab(); if (!rackEl.hidden && attackLab.isOpen) { attackLab.close(); labBtn.setAttribute('aria-pressed', 'false'); } });
 const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
 writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend(legendEl, input.controls));
 
@@ -65,6 +79,7 @@ const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 const doorSprite = new Sprite(doorSheet()); stage.scene.add(doorSprite.root); doorSprite.root.visible = false;
 const gridmap = createGridMap({ scene: stage.scene, air, palette: sheet.meta.palette }), chibi = chibiURL(sheet.meta.palette);
 const clash = createClash({ stageEl, lookOf, variants: VARIANTS, sfx: SFX });
+const cutin = createCutin({ stageEl, src: 'assets/kit_cutin.png' });
 const died = createYouDied({ stageEl, sfx: SFX });
 const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
@@ -107,14 +122,14 @@ const partnerOf = (id, want) => { const pp = ENEMIES[id] && ENEMIES[id].ptPartne
 const ptView = createPtView({ scene: stage.scene, air, rig, art: await loadPtArt() });
 let wasCamp = false;
 let fight = null, foeSprite = null, foe2Sprite = null, fightFoe2 = null, mode = 'screen', onFightEnd = null, endT = 0, labDeck = null, fightFoe = null;
-window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, died, rewind, gridmap };
+window.__hd = { T, rig, pipe, kitSprite, screens, input, wipe, night, intro, fire, music, stage, air, impact, clash, cutin, cardLab, died, rewind, gridmap };
 window.__hd.menuFire = menuFire; window.__hd.campFire = campFire; window.__hd.rainLoop = rainLoop; window.__hd.hud = hud;
 
 function setMode(m) { document.getElementById('bossline').hidden = true;
-  if (m !== mode) { impact.stop(); clash.skip(); died.stop(); rewind.stop(); rig.release(1); }
+  if (m !== mode) { impact.stop(); clash.skip(); cutin.skip(); died.stop(); rewind.stop(); rig.release(1); }
   mode = m;
   const inFight = m === 'fight' || m === 'lab';
-  hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab';
+  hudEl.hidden = !inFight; handEl.hidden = true; pickEl.hidden = m !== 'lab'; if (m !== 'lab') closeCardLab();
   if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
   rig.screen(!inFight);
   if (foeSprite) foeSprite.root.visible = inFight; if (foe2Sprite) foe2Sprite.root.visible = inFight;
@@ -227,7 +242,7 @@ function startLab() {
   setMode('lab'); useStage(labStage);
   const kit = T.pt02 && PT_KITS.find(k => k.id === labKit), extra = kit ? kit.cards.map(e => copyEntry(e, CARDS)) : [];
   labDeck = [...(T.pt02 ? PT_STARTER.deck : TRIAL_DECK).map(e => copyEntry(e, CARDS)), ...extra];
-  beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance, partnerId: labFoe2 || null }, null, !!T.flipLab);
+  beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: Math.max(1, Math.round(KIT.maxHp * cardLab.hp)), maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance, partnerId: labFoe2 || null, lab: true }, null, !!T.flipLab);
   if (kit) hud.say(`${kit.n} kit: ${kit.q}`);  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
@@ -329,6 +344,10 @@ RACK_ACTIONS.musicVisit = song => {
   const go = { map: ['map'], camp: ['camp'], pedlar: ['shop'], event: ['event'], neon: ['fight', 0], elite: ['elite'], battle: ['fight', 1] }[song];
   if (song === 'menu') runner.menu(); else if (go) runner.devVisit(...go);
 };
+function emberCut(e) {
+  const cam = e.tier === 'camera', cutMs = cam ? Math.max(300, e.ms - 450) : e.ms;
+  cutin.play({ title: e.name, ms: cutMs, stage: stage.env, onEnd: cam ? () => { if (fight && inFight()) rig.zoom(kitSprite.root.position.clone().lerp(foeSprite ? foeSprite.root.position : kitSprite.root.position, .4).setY(.45), T.emberZoom, 160, Math.max(0, e.ms - cutMs) + 350, 420); } : null });
+}
 const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);
 const koZoom = p => rig.zoom(p.clone().setY(.45), T.koZoom, T.koZoomIn, T.koZoomHold, T.koZoomOut);
 RACK_ACTIONS.testImpact = () => { if (fight && inFight() && foeSprite) { impact.fire(foeSprite.root.position); breakZoom(foeSprite.root.position); } else impact.fire(null); };
@@ -389,9 +408,13 @@ function tick(dt) {
     return;
   }
   if (!fight) return;
-  for (const a of inp.sys) fightSys(a);
-  if (screens.overlay) return;
-  for (const a of (fight.draft.open ? inp.draft : inp.pressed)) { if (a === 'info') fightSys('info'); else press(a); }
+  if (fight.dim && fight.dim.player) {
+    for (const a of inp.menu) if (a === 'confirm' || a === 'back' || a === 'esc' || a === 'pause') { fight.skipStop(); cutin.skip(); }
+  } else {
+    for (const a of inp.sys) fightSys(a);
+    if (screens.overlay) return;
+    for (const a of (fight.draft.open ? inp.draft : inp.pressed)) { if (a === 'info') fightSys('info'); else press(a); }
+  }
   for (const a of inp.released) fight.release(a);
   const mir = a => (VIEW.flip && a === 'left' ? 'right' : VIEW.flip && a === 'right' ? 'left' : a);
   fight.update(dt, fight.draft.open ? [] : inp.dirPressed.map(mir), fight.draft.open ? null : mir(inp.held));
@@ -412,7 +435,7 @@ function frame(now) {
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
   const ws = impact.scale;
   acc += dt * ws; impact.update(dt);
-  clash.update(wipe.covering ? 0 : dt); died.update(dt); rewind.update(dt);
+  clash.update(wipe.covering ? 0 : dt); cutin.update(dt); died.update(dt); rewind.update(dt);
   if (clash.shake) rig.hold(clash.shake);
   cues.pump(!wipe.covering && !intro.active && !clash.active);
   if (mode === 'screen' && runner.run) useStage((ACTS[runner.run.act || 0] || ACTS[0]).stage);
@@ -425,6 +448,8 @@ function frame(now) {
     if (e.k === 'fallen' && T.youDiedOn) died.play();
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
     if (e.k === 'break' && foeSprite) { const at = (e.fi && foe2Sprite ? foe2Sprite : foeSprite).root.position; if (T.impactBreak) impact.fire(at); breakZoom(at); }
+    if (e.k === 'dim' && e.player) emberCut(e);
+    if (e.k === 'emberHit' && e.crit) rig.hold(Math.min(1, T.emberShake * .5));
     if (e.k === 'pbreak') { if (T.impactPBreak) impact.fire(kitSprite.root.position); breakZoom(kitSprite.root.position); }
     if (e.k === 'ko' && foeSprite) { if (T.impactKO) impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); }
     if (e.k === 'fallen' && T.impactFall) fallImpact(); }
@@ -477,7 +502,7 @@ function frame(now) {
   const wdt = dt * ws * fs;
   stage.update(wdt, time, rig.camera);
   air.update(wdt, time);
-  if (live && mode === 'lab') attackLab.update(fight, dt);
+  if (live && mode === 'lab') { attackLab.update(fight, dt); cardLab.update(fight); }
   if (live) { if (clash.active) view.place(fight);
     if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time); bossLine(fight);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }

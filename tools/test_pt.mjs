@@ -287,4 +287,27 @@ const R = id => 'pt_relic_' + id, relicState = (f, id) => f.pt.relics.find(r => 
   f.press('guard'); f.press('s0'); run(f, 700); f.release('guard'); f.press('guard'); f.press('s1'); run(f, 700); f.release('guard');
   const n1 = bl(); f.hand[0] = cp('pt_long_sword'); run(f, T.blinkCd); f.press('guard'); f.press('s0'); run(f, 300); f.release('guard');
   ok(n1 === 1 && bl() === 2, `Blink strike: after one, Kit waits blinkCd (${T.blinkCd} ms) before the next (${n1}, then ${bl()})`); }
+{ const mkE = (hp, chance, seed = .1) => { T.emberChance = chance; const f = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 12 }, () => cp('pt_cannon')), enemyDef: ENEMIES.conscript, enemyHpMult: 20, hp, maxHp: 200, rand: () => seed }); return f; };
+  const has = f => f.draft.hand.some(c => c && c.id === 'pt_last_ember');
+  ok(!has(mkE(140, 1)), 'Last Ember: at 70% HP it is never dealt');
+  ok(has(mkE(120, 1)), 'Last Ember: below 66% HP it can be dealt');
+  ok(!has(mkE(120, .25, .5)), 'Last Ember: a roll over the chance deals nothing');
+  const f = mkE(120, 1); ok(f.draft.hand.length === 6 && f.draft.hand.slice(0, 5).every(c => c && c.id === 'pt_cannon'), 'Last Ember: it comes as an extra place, after the normal five');
+  ok(f.events.filter(e => e.k === 'emberDeal').length === 1, 'Last Ember: emberDeal fires once'); T.emberChance = .25; }
+{ const lab = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 12 }, () => cp('pt_cannon')), enemyDef: ENEMIES.conscript, hp: 200, maxHp: 200, rand: () => .9, lab: true });
+  T.emberLab = 1; const lab2 = createFight({ cards: CARDS, fusions: FUSIONS, deck: Array.from({ length: 12 }, () => cp('pt_cannon')), enemyDef: ENEMIES.conscript, hp: 200, maxHp: 200, rand: () => .9, lab: true }); T.emberLab = 0;
+  ok(!lab.draft.hand.some(c => c && c.id === 'pt_last_ember') && lab2.draft.hand.some(c => c && c.id === 'pt_last_ember'), 'Last Ember: emberLab deals it at full HP in the Testing Grounds'); }
+{ const f = mk(['pt_last_ember'], { at: [1, 1], foe: [5, 1], hp: 120 }); const h0 = f.E.hp; f.press('s0'); run(f, 20);
+  const stopped = f.dim && f.dim.player && f.dim.player.tier === 'cutin'; const t0 = f.E.hp; run(f, T.emberCutinMs - 80);
+  ok(stopped && f.E.hp === h0 && t0 === h0, 'Last Ember: playing it stops time with the cut-in, before any damage'); run(f, 400);
+  ok(h0 - f.E.hp === 180, `Last Ember: above 25% HP it cuts the back of the row for 180 (${h0 - f.E.hp})`);
+  ok(f.pile.exhausted === 1 && f.pile.discard === 0, 'Last Ember: it exhausts'); }
+{ const f = mk(['pt_last_ember'], { at: [1, 1], foe: [3, 1], hp: 40 }); const h0 = f.E.hp; f.press('s0'); run(f, 20);
+  ok(f.dim && f.dim.player && f.dim.player.tier === 'camera', 'Last Ember: below 25% HP the camera version plays'); run(f, T.emberCamMs + 400);
+  ok(h0 - f.E.hp === 198, `Last Ember: critical, it deals 198 (${h0 - f.E.hp})`); }
+{ const f = mk(['pt_last_ember'], { at: [1, 1], foe: [4, 0], hp: 120 }); const h0 = f.E.hp; f.press('s0'); run(f, T.emberCutinMs + 400);
+  ok(f.E.hp === h0, 'Last Ember: an enemy in another row is not hit'); }
+{ const f = mk(['pt_last_ember', 'pt_cannon'], { at: [1, 1], foe: [5, 1], hp: 120 }); f.press('s0'); run(f, 100); f.press('s1'); f.press('guard'); run(f, 100);
+  ok(f.hand[1] && f.hand[1].id === 'pt_cannon', 'Last Ember: no other card can be played while time is stopped'); f.skipStop(); run(f, 50);
+  ok(!f.dim, 'Last Ember: skipStop ends the stop at once'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);

@@ -163,6 +163,11 @@ export function createPt(x) {
   const slash = (s, tiles, kind) => emit('slashFx', { card: s.c, tiles, kind });
   const ATK = {
     pt_cannon(s) { at(s.lead, () => shotRow(s, s.c.dmg)); },
+    pt_last_ember(s) { at(s.lead, () => {
+      const t = []; for (let c = x.front() + 1; c <= 5; c++) t.push([c, s.r0]);
+      slash(s, t, 'wide'); const d = s.c.dmg * (1 + (s.crit ? s.c.crit || 0 : 0));
+      let h = false; for (const [c, r] of t) h = hitTile(c, r, d, { sword: true, src: s.id }) || h;
+      if (!h) emit('whiff'); emit('emberHit', { crit: !!s.crit }); }); },
     pt_long_sword(s) { at(s.lead, () => { const t = twoAhead(s); slash(s, t, 'long'); let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, src: s.id }) || h; if (!h) emit('whiff'); }); },
     pt_wide_sword(s) { at(s.lead, () => { const t = column(s.c0 + 1); slash(s, t, 'wide'); let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, posture: s.c.posture, src: s.id }) || h; if (!h) emit('whiff'); }); },
     pt_grenade(s) { const to = [s.c0 + 3, s.r0]; emit('lob', { card: s.c, from: [s.c0, s.r0], to, ms: s.c.lobMs });
@@ -343,6 +348,12 @@ export function createPt(x) {
     if (why) { emit('nope', { slot: i }); emit('banner', { text: why }); return; }
     if (c.id === 'pt_burning_pact') { target = { kind: 'pact', slot: i, cur: hand.findIndex((h, k) => k !== i && h && !isCurse(h)) }; emit('ptTarget', { kind: 'pact' }); return; }
     if (c.id === 'pt_checkmate') { target = { kind: 'mate', slot: i, c: !x.E.dead ? x.E.c : x.efront(), r: !x.E.dead ? x.E.r : 1 }; emit('ptTarget', { kind: 'mate' }); return; }
+    if (c.id === 'pt_last_ember') {
+      const crit = P.hp / P.max < T.emberCritAt, seq = { ...seqOf(c, cp), crit };
+      begin(i, cp, c); fire(seq, false);
+      x.playerStop(crit ? T.emberCamMs : T.emberCutinMs, { card: c.id, name: c.n, tier: crit ? 'camera' : 'cutin', crit });
+      return;
+    }
     if (c.type === 'attack' && (c.anim === 'slash' || c.anim === 'thrust') && (c.shape === 'ahead1' || c.shape === 'ahead2')) x.blinkIn();
     const seq = c.type === 'attack' ? seqOf(c, cp) : null;
     begin(i, cp, c);

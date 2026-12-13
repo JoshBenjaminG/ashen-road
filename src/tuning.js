@@ -85,6 +85,17 @@ export const GROUPS = [
     { k: 'dimDark', d: .65, min: 0, max: 1, step: .05, u: '', hint: 'How dark the world gets. The fighters stay lit.' },
     { k: 'dimFadeMs', d: 140, min: 0, max: 1000, step: 10, u: 'ms', hint: 'How long the dim takes to fall and to lift.' },
   ]},
+  { h: 'Last Ember', rows: [
+    { k: 'emberOn', d: 1, t: 'tog', hint: "Kit's signature card can be dealt: below the HP gate, each Focus may add it to the draft as an extra card, once per fight." },
+    { k: 'emberLab', d: 0, t: 'tog', hint: 'Testing Grounds: deal Last Ember into every draft, whatever the HP.' },
+    { k: 'emberGate', d: .66, min: 0, max: 1, step: .01, u: '', hint: 'Share of max HP below which Last Ember can be dealt.' },
+    { k: 'emberChance', d: .25, min: 0, max: 1, step: .01, u: '', hint: 'Chance per Focus, while under the gate.' },
+    { k: 'emberCritAt', d: .25, min: 0, max: 1, step: .01, u: '', hint: 'Share of max HP below which it is critical: the camera version plays and it deals +10%.' },
+    { k: 'emberCutinMs', d: 700, min: 200, max: 3000, step: 50, u: 'ms', hint: 'How long the cut-in stops time.' },
+    { k: 'emberCamMs', d: 1100, min: 200, max: 4000, step: 50, u: 'ms', hint: 'How long the critical version stops time: the cut-in, then the camera pushes in.' },
+    { k: 'emberZoom', d: .3, min: 0, max: .8, step: .05, u: '', hint: 'Critical version: how far the camera closes in, on Kit and the row she cuts.' },
+    { k: 'emberShake', d: 1.2, min: 0, max: 3, step: .1, u: '', hint: 'Critical version: the shake when the cut lands.' },
+  ]},
   { h: 'Impact frames', rows: [
     { k: 'impactOn', d: 1, t: 'tog', hint: 'Impact frames at big moments: a few frames of stark ink, then a brief slow-down. Flashes: turn off if that bothers you.' },
     { k: 'impactBreak', d: 1, t: 'tog', hint: 'When you break the enemy\'s posture.' },

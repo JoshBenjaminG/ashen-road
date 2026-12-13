@@ -20,7 +20,7 @@ export function cardHTML(cp, c, icons) {
   if (!c) return '<div class="card empty"></div>';
   const big = c.big != null ? c.big : c.unplayable ? '—' : c.dmg ? `${c.dmg}${c.hits > 1 ? '×' + c.hits : ''}` : c.heal ? `+${c.heal}` : c.guard ? `${Math.round(c.guard * 100)}%` : c.block ? String(c.block) : c.step ? (c.step > 0 ? '→' : '←') : c.draw || c.drawSword ? `+${c.draw || c.drawSword}` : '✦';
   const icon = icons[cp.id] ? `<img src="${icons[cp.id]}" alt="" draggable="false">` : '';
-  return `<div class="card r-${esc(c.rarity || 'common')}${cp.up ? ' up' : ''}${cp.parts ? ' fused' : ''}" style="--c:${esc(c.c || '#e0bf62')}">
+  return `<div class="card r-${esc(c.rarity || 'common')}${cp.up ? ' up' : ''}${cp.parts ? ' fused' : ''}${c.signature ? ' sig' : ''}" style="--c:${esc(c.c || '#e0bf62')}">
     ${tagHTML(cp)}${c.type ? `<i class="ty ty-${esc(c.type)}" title="${esc(c.type[0].toUpperCase() + c.type.slice(1))}"></i>` : ''}<div class="ic">${icon}</div><div class="nm">${esc(c.n)}${cp.up ? '+' : ''}</div>
     <div class="big">${esc(big)}</div></div>`;
 }

@@ -38,6 +38,15 @@ kbd{font:500 12px "Pixelify Sans",monospace;color:var(--text);background:var(--p
 #rack[hidden]{display:none}
 #atklab{width:300px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 12px 12px;grid-row:2/4;grid-column:2;font-size:13px}
 #atklab[hidden]{display:none}.wrap:fullscreen #atklab:not([hidden]){position:fixed;right:1vw;top:1vh;max-height:96vh;z-index:60}
+#cardlab{width:300px;max-height:calc(100vh - 120px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:8px 12px 12px;grid-row:2/4;grid-column:2;font-size:13px}
+#cardlab[hidden]{display:none}.wrap:fullscreen #cardlab:not([hidden]){position:fixed;right:1vw;top:1vh;max-height:96vh;z-index:60}
+#cardlab h3{margin:2px 0 4px;font:500 15px "Pixelify Sans",monospace;color:var(--gold)}
+.cl-hp{border:1px solid var(--line);border-radius:3px;padding:6px 8px;margin-bottom:8px}.cl-hprow{display:flex;justify-content:space-between;gap:8px}.cl-hpv{color:var(--muted)}.cl-hpv.crit{color:#ff8a2a}
+.cl-steps{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.cl-steps button{padding:2px 7px;font-size:12px}.cl-slider{width:100%}.cl-keep{margin:2px 0 0}
+.cl-find{display:flex;gap:8px;align-items:center;margin-bottom:4px}.cl-q{flex:1;min-width:0}.cl-note{min-height:1em;margin:2px 0 6px}
+.cl-list{display:flex;flex-direction:column;gap:3px}.cl-row{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;text-align:left;padding:3px 6px}
+.cl-row .card{width:34px;height:34px;font-size:0;padding:0;border-radius:3px;overflow:hidden;display:grid;place-items:center}.cl-row .card>*:not(.ic){display:none}.cl-row .card .ic img{width:24px;height:24px;image-rendering:pixelated}
+.cl-r{color:var(--muted);font-size:11px}
 #atklab h3{margin:2px 0 4px;font:500 15px "Pixelify Sans",monospace;color:var(--gold)}.al-sub{margin:0 0 8px;color:var(--muted);font-size:12px}
 .al-row{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:6px;padding:3px 0}.al-row span{color:var(--text)}.al-row em{color:var(--muted);font-style:normal;font-size:11px;min-width:0}
 .al-row input[type=number]{width:72px}.al-row select{max-width:170px}.al-tog{grid-template-columns:1fr auto}
@@ -408,6 +417,14 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 .died-dim{position:absolute;inset:0;background:#000;opacity:0}
 .died-band{position:absolute;left:0;right:0;top:50%;height:20cqh;transform:translateY(-50%);opacity:0;background:linear-gradient(180deg,transparent 0,rgba(6,4,4,.7) 24%,rgba(6,4,4,.88) 50%,rgba(6,4,4,.7) 76%,transparent 100%)}
 .died-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;font:500 8.5cqh/1 "Cormorant Garamond",Garamond,Georgia,"Times New Roman",serif;letter-spacing:.08em;color:#a3162a;text-shadow:0 0 1.2cqh rgba(120,0,10,.55),0 .3cqh .6cqh #000}
+.card.sig{animation:sigglow 1.6s ease-in-out infinite}@keyframes sigglow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent),0 0 6px color-mix(in srgb,var(--c) 35%,transparent)}50%{box-shadow:0 0 0 1px var(--c),0 0 16px color-mix(in srgb,var(--c) 70%,transparent)}}
+.cutin{position:absolute;inset:0;z-index:38;container-type:size;overflow:hidden;pointer-events:none;--b0:#2a1a14;--b1:#e0bf62;--b2:#ff8a2a;--px:calc(100cqh / 270)}
+.cutin[hidden]{display:none}
+.cutin-band{position:absolute;left:-10%;right:-10%;top:50%;height:36cqh;margin-top:-14cqh;rotate:-5deg;overflow:hidden;background:linear-gradient(180deg,var(--b0),#000 140%);border-block:calc(var(--px) * 2) solid var(--b1);box-shadow:0 0 0 calc(var(--px) * 1) #000}
+.cutin-band i{position:absolute;inset:-20% -20%;background:repeating-linear-gradient(100deg,transparent 0 6cqw,color-mix(in srgb,var(--b2) 30%,transparent) 6cqw 6.8cqw,transparent 6.8cqw 11cqw);translate:calc(var(--bp,0) * -11cqw) 0}
+.cutin-kit{position:absolute;left:-3cqw;top:50%;height:calc(var(--px) * 128);margin-top:calc(var(--px) * -47);clip-path:polygon(0 0,100% 0,100% 87%,0 98%);image-rendering:pixelated;filter:drop-shadow(calc(var(--px) * 2) calc(var(--px) * 2) 0 rgba(0,0,0,.6))}
+.cutin-name{position:absolute;right:7cqw;top:50%;margin-top:3cqh;rotate:-5deg;font-family:"Pixelify Sans",ui-monospace,monospace;font-size:9cqh;letter-spacing:.06em;text-transform:uppercase;color:var(--b1);text-shadow:calc(var(--px) * 2) calc(var(--px) * 2) 0 #000,0 0 calc(var(--px) * 6) var(--b2);white-space:nowrap}
+.cutin-flash{position:absolute;inset:0;background:#fff;opacity:0}.cutin-flash.go{animation:cflash .22s steps(4) forwards}
 .clash{position:absolute;inset:0;z-index:39;container-type:size;overflow:hidden;pointer-events:none;--size:62cqh;--dim:.6;--b0:#2a1a14;--b1:#e0bf62;--b2:#ff8a2a}
 .clash[hidden]{display:none}
 .clash-dim{position:absolute;inset:0;background:#050407;opacity:0;transition:opacity .15s}
@@ -489,12 +506,13 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 <body>
 <main class="wrap">
   <header>
-    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label title="A second enemy for a two-enemy fight">Second <select id="foe2Sel" aria-label="Second opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label><label title="Playtest 02: the Testing Grounds start with the ten starters plus this kit's six rewards, the first two forced into the opening draft">Kit <select id="kitSel" aria-label="Playtest kit"></select></label><label class="hits" title="From halfway through each act on, fights flip: Kit on the right, the enemy on the left (Tuning: flipHalf). Tuning's flipLab flips the Testing Grounds' own fight">Flip at half act <input type="checkbox" id="flipHalf" aria-label="Flip the fight from halfway through each act"></label><label title="Which map new runs and acts get: the grid (the board from overhead) or the old branching road">Map <select id="mapSel" aria-label="Map"><option value="grid">Grid</option><option value="road">Road</option></select></label><button type="button" id="labBtn" aria-controls="atklab" aria-pressed="false">Attack Lab</button></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards<span class="newtag">NEW</span></button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>  </header>
+    <div class="tools"><span class="foe-pick"><label>Opponent <select id="foeSel" aria-label="Opponent"></select></label><label title="A second enemy for a two-enemy fight">Second <select id="foe2Sel" aria-label="Second opponent"></select></label><label>Stage <select id="stageSel" aria-label="Stage"></select></label><label title="Playtest 02: the Testing Grounds start with the ten starters plus this kit's six rewards, the first two forced into the opening draft">Kit <select id="kitSel" aria-label="Playtest kit"></select></label><label class="hits" title="From halfway through each act on, fights flip: Kit on the right, the enemy on the left (Tuning: flipHalf). Tuning's flipLab flips the Testing Grounds' own fight">Flip at half act <input type="checkbox" id="flipHalf" aria-label="Flip the fight from halfway through each act"></label><label title="Which map new runs and acts get: the grid (the board from overhead) or the old branching road">Map <select id="mapSel" aria-label="Map"><option value="grid">Grid</option><option value="road">Road</option></select></label><button type="button" id="labBtn" aria-controls="atklab" aria-pressed="false">Attack Lab</button><button type="button" id="clabBtn" aria-controls="cardlab" aria-pressed="false">Card Lab</button></span><button type="button" id="muteBtn" aria-pressed="false">Mute</button><button type="button" id="fsBtn">Full screen</button><button type="button" id="cardsBtn">Cards<span class="newtag">NEW</span></button><button type="button" id="sceneBtn" aria-controls="director" aria-pressed="false">Scenes</button><button type="button" id="rackBtn" aria-controls="rack">Tuning</button></div>  </header>
   <div class="stage"><canvas id="stage" aria-label="The ash road, with Kit on the board"></canvas><div id="loading">Lighting the braziers…</div><div id="bossline" hidden></div></div>
   <div id="hand" aria-label="Your hand"></div>
   <p class="legend" aria-label="Controls"></p>
   <aside id="rack" hidden aria-label="Tuning"></aside>
   <aside id="atklab" hidden aria-label="Attack Lab"></aside>
+  <aside id="cardlab" hidden aria-label="Card Lab"></aside>
   <aside id="director" hidden aria-label="Scene Director"></aside>
 </main>
 <script type="module" src="src/main.js"></script>
