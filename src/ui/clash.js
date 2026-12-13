@@ -2,7 +2,7 @@ import { T } from '../tuning.js';
 import { recolour } from '../render/sprite.js';
 
 const CW = 120, CH = 62, AX = 60, AY = 58;
-const BAND = { neon: ['#24103a', '#ff3aa8', '#3ad6ff'], japan: ['#3a1410', '#e0782a', '#f0c850'], castle: ['#141c2e', '#9fb4d8', '#e8eef6'], ashroad: ['#2a1a14', '#e0bf62', '#ff8a2a'] };
+export const BAND = { neon: ['#24103a', '#ff3aa8', '#3ad6ff'], japan: ['#3a1410', '#e0782a', '#f0c850'], castle: ['#141c2e', '#9fb4d8', '#e8eef6'], ashroad: ['#2a1a14', '#e0bf62', '#ff8a2a'] };
 const MODES = ['both', 'kit', 'foe'];
 
 export function createClash({ stageEl, lookOf, variants = {}, sfx = {} }) {

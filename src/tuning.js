@@ -93,7 +93,7 @@ export const GROUPS = [
     { k: 'emberCritAt', d: .25, min: 0, max: 1, step: .01, u: '', hint: 'Share of max HP below which it is critical: the camera version plays and it deals +10%.' },
     { k: 'emberCutinMs', d: 700, min: 200, max: 3000, step: 50, u: 'ms', hint: 'How long the cut-in stops time.' },
     { k: 'emberCamMs', d: 1100, min: 200, max: 4000, step: 50, u: 'ms', hint: 'How long the critical version stops time: the cut-in, then the camera pushes in.' },
-    { k: 'emberZoom', d: .35, min: 0, max: .8, step: .05, u: '', hint: 'Critical version: how far the camera closes in on Kit.' },
+    { k: 'emberZoom', d: .3, min: 0, max: .8, step: .05, u: '', hint: 'Critical version: how far the camera closes in, on Kit and the row she cuts.' },
     { k: 'emberShake', d: 1.2, min: 0, max: 3, step: .1, u: '', hint: 'Critical version: the shake when the cut lands.' },
   ]},
   { h: 'Impact frames', rows: [

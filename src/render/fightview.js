@@ -275,7 +275,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     kitSprite.root.position.set(tileX(f.P.c) + kf.dx * fwd(), 0, tileZ(f.P.r) + kf.dz);
     if (f.mover.bump > 0) { const k = Math.sin(f.mover.bump / 120 * Math.PI) * .07; kitSprite.root.position.x += f.mover.bumpDir[0] * k * fwd(); kitSprite.root.position.z += f.mover.bumpDir[1] * k; }
     kitSquash = Math.max(0, kitSquash - dt / 120);
-    const want = f.dim && T.dimOn ? T.dimDark : 0, fade = Math.max(1, T.dimFadeMs);
+    const want = f.dim && (T.dimOn || f.dim.player) ? T.dimDark : 0, fade = Math.max(1, T.dimFadeMs);
     dimA = want > dimA ? Math.min(want, dimA + dt / fade * Math.max(want, .01)) : Math.max(want, dimA - dt / fade * Math.max(T.dimDark, .01));
     shade.material.uniforms.a.value = dimA; shade.visible = dimA > .001; lift(shade.visible);
     const sq = T.squash ? kitSquash : 0; kitSprite.pivot.scale.set(1 + sq * .12, 1 - sq * .1, 1);
