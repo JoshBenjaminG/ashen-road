@@ -304,7 +304,8 @@ const R = id => 'pt_relic_' + id, relicState = (f, id) => f.pt.relics.find(r => 
   ok(f.pile.exhausted === 1 && f.pile.discard === 0, 'Last Ember: it exhausts'); }
 { const f = mk(['pt_last_ember'], { at: [1, 1], foe: [3, 1], hp: 40 }); const h0 = f.E.hp; f.press('s0'); run(f, 20);
   ok(f.dim && f.dim.player && f.dim.player.tier === 'camera', 'Last Ember: below 25% HP the camera version plays'); run(f, T.emberCamMs + 400);
-  ok(h0 - f.E.hp === 198, `Last Ember: critical, it deals 198 (${h0 - f.E.hp})`); }
+  ok(h0 - f.E.hp === 198, `Last Ember: critical, it deals 198 (${h0 - f.E.hp})`);
+  const eh = f.events.find(e => e.k === 'emberHit'); ok(eh && eh.crit && eh.hit && eh.c === 3 && eh.r === 1, `Last Ember: emberHit names the enemy it struck (${eh && [eh.hit, eh.c, eh.r]})`); }
 { const f = mk(['pt_last_ember'], { at: [1, 1], foe: [4, 0], hp: 120 }); const h0 = f.E.hp; f.press('s0'); run(f, T.emberCutinMs + 400);
   ok(f.E.hp === h0, 'Last Ember: an enemy in another row is not hit'); }
 { const f = mk(['pt_last_ember', 'pt_cannon'], { at: [1, 1], foe: [5, 1], hp: 120 }); f.press('s0'); run(f, 100); f.press('s1'); f.press('guard'); run(f, 100);

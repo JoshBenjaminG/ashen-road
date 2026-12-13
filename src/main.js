@@ -346,7 +346,16 @@ RACK_ACTIONS.musicVisit = song => {
 };
 function emberCut(e) {
   const cam = e.tier === 'camera', cutMs = cam ? Math.max(300, e.ms - 450) : e.ms;
-  cutin.play({ title: e.name, ms: cutMs, stage: stage.env, onEnd: cam ? () => { if (fight && inFight()) rig.zoom(kitSprite.root.position.clone().lerp(foeSprite ? foeSprite.root.position : kitSprite.root.position, .4).setY(.45), T.emberZoom, 160, Math.max(0, e.ms - cutMs) + 350, 420); } : null });
+  cutin.play({ title: e.name, ms: cutMs, stage: stage.env, onEnd: cam ? () => { if (fight && inFight()) rig.zoom(kitSprite.root.position.clone().setY(.45), T.emberZoom, 160, Math.max(0, e.ms - cutMs) + 350, 420); } : null });
+}
+function emberWhip(e) {
+  if (!e.crit) return;
+  rig.hold(Math.min(1, T.emberShake * .5));
+  if (!e.hit) return;
+  const spr = e.fi && foe2Sprite ? foe2Sprite : foeSprite; if (!spr) return;
+  const at = spr.root.position.clone().setY(.45);
+  rig.zoom(at, T.emberWhipZoom, 1, T.emberWhipMs + T.emberWhipHold, T.emberWhipOut, { moveMs: T.emberWhipMs, yaw: T.emberWhipYaw });
+  if (T.emberImpact) impact.fire(spr.root.position);
 }
 const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);
 const koZoom = p => rig.zoom(p.clone().setY(.45), T.koZoom, T.koZoomIn, T.koZoomHold, T.koZoomOut);
@@ -449,7 +458,7 @@ function frame(now) {
     if (e.k === 'phase2' && mode === 'fight') cues.cue('phase2', fightFoe);
     if (e.k === 'break' && foeSprite) { const at = (e.fi && foe2Sprite ? foe2Sprite : foeSprite).root.position; if (T.impactBreak) impact.fire(at); breakZoom(at); }
     if (e.k === 'dim' && e.player) emberCut(e);
-    if (e.k === 'emberHit' && e.crit) rig.hold(Math.min(1, T.emberShake * .5));
+    if (e.k === 'emberHit') emberWhip(e);
     if (e.k === 'pbreak') { if (T.impactPBreak) impact.fire(kitSprite.root.position); breakZoom(kitSprite.root.position); }
     if (e.k === 'ko' && foeSprite) { if (T.impactKO) impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); }
     if (e.k === 'fallen' && T.impactFall) fallImpact(); }

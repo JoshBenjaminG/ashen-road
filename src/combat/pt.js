@@ -166,8 +166,10 @@ export function createPt(x) {
     pt_last_ember(s) { at(s.lead, () => {
       const t = []; for (let c = x.front() + 1; c <= 5; c++) t.push([c, s.r0]);
       slash(s, t, 'wide'); const d = s.c.dmg * (1 + (s.crit ? s.c.crit || 0 : 0));
-      let h = false; for (const [c, r] of t) h = hitTile(c, r, d, { sword: true, src: s.id }) || h;
-      if (!h) emit('whiff'); emit('emberHit', { crit: !!s.crit }); }); },
+      let h = false, hitF = null;
+      for (const [c, r] of t) { if (hitTile(c, r, d, { sword: true, src: s.id })) { h = true; if (!hitF && x.E.c === c && x.E.r === r) hitF = x.E; } }
+      if (hitF) x.setE(hitF);
+      if (!h) emit('whiff'); emit('emberHit', { crit: !!s.crit, hit: !!hitF, c: hitF ? hitF.c : null, r: hitF ? hitF.r : null }); }); },
     pt_long_sword(s) { at(s.lead, () => { const t = twoAhead(s); slash(s, t, 'long'); let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, src: s.id }) || h; if (!h) emit('whiff'); }); },
     pt_wide_sword(s) { at(s.lead, () => { const t = column(s.c0 + 1); slash(s, t, 'wide'); let h = false; for (const [c, r] of t) h = hitTile(c, r, s.c.dmg, { sword: true, posture: s.c.posture, src: s.id }) || h; if (!h) emit('whiff'); }); },
     pt_grenade(s) { const to = [s.c0 + 3, s.r0]; emit('lob', { card: s.c, from: [s.c0, s.r0], to, ms: s.c.lobMs });
