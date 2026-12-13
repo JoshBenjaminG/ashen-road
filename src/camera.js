@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { T } from './tuning.js';
 import { fitCamera } from './render/pipeline.js';
 
+const UP = new THREE.Vector3(0, 1, 0);
+
 export function createCameraRig() {
   const camera = new THREE.PerspectiveCamera(T.camFov, 16 / 9, .1, 120);
   const base = new THREE.Vector3(0, .35, 0), look = new THREE.Vector3(), pushTo = new THREE.Vector3();
@@ -26,6 +28,7 @@ export function createCameraRig() {
     const sw = T.camSway * (1 - te), t = time / 1000;
     camera.position.set(look.x + Math.sin(t * .23) * .12 * sw, look.y + Math.sin(pitch) * dist + Math.sin(t * .31) * .05 * sw, look.z + Math.cos(pitch) * dist);
     camera.lookAt(look.x, look.y + (T.camLift * (1 - Math.max(k, z)) + scr * 1.1) * (1 - te), look.z);
+    if (T.camYaw) camera.rotateOnWorldAxis(UP, THREE.MathUtils.degToRad(-T.camYaw * (1 - te)));
     if (trauma > 0) {
       trauma = Math.max(0, trauma - dt / 600); const s = trauma * trauma * .06 * T.shake;
       camera.position.x += (Math.random() - .5) * s; camera.position.y += (Math.random() - .5) * s;

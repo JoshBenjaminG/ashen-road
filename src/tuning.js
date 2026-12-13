@@ -282,6 +282,7 @@ export const GROUPS = [
     { k: 'camPitch', d: 25, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
     { k: 'camDist', d: 6.6, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },
     { k: 'camFov', d: 34, min: 15, max: 60, step: 1, u: '°' },
+    { k: 'camYaw', d: 0, min: -30, max: 30, step: 1, u: '°', hint: 'Turn the camera where it stands: positive points it right, negative left. The map view ignores it.' },
     { k: 'camLift', d: .3, min: -1, max: 3, step: .05, u: '', hint: 'Aim above the board: lowers it in the frame and shows more sky.' },
     { k: 'camSway', d: .5, min: 0, max: 2, step: .1, u: '', hint: 'A slow drift, so the diorama breathes.' },
     { k: 'zoomPixelSnap', d: 0, t: 'tog', hint: 'Off: sprites grow smoothly with a camera zoom. On: in whole-pixel steps (crisper pixels, but the growth steps).' },
@@ -381,10 +382,11 @@ export function setT(k, v) { T[k] = v; save(); }
 export function buildRack(el) {
   const fmt = (r, v) => (Math.abs(v) >= 100 || Number.isInteger(r.step) ? Math.round(v) : (+v).toFixed(2)) + (r.u ? ' ' + r.u : '');
   el.innerHTML = '';
-  for (const g of GROUPS) {
+  const abc = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' });
+  for (const g of [...GROUPS].sort((a, b) => abc(a.h, b.h))) {
     const det = document.createElement('details');
     const sum = document.createElement('summary'); sum.textContent = g.h; det.append(sum);
-    for (const r of g.rows) {
+    for (const r of [...g.rows].sort((a, b) => abc(a.label || a.k, b.label || b.k))) {
       const row = document.createElement('label'); row.className = 'rk';
       const name = document.createElement('span'); name.textContent = r.k; if (r.hint) row.title = r.hint;
       if (r.t === 'btn') {
