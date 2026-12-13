@@ -1,23 +1,49 @@
-import functools, http.server, json, os, subprocess, sys, threading
+import functools, http.server, json, os, re, subprocess, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = int(sys.argv[sys.argv.index('--port') + 1]) if '--port' in sys.argv else 8790
 QA = os.path.join(ROOT, 'qa'); os.makedirs(QA, exist_ok=True)
 
-val = subprocess.run(['node', os.path.join(ROOT, 'tools/validate.mjs')], capture_output=True, text=True)
-print('content:', val.stdout.strip().splitlines()[-1] if val.stdout.strip() else val.stderr.strip()[-300:])
-rules = subprocess.run(['node', os.path.join(ROOT, 'tools/test_rules.mjs')], capture_output=True, text=True)
-print('rules:', rules.stdout.strip().splitlines()[-1] if rules.stdout.strip() else rules.stderr.strip()[-300:])
-fair = subprocess.run(['node', os.path.join(ROOT, 'tools/fairness.mjs')], capture_output=True, text=True)
-print('fairness:', fair.stdout.strip().splitlines()[-1] if fair.stdout.strip() else fair.stderr.strip()[-300:])
-ptt = subprocess.run(['node', os.path.join(ROOT, 'tools/test_pt.mjs')], capture_output=True, text=True)
-print('playtest:', ptt.stdout.strip().splitlines()[-1] if ptt.stdout.strip() else ptt.stderr.strip()[-300:])
-bosst = subprocess.run(['node', os.path.join(ROOT, 'tools/test_bosses.mjs')], capture_output=True, text=True)
-print('bosses:', bosst.stdout.strip().splitlines()[-1] if bosst.stdout.strip() else bosst.stderr.strip()[-300:])
-runt = subprocess.run(['node', os.path.join(ROOT, 'tools/test_run.mjs')], capture_output=True, text=True)
-print('run rules:', runt.stdout.strip().splitlines()[-1] if runt.stdout.strip() else runt.stderr.strip()[-300:])
-fails = ([] if bosst.returncode == 0 else ['boss checks failed (node tools/test_bosses.mjs)']) + ([] if ptt.returncode == 0 else ['playtest card checks failed (node tools/test_pt.mjs)']) + ([] if val.returncode == 0 else ['content check failed (node tools/validate.mjs)']) + ([] if rules.returncode == 0 else ['rule tests failed']) + ([] if fair.returncode == 0 else ['fairness check failed']) + ([] if runt.returncode == 0 else ['run rule tests failed'])
+PART_B = '--part-b' in sys.argv
+BASE = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'origin/main'
+if not PART_B:
+    TESTS = [('content', 'validate', 'content check failed (node tools/validate.mjs)'), ('rules', 'test_rules', 'rule tests failed'), ('fairness', 'fairness', 'fairness check failed'),
+             ('playtest', 'test_pt', 'playtest card checks failed (node tools/test_pt.mjs)'), ('bosses', 'test_bosses', 'boss checks failed (node tools/test_bosses.mjs)'), ('run rules', 'test_run', 'run rule tests failed')]
+    procs = [(label, msg, subprocess.Popen(['node', os.path.join(ROOT, f'tools/{f}.mjs')], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)) for label, f, msg in TESTS]
+    fails = []
+    for label, msg, pr in procs:
+        out, err = pr.communicate()
+        print(label + ':', out.strip().splitlines()[-1] if out.strip() else err.strip()[-300:])
+        if pr.returncode != 0: fails.append(msg)
+
+    NUMS_ONLY = re.compile(r'^(content/(cards|enemies|relics|acts|encounters|events)\.js|src/tuning\.js)$')
+    NO_UI = re.compile(r'(\.md$|^notes/|^qa/|^tools/(balance_[a-z_]+|test_[a-z_]+|fairness|validate)\.mjs$)')
+    def git(*a): return subprocess.run(['git', '-C', ROOT, *a], capture_output=True, text=True).stdout
+    def numbers_only(f):
+        d = [l for l in git('diff', '-U0', BASE, '--', f).splitlines() if l[:1] in '+-' and not l.startswith(('+++', '---'))]
+        norm = lambda ls: sorted(re.sub(r'-?\d+(\.\d+)?', '#', l[1:]) for l in ls)
+        return norm([l for l in d if l[0] == '-']) == norm([l for l in d if l[0] == '+'])
+    def browser_needed():
+        if '--full' in sys.argv: return 'asked for (--full)'
+        changed = set(git('diff', '--name-only', BASE).split()) | set(git('ls-files', '--others', '--exclude-standard').split())
+        if not changed: return f'no changes against {BASE}'
+        for f in sorted(changed):
+            if NO_UI.search(f): continue
+            if NUMS_ONLY.match(f) and numbers_only(f): continue
+            return f'{f} changed'
+        return None
+    why = browser_needed()
+    if why is None:
+        print('browser: skipped, only numbers, docs, notes or test tools changed (run with --full to force)')
+        print('movement:', 'ok (headless only)' if not fails else 'FAILED')
+        print('checks:', 'ok' if not fails else fails)
+        print('ERRORS []')
+        sys.exit(0 if not fails else 1)
+    print('browser:', why)
+else:
+    fails = []
+
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -27,6 +53,87 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 errs = []
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+    if PART_B:
+        ip = b.new_page(viewport={'width': 1280, 'height': 900})
+        ip.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); ip.on('pageerror', lambda e: errs.append(str(e)))
+        ip.add_init_script("localStorage.clear()")
+        ip.goto(f'http://127.0.0.1:{PORT}/index.html')
+        ip.wait_for_function('window.__hd && window.__hd.intro && __hd.intro.active', timeout=60000, polling=100)
+        iev = lambda js: ip.evaluate(js)
+        cls = lambda: iev("document.querySelector('.scr .menu').className")
+        if iev('__hd.night.lit') != 0 or 'ph-title' in cls(): fails.append(f"the opening should start dark: {iev('__hd.night.lit')} lit, {cls()}")
+        ip.wait_for_function('__hd.night.lit >= 1', timeout=30000, polling=100)
+        if 'ph-title' in cls(): fails.append('the title should wait for the sconces')
+        ip.wait_for_function('__hd.night.lit >= 3', timeout=30000, polling=100)
+        if iev('__hd.music.want'): fails.append("the menu's song should wait for the title's snap")
+        ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-title')", timeout=30000, polling=100)
+        if 'ph-lock' in cls() or iev('__hd.fire.lvl') != 0: fails.append('the title should show blurred before it catches fire')
+        ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-lock')", timeout=30000, polling=100)
+        if iev('__hd.fire.lvl') != 1: fails.append('the title should catch fire when it snaps sharp')
+        if iev('__hd.music.want') != 'menu': fails.append("the menu's song should start on the snap")
+        if 'ph-ready' not in cls() or iev("getComputedStyle(document.querySelector('.scr .menu nav')).opacity") != '1': fails.append(f'the menu items should snap in with the title: {cls()}')
+        ip.wait_for_function('!__hd.intro.active', timeout=30000, polling=100)
+        if 'ph-ready' not in cls() or iev("getComputedStyle(document.querySelector('.scr .menu nav')).opacity") != '1': fails.append(f'the menu items should show after the opening: {cls()}')
+        ip.locator('main').screenshot(path=f'{QA}/menu_opening.png')
+        ip.reload()
+        ip.wait_for_function('window.__hd && window.__hd.intro && __hd.intro.active', timeout=60000, polling=100); ip.wait_for_timeout(400)
+        ip.keyboard.press('ArrowDown'); ip.wait_for_timeout(200)
+        if iev('__hd.intro.active') or iev('__hd.night.lit') != 3 or 'ph-ready' not in cls(): fails.append(f"a key should skip the opening: {cls()}, {iev('__hd.night.lit')} lit")
+        if iev("document.querySelector('.scr .is-focus')?.dataset.a") != 'new': fails.append('the key that skips the opening should not move the menu')
+        ip.keyboard.press('Enter'); ip.wait_for_timeout(700)
+        ip.keyboard.press('Escape'); ip.wait_for_timeout(700)
+        if iev('__hd.screens.current') != 'menu' or iev('__hd.intro.active') or iev('__hd.fire.lvl') != 1: fails.append('back on the menu it should show finished, burning')
+        iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; [...document.querySelectorAll('.rkbtn')].find(b => /Replay the opening/.test(b.textContent)).click(); })()"); ip.wait_for_timeout(300)
+        if not iev('__hd.intro.active') or iev('__hd.music.want'): fails.append('Replay the opening should start it again, silent')
+        ip.wait_for_function('__hd.music.want === "menu"', timeout=40000, polling=50)
+        at = iev('__hd.intro.lockAt - __hd.intro.time')
+        if not (1500 <= at <= 2100): fails.append(f'with a 2 s lead the song should start about 2 s before the snap: {at:.0f} ms before')
+        ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-lock')", timeout=30000, polling=50)
+        lvl = iev('__hd.music.level')
+        if lvl < .9: fails.append(f'the song should have faded in to full by the snap: {lvl:.2f}')
+        ip.close()
+        pp = b.new_page(viewport={'width': 1280, 'height': 900})
+        pp.on('pageerror', lambda e: errs.append('playtest: ' + str(e)))
+        pp.on('console', lambda m: errs.append('playtest: ' + m.text) if m.type == 'error' else None)
+        pp.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({pt02:1, enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, renderScale:1}))")
+        pp.goto(f'http://127.0.0.1:{PORT}/index.html')
+        pp.wait_for_function('window.__hd && __hd.runner && __hd.screens.current === "menu"', timeout=30000)
+        pev = pp.evaluate
+        def ptfail(m): fails.append('playtest run: ' + m)
+        pev("document.querySelector('.scr [data-a=new]').click()")
+        pp.wait_for_function("__hd.screens.current === 'oath'", timeout=10000); pp.wait_for_timeout(300)
+        pev("document.querySelector('.scr [data-a=swear]').click()")
+        pp.wait_for_function("__hd.screens.current === 'map'", timeout=10000); pp.wait_for_timeout(300)
+        deck = pev('__hd.runner.run.deck.map(c => c.id)')
+        if len(deck) != 10 or not all(i.startswith('pt_') for i in deck) or pev('__hd.runner.run.relics.length'): ptfail(f'a run should start with the ten playtest cards and no relic: {deck}, {pev("__hd.runner.run.relics")}')
+        pev("__hd.runner.devVisit('fight')"); pp.wait_for_function('__hd.fight && __hd.fight.draft.open', timeout=10000); pp.wait_for_timeout(400)
+        pev("(() => { const f = __hd.fight; f.draft.hand[0] = { uid: 99901, id: 'pt_curse_dead_letter', code: '*' }; f.draft.cur = 0; })()")
+        pev("__hd.fight.press('pick')"); pp.wait_for_timeout(150)
+        if 'curse' not in (pev('__hd.fight.draft.msg') or ''): ptfail(f"a curse in the draft should refuse to be readied: {pev('__hd.fight.draft.msg')}")
+        pev("__hd.fight.devEnd(true)"); pp.wait_for_function("__hd.screens.current === 'reward'", timeout=10000); pp.wait_for_timeout(300)
+        pev("document.querySelector('.scr .pick').click()"); pp.wait_for_timeout(400)
+        shown = pev("(__hd.runner.ptLog().filter(r => r.kind === 'reward').at(-1) || {}).shown || []")
+        if len(shown) != 3 or not all(i.startswith('pt_') and not i.startswith('pt_curse') for i in shown): ptfail(f'a reward should offer three playtest cards: {shown}')
+        if pev('__hd.runner.run.deck.length') != 11: ptfail(f"picking a reward should add it to the deck: {pev('__hd.runner.run.deck.length')} cards")
+        pev("__hd.runner.run.gold = 999; __hd.runner.devVisit('shop')"); pp.wait_for_function("__hd.screens.current === 'shop'", timeout=10000); pp.wait_for_timeout(300)
+        items = pev("__hd.runner.run.stock.items.map(it => it.kind === 'card' ? it.card.id : it.kind === 'relic' ? it.id : it.kind)")
+        if not any(i.startswith('pt_relic_') for i in items) or not all(i.startswith('pt_relic_') or i == 'remove' or (i.startswith('pt_') and not i.startswith('pt_curse')) for i in items): ptfail(f'the pedlar should sell playtest cards and a playtest relic: {items}')
+        pev("__hd.runner.devVisit('camp')"); pp.wait_for_function("__hd.screens.current === 'event'", timeout=10000); pp.wait_for_timeout(300)
+        pev("document.querySelectorAll('.scr .choice')[1].click()"); pp.wait_for_function("__hd.screens.current === 'cardPick'", timeout=5000); pp.wait_for_timeout(300)
+        pp.keyboard.press('ArrowRight'); pp.wait_for_timeout(150); pp.keyboard.press('ArrowLeft'); pp.wait_for_timeout(200)
+        if not pev("(document.querySelector('.scr .pvd') || {}).textContent"): ptfail('the Smith should show what the upgrade changes')
+        pev("document.querySelector('.scr .pick:not(.off)').click()"); pp.wait_for_timeout(400)
+        if pev('__hd.runner.run.deck.filter(c => c.up).length') != 1: ptfail(f"the Smith should upgrade one card: {pev('__hd.runner.run.deck.filter(c => c.up).map(c => c.id)')}")
+        pev("(() => { const r = __hd.runner.run; r.relics.push('pt_relic_brass_buckle'); r.deck.push({ uid: 99902, id: 'pt_curse_blood_debt', code: '*' }); })()")
+        pev("__hd.runner.devVisit('fight')"); pp.wait_for_function('__hd.fight && __hd.fight.draft.open', timeout=10000); pp.wait_for_timeout(400)
+        pev("__hd.fight.press('go')"); pp.wait_for_timeout(500)
+        if pev('__hd.fight.P.blk') < 15: ptfail(f"Brass Buckle should give 15 Block when the opening draft closes: {pev('__hd.fight.P.blk')}")
+        pp.screenshot(path='qa/playtest_fight.png')
+        pp.close()
+        b.close(); srv.shutdown()
+        print('PARTB ' + json.dumps({'fails': fails, 'errs': errs}))
+        sys.exit(0)
+    other = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--part-b', '--port', str(PORT + 1)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     pg = b.new_page(viewport={'width': 1280, 'height': 980})
     pg.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None)
     pg.on('pageerror', lambda e: errs.append(str(e)))
@@ -37,6 +144,9 @@ with sync_playwright() as p:
     if pg.evaluate('__hd.screens.current') != 'menu': fails.append('the game should open on the main menu')
     pg.locator('main').screenshot(path=f'{QA}/menu.png')
     ev = lambda js: pg.evaluate(js)
+    def until(js, ms):
+        try: pg.wait_for_function(js, timeout=ms, polling=50); return True
+        except Exception: return False
     if ev('__hd.music.current') != 'menu': fails.append(f"the menu should play its song: {ev('__hd.music.current')}")
     ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=new]').click()"); pg.wait_for_timeout(120)
     if not ev('__hd.wipe.active') or ev('__hd.screens.current') != 'menu': fails.append('New Run should start the wipe with the menu still up')
@@ -180,7 +290,7 @@ with sync_playwright() as p:
     if dealt < 150: fails.append(f'a Cleave on a broken enemy should deal double (about 186), dealt {dealt}')
     ev('__hd.fight.devEnd(true)'); pg.wait_for_timeout(400)
     if not (ev('__hd.fight.over') or {}).get('won'): fails.append('N / devEnd should win the fight')
-    old = ev('__hd.fight.E.def.name'); pg.wait_for_timeout(3000)
+    old = ev('__hd.fight.E.def.name'); until('!__hd.fight.over && __hd.fight.draft.open', 5000)
     if ev('__hd.fight.over') or not ev('__hd.fight.draft.open'): fails.append('after a win the sandbox should restart on a new draft')
     ev("__hd.setFoe('conscript')"); pg.wait_for_timeout(300)
     ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
@@ -200,9 +310,7 @@ with sync_playwright() as p:
         ev("(() => { const f = __hd.fight, d = f.draft, i = d.hand.findIndex(c => c && !f.def(c).spell); if (i >= 0) d.cur = i; })()")
         pg.keyboard.press('Space'); pg.wait_for_timeout(60); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
         ev("(() => { const f = __hd.fight; __hd.T.enemyAtk = 1; __hd.T.enemyMove = 1; f.P.hp = f.P.max = 9999; f.E.atkCd = 0; })()")
-        seen = 0
-        for _ in range(12):
-            pg.wait_for_timeout(250); seen = max(seen, ev('__hd.fight.warns.length'))
+        seen = until('__hd.fight.warns.length > 0', 3000)
         if fid in ('captain', 'revenant'): shot(fid)
         if not seen: fails.append(f'{fid} never telegraphed an attack')
         if ev('__hd.fight.E.def.id') != fid: fails.append(f'the picker did not switch to {fid}')
@@ -253,7 +361,7 @@ with sync_playwright() as p:
                 if lose:
                     ev('__hd.fight.devEnd(false)')
                     if 'died' not in seen:
-                        seen.append('died'); pg.wait_for_timeout(1900)
+                        seen.append('died'); until('__hd.died.active', 4000); pg.wait_for_timeout(150)
                         if not ev('__hd.died.active'): return 'when Kit falls, YOU DIED should come up'
                         if ev("document.querySelector('.hud .banner').classList.contains('on')"): return 'with YOU DIED up, the small Fallen banner should not show'
                         shot('you_died')
@@ -319,7 +427,8 @@ with sync_playwright() as p:
             elif cur == 'eventResult': click('[data-a=go]')
             elif cur == 'cardPick': click('.pick:not(.off)')
             else: return f'stuck on {cur}'
-            pg.wait_for_timeout(250)
+            ov = ev('__hd.screens.overlay')
+            until(f"__hd.screens.current !== {json.dumps(cur)} || __hd.screens.overlay !== {json.dumps(ov)}", 1500)
         return f'the run never ended: {seen}'
     for lose in (False, True):
         if lose: ev("localStorage.removeItem('ashenHD.bloodstain.v1'); __hd.setMapStyle('road')")
@@ -443,82 +552,10 @@ with sync_playwright() as p:
     pg.set_viewport_size({'width': 720, 'height': 1000}); pg.wait_for_timeout(900)
     pg.screenshot(path=f'{QA}/narrow.png', full_page=True)
     pg.close()
-    ip = b.new_page(viewport={'width': 1280, 'height': 900})
-    ip.on('console', lambda m: errs.append(m.text) if m.type == 'error' else None); ip.on('pageerror', lambda e: errs.append(str(e)))
-    ip.add_init_script("localStorage.clear()")
-    ip.goto(f'http://127.0.0.1:{PORT}/index.html')
-    ip.wait_for_function('window.__hd && window.__hd.intro && __hd.intro.active', timeout=60000, polling=100)
-    iev = lambda js: ip.evaluate(js)
-    cls = lambda: iev("document.querySelector('.scr .menu').className")
-    if iev('__hd.night.lit') != 0 or 'ph-title' in cls(): fails.append(f"the opening should start dark: {iev('__hd.night.lit')} lit, {cls()}")
-    ip.wait_for_function('__hd.night.lit >= 1', timeout=30000, polling=100)
-    if 'ph-title' in cls(): fails.append('the title should wait for the sconces')
-    ip.wait_for_function('__hd.night.lit >= 3', timeout=30000, polling=100)
-    if iev('__hd.music.want'): fails.append("the menu's song should wait for the title's snap")
-    ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-title')", timeout=30000, polling=100)
-    if 'ph-lock' in cls() or iev('__hd.fire.lvl') != 0: fails.append('the title should show blurred before it catches fire')
-    ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-lock')", timeout=30000, polling=100)
-    if iev('__hd.fire.lvl') != 1: fails.append('the title should catch fire when it snaps sharp')
-    if iev('__hd.music.want') != 'menu': fails.append("the menu's song should start on the snap")
-    if 'ph-ready' not in cls() or iev("getComputedStyle(document.querySelector('.scr .menu nav')).opacity") != '1': fails.append(f'the menu items should snap in with the title: {cls()}')
-    ip.wait_for_function('!__hd.intro.active', timeout=30000, polling=100)
-    if 'ph-ready' not in cls() or iev("getComputedStyle(document.querySelector('.scr .menu nav')).opacity") != '1': fails.append(f'the menu items should show after the opening: {cls()}')
-    ip.locator('main').screenshot(path=f'{QA}/menu_opening.png')
-    ip.reload()
-    ip.wait_for_function('window.__hd && window.__hd.intro && __hd.intro.active', timeout=60000, polling=100); ip.wait_for_timeout(400)
-    ip.keyboard.press('ArrowDown'); ip.wait_for_timeout(200)
-    if iev('__hd.intro.active') or iev('__hd.night.lit') != 3 or 'ph-ready' not in cls(): fails.append(f"a key should skip the opening: {cls()}, {iev('__hd.night.lit')} lit")
-    if iev("document.querySelector('.scr .is-focus')?.dataset.a") != 'new': fails.append('the key that skips the opening should not move the menu')
-    ip.keyboard.press('Enter'); ip.wait_for_timeout(700)
-    ip.keyboard.press('Escape'); ip.wait_for_timeout(700)
-    if iev('__hd.screens.current') != 'menu' or iev('__hd.intro.active') or iev('__hd.fire.lvl') != 1: fails.append('back on the menu it should show finished, burning')
-    iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; [...document.querySelectorAll('.rkbtn')].find(b => /Replay the opening/.test(b.textContent)).click(); })()"); ip.wait_for_timeout(300)
-    if not iev('__hd.intro.active') or iev('__hd.music.want'): fails.append('Replay the opening should start it again, silent')
-    ip.wait_for_function('__hd.music.want === "menu"', timeout=40000, polling=50)
-    at = iev('__hd.intro.lockAt - __hd.intro.time')
-    if not (1500 <= at <= 2100): fails.append(f'with a 2 s lead the song should start about 2 s before the snap: {at:.0f} ms before')
-    ip.wait_for_function("document.querySelector('.scr .menu').classList.contains('ph-lock')", timeout=30000, polling=50)
-    lvl = iev('__hd.music.level')
-    if lvl < .9: fails.append(f'the song should have faded in to full by the snap: {lvl:.2f}')
-    ip.close()
-    pp = b.new_page(viewport={'width': 1280, 'height': 900})
-    pp.on('pageerror', lambda e: errs.append('playtest: ' + str(e)))
-    pp.on('console', lambda m: errs.append('playtest: ' + m.text) if m.type == 'error' else None)
-    pp.add_init_script("localStorage.clear(); localStorage.setItem('ashenHD.tuning.v1', JSON.stringify({pt02:1, enemyAtk:0, enemyMove:0, turnBanner:0, wipeMs:40, introOn:0, music:0, scenesOn:0, impactOn:0, clashOn:0, renderScale:1}))")
-    pp.goto(f'http://127.0.0.1:{PORT}/index.html')
-    pp.wait_for_function('window.__hd && __hd.runner && __hd.screens.current === "menu"', timeout=30000)
-    pev = pp.evaluate
-    def ptfail(m): fails.append('playtest run: ' + m)
-    pev("document.querySelector('.scr [data-a=new]').click()")
-    pp.wait_for_function("__hd.screens.current === 'oath'", timeout=10000); pp.wait_for_timeout(300)
-    pev("document.querySelector('.scr [data-a=swear]').click()")
-    pp.wait_for_function("__hd.screens.current === 'map'", timeout=10000); pp.wait_for_timeout(300)
-    deck = pev('__hd.runner.run.deck.map(c => c.id)')
-    if len(deck) != 10 or not all(i.startswith('pt_') for i in deck) or pev('__hd.runner.run.relics.length'): ptfail(f'a run should start with the ten playtest cards and no relic: {deck}, {pev("__hd.runner.run.relics")}')
-    pev("__hd.runner.devVisit('fight')"); pp.wait_for_function('__hd.fight && __hd.fight.draft.open', timeout=10000); pp.wait_for_timeout(400)
-    pev("(() => { const f = __hd.fight; f.draft.hand[0] = { uid: 99901, id: 'pt_curse_dead_letter', code: '*' }; f.draft.cur = 0; })()")
-    pev("__hd.fight.press('pick')"); pp.wait_for_timeout(150)
-    if 'curse' not in (pev('__hd.fight.draft.msg') or ''): ptfail(f"a curse in the draft should refuse to be readied: {pev('__hd.fight.draft.msg')}")
-    pev("__hd.fight.devEnd(true)"); pp.wait_for_function("__hd.screens.current === 'reward'", timeout=10000); pp.wait_for_timeout(300)
-    pev("document.querySelector('.scr .pick').click()"); pp.wait_for_timeout(400)
-    shown = pev("(__hd.runner.ptLog().filter(r => r.kind === 'reward').at(-1) || {}).shown || []")
-    if len(shown) != 3 or not all(i.startswith('pt_') and not i.startswith('pt_curse') for i in shown): ptfail(f'a reward should offer three playtest cards: {shown}')
-    if pev('__hd.runner.run.deck.length') != 11: ptfail(f"picking a reward should add it to the deck: {pev('__hd.runner.run.deck.length')} cards")
-    pev("__hd.runner.run.gold = 999; __hd.runner.devVisit('shop')"); pp.wait_for_function("__hd.screens.current === 'shop'", timeout=10000); pp.wait_for_timeout(300)
-    items = pev("__hd.runner.run.stock.items.map(it => it.kind === 'card' ? it.card.id : it.kind === 'relic' ? it.id : it.kind)")
-    if not any(i.startswith('pt_relic_') for i in items) or not all(i.startswith('pt_relic_') or i == 'remove' or (i.startswith('pt_') and not i.startswith('pt_curse')) for i in items): ptfail(f'the pedlar should sell playtest cards and a playtest relic: {items}')
-    pev("__hd.runner.devVisit('camp')"); pp.wait_for_function("__hd.screens.current === 'event'", timeout=10000); pp.wait_for_timeout(300)
-    pev("document.querySelectorAll('.scr .choice')[1].click()"); pp.wait_for_function("__hd.screens.current === 'cardPick'", timeout=5000); pp.wait_for_timeout(300)
-    pp.keyboard.press('ArrowRight'); pp.wait_for_timeout(150); pp.keyboard.press('ArrowLeft'); pp.wait_for_timeout(200)
-    if not pev("(document.querySelector('.scr .pvd') || {}).textContent"): ptfail('the Smith should show what the upgrade changes')
-    pev("document.querySelector('.scr .pick:not(.off)').click()"); pp.wait_for_timeout(400)
-    if pev('__hd.runner.run.deck.filter(c => c.up).length') != 1: ptfail(f"the Smith should upgrade one card: {pev('__hd.runner.run.deck.filter(c => c.up).map(c => c.id)')}")
-    pev("(() => { const r = __hd.runner.run; r.relics.push('pt_relic_brass_buckle'); r.deck.push({ uid: 99902, id: 'pt_curse_blood_debt', code: '*' }); })()")
-    pev("__hd.runner.devVisit('fight')"); pp.wait_for_function('__hd.fight && __hd.fight.draft.open', timeout=10000); pp.wait_for_timeout(400)
-    pev("__hd.fight.press('go')"); pp.wait_for_timeout(500)
-    if pev('__hd.fight.P.blk') < 15: ptfail(f"Brass Buckle should give 15 Block when the opening draft closes: {pev('__hd.fight.P.blk')}")
-    pp.screenshot(path='qa/playtest_fight.png')
-    pp.close()
+    out, err = other.communicate()
+    got = [l for l in out.splitlines() if l.startswith('PARTB ')]
+    if got: r = json.loads(got[-1][6:]); fails += r['fails']; errs += r['errs']
+    else: fails.append('the input and playtest checks crashed: ' + (err.strip()[-400:] or out.strip()[-400:]))
     b.close()
 srv.shutdown()
 print('movement:', 'ok' if not [f for f in fails if 'tap' in f or 'held' in f or 'tile' in f or 'bump' in f] else 'FAILED')

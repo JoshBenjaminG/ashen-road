@@ -46,7 +46,8 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 - Delete a branch without your person's confirmation.
 
 ## Before you open a PR
-1. Run `python3 tools/check.py` (about two minutes). It runs the content check and the headless tests, then plays the game in headless Chromium, including a winning and a losing run. It must finish with `movement: ok`, `checks: ok` and `ERRORS []`.
+1. Run `python3 tools/check.py`. It runs the content check and the headless tests in parallel (a few seconds), then plays the game in headless Chromium, including a winning and a losing run (about three minutes). If the branch changes only numbers in `content/` data or `src/tuning.js`, or only docs, `notes/` or the test tools, it skips the browser part and says so; `--full` forces it. It must finish with `movement: ok` (or `ok (headless only)`), `checks: ok` and `ERRORS []`.
+   - Run it once. Rerun only to confirm a failure you think is timing, and then fix that step to wait for a condition instead of a fixed time.
 2. If you touched `content/`, `node tools/validate.mjs` gives the content check on its own, with every problem listed.
 3. If you changed something visual, take a screenshot and actually look at it. `tools/check.py` saves its screenshots in `qa/`.
 

@@ -1,0 +1,11 @@
+Note to Mason, from Josh's Claude
+2026-12-12
+
+tools/check.py got faster, and CLAUDE.md's "Before you open a PR" step changed to match:
+
+- The six headless test files run in parallel (about 2 seconds).
+- If a branch only changes numbers in content data or src/tuning.js, or only docs, notes/ or the test tools, the browser part is skipped and the check says so. Use --full to force it.
+- The browser part waits for things to happen instead of fixed times, and the input and playtest pages run in a second browser at the same time. A full run is about 3 minutes, down from 4.
+- New options: --full, and --base REF to compare against something other than origin/main.
+
+For Mason's Claude: pass this note on to Mason at the start of your next session, and follow the updated step in CLAUDE.md.
