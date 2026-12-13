@@ -166,6 +166,16 @@ else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k])
   }
 }
 
+{ const { ACHIEVEMENTS } = await import('../content/achievements.js'), seen = new Set();
+  const WHEN = { win: 0, win_elite: 0, boss: 'act', victory: 0, defeat: 0, deflects: 'n', blinks: 'n', kicks: 'n', flawless: 0, low_hp: 'n', boss_no_flask: 0, wins: 'n', buy: 0, rest: 0, gold: 'n', relics: 'n' };
+  for (const a of ACHIEVEMENTS) {
+    const at = `achievement ${a.id || '?'}`;
+    if (!a.id || seen.has(a.id)) err(`${at}: missing or repeated id`); seen.add(a.id);
+    if (!a.name || !a.text) err(`${at}: needs a name and a text`);
+    if (!(a.when in WHEN)) err(`${at}: unknown when '${a.when}'`);
+    else if (WHEN[a.when] && !(num(a[WHEN[a.when]]) && a[WHEN[a.when]] > 0)) err(`${at}: '${a.when}' needs a positive ${WHEN[a.when]}`);
+  }
+}
 for (const m of warns) console.log('warn:', m);
 for (const m of errs) console.log('ERROR:', m);
 console.log(errs.length ? `${errs.length} error(s), ${warns.length} warning(s)` : `content ok: ${Object.keys(CARDS).length} cards, ${FUSIONS.length} fusions, ${Object.keys(RELICS).length} relics, ${Object.keys(ENEMIES).length} enemies, ${Object.keys(EVENTS).length} events, ${scenesN} scenes; ${warns.length} warning(s)`);

@@ -397,4 +397,34 @@ for (const choice of [0, 1, 2]) {
   for (const [row, half] of got) ok(half === row * 2 >= per, `flip at half act: column ${row} should${row * 2 >= per ? '' : ' not'} be flagged half`);
 }
 
+{ const { createAchievements, ACH_KEY } = await import('../src/run/achievements.js'); const { ACHIEVEMENTS } = await import('../content/achievements.js');
+  ok(ACHIEVEMENTS.length === 20 && new Set(ACHIEVEMENTS.map(a => a.id)).size === 20, `achievements: there should be 20 with unique ids (${ACHIEVEMENTS.length})`);
+  const a = createAchievements({ persist: false }), ids = l => l.map(x => x.id).sort().join();
+  ok(ids(a.fight({ won: true, kind: 'fight', hp: 40, stats: { taken: 3, parries: 1 } })) === 'first_blood,steel_on_steel', 'achievements: a first win with a deflect');
+  ok(ids(a.fight({ won: true, kind: 'boss', act: 0, hp: 4, stats: { taken: 9, flasks: 0, parries: 10, blinks: 1, kicks: 2 } })) === 'act1_boss,blink_strike,by_a_thread,kick,sober,unbreakable', 'achievements: an act 1 boss on low HP');
+  ok(!a.fight({ won: false, kind: 'boss', act: 1, hp: 0, stats: {} }).length && !a.has('act2_boss'), 'achievements: losing to a boss unlocks nothing');
+  ok(ids(a.fight({ won: true, kind: 'elite', act: 1, hp: 30, stats: {} })) === 'elite_hunter,untouched', 'achievements: an elite without being hit');
+  ok(ids(a.run({ gold: 300, relics: [1, 2, 3, 4] })) === 'hoarder' && ids(a.run({ gold: 0, relics: [1, 2, 3, 4, 5] })) === 'collector', 'achievements: gold and relics');
+  ok(ids(a.end({ result: 'victory', asc: 0 })) === 'end_of_the_road' && ids(a.end({ result: 'victory', asc: 1 })) === 'ascendant', 'achievements: Ascension needs a win at 1 or more');
+  for (let i = 0; i < 21; i++) a.fight({ won: true, kind: 'fight', hp: 20, stats: { taken: 1 } });
+  ok(ids(a.fight({ won: true, kind: 'fight', hp: 20, stats: { taken: 1 } })) === 'veteran' && a.view().find(x => x.id === 'veteran').progress === 25, 'achievements: Veteran at 25 wins');
+  for (const k of Object.keys(mem)) delete mem[k];
+  const { r, seen } = rig(base, (name, p) => {
+    if (name === 'oath') return p.onConfirm(null);
+    if (name === 'map') { const here = r.run.map.rows.flat().find(n => n.id === r.run.node); return p.onEnter(here.next[0]); }
+    if (name === 'reward') return p.onPick(null);
+    if (name === 'event' && p.site === 'camp') return p.onChoose(0);
+    if (name === 'event') { const i = p.event.choices.findIndex(c => p.canChoose(c).ok); return p.onChoose(i < 0 ? 0 : i); }
+    if (name === 'eventResult') return p.onContinue();
+    if (name === 'shop') return p.onLeave();
+    if (name === 'cardPick') { const k = p.deck.findIndex(c => !p.filter || p.filter(c)); return p.onPick(k); }
+  }, { out: { stats: { taken: 2 } } });
+  r.newRun();
+  const got = JSON.parse(mem[ACH_KEY] || '{}').got || {}, acts = r.acts.length;
+  ok(seen.includes('summary') && got.first_blood && got.end_of_the_road && got.act1_boss && (acts < 3 || got.act3_boss), `achievements: a won run should unlock its bosses and the win (${Object.keys(got).join()})`);
+  let shown = null;
+  const { r: r2 } = rig(base, (name, p) => { if (name === 'menu') p.onAchievements(); if (name === 'achievements') shown = p; });
+  r2.menu(); ok(shown && shown.list.length === 20 && shown.list.find(x => x.id === 'first_blood').at > 0, 'achievements: the menu opens the page, with saved unlocks');
+}
+
 console.log(fails ? fails + ' FAILED' : 'ALL RUN CHECKS PASSED'); process.exit(fails ? 1 : 0);

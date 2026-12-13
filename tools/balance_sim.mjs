@@ -293,7 +293,7 @@ function runOnce(id, i) {
   const ui = {
     show(name, p) { if (name === 'summary') { summary = p.rec; return; } pend = () => ui.handle(name, p); },
     handle(name, p) {
-      if (name === 'menu' || name === 'history') return;
+      if (name === 'menu' || name === 'history' || name === 'achievements') return;
       if (name === 'summary') { summary = p.rec; return; }
       if (name === 'ascension') return p.onPick(0);
       if (name === 'oath') return p.onConfirm(null);

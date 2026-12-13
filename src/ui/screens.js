@@ -16,6 +16,7 @@ const PIX = {
   boss: ["#...........#", "##.........##", ".##.......##.", "..##.....##..", "..#########..", ".###########.", ".##..###..##.", ".##..###..##.", ".###########.", "..####.####..", "...#######...", "...#.#.#.#...", "............."],
   door: ["....#####....", "...#ooooo#...", "..#ooooooo#..", "..#o#o#o#o#..", "..#o#o#o#o#..", "..#ooooo#o#..", "..#o#o#o#o#..", "..#o#o#o#o#..", "..#o#o#o#o#..", "..#ooooooo#..", "..#########..", ".............", "............."],
   check: ["......", ".....#", "....##", "#..##.", "####..", ".##..."],
+  lock: [".###.", "#...#", "#...#", "#####", "##o##", "##o##", "#####"],
   stain: ["..##..#", ".####..", "######.", ".######", "#.####.", "..##...", ".#..#.."],
 };
 function pix(name, cls = '') {
@@ -179,8 +180,9 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
         <button data-f data-a="new">New Run</button>
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
+        <button data-f data-a="achievements">Achievements</button>
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
-      L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory());
+      L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory()); L.on('[data-a=achievements]', () => p.onAchievements());
       L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings());
       L.el.querySelectorAll('.menu nav button').forEach(b => {
         const t = document.createElement('span'); t.className = 'mt'; t.append(...b.childNodes);
@@ -194,6 +196,14 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       L.mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); L.on('[data-a=back]', () => p.onBack());
+    },
+    achievements(p, L) {
+      const got = p.list.filter(a => a.at).length;
+      const row = a => `<div class="arow${a.at ? ' got' : ''}" data-f><span class="aico">${pix(a.at ? 'check' : 'lock')}</span><span class="atx"><b>${esc(a.name)}</b><small>${esc(a.text)}</small></span>
+        <em>${a.at ? new Date(a.at).toLocaleDateString() : a.progress != null ? `${a.progress} / ${a.n}` : 'Locked'}</em></div>`;
+      L.mount(`<div class="panel wide"><h2>Achievements <small class="acount">${got} / ${p.list.length}</small></h2><div class="achs">${p.list.map(row).join('')}</div>
+        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+      L.on('[data-a=back]', () => p.onBack());
     },
     ascension(p, L) {
       const rules = k => (k ? Array.from({ length: k }, (_, i) => ASC_TEXT[i + 1]).join(' ') : 'The road as it is.');

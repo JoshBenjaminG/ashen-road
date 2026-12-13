@@ -166,7 +166,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 - With `pt02` on, a run starts from `PT_STARTER` with no bonus card and no relic, every card offer (rewards, the pedlar, digging, events that add or transform a card) draws playtest cards only, relics come only from elite and boss rewards, the pedlar's relic slot (priced by `ptRelicCommon`, `ptRelicUncommon`, `ptRelicRare`), digging and the event choices that give one (greyed out only if no relic fits the deck), fusions are off, and the Cardbase lists only playtest cards. Each offer, pick and fight is logged.
 
 ### The run (`src/run/run.js`)
-`createRunner({ ui, startFight, content, rand, cue, mapStyle })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors and draws the map again).
+`createRunner({ ui, startFight, content, rand, cue, mapStyle, achievements })` returns `{ menu, newRun, resume, abandon, run, view, mapView, history, ascState, achievements, shortRoad }` (`shortRoad()` is for tests: it cuts the road to a few floors and draws the map again).
 - `mapStyle`: `'grid'` (the default) or `'road'`, or a function returning one; read each time a map is made (a new run, the next act, a dev jump). `run.map` is `{ rows, style }`; a saved map with no `style` is the road.
 - **The grid map** (`style: 'grid'`): `rows` has `GRID_ROWS` (8) rows: row 0 is the start (`type: 'oath'`, lane 1), rows 1–6 are the board's columns 0–5 with three nodes each (`lane` 0, 1, 2 is the board row, far to near), and row 7 is the boss (lane 1). The start leads to all three tiles of row 1 and every tile of row 6 to the boss. In between, each tile leads straight on in its lane, and each pair of neighbouring lanes gets one diagonal link with chance `mapSwitch` (0.45), its direction random; two links between the same lanes never cross. A tile and the tile it leads to never share `shop`, `elite` or `camp` (the later one becomes a `fight`), except into the last column. Tiles are drawn from `GRID_TYPES` (the road's weights averaged over its middle rows), except rows 1 to `GRID_NO_ELITE` (2), which use `GRID_EARLY_TYPES` (the same without `elite`); each act gets at least one `shop`, `elite` and `camp`, the elite past those rows. Exported too: `GRID_COLS`, `GRID_ROWS`, `GRID_TYPES`, `GRID_NO_ELITE`, `GRID_EARLY_TYPES`, `MAP_STYLES`, and `NROWS` (the road's 11).
 - A node's choices are its `next`, on both maps. The fight's `board` never reaches the map: the run doesn't keep it, and the map draws the slabs whole (`fightView.showBoard(null)`). `fightView.showBoard(board)` draws a board on the slabs.
@@ -178,7 +178,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### Screens (`src/ui/screens.js`)
 `createScreens({ stageEl, content, kitPortrait, demo, chibi, sound })` (`chibi`: the head's image URL, for the grid drawn flat) returns (`sound(event, vol = 1)` plays one of the retro pack's events; the screens call it for cursor moves, confirms, backs, overlays opening and the like):
-- `show(name, props)`: base screens `menu`, `history`, `ascension`, `oath`, `map`, `reward`, `event`, `eventResult`, `cardPick`, `shop`, `summary`.
+- `show(name, props)`: base screens `menu`, `history`, `achievements`, `ascension`, `oath`, `map`, `reward`, `event`, `eventResult`, `cardPick`, `shop`, `summary`.
 - `push(name, props)` and `pop()`: overlays `choices` (the pause menu and confirmations), `deck`, `mapView`, `relics`, `attune`, `settings`, `cardInfo`.
 - `input(action)`: `up`, `down`, `left`, `right`, `confirm`, `back`, `esc`, `info`.
 - `openInfo(cardCopy)` and `setHooks({ deck, map, relics, level })` (the top bar's buttons).
@@ -227,6 +227,16 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 ### Acts (`ACTS`, in `content/acts.js`)
 `{ id, name, stage, boss, bossHp? }`, in order. Dev: `runner.devJump(k)` goes to the start of act `k` (from 0), starting a run with the starter deck if none is going. `runner.devVisit(type, act?)` enters a node of `type` (`map`, `camp`, `shop`, `event`, `fight`, `elite`) in the current run, or in act `act` if given (which starts that act afresh); with `T.devMap` on, every node is a choice and `enter` accepts any node. `stage` is a key of `STAGES`; `boss` an enemy id; `bossHp` multiplies the boss's HP (for an elite standing in as a boss). Enemies have `1 + act × actHpStep` the HP and `1 + act × actDmgStep` the damage (act counted from 0). The validator checks every stage and boss exists.
+
+### Achievements (`ACHIEVEMENTS`, in `content/achievements.js`; `src/run/achievements.js`)
+`{ id, name, text, when, act?, asc?, n? }`, in the order the page lists them. `when` says what unlocks it:
+- After a fight (skipped fights don't count): `win` (any fight won, ambushes too), `win_elite`, `boss` (the boss of act `act`, from 1), `flawless` (won taking no damage), `low_hp` (won with `n` HP or less), `boss_no_flask`, `deflects` / `blinks` / `kicks` (`n` of them in one fight, won or lost), `wins` (`n` fights won in all, across runs; the page shows the count).
+- When a run ends: `victory` (on Ascension `asc` or higher; 0 if left out), `defeat`.
+- Along the way: `buy` (anything from the pedlar, a removal too), `rest` (Rest at a campfire), `gold` / `relics` (holding `n` at once; checked on every save).
+
+`createAchievements({ list, onUnlock, persist })` returns `{ list, has(id), view(), fight({ won, kind, act, hp, stats }), end({ result, asc }), note(kind), run(run), reset() }`; each call returns the achievements it just unlocked and calls `onUnlock(a)` for each. `view()` is the list with `at` (the time unlocked, or 0) and `progress` (for `wins`). The runner makes one unless it's given one, and the menu's Achievements button shows the `achievements` screen with `{ list: view(), onBack }`. `tools/validate.mjs` checks the list.
+
+The pop-up (`src/ui/achtoast.js`): `main.js` gives the runner `createAchievements({ onUnlock })`, and `onUnlock` calls `createAchToast({ stageEl, sound }).show(a)`, which slides a box into the bottom right corner (`.achtoasts`, above the fight and the screens, under the wipe) with a pixel trophy, "Achievement unlocked" and the name, then slides it away after `achToastMs`. Several at once stack upward, with one chime (`achToastSnd`). Since an achievement unlocks once, it pops up once. The Tuning rack's Achievements group has **Show a test pop-up** and **Reset achievements**. `__hd.achToast` is the pop-up, for tests.
 
 ### The menu's scene and opening
 - `buildNightRoad()` (`src/stage/nightroad.js`) returns:
@@ -282,6 +292,7 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 | `ashenHD.history.v1` | finished runs, newest first; each has `floorsCleared` and `floors` across all its acts, and `act` (where it ended, from 0) |
 | `ashenHD.bloodstain.v1` | `{ act, row, rows, gold }` from the last death with gold, until it's taken back or replaced; it waits in the same act and row (`rows`: that map's rows per act). On the grid it marks a tile of that column, never the boss |
 | `ashenHD.asc.v1` | `{ max, pick }`: Ascension tiers unlocked, and the one chosen |
+| `ashenHD.achievements.v1` | `{ got: { id: time }, wins }`: achievements unlocked and when, and fights won in all |
 | `ashenHD.controls.v1` | the control bindings |
 | `ashenHD.tuning.v1` | tuning rack values that differ from the defaults (so a changed default reaches every browser that hasn't moved that slider) |
 | `ashenHD.tuning.v1.reset` | which of `RESET`'s one-time resets (in `src/tuning.js`) this browser has had: each drops its settings' saved values once, so new defaults chosen for everyone take effect |

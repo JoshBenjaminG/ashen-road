@@ -363,6 +363,12 @@ export const GROUPS = [
     { k: 'actDmgStep', d: .15, min: 0, max: 1, step: .05, u: '×', hint: 'How much harder enemies hit each act, the same way.' },
     { k: 'actHeal', d: 1, min: 0, max: 1, step: .05, u: '', hint: 'How much of Kit\'s max HP comes back between acts (1 is all of it). Flasks refill too.' },
   ]},
+  { h: 'Achievements', rows: [
+    { k: 'achToastMs', d: 4000, min: 1000, max: 12000, step: 250, u: 'ms', hint: 'How long the achievement pop-up stays in the bottom right corner before it slides away.' },
+    { k: 'achToastSnd', d: 1, t: 'tog', hint: 'A chime when an achievement pop-up appears.' },
+    { k: 'achTest', t: 'btn', label: 'Show a test pop-up', hint: 'Shows the pop-up for First Blood without unlocking anything.' },
+    { k: 'achReset', t: 'btn', label: 'Reset achievements', hint: 'Locks every achievement again in this browser and zeroes the fights-won count, so the pop-ups can be seen again.' },
+  ]},
   { h: 'Cutscenes', rows: [
     { k: 'scenesOn', d: 1, t: 'tog', hint: 'Scenes play when their trigger fires. Off: only the Director plays them.' },
     { k: 'sceneCps', d: 48, min: 10, max: 160, step: 2, u: '/s', hint: 'How fast the words type out, in letters a second. Confirm shows them all at once.' },
