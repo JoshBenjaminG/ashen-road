@@ -311,4 +311,15 @@ const R = id => 'pt_relic_' + id, relicState = (f, id) => f.pt.relics.find(r => 
 { const f = mk(['pt_last_ember', 'pt_cannon'], { at: [1, 1], foe: [5, 1], hp: 120 }); f.press('s0'); run(f, 100); f.press('s1'); f.press('guard'); run(f, 100);
   ok(f.hand[1] && f.hand[1].id === 'pt_cannon', 'Last Ember: no other card can be played while time is stopped'); f.skipStop(); run(f, 50);
   ok(!f.dim, 'Last Ember: skipStop ends the stop at once'); }
+{ const kick = (f, ms = 500) => { f.press('kick'); run(f, ms); };
+  const f = mk([null, null, null, null, null], { at: [2, 1], foe: [3, 1] });
+  ok(T.kickOn === 1 && T.kickDmg === 10, 'the basic kick is on by default, for 10');
+  ok(dealt(f, () => kick(f)) === 10 && f.stats.kicks === 1, 'with an empty hand, a kick hits the enemy on the panel in front of Kit for 10');
+  f.E.c = f.E.x = f.E.fx = 4; ok(dealt(f, () => kick(f)) === 0, 'an enemy two panels away is out of reach');
+  f.E.c = f.E.x = f.E.fx = 3; f.E.r = f.E.y = f.E.fy = 0; ok(dealt(f, () => kick(f)) === 0, 'so is one in the next row');
+  f.E.r = f.E.y = f.E.fy = 1; T.kickDmg = 55; ok(dealt(f, () => kick(f)) === 55, 'the damage follows kickDmg (55)');
+  T.kickOn = 0; const a0 = f.P.act; ok(dealt(f, () => kick(f)) === 0 && f.P.act === a0, 'with kickOn off the button does nothing');
+  T.kickOn = 1; T.kickDmg = 10; }
+{ const f = mk(['pt_strength'], { at: [2, 1], foe: [3, 1] }); use(f, 0);
+  ok(dealt(f, () => { f.press('kick'); run(f, 500); }) === 10, 'the kick is flat: Strength does not add to it'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PLAYTEST CHECKS PASSED'); process.exit(fails ? 1 : 0);
