@@ -3,7 +3,7 @@ import { T } from '../tuning.js';
 import { TILE, boardX as tileX, tileZ } from '../combat/grid.js';
 import { H } from './pipeline.js';
 import { texture, blob } from '../stage/pixeltex.js';
-import { chibiCanvas, CHIBI_W, CHIBI_H } from './chibi.js';
+import { chibiCanvas, drawChibi, CHIBI_W, CHIBI_H } from './chibi.js';
 
 export const tileOfNode = n => (n ? { c: n.row - 1, r: n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))) } : { c: -1, r: 1 });
 
@@ -16,6 +16,16 @@ export function createGridMap({ scene, air, palette }) {
   const at = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), _v = new THREE.Vector3(), _d = new THREE.Vector3();
   const spot = (t, v) => v.set(tileX(t.c), 0, tileZ(t.r));
   let active = false, t0 = 0, kitScale = 1, pop = 0, hopT = -1, hopDone = null, kitAt = null, holdT = -1;
+  let here = { c: -1, r: 1 }, lookKey = '', exitT = -1, exitMs = 1, kitGet = null, kitPuffed = false;
+  function look(tile) {
+    let lx = 0, ly = 0;
+    if (tile) {
+      const dx = tile.c - here.c, dy = tile.r - here.r, ax = Math.abs(dx), ay = Math.abs(dy);
+      if (ax || ay) { lx = ax >= ay / 2 ? Math.sign(dx) : 0; ly = ay >= ax / 2 ? Math.sign(dy) : 0; }
+    }
+    const key = lx + ',' + ly; if (key === lookKey) return; lookKey = key;
+    drawChibi(tex.image, palette, { x: lx, y: ly }); tex.needsUpdate = true;
+  }
 
   function puff(v, n = 14) { air.spark(v.x, .35, v.z, 0xe8dccb, n, { spread: 1.4, life: 420, up: .6 }); }
   return {
@@ -23,21 +33,32 @@ export function createGridMap({ scene, air, palette }) {
     get busy() { return hopT >= 0 || holdT >= 0; },
     get kitScale() { return kitScale; },
         enter(tile, instant = false, kitPos = null) {
-      spot(tile, at); root.position.copy(at); hopT = -1; holdT = -1; hopDone = null;
+      spot(tile, at); root.position.copy(at); hopT = -1; holdT = -1; hopDone = null; here = { c: tile.c, r: tile.r }; exitT = -1;
       if (active && !instant) return;
       active = true; root.visible = true; t0 = instant ? 1e9 : 0; kitAt = kitPos ? kitPos.clone() : null;
       kitScale = instant ? 0 : 1; pop = instant ? 1 : 0;
     },
-    leave() { active = false; root.visible = false; kitScale = 1; hopT = -1; holdT = -1; hopDone = null; },
+    leave() { active = false; root.visible = false; kitScale = 1; hopT = -1; holdT = -1; hopDone = null; exitT = -1; look(null); },
+    exit(ms, kitPos) {
+      if (!active) return; exitT = 0; exitMs = Math.max(1, ms); kitGet = kitPos; kitPuffed = false; hopT = -1; holdT = -1; hopDone = null; puff(root.position, 10);
+    },
+    get exiting() { return exitT >= 0; },
+    look,
         hop(tile, done) {
       if (!active || this.busy) return false;
-      from.copy(root.position); spot(tile, to); hopT = 0; hopDone = done; return true;
+      from.copy(root.position); spot(tile, to); hopT = 0; hopDone = done; here = { c: tile.c, r: tile.r }; return true;
     },
     update(dt, time, camera) {
       if (!active) return;
       t0 += dt;
 
-      if (kitScale > 0) { kitScale = Math.max(0, 1 - t0 / 200); if (kitScale === 0 && kitAt) puff(kitAt, 10); }
+      let gone = 1;
+      if (exitT >= 0) {
+        exitT += dt; const u = Math.min(1, exitT / exitMs); gone = Math.max(0, 1 - exitT / 180);
+        kitScale = u < .45 ? 0 : Math.min(1, (u - .45) / .4);
+        if (kitScale > 0 && !kitPuffed && kitGet) { kitPuffed = true; puff(kitGet(), 10); }
+        if (u >= 1) { this.leave(); return; }
+      } else if (kitScale > 0) { kitScale = Math.max(0, 1 - t0 / 200); if (kitScale === 0 && kitAt) puff(kitAt, 10); }
       if (pop < 1 && t0 > 180) { if (pop === 0) puff(root.position); pop = Math.min(1, pop + dt / 260); }
       let y = 0, squash = 1;
       if (hopT >= 0) {
@@ -53,7 +74,7 @@ export function createGridMap({ scene, air, palette }) {
       const dist = _d.copy(_v).sub(camera.position).dot(camera.getWorldDirection(new THREE.Vector3()));
       const px = 2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / H;
       const n = Math.max(1, Math.round(T.chibiSize * TILE / (CHIBI_W * px)));
-      const ov = pop < 1 ? 1 + Math.sin(pop * Math.PI) * .25 : 1, k = CHIBI_W * px * n * Math.min(1, pop * 1.6) * ov;
+      const ov = pop < 1 ? 1 + Math.sin(pop * Math.PI) * .25 : 1, k = CHIBI_W * px * n * Math.min(1, pop * 1.6) * ov * gone;
       head.scale.set(k * squash, k / squash, 1); head.position.set(0, .14 + k * .42 + y, 0); head.quaternion.copy(camera.quaternion);
       shadow.scale.set(k * .9, k * .5, 1); shadow.position.y = .125; shadow.material.opacity = .7 * Math.min(1, pop * 1.6) * (1 - y);
     },

@@ -418,6 +418,7 @@ body.in-scene #hand{opacity:.35;pointer-events:none}
 .died-band{position:absolute;left:0;right:0;top:50%;height:20cqh;transform:translateY(-50%);opacity:0;background:linear-gradient(180deg,transparent 0,rgba(6,4,4,.7) 24%,rgba(6,4,4,.88) 50%,rgba(6,4,4,.7) 76%,transparent 100%)}
 .died-word{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;white-space:nowrap;font:500 8.5cqh/1 "Cormorant Garamond",Garamond,Georgia,"Times New Roman",serif;letter-spacing:.08em;color:#a3162a;text-shadow:0 0 1.2cqh rgba(120,0,10,.55),0 .3cqh .6cqh #000}
 .card.sig{animation:sigglow 1.6s ease-in-out infinite}@keyframes sigglow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 70%,transparent),0 0 6px color-mix(in srgb,var(--c) 35%,transparent)}50%{box-shadow:0 0 0 1px var(--c),0 0 16px color-mix(in srgb,var(--c) 70%,transparent)}}
+.scr.seam-out{opacity:0;transition:opacity .25s;pointer-events:none}
 .cutin{position:absolute;inset:0;z-index:38;container-type:size;overflow:hidden;pointer-events:none;--b0:#2a1a14;--b1:#e0bf62;--b2:#ff8a2a;--px:calc(100cqh / 270)}
 .cutin[hidden]{display:none}
 .cutin-band{position:absolute;left:-10%;right:-10%;top:50%;height:36cqh;margin-top:-14cqh;rotate:-5deg;overflow:hidden;background:linear-gradient(180deg,var(--b0),#000 140%);border-block:calc(var(--px) * 2) solid var(--b1);box-shadow:0 0 0 calc(var(--px) * 1) #000}
