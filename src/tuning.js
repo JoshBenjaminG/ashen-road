@@ -279,6 +279,7 @@ export const GROUPS = [
     { k: 'doorLab', d: 0, t: 'tog', hint: 'Testing Grounds: always place a door.' },
   ]},
   { h: 'Camera', rows: [
+    { k: 'camPan', d: 0, min: -4, max: 4, step: .05, u: '', hint: 'Slide the camera sideways, still facing the same way: positive moves it right, negative left. The map view ignores it.' },
     { k: 'camPitch', d: 25, min: 5, max: 60, step: 1, u: '°', hint: 'How far the camera looks down at the board.' },
     { k: 'camDist', d: 6.6, min: 3, max: 16, step: .1, u: '', hint: 'Distance from the board: the zoom. Lower is closer, at the same angle.' },
     { k: 'camFov', d: 34, min: 15, max: 60, step: 1, u: '°' },

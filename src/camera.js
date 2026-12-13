@@ -25,9 +25,9 @@ export function createCameraRig() {
     look.copy(base).lerp(pushTo, k * .85).lerp(zoomTo, z * .95).lerp(topLook, te);
     const vt = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), topDist = T.mapFit * Math.max(8 / 2 / (vt * camera.aspect), 3.4 / 2 / vt);
     const dist = THREE.MathUtils.lerp(T.camDist * (1 - k * T.pushAmt) * (1 - z * zAmt) * (1 + scr * .35), topDist, te);
-    const sw = T.camSway * (1 - te), t = time / 1000;
-    camera.position.set(look.x + Math.sin(t * .23) * .12 * sw, look.y + Math.sin(pitch) * dist + Math.sin(t * .31) * .05 * sw, look.z + Math.cos(pitch) * dist);
-    camera.lookAt(look.x, look.y + (T.camLift * (1 - Math.max(k, z)) + scr * 1.1) * (1 - te), look.z);
+    const sw = T.camSway * (1 - te), t = time / 1000, pan = T.camPan * (1 - te);
+    camera.position.set(look.x + pan + Math.sin(t * .23) * .12 * sw, look.y + Math.sin(pitch) * dist + Math.sin(t * .31) * .05 * sw, look.z + Math.cos(pitch) * dist);
+    camera.lookAt(look.x + pan, look.y + (T.camLift * (1 - Math.max(k, z)) + scr * 1.1) * (1 - te), look.z);
     if (T.camYaw) camera.rotateOnWorldAxis(UP, THREE.MathUtils.degToRad(-T.camYaw * (1 - te)));
     if (trauma > 0) {
       trauma = Math.max(0, trauma - dt / 600); const s = trauma * trauma * .06 * T.shake;
