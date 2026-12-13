@@ -354,7 +354,7 @@ function emberWhip(e) {
   if (!e.hit) return;
   const spr = e.fi && foe2Sprite ? foe2Sprite : foeSprite; if (!spr) return;
   const at = spr.root.position.clone().setY(.45);
-  rig.zoom(at, T.emberWhipZoom, 1, T.emberWhipMs + T.emberWhipHold, T.emberWhipOut, { moveMs: T.emberWhipMs, yaw: T.emberWhipYaw });
+  rig.zoom(at, T.emberWhipZoom, 1, T.emberWhipMs + T.emberWhipHold, T.emberWhipOut, { moveMs: T.emberWhipMs, yaw: T.emberWhipYaw * (VIEW.flip ? -1 : 1) });
   if (T.emberImpact) impact.fire(spr.root.position);
 }
 const breakZoom = p => rig.zoom(p.clone().setY(.45), T.breakZoom, T.breakZoomIn, T.breakZoomHold, T.breakZoomOut);

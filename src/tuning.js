@@ -96,7 +96,7 @@ export const GROUPS = [
     { k: 'emberZoom', d: .3, min: 0, max: .8, step: .05, u: '', hint: 'Critical version, the wind-up: how far the camera closes in on Kit after the cut-in.' },
     { k: 'emberWhipZoom', d: .4, min: 0, max: .85, step: .05, u: '', hint: 'Critical version, the impact: how far the camera closes in on the enemy it whips to.' },
     { k: 'emberWhipMs', d: 120, min: 0, max: 600, step: 10, u: 'ms', hint: 'How long the whip from Kit to the enemy takes. 0: a hard cut.' },
-    { k: 'emberWhipYaw', d: 12, min: -40, max: 40, step: 1, u: '°', hint: 'The impact shot swings round the enemy by this much, for an angle.' },
+    { k: 'emberWhipYaw', d: 12, min: -40, max: 40, step: 1, u: '°', hint: 'The impact shot swings round the enemy by this much, for an angle. Positive keeps swinging the way the camera travelled from Kit to the enemy, in flipped fights too.' },
     { k: 'emberWhipHold', d: 450, min: 0, max: 2000, step: 10, u: 'ms', hint: 'How long the impact shot holds on the enemy.' },
     { k: 'emberWhipOut', d: 500, min: 20, max: 2000, step: 10, u: 'ms', hint: 'How long the camera takes to ease back afterwards.' },
     { k: 'emberImpact', d: 1, t: 'tog', hint: 'Critical version: an impact frame as the cut lands.' },
