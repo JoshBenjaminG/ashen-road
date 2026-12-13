@@ -7,7 +7,7 @@ A run is **three acts**, each on its own stage: a rainy **neon city** with hover
 - **The Oath:** Kit, her perk and attributes, and a parting gift card.
 - **The road:** fights and their rewards, events, the pedlar, campfires (rest, smith, dig, and Attune to spend level points), the bloodstain from your last death, and the boss.
 - **Run summary**, then back to the menu. Runs save as you go.
-- **Achievements:** 20 of them, listed in `content/achievements.js` (the format is in `CONTRACT.md`). The menu's Achievements page shows which are unlocked and when; they're saved in the browser and carry across runs.
+- **Achievements:** 20 of them, listed in `content/achievements.js` (the format is in `CONTRACT.md`). The menu's Achievements page shows which are unlocked and when; they're saved in the browser and carry across runs. The first time one unlocks, a pop-up in the bottom right corner names it (Tuning → Achievements has a test pop-up and a reset).
 
 The old 2D build (with Rin, Juno and the knight) is kept on the `archive/v1-2d` branch.
 

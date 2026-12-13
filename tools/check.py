@@ -332,6 +332,7 @@ with sync_playwright() as p:
     if ev('__hd.screens.current') != 'menu': fails.append(f"Leave the Testing Grounds should return to the menu, got {ev('__hd.screens.current')}")
     click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
     def play(lose=False):
+        ev("__hd.achShown = []; if (!__hd.achToast._show) { __hd.achToast._show = __hd.achToast.show; __hd.achToast.show = a => { __hd.achShown.push(a.name); return __hd.achToast._show(a); }; } 0")
         click('[data-a=new]'); pg.wait_for_timeout(300)
         if lose:
             if ev('__hd.screens.current') != 'ascension': return f"with a tier unlocked, New Run should ask which Ascension, got {ev('__hd.screens.current')}"
@@ -394,6 +395,9 @@ with sync_playwright() as p:
                     rec = ev('__hd.runner.history()[0]')
                     if rec['floors'] != 24 or rec['floorsCleared'] != 24: return f"a three-act win on the grid should clear 24 of 24 floors, got {rec['floorsCleared']} of {rec['floors']}"
                     if not any(l['type'] == 'act' for l in rec['log']): return 'the log should mark each new act'
+                    shown = ev('__hd.achShown')
+                    if not {'First Blood', 'Lights Out', 'End of the Road'} <= set(shown): return f'a won run should pop up First Blood, Lights Out and End of the Road, saw {shown}'
+                    if len(shown) != len(set(shown)): return f'each achievement should pop up only once: {shown}'
                 shot('summary_' + ('lose' if lose else 'win')); click('[data-a=done]'); pg.wait_for_timeout(300)
                 return None if won != lose else f"the run should end in {'defeat' if lose else 'victory'}: {seen}"
             if cur == 'map':

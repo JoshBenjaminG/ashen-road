@@ -236,6 +236,8 @@ Kit (left, wary): A line.          who (side, expression, bubble, entrance): the
 
 `createAchievements({ list, onUnlock, persist })` returns `{ list, has(id), view(), fight({ won, kind, act, hp, stats }), end({ result, asc }), note(kind), run(run), reset() }`; each call returns the achievements it just unlocked and calls `onUnlock(a)` for each. `view()` is the list with `at` (the time unlocked, or 0) and `progress` (for `wins`). The runner makes one unless it's given one, and the menu's Achievements button shows the `achievements` screen with `{ list: view(), onBack }`. `tools/validate.mjs` checks the list.
 
+The pop-up (`src/ui/achtoast.js`): `main.js` gives the runner `createAchievements({ onUnlock })`, and `onUnlock` calls `createAchToast({ stageEl, sound }).show(a)`, which slides a box into the bottom right corner (`.achtoasts`, above the fight and the screens, under the wipe) with a pixel trophy, "Achievement unlocked" and the name, then slides it away after `achToastMs`. Several at once stack upward, with one chime (`achToastSnd`). Since an achievement unlocks once, it pops up once. The Tuning rack's Achievements group has **Show a test pop-up** and **Reset achievements**. `__hd.achToast` is the pop-up, for tests.
+
 ### The menu's scene and opening
 - `buildNightRoad()` (`src/stage/nightroad.js`) returns:
   - its own `scene` and `camera`

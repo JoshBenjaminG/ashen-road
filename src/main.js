@@ -28,6 +28,8 @@ import { createMenuIntro } from './ui/menuintro.js';
 import { createFight } from './combat/fight.js';
 import { copy, copyEntry } from './combat/codes.js';
 import { createRunner, NROWS } from './run/run.js';
+import { createAchievements } from './run/achievements.js';
+import { createAchToast } from './ui/achtoast.js';
 import { createInput, ACTIONS } from './input.js';
 import { writeLegend } from './ui/legend.js';
 import { SFX, playClip, createLoop, retro } from './audio.js';
@@ -109,6 +111,7 @@ const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cell
   c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
 const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, PT_STARTER, PT_KITS, PT_BASIC, PT_FIRE, PT_NEEDS_FIRE, PT_MULTI, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
 const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), chibi, sound: (e, v) => retro(e, v) });
+const achToast = createAchToast({ stageEl, sound: (e, v) => retro(e, v) }), achievements = createAchievements({ onUnlock: a => achToast.show(a) });
 const peekEl = document.createElement('div'); peekEl.className = 'gpeek'; peekEl.hidden = true; stageEl.append(peekEl);
 function peek(on) {
   const v = on && runner.run && runner.view(); peekEl.hidden = !(v && v.map);
@@ -185,6 +188,7 @@ function gridProps(p) {
 }
 runner = createRunner({
   content,
+  achievements,
   cue: (on, arg, then) => cues.cue(on, arg, then),
   mapStyle: () => mapStyle,
   ui: {
@@ -212,7 +216,7 @@ runner = createRunner({
     begin(); glide = { t: 0, ms: Math.max(1, T.mapCamMs), done: intro };
   },
 });
-window.__hd.runner = runner;
+window.__hd.runner = runner; window.__hd.achToast = achToast;
 window.__hd.glide = () => glide && { t: glide.t, ms: glide.ms };
 
 const ORDER = [...new Set([...ENCOUNTERS.normal, ...(ENCOUNTERS.elite || []), ...(ENCOUNTERS.boss || []), ...Object.keys(ENEMIES)])];
@@ -346,6 +350,8 @@ hud.setPress(press);
 for (const k of [0, 1, 2]) RACK_ACTIONS['jumpAct' + (k + 1)] = () => { while (screens.overlay) screens.pop(); if (intro.active) intro.skip(); player.stop(); runner.devJump(k); };
 RACK_ACTIONS.testClash = () => { if (fight && inFight()) clash.play(fightFoe || labFoe, { stage: stage.env }); };
 RACK_ACTIONS.testYouDied = () => died.play();
+RACK_ACTIONS.achTest = () => achToast.show({ name: 'First Blood' });
+RACK_ACTIONS.achReset = () => { achievements.reset(); if (screens.current === 'achievements') runner.menu('achievements'); };
 RACK_ACTIONS.musicTestEnd = () => { const t = TRACKS[music.current]; if (t) music.seek((typeof t.loop === 'function' ? t.loop() : t.loop)[1] - 4); };
 RACK_ACTIONS.musicTestOutro = () => music.outro(T.outroFade);
 RACK_ACTIONS.ptCopyLog = () => { const log = runner.ptLog(), txt = JSON.stringify(log, null, 1);
