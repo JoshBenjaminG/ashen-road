@@ -93,7 +93,7 @@ let introSeen = false;
 const music = createMusic();
 let musicFor = null, musicEnd = false;
 const ROAD_SCREENS = new Set(['event', 'eventResult', 'cardPick']);
-const MENU_SCENE = new Set(['menu', 'history']);
+const MENU_SCENE = new Set(['menu', 'history', 'achievements']);
 function menuShown() {
   const layer = stageEl.querySelector('.scr:not(.ovl)'), el = layer && layer.querySelector('.menu'); if (!el) return;
   el.style.setProperty('--blur', T.introBlur + 'ms');

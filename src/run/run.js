@@ -1,5 +1,6 @@
 import { T } from '../tuning.js';
 import { copy, copyEntry, reserveUids, withCode } from '../combat/codes.js';
+import { createAchievements } from './achievements.js';
 
 const RUN_KEY = 'ashenHD.run.v1', HIST_KEY = 'ashenHD.history.v1', STAIN_KEY = 'ashenHD.bloodstain.v1', ASC_KEY = 'ashenHD.asc.v1';
 export const ASC_MAX = 5;
@@ -19,7 +20,8 @@ export const GRID_EARLY_TYPES = Object.fromEntries(Object.entries(GRID_TYPES).fi
 export const MAP_STYLES = ['grid', 'road'];
 export const NODE_LABEL = { oath: 'Oath', fight: 'Fight', elite: 'Elite', event: '?', shop: 'Pedlar', camp: 'Campfire', boss: 'Boss' };
 
-export function createRunner({ ui, startFight, content, rand = Math.random, cue = (on, arg, then) => { if (then) then(); }, mapStyle = 'grid' }) {
+export function createRunner({ ui, startFight, content, rand = Math.random, cue = (on, arg, then) => { if (then) then(); }, mapStyle = 'grid', achievements = createAchievements() }) {
+  const ach = achievements;
   const { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, BONUS_POOL, attrMods, ATTRIBUTES = [] } = content;
   const pt = () => !!(T.pt02 && content.PT_STARTER);
   const starterNow = () => (pt() ? content.PT_STARTER : content.STARTER);
@@ -143,7 +145,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     level: run.level, points: run.points, floor: run.floor, asc: run.asc || 0, attrs: { ...run.attrs }, map: run.map && mapView(), mapStyle: run.map ? run.map.style || 'road' : styleNow(),
     act: run.act || 0, acts: nActs(), stage: actOf().stage };
   const log = (type, title, text) => run.log.push({ floor: at() + run.floor + 1, type, title, text, hpAfter: run.hp });
-  const save = () => store(RUN_KEY, run);
+  const save = () => { store(RUN_KEY, run); ach.run(run); };
   const history = () => load(HIST_KEY) || [];
   function fileRun(result) {
     const rec = { id: run.id, startedAt: run.startedAt, endedAt: Date.now(), result, starter: run.starter || content.STARTER.id, hp: run.hp, maxHp: run.maxHp, level: run.level,
@@ -166,7 +168,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     ui.show('menu', { saved: saved && { floor: saved.floor, hp: saved.hp, maxHp: saved.maxHp, asc: saved.asc || 0 }, hasHistory: history().length > 0,
       stain: stain && stain.gold > 0 ? { ...stain, floor: (stain.act | 0) * (stain.rows || NROWS) + (stain.row | 0) + 1 } : null, focus: typeof focus === 'string' ? focus : null,
       onContinue: resume, onNewRun: newRun, onSettings: () => ui.settings && ui.settings(),
-      onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onLab: () => ui.lab(menu) });
+      onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onAchievements: () => ui.show('achievements', { list: ach.view(), onBack: () => menu('achievements') }),
+      onLab: () => ui.lab(menu) });
   }
   function newRun() {
     const saved = load(RUN_KEY);
@@ -257,6 +260,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     if (out.won && out.door === 'alive') openDoor();
     else if (out.door === 'broken') log('door', 'Door', 'The door broke.');
     for (const [k, v] of Object.entries(out.stats || {})) run.stats[k] = (run.stats[k] || 0) + v;
+    if (!out.skipped) ach.fight({ won: !!out.won, kind, act: run.act || 0, hp: out.hp, stats: out.stats || {} });
     const st = out.stats || {}, detail = out.skipped ? '(Skipped for testing.)' : `${st.dealt || 0} dealt, ${st.taken || 0} taken, ${st.parries || 0} deflect${st.parries === 1 ? '' : 's'}, ${st.flasks || 0} flask${st.flasks === 1 ? '' : 's'}.${toll ? ` Toll took ${toll} gold.` : ''}`;
     const title = { boss: 'Boss', event: 'Ambush', elite: 'Elite' }[kind] || 'Fight', type = kind === 'event' ? 'fight' : kind;
     if (!out.won) { run.killedBy = out.enemyName; log(type, title, `Fell to ${theName(out.enemyName)}. ${detail}`); return finish('defeat'); }
@@ -305,6 +309,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function finish(result) { cue({ victory: 'victory', defeat: 'defeat' }[result], null, () => filed(result)); }
   function filed(result) {
     let unlocked = 0;
+    ach.end({ result, asc: run.asc || 0 });
     if (result === 'victory') { claimStain(); unlocked = unlockAsc(); }
     if (result === 'defeat') store(STAIN_KEY, run.gold > 0 ? { act: run.act || 0, row: Math.max(1, run.floor), rows: perAct(), gold: run.gold } : null);
     const rec = fileRun(result); ui.show('summary', { rec, unlocked, nrows: rec.floors, onDone: menu });
@@ -417,8 +422,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     const again = focus => ui.show('shop', { site, items: st.items, view: view(), focus, canRemove: run.deck.length > 1, onBuy: i => {
       const it = st.items[i]; if (!it || it.sold || run.gold < it.price) return again(i);
       if (it.kind === 'remove') return pickCard(site.removeName || 'Remove a card', `For ${it.price} gold, the pedlar takes a card off your hands.`, null, null, k => {
-        if (k != null) { run.gold -= it.price; it.sold = true; st.bought.push(`removed ${cname(run.deck[k])}`); run.deck.splice(k, 1); } again(i); });
-      run.gold -= it.price; it.sold = true;
+        if (k != null) { run.gold -= it.price; it.sold = true; ach.note('buy'); st.bought.push(`removed ${cname(run.deck[k])}`); run.deck.splice(k, 1); } again(i); });
+      run.gold -= it.price; it.sold = true; ach.note('buy');
       if (it.kind === 'card') { run.deck.push(it.card); st.bought.push(cname(it.card)); } else { gainRelic(it.id); st.bought.push(rname(it.id)); }
       save(); again(i);
     }, onLeave: () => { log('shop', site.title, st.bought.length ? `Bought ${st.bought.join(', ')}.` : 'Bought nothing.'); run.floorsCleared = run.floor + 1; run.stock = null; next(); } });
@@ -447,7 +452,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
           });
         }
         if (i === 0) {
-          const fill = flaskCap() - flaskNow(); run.hp += heal; run.flaskNow = null;
+          const fill = flaskCap() - flaskNow(); run.hp += heal; run.flaskNow = null; ach.note('rest');
           const mech = [heal ? `Healed ${heal}.` : '', fill > 0 ? `Refilled ${fill} flask charge${fill === 1 ? '' : 's'}.` : ''].filter(Boolean).join(' ') || 'You were already whole.';
           log('camp', s.title, `Rested. ${mech}`); return done(s.rest.result || '', mech, []);
         }
@@ -461,7 +466,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   }
 
   return {
-    menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState,
+    menu, newRun, resume, abandon, get run() { return run; }, view, mapView, history, ascState, achievements: ach,
     ptLog: () => load(PT_LOG) || [], ptClear: () => store(PT_LOG, null),
     shortRoad() { if (!run) return; run.short = true; shorten(); if (run.choosing) map(); },
     devJump(k) {
