@@ -63,5 +63,17 @@ ok(MINIGAMES.length === 3 && MINIGAMES.every(g => !g.enemy || ENEMIES[g.enemy]),
   ok(pp.hp === 100 && g.P.hp < hp0, `standing on the pup, Kit takes the hits for it (pup ${pp.hp}, Kit took ${hp0 - g.P.hp})`);
   T.miniPupAim = was; T.enemyMove = 1;
 }
+{
+  T.enemyAtk = 0;
+  const f = make('conscript', { kind: 'protector', pup: { hp: 100, runMs: 60000 }, noAttack: true }, () => .5), p = f.mini.pup;
+  f.breakPanel(p.c, p.r, 5000); tick(f, 50);
+  ok(p.c === 2 && p.r !== 1 && !f.isHole(p.c, p.r) && p.hp === 100, `a hole under the pup: it hops to a safe panel in its column (${p.c},${p.r})`);
+  for (let r = 0; r < 3; r++) f.breakPanel(2, r, 5000); tick(f, 50);
+  ok(p.c === 1 && !f.isHole(p.c, p.r), `its whole column gone: it hops to the next column (${p.c},${p.r})`);
+  const g = make('conscript', { kind: 'protector', pup: { hp: 100, runMs: 1000 }, noAttack: true }, () => .5), q = g.mini.pup;
+  tick(g, 30, ['up']); tick(g, 300); g.breakPanel(1, q.r, 5000); tick(g, 800);
+  ok(q.c === 1 && q.r !== 1 && !g.isHole(q.c, q.r), `running back onto a hole, it hops clear (${q.c},${q.r})`);
+  T.enemyAtk = 1;
+}
 console.log(fails ? `${fails} minigame check(s) failed` : 'minigames ok');
 process.exit(fails ? 1 : 0);

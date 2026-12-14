@@ -448,6 +448,14 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     pup.hp = Math.max(0, pup.hp - d); emit('pupHit', { c: pup.c, r: pup.r, dmg: d, hp: pup.hp });
     if (pup.hp <= 0) { warns.length = 0; later.length = 0; emit('pupDown', { c: pup.c, r: pup.r }); emit('banner', { text: 'The pup fell', big: true }); over = { won: false }; overT = 0; }
   }
+  function pupHop() {
+    const safe = [];
+    for (let c = 0; c <= 2; c++) for (let r = 0; r < 3; r++) if (!isHole(c, r)) safe.push([c, r]);
+    if (!safe.length) return;
+    const cost = ([c, r]) => (c === pup.c ? 0 : 10) + Math.abs(c - pup.c) * 3 + Math.abs(r - pup.r) + rand() * .5;
+    const [c, r] = safe.sort((a, b) => cost(a) - cost(b))[0], from = [pup.c, pup.r];
+    pup.c = c; pup.r = r; emit('pupHop', { from, to: [c, r] });
+  }
   function pickAttack() {
     let list = [...(E.def.attacks || []), ...(E.p2 && E.def.phase2 ? E.def.phase2.attacks || [] : [])];
     const al = list.filter(a => !a.aligned || P.r === E.r); if (al.length) list = al;
@@ -656,6 +664,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       withFoe(w.foe || foes[0], () => landWarn(w));
     }
     if (pup && !pup.gone && pup.hp > 0 && !over) {
+      if (isHole(pup.c, pup.r)) pupHop();
       pup.t -= dt;
       if (pup.t <= 0) { const from = [pup.c, pup.r]; pup.c--; pup.t = pup.runMs; emit('pupRun', { from, to: [pup.c, pup.r] }); if (pup.c < 0) { pup.gone = true; miniWin('The pup is safe'); } }
     }

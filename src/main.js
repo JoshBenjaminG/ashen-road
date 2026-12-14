@@ -268,7 +268,7 @@ function startLab() {
   beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: Math.max(1, Math.round(KIT.maxHp * cardLab.hp)), maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance, partnerId: labFoe2 || null, lab: true }, null, !!T.flipLab);
   if (kit) hud.say(`${kit.n} kit: ${kit.q}`);  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
-let miniId = null, miniBack = null, miniUi = null, miniShown = false, miniGame = null, pupX = null, pupHurt = 0, cannonKick = [0, 0, 0];
+let miniId = null, miniBack = null, miniUi = null, miniShown = false, miniGame = null, pupX = null, pupZ = null, pupHopT = 0, pupHurt = 0, cannonKick = [0, 0, 0];
 const miniProps = focus => ({ list: MINIGAMES, focus: focus || null, onPick: id => startMini(id), onBack: () => { if (miniBack) miniBack(); else runner.menu(); } });
 function startMini(id) {
   const g = MINIGAMES.find(x => x.id === id); if (!g) return;
@@ -279,7 +279,7 @@ function startMini(id) {
     const enemy = g.enemy || ENCOUNTERS.normal[Math.random() * ENCOUNTERS.normal.length | 0];
     beginFight(enemy, { deck: [], mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: 0,
       mini: { kind: g.id, lane: !!g.lane, ammo: g.ammo ? T[g.ammo] : null, noAttack: !!g.noAttack, pup: g.pup ? { hp: T.miniPupHp, runMs: T.miniPupRunMs } : null } }, null, false);
-    pupX = null; pupHurt = 0; cannonKick = [0, 0, 0];
+    pupX = null; pupZ = null; pupHopT = 0; pupHurt = 0; cannonKick = [0, 0, 0];
     hud.say(g.n, true);
   }, true);
 }
@@ -608,6 +608,7 @@ function miniEvent(e) {
   if (e.k === 'pupHit') { pupHurt = 1; air.spark(tileX(e.c), .35, tileZ(e.r), 0xff6a5a, 10, { spread: 1.2 }); SFX.hurt?.(); }
   else if (e.k === 'pupSafe') { air.spark(tileX(e.c), .4, tileZ(e.r), 0xcfeeff, 8, { spread: 1 }); }
   else if (e.k === 'pupRun') { SFX.step?.(); if (e.to[0] >= 0) hud.say('The pup runs back'); }
+  else if (e.k === 'pupHop') { pupHopT = 1; air.puff(tileX(e.from[0]), tileZ(e.from[1]), 4); SFX.step?.(); hud.say('The pup hops clear'); }
   else if (e.k === 'pupDown') { air.spark(tileX(e.c), .4, tileZ(e.r), 0xff5a64, 24, { spread: 2, life: 600 }); }
   else if (e.k === 'land' && e.atk && e.atk.fx === 'cannon') for (const [, r] of e.tiles) cannonKick[r] = 1;
 }
@@ -620,11 +621,12 @@ function miniDraw(dt, time, pitch) {
   }
   const p = m.pup;
   if (p) {
-    const tx = tileX(p.c); if (pupX == null) pupX = tx;
-    const moving = Math.abs(tx - pupX) > .02; pupX += (tx - pupX) * Math.min(1, dt / 90);
+    const tx = tileX(p.c), tz = tileZ(p.r) + .12; if (pupX == null) { pupX = tx; pupZ = tz; }
+    const moving = Math.abs(tx - pupX) > .02 || Math.abs(tz - pupZ) > .02; pupX += (tx - pupX) * Math.min(1, dt / 90); pupZ += (tz - pupZ) * Math.min(1, dt / 90);
+    pupHopT = Math.max(0, pupHopT - dt / 260); pupSprite.lift = Math.sin(pupHopT * Math.PI) * 10;
     pupSprite.root.visible = p.hp > 0 && (!p.gone || Math.abs(tx - pupX) > .05);
-    pupSprite.face(moving); pupSprite.setFrame(moving ? (time / 90 | 0) % 2 : (time / 500 | 0) % 6 === 5 ? 1 : 0);
-    pupSprite.root.position.set(pupX, 0, tileZ(p.r) + .12); pupHurt = Math.max(0, pupHurt - dt / 200);
+    pupSprite.face(moving && tx < pupX - .02); pupSprite.setFrame(moving ? (time / 90 | 0) % 2 : (time / 500 | 0) % 6 === 5 ? 1 : 0);
+    pupSprite.root.position.set(pupX, 0, pupZ); pupHurt = Math.max(0, pupHurt - dt / 200);
     pupSprite.update(rig.camera, pitch); pupSprite.mat.emissiveIntensity = T.spriteGlow + pupHurt * 1.6;
   }
   const bar = (v, max) => `<span class="mbar"><i style="width:${Math.max(0, Math.min(100, v / max * 100)).toFixed(1)}%"></i></span>`;
