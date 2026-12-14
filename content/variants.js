@@ -3,6 +3,8 @@ export const VARIANTS = {
     hair: '#8f8a86', hairDark: '#5f5a58', hairDeep: '#3c3837', cloth: '#3a2a22', clothLight: '#6e4b35',
     skirt: '#7a4a2e', skirtDark: '#4f2f1f', skin: '#cfc6bb', skinShade: '#9c8e86', eye: '#ff8a2a', glint: '#ffd9a0' } },
   sentry: { name: 'Hollow Sentry', scale: 1, sheet: 'sentry' },
+  mini_archer: { name: 'Hollow Archer', scale: 1, swap: { hair: '#6a5a3e', hairDark: '#4a3e2a', hairDeep: '#2e2618', cloth: '#2a3424', clothLight: '#5a6e3e', skirt: '#4e5e34', skirtDark: '#323e22', eye: '#e0bf62' } },
+  mini_cannons: { name: 'Cannon Line', scale: 1, swap: { hair: '#3a3a40', hairDark: '#26262a', hairDeep: '#151518', cloth: '#2b2a30', clothLight: '#55535c', skirt: '#3c3842', skirtDark: '#24222a', eye: '#ff8a2a' } },
   pt_duelist: { name: 'Duelist', scale: 1, swap: { hair: '#d8d2c4', hairDark: '#a49d90', hairDeep: '#6e685f', cloth: '#2a2a36', clothLight: '#6a6a88', skirt: '#4a4a66', skirtDark: '#2e2e44', eye: '#e6bb55' } },
   pt_runner: { name: 'Runner', scale: 1, swap: { hair: '#c8a060', hairDark: '#8a6a3a', hairDeep: '#5a4426', cloth: '#2a3a2a', clothLight: '#5a7a4a', skirt: '#6a8a4a', skirtDark: '#3e5a2e', eye: '#c8f2e6' } },
   pt_shield: { name: 'Shield Bearer', scale: 1, sheet: 'sentry' },

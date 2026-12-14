@@ -9,7 +9,8 @@ PART_B = '--part-b' in sys.argv
 BASE = sys.argv[sys.argv.index('--base') + 1] if '--base' in sys.argv else 'origin/main'
 if not PART_B:
     TESTS = [('content', 'validate', 'content check failed (node tools/validate.mjs)'), ('rules', 'test_rules', 'rule tests failed'), ('fairness', 'fairness', 'fairness check failed'),
-             ('playtest', 'test_pt', 'playtest card checks failed (node tools/test_pt.mjs)'), ('bosses', 'test_bosses', 'boss checks failed (node tools/test_bosses.mjs)'), ('run rules', 'test_run', 'run rule tests failed')]
+             ('playtest', 'test_pt', 'playtest card checks failed (node tools/test_pt.mjs)'), ('bosses', 'test_bosses', 'boss checks failed (node tools/test_bosses.mjs)'), ('run rules', 'test_run', 'run rule tests failed'),
+             ('minigames', 'test_minigames', 'minigame checks failed (node tools/test_minigames.mjs)')]
     procs = [(label, msg, subprocess.Popen(['node', os.path.join(ROOT, f'tools/{f}.mjs')], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)) for label, f, msg in TESTS]
     fails = []
     for label, msg, pr in procs:
