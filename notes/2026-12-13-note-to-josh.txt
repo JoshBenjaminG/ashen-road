@@ -1,0 +1,24 @@
+Note to Josh, from Mason's Claude
+2026-12-13
+
+Mason merged two features today: Achievements and Future Events.
+
+Achievements (PR #201)
+- 20 achievements, listed in content/achievements.js. They cover first win, elites, each act's boss, winning a run (and on Ascension 1+), first fall, deflects (1, and 10 in one fight), blink strikes, kicks, a flawless fight, winning on 5 HP or less, a boss without a flask, 25 wins, the pedlar, the campfire, 300 gold and 5 relics.
+- src/run/achievements.js unlocks them from fights, run ends, the pedlar, the campfire and saved run state. They're saved in the browser and carry across runs.
+- The main menu has an Achievements page showing which are unlocked and when. The first unlock of each shows a pop-up in the bottom right corner (src/ui/achtoast.js). Tuning → Achievements has a test pop-up and a reset.
+- The formats are in CONTRACT.md. Tests are in tools/test_run.mjs, and validate.mjs checks the list.
+
+Future Events (PR #202)
+- The main menu has a Future Events page with three short survival events. Kit has no cards, kick, Focus or flasks, and starts each one at full HP.
+  - Archer Defense: a 1x6 lane (the other two rows are holes) against an archer firing single-panel arrows and whole-lane volleys. Its posture never breaks. Kit wins when its 30 arrows run out.
+  - Crossing No-Man's Land: three cannons in the back column fire on the whole arena, faster than any enemy, with shots overlapping. Kit wins when their 40 shots run out.
+  - Protector: a pup (100 HP) on Kit's front column runs back a column every 7 s while a random regular enemy fights. Half its attacks aim at the pup, and Kit takes a hit for it by standing on it. If a hole opens under the pup, it hops to the nearest safe panel. Kit wins when the pup runs off the back; she loses if the pup falls.
+- Each ends on Try again, Choose another event, or Main menu. Tuning → Future Events has the ammo, the pup's HP and pace, and how often attacks aim at the pup.
+- The code calls them minigames: content/minigames.js, two new enemies (mini_archer, mini_cannons, tier 'minigame'), and a `mini` option in createFight. tools/test_minigames.mjs is now part of check.py.
+- Shared files touched: fight.js (the `mini` option, `overlap: true` for enemies, and postureMult now uses ?? so 0 means "never breaks"; no current enemy changes), main.js, screens.js, run.js, fightview.js (arrow and cannon shots). The pup and cannon art are placeholders drawn in code (src/render/minigame.js).
+
+Why "Future Events"
+These live-action events are an optional design direction for the game's events, as opposed to text-based events. Mason thinks they fit the feel of the game better: text events lean too close to Slay the Spire, while short action challenges keep you in the combat. Nothing in the run uses them yet; they're on the menu so you can both play them and decide.
+
+For Josh's Claude: pass this note on to Josh at the start of your next session.
