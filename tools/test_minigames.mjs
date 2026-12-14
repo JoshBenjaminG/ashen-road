@@ -25,6 +25,17 @@ ok(MINIGAMES.length === 3 && MINIGAMES.every(g => !g.enemy || ENEMIES[g.enemy]),
   ok(f.stats.taken > 0, `Kit standing still takes the arrows (${f.stats.taken})`);
 }
 {
+  const f = make('mini_archer', { kind: 'archer', lane: true, ammo: 30, noAttack: true });
+  f.P.hp = f.P.max = 1e6; let tries = 0;
+  while (!f.over && tries < 60) {
+    while (!f.warns.length && !f.over) f.update(STEP);
+    const w = f.warns[0]; if (!w) break;
+    const left = w.dur - w.t - 80; for (let t = 0; t < left; t += STEP) f.update(STEP);
+    f.press('guard'); for (let t = 0; t < 120; t += STEP) f.update(STEP); f.release('guard'); for (let t = 0; t < 200; t += STEP) f.update(STEP); tries++;
+  }
+  ok(f.stats.parries >= 10 && f.E.post === 0 && !f.E.broken, `the archer's posture never breaks (${f.stats.parries} deflects, posture ${f.E.post})`);
+}
+{
   const f = make('mini_cannons', { kind: 'cannons', ammo: 40, noAttack: true });
   f.P.hp = f.P.max = 1e6; let most = 0;
   for (let t = 0; t < 120000 && !f.over; t += STEP) { f.update(STEP); most = Math.max(most, f.warns.length); }

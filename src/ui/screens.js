@@ -181,7 +181,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <button data-f data-a="new">New Run</button>
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
         <button data-f data-a="achievements">Achievements</button>
-        <button data-f data-a="minigames">Minigames</button>
+        <button data-f data-a="minigames">Future Events</button>
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
       L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory()); L.on('[data-a=achievements]', () => p.onAchievements());
       L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings()); L.on('[data-a=minigames]', () => p.onMinigames());
@@ -200,7 +200,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
     minigames(p, L) {
       const row = g => `<button class="mgrow" data-f data-g="${esc(g.id)}"><b>${esc(g.n)}</b><span>${esc(g.text)}</span><small>${esc(g.rule)}</small></button>`;
-      L.mount(`<div class="panel wide"><h2>Minigames</h2><div class="mgs">${p.list.map(row).join('')}</div>
+      L.mount(`<div class="panel wide"><h2>Future Events</h2><div class="mgs">${p.list.map(row).join('')}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { focusSel: p.focus ? `[data-g="${p.focus}"]` : null, onBack: p.onBack });
       L.on('.mgrow', el => p.onPick(el.dataset.g)); L.on('[data-a=back]', () => p.onBack());
     },

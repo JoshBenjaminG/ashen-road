@@ -25,7 +25,7 @@ export const GROUPS = [
     { k: 'kickDmg', d: 10, min: 0, max: 100, step: 1, u: '', hint: 'Damage per kick. Also in the Testing Grounds\' top bar.' },
     { k: 'kickRec', d: 220, min: 0, max: 600, step: 10, u: 'ms', hint: 'After a kick, how long before Kit can act again.' },
   ]},
-  { h: 'Minigames', rows: [
+  { h: 'Future Events', rows: [
     { k: 'miniArcherAmmo', d: 30, min: 1, max: 120, step: 1, u: '', hint: 'Archer Defense: arrows in the quiver. Kit wins once they are all spent.' },
     { k: 'miniCannonAmmo', d: 40, min: 1, max: 160, step: 1, u: '', hint: "Crossing No-Man's Land: shots the cannons have. Kit wins once they are all spent." },
     { k: 'miniPupHp', d: 100, min: 1, max: 400, step: 5, u: '', hint: "Protector: the pup's HP." },

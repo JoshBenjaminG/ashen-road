@@ -291,7 +291,7 @@ function miniResult() {
     : fight.P.dead ? (m.ammo != null ? `Kit fell with ${m.ammo} shot${m.ammo === 1 ? '' : 's'} still to come.` : 'Kit fell.') : 'The pup fell.';
   screens.push('choices', { title: won ? `${g.n}: survived` : `${g.n}: failed`, text, onBack: () => { screens.pop(); leaveMini(); },
     items: [{ label: 'Try again', hint: 'R', on: () => { miniShown = 'gone'; screens.pop(); startMini(miniId); } },
-      { label: 'Choose another minigame', on: () => { screens.pop(); leaveMini(); } },
+      { label: 'Choose another event', on: () => { screens.pop(); leaveMini(); } },
       { label: 'Main menu', on: () => { miniShown = 'gone'; screens.pop(); runner.menu(); } }] });
 }
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
@@ -351,7 +351,7 @@ function openPause() {
   const lab = mode === 'lab', mini = mode === 'mini', items = [{ label: 'Resume', on: () => screens.pop() }];
   if (!lab && !mini) items.push({ label: 'The road', hint: 'M', on: openMap });
   items.push({ label: 'Settings', on: openSettings });
-  if (mini) items.push({ label: 'Restart the minigame', hint: 'R', on: () => { screens.pop(); startMini(miniId); } }, { label: 'Leave the minigame', on: () => { screens.pop(); leaveMini(); } });
+  if (mini) items.push({ label: 'Restart the event', hint: 'R', on: () => { screens.pop(); startMini(miniId); } }, { label: 'Leave the event', on: () => { screens.pop(); leaveMini(); } });
   else if (lab) items.push({ label: 'Restart the fight', hint: 'R', on: () => { screens.pop(); startLab(); } }, { label: 'Leave the Testing Grounds', on: () => { screens.pop(); leaveLab(); } });
   else items.push({ label: 'Abandon the run', danger: true, on: () => screens.push('choices', { title: 'Abandon the run?', text: 'It goes in your history as abandoned. This can\'t be undone.',
     items: [{ label: 'Keep going', on: () => screens.pop() }, { label: 'Abandon the run', danger: true, on: () => { screens.pop(); screens.pop(); fight = null; runner.abandon(); } }] }) });

@@ -90,7 +90,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   function addPosture(v) {
     if (E.broken > 0 || E.dead) return;
-    E.post = Math.min(100, E.post + v * (E.def.postureMult || 1)); E.postT = 0;
+    E.post = Math.min(100, E.post + v * (E.def.postureMult ?? 1)); E.postT = 0;
     if (E.post >= 100) {
       E.broken = (E.def.breakMs || T.breakMs) + mod('breakMs'); E.brokenMax = E.broken;
       dropFoe(E);

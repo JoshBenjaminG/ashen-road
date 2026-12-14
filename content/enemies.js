@@ -1597,8 +1597,7 @@ export const ENEMIES = {
     tier: "minigame",
     move: null,
     gap: [380, 720],
-    postureMult: 0.6,
-    breakMs: 1200,
+    postureMult: 0,
     attacks: [
       { id: "arrow", name: "Arrow", w: 3, pattern: "target", windup: 460, dmg: 20, parryable: true, kind: "physical", range: "ranged", fx: "arrow" },
       { id: "volley", name: "Volley", w: 2, pattern: "playerRow", windup: 560, dmg: 16, parryable: true, kind: "physical", range: "ranged", fx: "arrow" }
