@@ -41,6 +41,8 @@ import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
 import { KIT, STARTER, PT_STARTER, PT_KITS, PT_BASIC, PT_FIRE, PT_NEEDS_FIRE, PT_MULTI, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
 import { CAST, SCRIPT } from '../content/scenes.js';
+import { MINIGAMES } from '../content/minigames.js';
+import { pupSheet, cannonSheet } from './render/minigame.js';
 import { createPlayer } from './scenes/player.js';
 import { createCues } from './scenes/cues.js';
 import { createDirector } from './scenes/director.js';
@@ -79,6 +81,8 @@ const lookOf = id => { if (id === 'kit' || id === 'shadow' || !VARIANTS[id]) ret
   const v = VARIANTS[id], s = SHEETS[v.sheet] || baseSheet; return { sheet: s, swap: v.swap || null, left: s.meta.faces === 'left' }; };
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 const doorSprite = new Sprite(doorSheet()); stage.scene.add(doorSprite.root); doorSprite.root.visible = false;
+const pupSprite = new Sprite(pupSheet()); stage.scene.add(pupSprite.root); pupSprite.root.visible = false; pupSprite.shadow.scale.set(.6, .6, .6);
+const cannonSheetOnce = cannonSheet(), cannonSprites = [0, 1, 2].map(() => { const s = new Sprite(cannonSheetOnce, { scale: 2 }); s.root.visible = false; stage.scene.add(s.root); return s; });
 const gridmap = createGridMap({ scene: stage.scene, air, palette: sheet.meta.palette }), chibi = chibiURL(sheet.meta.palette);
 const clash = createClash({ stageEl, lookOf, variants: VARIANTS, sfx: SFX });
 const cutin = createCutin({ stageEl, src: 'assets/kit_cutin.png' });
@@ -95,7 +99,7 @@ let introSeen = false;
 const music = createMusic();
 let musicFor = null, musicEnd = false;
 const ROAD_SCREENS = new Set(['event', 'eventResult', 'cardPick']);
-const MENU_SCENE = new Set(['menu', 'history', 'achievements']);
+const MENU_SCENE = new Set(['menu', 'history', 'achievements', 'minigames']);
 function menuShown() {
   const layer = stageEl.querySelector('.scr:not(.ovl)'), el = layer && layer.querySelector('.menu'); if (!el) return;
   el.style.setProperty('--blur', T.introBlur + 'ms');
@@ -132,7 +136,8 @@ let glide = null, seamLayer = null;
 function setMode(m, seam = false) { document.getElementById('bossline').hidden = true;
   if (m !== mode) { impact.stop(); clash.skip(); cutin.skip(); died.stop(); rewind.stop(); rig.release(1); }
   mode = m;
-  const inFight = m === 'fight' || m === 'lab';
+  const inFight = m === 'fight' || m === 'lab' || m === 'mini';
+  hudEl.classList.toggle('mini', m === 'mini'); if (m !== 'mini') { pupSprite.root.visible = false; for (const s of cannonSprites) s.root.visible = false; }
   hudEl.hidden = !inFight || seam; handEl.hidden = true; pickEl.hidden = m !== 'lab'; if (m !== 'lab') closeCardLab();
   if (inFight && seam) { gridmap.exit(T.mapCamMs, () => kitSprite.root.position); rig.top(false); }
   else if (inFight) { screens.hide(); gridmap.leave(); rig.top(false, true); } else { view.reset(); ptView.reset(); flipSides(false); }  peek(false);
@@ -201,6 +206,7 @@ runner = createRunner({
       goes(() => { setMode('screen'); screens.show(name, p); if (name === 'menu') menuShown(); gridFor(name, p, snap); }, leaving);
     },
     lab(back) { labBack = back; goes(() => startLab(), true); },
+    minigames(back) { miniBack = back; miniUi = this; this.show('minigames', miniProps()); },
     overlay(name, p) { screens.push(name, p); },
     close() { screens.pop(); },
     settings: () => openSettings(),
@@ -262,6 +268,32 @@ function startLab() {
   beginFight(labFoe, { deck: labDeck, top: extra.slice(0, 2), mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: Math.max(1, Math.round(KIT.maxHp * cardLab.hp)), maxHp: KIT.maxHp, flaskCap: KIT.flasks, door: !!T.doorLab || Math.random() < T.doorChance, partnerId: labFoe2 || null, lab: true }, null, !!T.flipLab);
   if (kit) hud.say(`${kit.n} kit: ${kit.q}`);  if (T.clashOn && T.clashLab) clash.play(labFoe, { stage: labStage });
 }
+let miniId = null, miniBack = null, miniUi = null, miniShown = false, miniGame = null, pupX = null, pupZ = null, pupHopT = 0, pupHurt = 0, cannonKick = [0, 0, 0];
+const miniProps = focus => ({ list: MINIGAMES, focus: focus || null, onPick: id => startMini(id), onBack: () => { if (miniBack) miniBack(); else runner.menu(); } });
+function startMini(id) {
+  const g = MINIGAMES.find(x => x.id === id); if (!g) return;
+  miniId = id; miniGame = g; miniShown = false;
+  goes(() => {
+    while (screens.overlay) screens.pop();
+    setMode('mini'); useStage(ACTS[0].stage);
+    const enemy = g.enemy || ENCOUNTERS.normal[Math.random() * ENCOUNTERS.normal.length | 0];
+    beginFight(enemy, { deck: [], mods: { ...attrMods(KIT.attrs), ...KIT.perk.mods }, hp: KIT.maxHp, maxHp: KIT.maxHp, flaskCap: 0,
+      mini: { kind: g.id, lane: !!g.lane, ammo: g.ammo ? T[g.ammo] : null, noAttack: !!g.noAttack, pup: g.pup ? { hp: T.miniPupHp, runMs: T.miniPupRunMs } : null } }, null, false);
+    pupX = null; pupZ = null; pupHopT = 0; pupHurt = 0; cannonKick = [0, 0, 0];
+    hud.say(g.n, true);
+  }, true);
+}
+function leaveMini() { miniShown = 'gone'; if (miniUi) miniUi.show('minigames', miniProps(miniId)); else runner.menu(); }
+function miniResult() {
+  miniShown = true;
+  const r = fight.result(), won = r.won, m = r.mini || {}, g = miniGame || {};
+  const text = won ? (m.pup ? `The pup made it out with ${m.pup.hp} of ${m.pup.max} HP. Kit has ${r.hp} HP left.` : `Kit outlasted every shot with ${r.hp} HP left.`)
+    : fight.P.dead ? (m.ammo != null ? `Kit fell with ${m.ammo} shot${m.ammo === 1 ? '' : 's'} still to come.` : 'Kit fell.') : 'The pup fell.';
+  screens.push('choices', { title: won ? `${g.n}: survived` : `${g.n}: failed`, text, onBack: () => { screens.pop(); leaveMini(); },
+    items: [{ label: 'Try again', hint: 'R', on: () => { miniShown = 'gone'; screens.pop(); startMini(miniId); } },
+      { label: 'Choose another event', on: () => { screens.pop(); leaveMini(); } },
+      { label: 'Main menu', on: () => { miniShown = 'gone'; screens.pop(); runner.menu(); } }] });
+}
 function leaveLab() { const b = labBack; labBack = null; goes(() => (b ? b() : runner.menu()), true); }
 window.__hd.setFoe = id => { foeSel.value = id; foeSel.dispatchEvent(new Event('change')); };
 const foe2Sel = document.getElementById('foe2Sel');
@@ -272,7 +304,7 @@ foe2Sel.addEventListener('change', () => { labFoe2 = foe2Sel.value; try { localS
 window.__hd.setFoe2 = id => { foe2Sel.value = id || ''; foe2Sel.dispatchEvent(new Event('change')); };
 window.__hd.lab = () => startLab();
 
-const inFight = () => mode === 'fight' || mode === 'lab';
+const inFight = () => mode === 'fight' || mode === 'lab' || mode === 'mini';
 function openDeck() {
   const deck = mode === 'lab' ? labDeck : runner.run && runner.run.deck; if (!deck) return;
   if (screens.overlay === 'deck') return screens.pop();
@@ -316,10 +348,11 @@ function selectedCard() { if (!fight) return null; return fight.draft.open ? fig
 function openPause() {
   if (!inFight() || screens.overlay) return;
   fight.release('guard'); fight.release('focus');
-  const lab = mode === 'lab', items = [{ label: 'Resume', on: () => screens.pop() }];
-  if (!lab) items.push({ label: 'The road', hint: 'M', on: openMap });
+  const lab = mode === 'lab', mini = mode === 'mini', items = [{ label: 'Resume', on: () => screens.pop() }];
+  if (!lab && !mini) items.push({ label: 'The road', hint: 'M', on: openMap });
   items.push({ label: 'Settings', on: openSettings });
-  if (lab) items.push({ label: 'Restart the fight', hint: 'R', on: () => { screens.pop(); startLab(); } }, { label: 'Leave the Testing Grounds', on: () => { screens.pop(); leaveLab(); } });
+  if (mini) items.push({ label: 'Restart the event', hint: 'R', on: () => { screens.pop(); startMini(miniId); } }, { label: 'Leave the event', on: () => { screens.pop(); leaveMini(); } });
+  else if (lab) items.push({ label: 'Restart the fight', hint: 'R', on: () => { screens.pop(); startLab(); } }, { label: 'Leave the Testing Grounds', on: () => { screens.pop(); leaveLab(); } });
   else items.push({ label: 'Abandon the run', danger: true, on: () => screens.push('choices', { title: 'Abandon the run?', text: 'It goes in your history as abandoned. This can\'t be undone.',
     items: [{ label: 'Keep going', on: () => screens.pop() }, { label: 'Abandon the run', danger: true, on: () => { screens.pop(); screens.pop(); fight = null; runner.abandon(); } }] }) });
   screens.push('choices', { title: 'Paused', items });
@@ -411,6 +444,7 @@ function fightSys(a) {
   if (a === 'info') { const cp = selectedCard(); if (cp) screens.openInfo(cp); return; }
   if (a === 'win') return fight.devEnd(true);
   if (a === 'restart' && mode === 'lab') return startLab();
+  if (a === 'restart' && mode === 'mini') return startMini(miniId);
 }
 
 function tick(dt) {
@@ -452,9 +486,10 @@ function tick(dt) {
   fight.update(dt, fight.draft.open ? [] : inp.dirPressed.map(mir), fight.draft.open ? null : mir(inp.held));
   if (fight.over) {
     endT += dt;
-    const fell = !fight.result().won, wait = n => (fell ? Math.max(n, died.hold + rewind.len) : n);
+    const fell = !fight.result().won && (mode !== 'mini' || fight.P.dead), wait = n => (fell ? Math.max(n, died.hold + rewind.len) : n);
     if (fell && endT > died.hold && !rewind.started) { died.stop(); rewind.play(); rig.release(T.fallZoomOut); }
     if (mode === 'lab' && endT > wait(2600)) { died.stop(); startLab(); }
+    if (mode === 'mini' && endT > wait(1800) && !miniShown && !screens.overlay) miniResult();
     if (mode === 'fight' && endT > wait(1700) && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
   }
 }
@@ -484,7 +519,8 @@ function frame(now) {
     if (e.k === 'emberHit') emberWhip(e);
     if (e.k === 'pbreak') { if (T.impactPBreak) impact.fire(kitSprite.root.position); breakZoom(kitSprite.root.position); }
     if (e.k === 'ko' && foeSprite) { if (T.impactKO) impact.fire(foeSprite.root.position, koImpact()); koZoom(foeSprite.root.position); }
-    if (e.k === 'fallen' && T.impactFall) fallImpact(); }
+    if (e.k === 'fallen' && T.impactFall) fallImpact();
+    if (mode === 'mini') miniEvent(e); }
   if (mode === 'fight') cues.fightTick(fight, fightFoe);
   if (mode === 'screen' && screens.current === 'menu' && !intro.active && !screens.overlay) { if (!menuCued) { menuCued = true; cues.cue('menu'); } }
   else if (screens.current !== 'menu') menuCued = false;
@@ -540,6 +576,7 @@ function frame(now) {
     if (!paused) { view.update(fight, wdt, time); ptView.update(fight, wdt, time, pitch); hud.update(fight, wdt, time); bossLine(fight);
       if (rewind.active) rewind.apply(kitSprite, foeSprite); else if (!fight.over) rewind.record(kitSprite, foeSprite, wdt); }
     foeSprite.update(rig.camera, pitch); if (foe2Sprite) foe2Sprite.update(rig.camera, pitch);
+    if (mode === 'mini') miniDraw(dt, time, pitch);
     const dr = fight.door; doorSprite.root.visible = !!dr && dr.hp > 0;
     if (doorSprite.root.visible) { doorSprite.setFrame(dr.hp >= dr.max ? 0 : 1); doorSprite.root.position.set(tileX(dr.c), 0, tileZ(dr.r)); doorSprite.update(rig.camera, pitch); } }
   else {
@@ -564,6 +601,39 @@ function frame(now) {
   fpsTick(now);
   wipe.update(dt);
   requestAnimationFrame(frame);
+}
+const miniEl = document.createElement('div'); miniEl.className = 'minibar'; hudEl.append(miniEl);
+let miniHtml = '';
+function miniEvent(e) {
+  if (e.k === 'pupHit') { pupHurt = 1; air.spark(tileX(e.c), .35, tileZ(e.r), 0xff6a5a, 10, { spread: 1.2 }); SFX.hurt?.(); }
+  else if (e.k === 'pupSafe') { air.spark(tileX(e.c), .4, tileZ(e.r), 0xcfeeff, 8, { spread: 1 }); }
+  else if (e.k === 'pupRun') { SFX.step?.(); if (e.to[0] >= 0) hud.say('The pup runs back'); }
+  else if (e.k === 'pupHop') { pupHopT = 1; air.puff(tileX(e.from[0]), tileZ(e.from[1]), 4); SFX.step?.(); hud.say('The pup hops clear'); }
+  else if (e.k === 'pupDown') { air.spark(tileX(e.c), .4, tileZ(e.r), 0xff5a64, 24, { spread: 2, life: 600 }); }
+  else if (e.k === 'land' && e.atk && e.atk.fx === 'cannon') for (const [, r] of e.tiles) cannonKick[r] = 1;
+}
+function miniDraw(dt, time, pitch) {
+  const m = fight.mini, g = miniGame || {}; if (!m) return;
+  if (g.cannons) {
+    foeSprite.root.visible = false;
+    cannonSprites.forEach((s, r) => { cannonKick[r] = Math.max(0, cannonKick[r] - dt / 220); s.root.visible = true;
+      s.root.position.set(tileX(5) + cannonKick[r] * .12, 0, tileZ(r)); s.update(rig.camera, pitch); });
+  }
+  const p = m.pup;
+  if (p) {
+    const tx = tileX(p.c), tz = tileZ(p.r) + .12; if (pupX == null) { pupX = tx; pupZ = tz; }
+    const moving = Math.abs(tx - pupX) > .02 || Math.abs(tz - pupZ) > .02; pupX += (tx - pupX) * Math.min(1, dt / 90); pupZ += (tz - pupZ) * Math.min(1, dt / 90);
+    pupHopT = Math.max(0, pupHopT - dt / 260); pupSprite.lift = Math.sin(pupHopT * Math.PI) * 10;
+    pupSprite.root.visible = p.hp > 0 && (!p.gone || Math.abs(tx - pupX) > .05);
+    pupSprite.face(moving && tx < pupX - .02); pupSprite.setFrame(moving ? (time / 90 | 0) % 2 : (time / 500 | 0) % 6 === 5 ? 1 : 0);
+    pupSprite.root.position.set(pupX, 0, pupZ); pupHurt = Math.max(0, pupHurt - dt / 200);
+    pupSprite.update(rig.camera, pitch); pupSprite.mat.emissiveIntensity = T.spriteGlow + pupHurt * 1.6;
+  }
+  const bar = (v, max) => `<span class="mbar"><i style="width:${Math.max(0, Math.min(100, v / max * 100)).toFixed(1)}%"></i></span>`;
+  let h = `<b>${g.n || ''}</b>`;
+  if (m.ammo != null) h += `<em>${g.cannons ? 'Shots' : 'Arrows'} left <strong>${m.ammo}</strong> / ${m.ammoMax}</em>${bar(m.ammo, m.ammoMax)}`;
+  if (p) h += `<em>Pup <strong>${Math.ceil(p.hp)}</strong> / ${p.max} HP · ${p.gone ? 'safe' : `column ${p.c + 1}, runs in ${(Math.max(0, p.t) / 1000).toFixed(1)} s`}</em>${bar(p.hp, p.max)}`;
+  if (h !== miniHtml) { miniHtml = h; miniEl.innerHTML = h; }
 }
 const fpsEl = document.createElement('div'); fpsEl.className = 'fps'; fpsEl.hidden = true; stageEl.append(fpsEl);
 let fpsLast = 0, fpsMs = 16.7, fpsShown = 0;

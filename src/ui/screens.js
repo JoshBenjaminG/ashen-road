@@ -181,9 +181,10 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
         <button data-f data-a="new">New Run</button>
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
         <button data-f data-a="achievements">Achievements</button>
+        <button data-f data-a="minigames">Future Events</button>
         <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
       L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory()); L.on('[data-a=achievements]', () => p.onAchievements());
-      L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings());
+      L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings()); L.on('[data-a=minigames]', () => p.onMinigames());
       L.el.querySelectorAll('.menu nav button').forEach(b => {
         const t = document.createElement('span'); t.className = 'mt'; t.append(...b.childNodes);
         b.innerHTML = `<span class="msc" aria-hidden="true"><i class="glow"></i><i class="fl"></i>${pix('sconce', 'iron')}</span>`; b.append(t);
@@ -196,6 +197,12 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
       L.mount(`<div class="panel wide"><h2>History</h2><div class="hist">${p.runs.length ? p.runs.map(row).join('') : '<p>No runs yet.</p>'}</div>
         <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
       L.on('.hrow', el => { const l = el.nextElementSibling; l.hidden = !l.hidden; }); L.on('[data-a=back]', () => p.onBack());
+    },
+    minigames(p, L) {
+      const row = g => `<button class="mgrow" data-f data-g="${esc(g.id)}"><b>${esc(g.n)}</b><span>${esc(g.text)}</span><small>${esc(g.rule)}</small></button>`;
+      L.mount(`<div class="panel wide"><h2>Future Events</h2><div class="mgs">${p.list.map(row).join('')}</div>
+        <div class="foot"><button data-f data-a="back">Back</button></div></div>`, { focusSel: p.focus ? `[data-g="${p.focus}"]` : null, onBack: p.onBack });
+      L.on('.mgrow', el => p.onPick(el.dataset.g)); L.on('[data-a=back]', () => p.onBack());
     },
     achievements(p, L) {
       const got = p.list.filter(a => a.at).length;

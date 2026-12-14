@@ -120,6 +120,18 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       if (Math.random() < .6) air.spark(o.position.x, o.position.y, o.position.z, kind === 'slab' ? 0xb8a48c : color, 1, { spread: .15, life: 160, grav: kind === 'slab' ? 1 : 0 }); });
     if (kind !== 'slab') { popFlash(new THREE.Vector3(x0, .45, z), 0xfff0c0, .3, 80); lightUp(x0, .6, z, color, 2); }
   }
+  function volley(e, f) {
+    const F = foeOf(f, e.fi), can = e.atk.fx === 'cannon', rows = new Map();
+    for (const [c, r] of e.tiles) rows.set(r, Math.min(rows.has(r) ? rows.get(r) : 9, c));
+    for (const [r, c] of rows) {
+      const whole = e.tiles.filter(t => t[1] === r).length >= 3;
+      shot(r, can ? 5 : F.c, whole ? -1 : c, can ? 0xffb070 : 0xe8dcc0, can ? 'ball' : 'pellet');
+      if (can) { const x = tileX(5) - .35 * fwd(), z = tileZ(r); popFlash(new THREE.Vector3(x, .4, z), 0xffd080, .5, 120); air.puff(x, z, 3); }
+    }
+    for (const [c, r] of e.tiles) { const kept = e.defl && e.defl[0] === c && e.defl[1] === r, p = tilePos(c, r, .3);
+      if (can) { if (!kept) burst([[c, r]]); } else { const m = billboard(T_STREAK, 0xe8dcc0, 1, .16); m.position.set(p.x, .4, p.z); effect(m, 140, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.scale.setScalar(1 + u * .4); o.scale.x *= -fwd(); o.material.opacity = 1 - u; }); } }
+    if (can) rig.shake(.12);
+  }
   function wavePanel(c, r, color) {
     const p = tilePos(c, r, .3); ring(new THREE.Vector3(p.x, TOP + .02, p.z), color, 260, .9); air.puff(p.x, p.z, 6);
     const m = billboard(T_STREAK, color, .9, .26); m.position.set(p.x, .25, p.z);
@@ -190,7 +202,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
       case 'ko': air.spark(ep.x, ep.y, ep.z, 0xff5a64, 30, { spread: 2.5, life: 600 }); rig.shake(1);
       case 'fallen': rig.shake(.8); break;
       case 'warn': sfx.warn(); break;
-      case 'land': for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {}, kept = e.defl && e.defl[0] === c && e.defl[1] === r;
+      case 'land': if (e.atk && (e.atk.fx === 'arrow' || e.atk.fx === 'cannon')) { volley(e, f); sfx.land(); break; }
+        for (const [c, r] of e.tiles) { const p = tilePos(c, r, .3), a = e.atk || {}, kept = e.defl && e.defl[0] === c && e.defl[1] === r;
           if (a.fx === 'flame') { if (!kept) burst([[c, r]]); } else if (a.fx === 'shock') { ring(new THREE.Vector3(p.x, TOP + .02, p.z), 0xd8c8b8, 300, 1); air.puff(p.x, p.z, 8); }
           else { const m = billboard(T_STREAK, 0xff5a3a, 1, .22); m.position.set(p.x, .4, p.z); effect(m, 160, (u, o) => { o.quaternion.copy(rig.camera.quaternion); o.rotateZ(-.7 * fwd()); o.scale.setScalar(1 + u * .4); o.scale.x *= fwd(); o.material.opacity = 1 - u; }); } }
         sfx.land(); break;

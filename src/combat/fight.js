@@ -12,7 +12,7 @@ export const SEQ = { slash: [30, 25, 30, 40, 60, 70, 55, 55, 60], thrust: [35, 2
 export const LOB_MS = 380, MULTI_MS = 90;
 const isRanged = a => (a && a.range ? a.range === 'ranged' : !(a && (a.fx === 'slash' || a.fx === 'thrust')));
 
-export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [], gold = 0, relics = [], partnerDef = null, partnerHp = null, lab = false }) {
+export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, maxHp, flaskCap, flaskNow = null, enemyHpMult = 1, enemyDmgMult = 1, rand = Math.random, door: withDoor = false, top = [], gold = 0, relics = [], partnerDef = null, partnerHp = null, lab = false, mini = null }) {
   const ev = [];
   const emit = (k, o = {}) => ev.push(foes.length > 1 && E !== foes[0] ? { ...o, k, fi: foes.indexOf(E) } : { ...o, k });
   const mod = k => mods[k] || 0;
@@ -28,6 +28,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   const panAt = (c, r) => (c >= 0 && c < 6 && r >= 0 && r < 3 ? PAN[c][r] : null);
   const isHole = (c, r) => { const p = panAt(c, r); return !!(p && p.k === 'hole'); };
   const lasting = k => ({ k, t: Infinity, t0: Infinity });
+  if (mini && mini.lane) for (let c = 0; c < 6; c++) for (const r of [0, 2]) PAN[c][r] = lasting('hole');
 
   const P = { hp: hp ?? 200, max: maxHp ?? 200, rec: 0, inv: 0, guard: 0, guardT: 0, block: false, pst: 0, pt: 0, lastPress: -9e9,
     post: 0, pzT: 0, gbrk: 0, bstun: 0, dead: false, act: null, deflT: -9e9, home: null, sx: 1, sy: 1, ghostT: 0, blk: 0 };
@@ -77,6 +78,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   later.push = (...a) => Array.prototype.push.apply(later, a.map(l => ('foe' in l ? l : { ...l, foe: E })));
   warns.push = (...a) => Array.prototype.push.apply(warns, a.map(w => (w.foe ? w : Object.assign(w, { foe: E }))));
   const dropFoe = F => { for (let i = warns.length - 1; i >= 0; i--) if (warns[i].foe === F) warns.splice(i, 1); for (let i = later.length - 1; i >= 0; i--) if (later[i].enemy && later[i].foe === F) later.splice(i, 1); };
+  let ammo = mini && mini.ammo != null ? Math.max(0, Math.round(mini.ammo)) : null, aim = null;
+  const pup = mini && mini.pup ? { c: 2, r: rand() * 3 | 0, hp: mini.pup.hp, max: mini.pup.hp, t: mini.pup.runMs, runMs: mini.pup.runMs, gone: false } : null;
   const stats = { parries: 0, dealt: 0, taken: 0, flasks: 0, cards: 0, blinks: 0, kicks: 0, t0: 0 };
 
   function pullCard() {
@@ -87,7 +90,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   function addPosture(v) {
     if (E.broken > 0 || E.dead) return;
-    E.post = Math.min(100, E.post + v * (E.def.postureMult || 1)); E.postT = 0;
+    E.post = Math.min(100, E.post + v * (E.def.postureMult ?? 1)); E.postT = 0;
     if (E.post >= 100) {
       E.broken = (E.def.breakMs || T.breakMs) + mod('breakMs'); E.brokenMax = E.broken;
       dropFoe(E);
@@ -440,6 +443,19 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   }
   function draftMove(d) { const n = draft.hand.length; draft.cur = (draft.cur + d + n) % n; draft.msg = ''; }
 
+  function miniWin(text) { warns.length = 0; later.length = 0; emit('miniWin'); emit('banner', { text, big: true }); over = { won: true }; overT = 0; }
+  function hurtPup(d) {
+    pup.hp = Math.max(0, pup.hp - d); emit('pupHit', { c: pup.c, r: pup.r, dmg: d, hp: pup.hp });
+    if (pup.hp <= 0) { warns.length = 0; later.length = 0; emit('pupDown', { c: pup.c, r: pup.r }); emit('banner', { text: 'The pup fell', big: true }); over = { won: false }; overT = 0; }
+  }
+  function pupHop() {
+    const safe = [];
+    for (let c = 0; c <= 2; c++) for (let r = 0; r < 3; r++) if (!isHole(c, r)) safe.push([c, r]);
+    if (!safe.length) return;
+    const cost = ([c, r]) => (c === pup.c ? 0 : 10) + Math.abs(c - pup.c) * 3 + Math.abs(r - pup.r) + rand() * .5;
+    const [c, r] = safe.sort((a, b) => cost(a) - cost(b))[0], from = [pup.c, pup.r];
+    pup.c = c; pup.r = r; emit('pupHop', { from, to: [c, r] });
+  }
   function pickAttack() {
     let list = [...(E.def.attacks || []), ...(E.p2 && E.def.phase2 ? E.def.phase2.attacks || [] : [])];
     const al = list.filter(a => !a.aligned || P.r === E.r); if (al.length) list = al;
@@ -448,7 +464,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     return list[0];
   }
   function patTiles(a) {
-    const pc = P.c, pr = P.r, F = front(), inb = ([c, r]) => c >= 0 && c <= F && r >= 0 && r < 3, p = a.pattern || 'target';
+    const pc = aim ? aim[0] : P.c, pr = aim ? aim[1] : P.r, F = front(), inb = ([c, r]) => c >= 0 && c <= F && r >= 0 && r < 3, p = a.pattern || 'target';
     const line = r => Array.from({ length: F + 1 }, (_, c) => [c, r]);
     if (a.tiles) return a.tiles.filter(inb);
     switch (p) {
@@ -475,6 +491,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   function bossMove(c, r) { eStepOff(E.c, E.r); E.fx = E.x; E.fy = E.y; E.c = c; E.r = r; E.mt = 0; emit('enemyStep'); }
   const bossFree = (c, r) => c >= efront() && c <= 5 && r >= 0 && r <= 2 && !isHole(c, r) && !(P.c === c && P.r === r) && !foeAt(c, r) && !doorAt(c, r) && !(pt && pt.propAt(c, r));
   function enemyAttack(a, rep = 0, seeked = false, dimmed = false) {
+    if (ammo != null && ammo <= 0) return;
     a = a || pickAttack(); if (!a) return;
     if (a.seek && T.seek && !rep && !seeked && E.r !== P.r && !otherAt(E.c, P.r)) {
       const ms = (E.def.move && E.def.move.ms) || 140; E.fx = E.x; E.fy = E.y; E.r = P.r; E.mt = 0; emit('enemyStep');
@@ -484,10 +501,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     if (a.dim && T.dimOn && !rep && !dimmed) {
       dimT = dimMs = Math.max(100, a.dimMs || T.dimMs); dimA = a; dimFoe = E; E.atk = a; emit('dim', { atk: a, ms: dimMs }); return;
     }
+    if (!rep) aim = pup && !pup.gone && pup.hp > 0 && rand() < T.miniPupAim ? [pup.c, pup.r] : null;
+    if (ammo != null) { ammo--; emit('ammo', { left: ammo }); }
     const dur = rep ? Math.max(420, Math.round(a.windup * .6)) : a.windup, dmg = Math.round(a.dmg * T.enemyDmg * (E.dmgMult || 1));
     const base = { parryable: a.parryable !== false, guardable: a.guard !== false, atk: a, rep, dmg };
     if (a.pattern === 'wave') {
-      const row = a.row === 'player' ? P.r : E.r, tr = a.travel || 220;
+      const row = a.row === 'player' ? (aim ? aim[1] : P.r) : E.r, tr = a.travel || 220;
       for (let k = 0; k <= front(); k++) warns.push({ ...base, tiles: [[front() - k, row]], t: 0, dur: dur + k * tr, sub: k > 0, wave: true });
     } else warns.push({ ...base, tiles: patTiles(a), t: 0, dur });
     if (!rep) E.last = { tiles: warns.filter(w => w.atk === a && !w.rep).flatMap(w => w.tiles), dmg, name: a.name || a.id };
@@ -510,6 +529,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
 
   function press(a) {
     if (over) return;
+    if (mini && mini.noAttack && (a === 'focus' || a === 'kick' || a === 'use' || a === 'prev' || a === 'next' || /^s\d$/.test(a))) return;
     if (dimP && dimT > 0) return;
     if (draft.open) {
       if (pt && pt.draftPress(a)) return;
@@ -544,6 +564,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       else if (dodgeT > 0) emit('evade');
       else if (P.inv <= 0) hurtPlayer(w.dmg);
     }
+    if (pup && !pup.gone && pup.hp > 0 && onTiles(w.tiles, pup.c, pup.r)) { if (!P.dead && P.c === pup.c && P.r === pup.r) emit('pupSafe', { c: pup.c, r: pup.r }); else hurtPup(w.dmg); }
     if (door && door.hp > 0 && onTiles(w.tiles, door.c, door.r)) { door.hp--; emit(door.hp > 0 ? 'doorHit' : 'doorBreak', { c: door.c, r: door.r, hp: door.hp }); }
     if (pt) pt.onLand(w);
     if (!w.sub) enemyLand(w);
@@ -570,7 +591,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       if (ED.seqs && E.boss && T.enemyAtk && aiOn) E.boss.tick(dt);
       if (T.enemyAtk && aiOn && E.broken <= 0 && !ED.seqs) {
         E.atkCd -= dt;
-        if (E.atkCd <= 0 && !E.home && !foeWarns() && !enemyBusy() && !(duo() && othersWarn())) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM * (duo() ? 1 / Math.max(.05, T.duoAtkRate) : 1); enemyAttack(); }
+        if (E.atkCd <= 0 && !E.home && (!foeWarns() || ED.overlap) && !enemyBusy() && !(duo() && othersWarn())) { const g = ED.gap || [1900, 3400]; E.atkCd = (g[0] + rand() * (g[1] - g[0])) * gapM * (duo() ? 1 / Math.max(.05, T.duoAtkRate) : 1); enemyAttack(); }
       }
     }
     if (ED.ptGuard && !E.dead) {
@@ -642,6 +663,12 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
       warns.splice(i, 1);
       withFoe(w.foe || foes[0], () => landWarn(w));
     }
+    if (pup && !pup.gone && pup.hp > 0 && !over) {
+      if (isHole(pup.c, pup.r)) pupHop();
+      pup.t -= dt;
+      if (pup.t <= 0) { const from = [pup.c, pup.r]; pup.c--; pup.t = pup.runMs; emit('pupRun', { from, to: [pup.c, pup.r] }); if (pup.c < 0) { pup.gone = true; miniWin('The pup is safe'); } }
+    }
+    if (ammo != null && ammo <= 0 && !over && !P.dead && !warns.length && !later.some(l => l.enemy) && dimT <= 0) miniWin(mini.won || 'Survived');
     for (let c = 0; c < 6; c++) for (let r = 0; r < 3; r++) {
       const q = PAN[c][r]; if (!q) continue; q.t -= dt;
       if (q.k === 'fire' && P.c === c && P.r === r && !P.dead && dodgeT <= 0) { q.tick -= dt; if (q.tick <= 0) { q.tick = 500; burnPlayer(T.fireTick); } }
@@ -660,7 +687,7 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
   for (const F of foes) if (F.def.seqs) F.boss = createBoss({ def: F.def, P, get E() { return E; }, rand, emit, front, efront, free: bossFree, move: bossMove, warn: bossWarn, mine: foeWarns });
   for (const k of Object.keys(pt)) { const fn = Object.getOwnPropertyDescriptor(pt, k).value; if (typeof fn === 'function') pt[k] = (...a) => withFoe(E, () => fn(...a)); }
   pt.onHurt();
-  openDraft();
+  if (!(mini && mini.noAttack)) openDraft();
 
   return {
     pt,
@@ -672,7 +699,8 @@ export function createFight({ cards, fusions, deck, enemyDef, mods = {}, hp, max
     get lost() { return lostT; },
     get border() { return PCOL[1] + 1; },
     get pile() { return { draw: draw.length, discard: discard.length, exhausted: exhausted.length }; },
-    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: foes.map(G => G.def.name).join(' & '), removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null, goldLost: pt ? pt.goldLost : 0, pt: pt && Object.keys(pt.stats.played).length ? JSON.parse(JSON.stringify(pt.stats)) : null }; },    get door() { return door; },
+    result() { return { won: !!(over && over.won), hp: Math.max(0, Math.round(P.hp)), flasks: Math.min(FL.n, FL.cap), stats: { ...stats }, enemyName: foes.map(G => G.def.name).join(' & '), removed: [...removed], door: door ? (door.hp > 0 ? 'alive' : 'broken') : null, goldLost: pt ? pt.goldLost : 0, mini: mini ? { kind: mini.kind, ammo, pup: pup ? { hp: pup.hp, max: pup.max, safe: pup.gone } : null } : null, pt: pt && Object.keys(pt.stats.played).length ? JSON.parse(JSON.stringify(pt.stats)) : null }; },    get door() { return door; },
+    get mini() { return mini ? { kind: mini.kind, ammo, ammoMax: mini.ammo != null ? Math.round(mini.ammo) : null, pup } : null; },
     attack(a) { if (over || draft.open || E.dead || E.broken > 0 || P.dead || !a) return false; enemyAttack(a); return true; },
     get ai() { return aiOn; }, set ai(v) { aiOn = !!v; },
     get busy() { return dimT > 0 || warns.length > 0 || enemyBusy() || !!E.home || later.some(l => l.enemy); },

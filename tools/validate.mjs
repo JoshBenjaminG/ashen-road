@@ -77,7 +77,7 @@ for (const [id, e] of Object.entries(ENEMIES)) {
   const w = `enemy ${id}`;
   if (e.id !== id) err(`${w}: id is "${e.id}"`);
   if (!num(e.hp) || e.hp <= 0) err(`${w}: hp`);
-  if (!['normal', 'elite', 'boss', 'playtest'].includes(e.tier)) err(`${w}: tier "${e.tier}"`);
+  if (!['normal', 'elite', 'boss', 'playtest', 'minigame'].includes(e.tier)) err(`${w}: tier "${e.tier}"`);
   if (!Array.isArray(e.gap) || e.gap.length !== 2) err(`${w}: gap is [min, max] ms`);
   if (!e.attacks || !e.attacks.length) err(`${w}: no attacks`);
   (e.attacks || []).forEach(a => attack(a, `${w} attack ${a.id}`));
@@ -106,6 +106,13 @@ for (const [id, e] of Object.entries(ENEMIES)) {
   else { if (!Number.isInteger(v.scale) || v.scale < 1) err(`variant ${id}: scale should be a whole number ≥ 1`);
     for (const [role, hex] of Object.entries(v.swap || {})) if (!/^#[0-9a-f]{6}$/i.test(hex)) err(`variant ${id}: swap.${role} should be #rrggbb`); }
 }
+{ const { MINIGAMES } = await import('../content/minigames.js'), { DEF } = await import('../src/tuning.js'), seen = new Set();
+  for (const g of MINIGAMES) { const w = `minigame ${g.id}`;
+    if (seen.has(g.id)) err(`${w}: the id is used twice`); seen.add(g.id);
+    if (!g.n || !g.text || !g.rule) err(`${w}: needs n, text and rule`);
+    if (g.enemy && !ENEMIES[g.enemy]) err(`${w}: no enemy "${g.enemy}"`);
+    if (g.ammo && !(g.ammo in DEF)) err(`${w}: ammo "${g.ammo}" isn't a tuning key`);
+    if (!g.ammo && !g.pup) err(`${w}: needs ammo or a pup, or it can't be won`); } }
 for (const [tier, ids] of Object.entries(ENCOUNTERS)) for (const id of ids) if (!ENEMIES[id]) err(`ENCOUNTERS.${tier}: no enemy "${id}"`);
 for (const t of ['normal', 'elite', 'boss']) if (!(ENCOUNTERS[t] || []).length) err(`ENCOUNTERS.${t} is empty`);
 

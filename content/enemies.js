@@ -1589,6 +1589,37 @@ export const ENEMIES = {
         ]
       }
     ]
+  },
+  mini_archer: {
+    id: "mini_archer",
+    name: "Hollow Archer",
+    hp: 999,
+    tier: "minigame",
+    move: null,
+    gap: [380, 720],
+    postureMult: 0,
+    attacks: [
+      { id: "arrow", name: "Arrow", w: 3, pattern: "target", windup: 460, dmg: 20, parryable: true, kind: "physical", range: "ranged", fx: "arrow" },
+      { id: "volley", name: "Volley", w: 2, pattern: "playerRow", windup: 560, dmg: 16, parryable: true, kind: "physical", range: "ranged", fx: "arrow" }
+    ]
+  },
+  mini_cannons: {
+    id: "mini_cannons",
+    name: "Cannon Line",
+    hp: 999,
+    tier: "minigame",
+    start: [5, 1],
+    move: null,
+    gap: [260, 520],
+    overlap: true,
+    postureMult: 0.01,
+    breakMs: 600,
+    attacks: [
+      { id: "shell", name: "Shell", w: 3, pattern: "target", windup: 540, dmg: 18, parryable: true, kind: "physical", range: "ranged", fx: "cannon" },
+      { id: "row_shot", name: "Row Shot", w: 2, pattern: "playerRow", windup: 640, dmg: 15, parryable: true, kind: "physical", range: "ranged", fx: "cannon" },
+      { id: "column_shot", name: "Column Shot", w: 2, pattern: "playerCol", windup: 640, dmg: 15, parryable: true, kind: "physical", range: "ranged", fx: "cannon" },
+      { id: "scatter", name: "Scatter", w: 2, pattern: "random3", windup: 580, dmg: 15, parryable: true, kind: "physical", range: "ranged", fx: "cannon" }
+    ]
   }
 };
 

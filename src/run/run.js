@@ -169,7 +169,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
       stain: stain && stain.gold > 0 ? { ...stain, floor: (stain.act | 0) * (stain.rows || NROWS) + (stain.row | 0) + 1 } : null, focus: typeof focus === 'string' ? focus : null,
       onContinue: resume, onNewRun: newRun, onSettings: () => ui.settings && ui.settings(),
       onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onAchievements: () => ui.show('achievements', { list: ach.view(), onBack: () => menu('achievements') }),
-      onLab: () => ui.lab(menu) });
+      onLab: () => ui.lab(menu), onMinigames: () => ui.minigames(() => menu('minigames')) });
   }
   function newRun() {
     const saved = load(RUN_KEY);
