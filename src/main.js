@@ -604,7 +604,8 @@ function frame(now) {
     }
   }
   impact.paint();
-  pipe.render(stage.scene, rig.camera, rig.focusDist(), fs < 1 ? { ...stage.post, satMul: 1 - T.focusGrey * (1 - fs) } : stage.post);
+  const te = rig.topAmount, post0 = fs < 1 ? { ...stage.post, satMul: 1 - T.focusGrey * (1 - fs) } : stage.post;
+  pipe.render(stage.scene, rig.camera, rig.focusDist(), te > 0 ? { ...post0, dof: (post0.dof ?? T.dof) * (1 - te), tilt: (post0.tilt || 0) * (1 - te) } : post0);
   fpsTick(now);
   wipe.update(dt);
   requestAnimationFrame(frame);
