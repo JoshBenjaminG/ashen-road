@@ -262,6 +262,8 @@ The 48 Playtest 02 cards are the game's cards (Tuning › Playtest 02, `pt02`, o
 
 **The Hollow Sentry** has its own sprite (`tools/src/sentry/`), drawn facing left: idle, step, guard, hit and a sword slash, and when it dies it burns away to ash over 0.8 s. It cuts at the target, or sends an advancing cut along the ground; its shield makes its posture slower to break.
 
+**The Crimson Sentinel** is a regular enemy with its own sprite, a knight in slate armour with a red crest, drawn facing left (`assets/crimson.*`, built by `tools/src/crimson/build.py`). It has 330 HP and a slightly armoured posture (0.95). Its Crimson Cleave is an overhead cut on your tile, its Sentinel's Lunge blinks in front of you and thrusts, and its Thrown Dirk flies down its own row while you share it (ranged, so a guarded dirk gives the long blockstun). At half HP it lowers its visor: Dirk and Cleave throws, then cuts wherever you are, and Twin Lunge thrusts down your row twice. Slash attacks play its overhead cut, thrust attacks its lunge, and the dirk its throw (the knife is drawn in the frames, so the dirk has no shot of its own). It's in the regular encounter pool for every act, and the Testing Grounds lists it.
+
 **The other enemies** keep their names, HP, timing and attack lists. Their look is Kit's old sprite (the enemy base, `assets/foe_base`), facing left, made distinct by:
 - **A palette swap:** the base uses 17 colours, so hair, jacket, skirt and skin can each be recoloured cleanly.
 - **The base's look:** the cutter (`tools/kit_sprite.py`, `restyle`) shortens the old sheet's tail and gives its hair an accent role, `hairAccent`; an enemy that doesn't set it takes its own `hairDark` there.
@@ -275,6 +277,7 @@ The 48 Playtest 02 cards are the game's cards (Tuning › Playtest 02, `pt02`, o
 | The Keybearer | 350 | iron-black hair, tarnished-gold trim |
 | Cinder Sapper | 320 | soot-black hair, ember-orange jacket |
 | Ash Lancer | 300 | pale steel-blue hair, grey coat |
+| Crimson Sentinel | 330 | its own sprite: slate armour, red crest |
 | Cindermarch Captain (elite) | 560 | crimson and gold, ember aura |
 | Ashen Revenant (boss, testing only) | 640 | charcoal and white-hot orange, 2×, ember aura and burning trail |
 | The Architect (act 1 boss) | 680 | signal-officer navy with luminous cyan cuffs; placeholder |
