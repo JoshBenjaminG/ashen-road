@@ -1,4 +1,5 @@
 import { T, buildRack, setT, refreshRack, RACK_ACTIONS } from './tuning.js';
+import { createTuneIde } from './ui/tuneide.js';
 import { createPipeline, RES } from './render/pipeline.js';
 import { createCameraRig } from './camera.js';
 import { createStage, STAGES } from './stage/stage.js';
@@ -259,6 +260,12 @@ kickDmgEl.addEventListener('change', () => kickDmgEl.blur());
 hitSliders.push(showKick); showKick();
 rackEl.addEventListener('input', () => hitSliders.forEach(f => f()));
 rackEl.addEventListener('change', () => hitSliders.forEach(f => f()));
+const ideBtn = document.getElementById('ideBtn');
+const ide = createTuneIde({ host: document.querySelector('.wrap') || document.body, onChange: () => hitSliders.forEach(f => f()), onBulk: () => { buildRack(rackEl); hitSliders.forEach(f => f()); }, onToggle: on => ideBtn.setAttribute('aria-pressed', String(on)) });
+ideBtn.addEventListener('click', () => { ide.toggle(); ideBtn.blur(); });
+rackEl.addEventListener('input', () => ide.refresh());
+rackEl.addEventListener('change', () => ide.refresh());
+window.__hd.ide = ide;
 window.__hd.setMapStyle = k => { mapSel.value = k; mapSel.dispatchEvent(new Event('change')); };
 function startLab() {
   hitSliders.forEach(f => f());
