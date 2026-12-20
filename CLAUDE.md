@@ -53,6 +53,7 @@ These rules are for whichever Claude is helping Josh or Mason. Follow them witho
 
 ## Files that are generated
 - Don't hand-edit the sprites, `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow Sentry) and `assets/foe_base.*` (the frames the palette-swapped enemies share). `python3 tools/kit_sprite.py` builds all three: Kit from `tools/src/kit/`, the Sentry from `tools/src/sentry/`, and the enemy base from `tools/src/kit_sheet.png` (Kit's old art). Edit the source or the tool and regenerate.
+- `assets/crimson.*` (the Crimson Sentinel) is drawn entirely in code by `tools/src/crimson/build.py`. Run it from an empty folder (`python3 path/to/build.py`); it writes the sheet to `work/panel-knight/assets/`, with preview GIFs, and you copy the PNG and JSON into `assets/`.
 - On a merge conflict in a generated file, resolve the source and regenerate. Never merge the output by hand.
 - Everything in `content/` is hand-written source. `content/icons.js` is long base64 lines, so avoid touching it beyond adding or replacing an icon.
 
