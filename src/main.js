@@ -161,7 +161,7 @@ function beginFight(enemyId, opts, onEnd, flip = false) {
   const pair = partnerOf(enemyId, opts.partnerId); foe2Sprite = pair ? foe2SpriteFor(pair.id) : null; fightFoe2 = pair ? pair.id : null;
   if (foe2Sprite) { stage.scene.add(foe2Sprite.root); foe2Sprite.root.visible = true; }
   foeSprite = foeSpriteFor(enemyId); stage.scene.add(foeSprite.root); foeSprite.root.visible = true; fightFoe = enemyId; flipSides(flip && ENEMIES[enemyId].tier !== 'boss');
-  view.setFoe(foeSprite, VARIANTS[enemyId], foe2Sprite, pair ? VARIANTS[pair.id] : null); hud.setFoeScale(VARIANTS[enemyId].scale || 1);
+  view.setFoe(foeSprite, VARIANTS[enemyId], foe2Sprite, pair ? VARIANTS[pair.id] : null); hud.setFoeScale(VARIANTS[enemyId].scale || 1); hud.quiet();
   const { partnerId, ...rest } = opts;
   fight = createFight({ cards: CARDS, fusions: T.pt02 ? [] : FUSIONS, enemyDef: ENEMIES[enemyId], partnerDef: pair ? ENEMIES[pair.id] : null, partnerHp: pair ? pair.hp : null, ...rest });
   onFightEnd = onEnd; endT = 0; fightFoe = enemyId; window.__hd.fight = fight; window.__hd.foeSprite = foeSprite; window.__hd.foe2Sprite = foe2Sprite;
@@ -495,9 +495,9 @@ function tick(dt) {
     endT += dt;
     const fell = !fight.result().won && (mode !== 'mini' || fight.P.dead), wait = n => (fell ? Math.max(n, died.hold + rewind.len) : n);
     if (fell && endT > died.hold && !rewind.started) { died.stop(); rewind.play(); rig.release(T.fallZoomOut); }
-    if (mode === 'lab' && endT > wait(2600)) { died.stop(); startLab(); }
-    if (mode === 'mini' && endT > wait(1800) && !miniShown && !screens.overlay) miniResult();
-    if (mode === 'fight' && endT > wait(1700) && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
+    if (mode === 'lab' && endT > wait(T.labRestartMs)) { died.stop(); startLab(); }
+    if (mode === 'mini' && endT > wait(T.miniEndMs) && !miniShown && !screens.overlay) miniResult();
+    if (mode === 'fight' && endT > wait(T.endHoldMs) && onFightEnd) { const cb = onFightEnd; onFightEnd = null; cb(fight.result()); }
   }
 }
 
@@ -605,7 +605,8 @@ function frame(now) {
   }
   impact.paint();
   const te = rig.topAmount, post0 = fs < 1 ? { ...stage.post, satMul: 1 - T.focusGrey * (1 - fs) } : stage.post;
-  pipe.render(stage.scene, rig.camera, rig.focusDist(), te > 0 ? { ...post0, dof: (post0.dof ?? T.dof) * (1 - te), tilt: (post0.tilt || 0) * (1 - te) } : post0);
+  if (window.__hd.noDraw) { stage.scene.updateMatrixWorld(); rig.camera.updateMatrixWorld(); }
+  else pipe.render(stage.scene, rig.camera, rig.focusDist(), te > 0 ? { ...post0, dof: (post0.dof ?? T.dof) * (1 - te), tilt: (post0.tilt || 0) * (1 - te) } : post0);
   fpsTick(now);
   wipe.update(dt);
   requestAnimationFrame(frame);

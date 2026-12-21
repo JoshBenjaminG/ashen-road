@@ -322,5 +322,5 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
     }
   }
   let foeScale = 1;
-  return { update, onEvent, setPress(fn) { press = fn; }, say, setFoeScale(s) { foeScale = s; }, draftGo, get draftGoFocused() { return goFocus; }, holdDraft(ms) { draftHold = ms; } };
+  return { update, onEvent, setPress(fn) { press = fn; }, say, quiet() { bannerT = 0; banner.classList.remove('on'); }, setFoeScale(s) { foeScale = s; }, draftGo, get draftGoFocused() { return goFocus; }, holdDraft(ms) { draftHold = ms; } };
 }
