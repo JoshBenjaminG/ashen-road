@@ -199,6 +199,11 @@ export const GROUPS = [
     { k: 'portPulseMs', d: 900, min: 200, max: 3000, step: 50, u: 'ms', hint: 'One red pulse at low HP.' },
     { k: 'portPulse', d: .45, min: 0, max: 1, step: .05, u: '', hint: 'How red that pulse gets.' },
   ]},
+  { h: 'Fight end', rows: [
+    { k: 'endHoldMs', d: 1700, min: 0, max: 5000, step: 50, u: 'ms', hint: 'After a fight is won, how long Vanquished holds before the run moves on. A loss waits for YOU DIED and the rewind instead, if they take longer.' },
+    { k: 'labRestartMs', d: 2600, min: 0, max: 6000, step: 100, u: 'ms', hint: 'In the Testing Grounds, how long after a fight ends before it starts again.' },
+    { k: 'miniEndMs', d: 1800, min: 0, max: 5000, step: 50, u: 'ms', hint: 'After a Future Events minigame ends, how long before its result shows.' },
+  ] },
   { h: 'Death', rows: [
     { k: 'youDiedOn', d: 1, t: 'tog', hint: 'When Kit falls, YOU DIED across the screen, after Elden Ring. The game moves on once it has held.' },
     { k: 'youDiedDelay', d: 600, min: 0, max: 3000, step: 50, u: 'ms', hint: 'From the fall to the banner starting to fade in.' },

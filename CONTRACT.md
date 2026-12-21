@@ -281,6 +281,7 @@ The pop-up (`src/ui/achtoast.js`): `main.js` gives the runner `createAchievement
 ### Testing hooks (`window.__hd`)
 - The live objects: `T`, `screens`, `runner`, `fight`, `night`, `intro`, `fire`, `input`, `wipe`, `scenes` (`{ player, cues }`), ...
 - `__hd.timeScale` slows the game (1 is normal). At 0 the game holds still, and `__hd.advance(ms)` moves it on by exactly that much.
+- `__hd.noDraw = true` skips drawing the 3D scene each frame (the game still runs, and the camera still moves). Tests use it because headless Chromium draws on the CPU; turn it off for a frame or two before a screenshot.
 - For testing only: the game itself never sets them.
 
 ### Tuning (`src/tuning.js`)
