@@ -1,6 +1,10 @@
 const KEY = 'ashenHD.tuning.v1';
 
 export const GROUPS = [
+  { h: 'Arm cannon', rows: [
+    { k: 'cannonRecoil', d: .1, min: 0, max: .6, step: .01, u: 'tiles', hint: 'A character with an arm cannon (the Dummy) is pushed back this far when a shot fires, then eases forward. Only for show: the tile it stands on does not change.' },
+    { k: 'cannonRecoilMs', d: 220, min: 0, max: 800, step: 10, u: 'ms', hint: 'How long the push back lasts.' },
+  ] },
   { h: 'Movement (Battle Network 6)', rows: [
     { k: 'stepDirs', d: 1, t: 'tog', hint: "On: Kit's steps back, up and down each have their own frames. Off: every direction uses the forward step." },
     { k: 'moveOut', d: 50, min: 0, max: 200, step: 2, u: 'ms', hint: 'The hitbox stays on the old panel this long.' },

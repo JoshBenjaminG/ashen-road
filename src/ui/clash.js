@@ -13,9 +13,9 @@ export function createClash({ stageEl, lookOf, variants = {}, sfx = {} }) {
 
   const sheets = {}, cache = {};
   function frame(look, cell, flip) {
-    const key = look + '/' + cell + '/' + flip; if (cache[key]) return cache[key];
-    const L = lookOf(look), sheet = L.sheet; if (L.left) flip = !flip;
-    const src = sheets[look] || (sheets[look] = recolour(sheet, L.swap));
+    const L = lookOf(look), sheet = L.sheet, skin = look + (L.hero ? '@' + L.hero : ''), key = skin + '/' + cell + '/' + flip; if (cache[key]) return cache[key];
+    if (L.left) flip = !flip;
+    const src = sheets[skin] || (sheets[skin] = recolour(sheet, L.swap));
     const f = sheet.meta.frames[cell], c = document.createElement('canvas'); c.width = CW; c.height = CH;
     const g = c.getContext('2d'), ax = flip ? f.w - f.ax : f.ax;
     g.save(); if (flip) { g.translate(CW, 0); g.scale(-1, 1); }

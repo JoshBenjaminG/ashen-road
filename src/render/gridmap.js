@@ -7,8 +7,8 @@ import { chibiCanvas, drawChibi, CHIBI_W, CHIBI_H } from './chibi.js';
 
 export const tileOfNode = n => (n ? { c: n.row - 1, r: n.type === 'oath' || n.type === 'boss' ? 1 : Math.max(0, Math.min(2, Math.round(n.lane))) } : { c: -1, r: 1 });
 
-export function createGridMap({ scene, air, palette }) {
-  const tex = texture(chibiCanvas(palette), { wrap: false, mip: false });
+export function createGridMap({ scene, air, sheet }) {
+  const tex = texture(chibiCanvas(sheet.meta), { wrap: false, mip: false });
   const head = new THREE.Mesh(new THREE.PlaneGeometry(1, CHIBI_H / CHIBI_W), new THREE.MeshBasicMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide, fog: false }));
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: texture(blob(), { wrap: false, mip: false }), transparent: true, depthWrite: false, opacity: .7, color: 0x000000 }));
   shadow.rotation.x = -Math.PI / 2;
@@ -24,11 +24,12 @@ export function createGridMap({ scene, air, palette }) {
       if (ax || ay) { lx = ax >= ay / 2 ? Math.sign(dx) : 0; ly = ay >= ax / 2 ? Math.sign(dy) : 0; }
     }
     const key = lx + ',' + ly; if (key === lookKey) return; lookKey = key;
-    drawChibi(tex.image, palette, { x: lx, y: ly }); tex.needsUpdate = true;
+    drawChibi(tex.image, sheet.meta, { x: lx, y: ly }); tex.needsUpdate = true;
   }
 
   function puff(v, n = 14) { air.spark(v.x, .35, v.z, 0xe8dccb, n, { spread: 1.4, life: 420, up: .6 }); }
   return {
+    reskin() { lookKey = ''; look(null); },
     get active() { return active; },
     get busy() { return hopT >= 0 || holdT >= 0; },
     get kitScale() { return kitScale; },

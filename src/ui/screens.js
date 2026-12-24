@@ -42,7 +42,7 @@ export function gridFlat(rows, chibi) {
     const n = at(c, r), board = c >= 0 && c < 6;
     if (!board && r !== 1) continue;
     const st = n ? n.state : 'none', here = st === 'here', ty = n ? n.type : 'none';
-    const icon = here ? `<img class="ghead" src="${chibi}" alt="Kit">` : n && ty !== 'oath' && ty !== 'fog' ? pix(ty, 'nico') : '';
+    const icon = here ? `<img class="ghead" src="${chibi}" alt="">` : n && ty !== 'oath' && ty !== 'fog' ? pix(ty, 'nico') : '';
     h += `<div class="gcell${board ? ' slab' : ''} t-${ty} s-${st}" style="grid-column:${c + 2};grid-row:${r + 1}" ${n ? `aria-label="${esc(here ? 'Kit is here' : nodeLabel(n))}"` : ''}>${icon}${st === 'done' ? `<span class="nmark">${pix('check')}</span>` : ''}${n && n.stain ? `<span class="nstain">${pix('stain')}</span>` : ''}</div>`;
   }
   const lines = gridLinks(all).map(({ k, a, b }) => { const ax = a[0] + 1.5, ay = a[1] + .5, bx = b[0] + 1.5, by = b[1] + .5, d = Math.hypot(bx - ax, by - ay), u = Math.min(.45, .26 / d);
@@ -51,7 +51,7 @@ export function gridFlat(rows, chibi) {
 }
 export const ASC_TEXT = ['', 'Enemies deal 15% more damage.', 'Enemies have 15% more HP.', 'One fewer flask charge.', 'Resting heals a third less.', 'Elites and the boss hit 20% harder still.'];
 
-export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '', sound = () => {} }) {
+export function createScreens({ stageEl, content, hero, demo, chibi = () => '', sound = () => {} }) {
   const { CARDS, RELICS, CARD_ICONS, RELIC_ICONS } = content;
   const def = cp => { const c = CARDS[cp.id]; return c && cp.up && c.up ? { ...c, ...c.up } : c; };
   const relicHTML = (id, extra = '') => { const r = RELICS[id] || { n: id, text: '' };
@@ -224,18 +224,19 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
     oath(p, L) {
       const k = p.kit;
-      const step1 = () => {
-        L.mount(`<div class="panel oath"><div class="who"><img class="portrait" src="${kitPortrait}" alt="Kit"></div>
-          <div class="about">${p.asc ? `<p class="kicker">Ascension ${p.asc}</p>` : ''}<h2>${esc(k.n)}</h2>
+      const step1 = (focusSel = '[data-a=swear]') => {
+        L.mount(`<div class="panel oath"><div class="who"><img class="portrait" src="${hero.portrait()}" alt="${esc(hero.def.n)}"></div>
+          <div class="about">${p.asc ? `<p class="kicker">Ascension ${p.asc}</p>` : ''}<div class="heroes"><button type="button" data-f data-a="hprev" aria-label="Previous character">‹</button><h2>${esc(hero.def.n)}</h2><button type="button" data-f data-a="hnext" aria-label="Next character">›</button></div>
           <p class="stats">HP <b>${k.maxHp}</b> · Flasks <b>${k.flasks}</b></p>
           <div class="perk"><b>${esc(k.perk.n)}</b><span>${esc(k.perk.text)}</span></div>
-          <div class="foot"><button data-f data-a="back">Back</button><button data-f data-a="swear" class="go">Swear the oath</button></div></div></div>`, { focusSel: '[data-a=swear]', onBack: p.onBack });
+          <div class="foot"><button data-f data-a="back">Back</button><button data-f data-a="swear" class="go">Swear the oath</button></div></div></div>`, { focusSel, onBack: p.onBack });
+        for (const [a, d] of [['hprev', -1], ['hnext', 1]]) L.on(`[data-a=${a}]`, () => { hero.turn(d); step1(`[data-a=${a}]`); });
         L.on('[data-a=swear]', () => (p.bonus.length ? step2() : p.onConfirm(null))); L.on('[data-a=back]', () => p.onBack());
       };
       const step2 = () => {
         L.mount(() => `<div class="panel"><h2>A parting gift</h2><p class="sub">Take one card into your deck.</p>
           <div class="cards">${p.bonus.map((cp, i) => `<button class="pick" data-f data-i="${i}">${L.card(cp, { full: true })}</button>`).join('')}</div>
-          <div class="foot"><button data-f data-a="skip">Take nothing</button></div></div>`, { onBack: step1 });
+          <div class="foot"><button data-f data-a="skip">Take nothing</button></div></div>`, { onBack: () => step1() });
         L.on('.pick', el => p.onConfirm(p.bonus[+el.dataset.i])); L.on('[data-a=skip]', () => p.onConfirm(null));
       };
       step1();
@@ -343,7 +344,7 @@ export function createScreens({ stageEl, content, kitPortrait, demo, chibi = '',
     },
     mapView(p, L) {
       if (p.view.mapStyle === 'grid') {
-        L.mount(`<div class="panel gridview"><h2>The road</h2>${gridFlat(p.view.map, chibi)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
+        L.mount(`<div class="panel gridview"><h2>The road</h2>${gridFlat(p.view.map, chibi())}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack });
         L.on('[data-a=back]', () => p.onBack()); return;
       }
       L.mount(`<div class="mapfull">${road(p.view.map, false)}<div class="foot"><button data-f data-a="back">Back</button></div></div>`, { onBack: p.onBack }); panRoad(L);

@@ -111,9 +111,12 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
 
   let lastHand = '', lastDraft = '', lastFl = '';
   const PW = 24, PH = 11, port = $('.port'), pc = port.firstChild, pg = pc.getContext('2d');
-  const faceAt = {}, hexRGB = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
-  const EYES = [sheet && sheet.meta.palette.eye, sheet && sheet.meta.palette.glint].filter(Boolean).map(hexRGB);
-  const pixAt = {};
+  let faceAt = {}, pixAt = {}, EYES = [], skinOf = null;
+  const hexRGB = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+  function reskin() {
+    if (!sheet || skinOf === sheet.img) return; skinOf = sheet.img; faceAt = {}; pixAt = {}; portKey = '';
+    EYES = [sheet.meta.palette.eye, sheet.meta.palette.glint].filter(Boolean).map(hexRGB);
+  }
   function pix(cell) {
     if (pixAt[cell]) return pixAt[cell];
     const fr = sheet.meta.frames[cell], s = document.createElement('canvas'); s.width = fr.w; s.height = fr.h;
@@ -155,7 +158,7 @@ export function createHud({ stageEl, handEl, canvas, pipe, rig, icons, sheet }) 
   function portHurt() { portHit = 0; portFlashT = 0; kitRattle = 0; }
   let kitRattle = 1e9, foeRattle = 1e9;
   function drawPortrait(f, dt) {
-    port.hidden = !T.portOn || !sheet; if (port.hidden) return;
+    port.hidden = !T.portOn || !sheet; if (port.hidden) return; reskin();
     const k = Math.max(1, Math.round(stageEl.clientHeight / H * T.portZoom));
     if (k !== portK) { portK = k; pc.style.width = PW * k + 'px'; pc.style.height = PH * k + 'px'; }
     portHit += dt; portFlashT += dt; portClock += dt;

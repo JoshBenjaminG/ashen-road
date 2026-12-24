@@ -289,6 +289,8 @@ The 48 Playtest 02 cards are the game's cards (Tuning › Playtest 02, `pt02`, o
 
 ---
 
+**The Dummy** is an optional second character with Kit's stats, perk and cards: a faceless white mannequin in a low, hunched stance. Shot cards make an arm cannon flash onto its fist: a ball grows at the muzzle (the cause), then a gold wave bursts out and cracks apart (the effect), while the game pushes the Dummy back a little (Tuning → Arm cannon). Chosen on the Oath or in the Testing Grounds.
+
 ## 6. Content carried over as data
 
 Names, numbers and text carry over. The data format may change.

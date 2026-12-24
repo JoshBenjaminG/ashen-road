@@ -41,6 +41,7 @@ export function createCutin({ stageEl, src }) {
   }
   return {
     play, update,
+    art(next) { kit.src = next; },
     skip() { if (on) finish(); },
     get active() { return !!on; },
     state: () => on && { t: on.t, ms: on.ms },

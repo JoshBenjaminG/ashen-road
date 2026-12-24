@@ -1,4 +1,5 @@
 import { cardTiles } from '../combat/shapes.js';
+import { cardAnim } from '../render/hero.js';
 import { SEQ, STRIKE, LOB_MS, MULTI_MS } from '../combat/fight.js';
 import { recolour } from '../render/sprite.js';
 import { VARIANTS } from '../../content/variants.js';
@@ -18,9 +19,11 @@ function digits(g, s, x, y, col) {
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
 
 export function createCardDemo(sheet, foeSheet = sheet) {
-  const A = sheet.meta.anims, F = sheet.meta.frames, FA = foeSheet.meta.anims, FF = foeSheet.meta.frames;
-  const kitImg = recolour(sheet, null), foeImg = recolour(foeSheet, VARIANTS.conscript.swap);
-  const CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells, backflip: (A.backflip || A.dash).cells };
+  let A, F, kitImg, skinOf = null;
+  function reskin() { if (skinOf === sheet.img) return; skinOf = sheet.img; A = sheet.meta.anims; F = sheet.meta.frames; kitImg = recolour(sheet, null); }
+  reskin();
+  const FA = foeSheet.meta.anims, FF = foeSheet.meta.frames;
+  const foeImg = recolour(foeSheet, VARIANTS.conscript.swap);
   let raf = 0, cv = null, g = null, card = null, plan = null, t0 = 0;
   const tc = document.createElement('canvas'), tg = tc.getContext('2d');
 
@@ -52,10 +55,11 @@ export function createCardDemo(sheet, foeSheet = sheet) {
 
   function draw(now, still) {
     if (still == null) raf = requestAnimationFrame(draw);
+    reskin();
     const t = still != null ? still : (now - t0) % LOOP, c = card, P = plan;
     g.fillStyle = '#100d13'; g.fillRect(0, 0, DW, DH);
     for (let y = 0; y < Y0 - 4; y += 2) { g.fillStyle = y % 4 ? '#140f17' : '#17111a'; g.fillRect(0, y, DW, 1); }
-    const anim = c.anim || 'slash', start = T_ACT, cells = CELLS[anim] || CELLS.slash, seq = SEQ[anim] || SEQ.slash;
+    const anim = c.anim || 'slash', start = T_ACT, { cells, seq } = cardAnim(A, anim, c);
     const lob = c.fx === 'lob' || /^lob/.test(c.shape || ''), hits = Math.max(1, c.hits || 1);
     const strike = start + (STRIKE[anim] || 55) + (lob ? LOB_MS : 0);
     const pre = start - 260, lit = c.dmg && t >= pre && t < strike + 200 + MULTI_MS * (hits - 1), flash = c.dmg && t >= strike && t < strike + 160 + MULTI_MS * (hits - 1);
