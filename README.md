@@ -90,6 +90,8 @@ Kit (left, wary): You were somebody, once.
 
 The sprites are generated: `assets/kit.*` (Kit), `assets/sentry.*` (the Hollow Sentry) and `assets/foe_base.*` (the frames the palette-swapped enemies share), by `python3 tools/kit_sprite.py` from `tools/src/kit/`, `tools/src/sentry/` and `tools/src/kit_sheet.png`. Don't hand-edit them. The cutter needs `Pillow` and `numpy`.
 
+The Dummy, the second playable character, is `assets/dummy.*` and `assets/dummy_cutin.png`, built by `python3 tools/dummy_sprite.py` from the frames in `tools/src/dummy/` (96 or 112×64 PNGs, the feet at 30, 60). Pick the character with the arrows by the name on the Oath, or with Character in the Testing Grounds; the browser remembers it.
+
 ## Tests
 - `python3 tools/check.py` is the check to run before a PR. It must end with `movement: ok`, `checks: ok` and `ERRORS []`. The headless tests take a few seconds; the browser part, about two minutes, runs in three browsers at once (the menu and runs; the opening and the playtest run; the Testing Grounds), draws the 3D scene only for its screenshots, and is skipped when a branch changes only numbers in content or Tuning, docs, `notes/` or test tools (`--full` forces it, `--base REF` compares against another branch).
   - It runs the headless tests below.

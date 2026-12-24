@@ -29,9 +29,7 @@ const _v = new THREE.Vector3(), _p = new THREE.Vector3();
 export class Sprite {
   constructor(sheet, opts = {}) {
     this.sheet = sheet; this.flip = !!opts.flip; this.size = opts.scale || 1;
-    const tex = texture(recolour(sheet, opts.swap), { wrap: false, mip: false });
-    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    this.tex = tex;
+    const tex = this.tex = this.skin(opts.swap);
     this.mat = new THREE.MeshLambertMaterial({ map: tex, alphaTest: .5, side: THREE.DoubleSide, emissive: 0xffffff, emissiveMap: tex,
       emissiveIntensity: T.spriteGlow });
     this.card = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mat);
@@ -43,6 +41,17 @@ export class Sprite {
     this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(.62, .3), new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: .8, color: 0x000000 }));
     this.shadow.rotation.x = -Math.PI / 2; this.shadow.position.y = .125; this.shadow.scale.setScalar(this.size); this.root.add(this.shadow);
     this.lift = 0; this.frame = -1; this.setFrame(sheet.meta.anims.idle.cells[0]);
+  }
+
+  skin(swap) {
+    const tex = texture(recolour(this.sheet, swap), { wrap: false, mip: false });
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; return tex;
+  }
+
+  reskin() {
+    const old = this.tex, tex = this.tex = this.skin(null);
+    this.mat.map = this.mat.emissiveMap = this.card.customDepthMaterial.map = tex;
+    old.dispose(); this.frame = -1; this.setFrame(this.sheet.meta.anims.idle.cells[0]);
   }
 
   setFrame(i) {

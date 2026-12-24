@@ -16,9 +16,8 @@ export function createPlayer({ stageEl, lookOf, variants = {}, sfx = {} }) {
 
   const sheets = {}, cuts = {};
   function cutout(look, pose) {
-    const key = look + '/' + pose; if (cuts[key]) return cuts[key];
-    const shadow = look === 'shadow', L = lookOf(look), sheet = L.sheet;
-    const src = sheets[look] || (sheets[look] = recolour(sheet, L.swap));
+    const shadow = look === 'shadow', L = lookOf(look), sheet = L.sheet, skin = look + (L.hero ? '@' + L.hero : ''), key = skin + '/' + pose; if (cuts[key]) return cuts[key];
+    const src = sheets[skin] || (sheets[skin] = recolour(sheet, L.swap));
     const an = sheet.meta.anims[pose] || sheet.meta.anims.idle, f = sheet.meta.frames[an.cells[Math.min(an.cells.length - 1, 1)] ?? an.cells[0]];
     const P = 3, w = f.w + P * 2, h = f.h + P * 2, c = document.createElement('canvas'); c.width = w; c.height = h;
     const g = c.getContext('2d'); if (L.left) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(src, f.x, f.y, f.w, f.h, P, P, f.w, f.h); g.setTransform(1, 0, 0, 1, 0, 0);

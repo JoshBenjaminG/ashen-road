@@ -98,6 +98,12 @@ conscript: {
 - `ENCOUNTERS = { normal: [ids], elite: [ids], boss: [ids] }`: the pools each kind of floor draws from. The act bosses come from `content/acts.js` (`neon` → `architect`, `japan` → `blind_ronin`, `castle` → `hollow_sovereign`); `boss` lists all four bosses for testing, the Revenant included.
 - `node tools/fairness.mjs` checks every attack against Battle Network movement (a 250 ms reaction, then the step timings) and fails on any that can't be stepped out of, deflected, guarded or rolled through.
 
+### Playable characters (`HEROES[id]`, in `content/heroes.js`)
+`{ id, n, sheet, cutin }`: the name on the Oath, a sprite in `assets/` (facing right) and the picture Last Ember shows. A character is only a look: stats, perk, deck and rules are always `KIT`'s, and the story's text still says Kit. `createHero({ heroes, sheets })` (`src/render/hero.js`) holds the pick (`localStorage` `ashenHD.hero`): `hero.sheet` is one live object whose `meta` and `img` change with it, so read `sheet.meta` when you need it and don't keep its frames or anims. `pick(id)`, `turn(±1)`, `onChange(fn)`.
+- A sheet needs `idle`, `step` (3), `kick` (9), `palm` (8), `rising` (8), `sideKick` (7), `guard`, `deflect` (2), `hurt` (2) and `kneel` (2), and can have `stepBack`, `stepUp`, `stepDown`, `throw`, `shoot`, `backflip` and `dash`.
+- `cannon: { cells, seq }` (optional) plays for every card with `fx: 'shot'`, `seq` being each frame's ms. The hit still lands at the card's own `STRIKE` time. The push back is the renderer's (`cannonRecoil`, `cannonRecoilMs`), not drawn in the frames.
+- `faceless: true` gives the map a blank head.
+
 ### Enemy looks (`VARIANTS[id]`, in `content/variants.js`)
 `{ name, scale, sheet?, swap?: { role: '#rrggbb', ... }, aura?: { color, light, rate, trail? } }`. `sheet` names an enemy's own sprite in `assets/` (`'sentry'`); without one, an enemy is the enemy base (`assets/foe_base`, Kit's old art) recoloured: `swap` keys are its palette roles (`assets/foe_base.json` > `palette`); roles left out keep her colour, except `hairAccent` (Kit's orange tips), which falls back to the variant's `hairDark`. `scale` is a whole number, so pixels stay square. `aura`: embers (`rate`) and a coloured light (`light`) that follow the fighter; `trail: true` adds after-images. Every enemy in `ENEMIES` needs a variant.
 

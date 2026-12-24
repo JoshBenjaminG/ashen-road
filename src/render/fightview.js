@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { T } from '../tuning.js';
 import { tileX, tileZ, fwd } from '../combat/grid.js';
-import { SEQ } from '../combat/fight.js';
+import { cardAnim } from './hero.js';
+import { STRIKE } from '../combat/fight.js';
 import { paint, bayer, texture } from '../stage/pixeltex.js';
 import { retro, cardSfx } from '../audio.js';
 
@@ -34,7 +35,6 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     if (on === lit) return; lit = on;
     for (const s of [kitSprite, foeSprite]) if (s) { s.card.renderOrder = on ? 950 : 0; s.mat.transparent = on; s.mat.needsUpdate = true; }
   }
-  const A = sheet.meta.anims;
   const fx = [];
   const heat = (m, on) => { if (!m || !m.emissive) return; if (m.userData.em0 == null) m.userData.em0 = m.emissive.getHex(); m.emissive.setHex(on ? 0x3a1206 : m.userData.em0); };
   const flat = (w, h, map, color) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), addMat(map, color)); m.rotation.x = -Math.PI / 2; return m; };
@@ -234,17 +234,17 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
   }
 
-  const ANIM_CELLS = { slash: A.kick.cells, thrust: A.palm.cells, cast: A.rising.cells, throw: (A.throw || A.rising).cells, shoot: (A.shoot || A.palm).cells, backflip: (A.backflip || A.dash).cells, kick: (A.sideKick || A.palm).cells };
-  function seqFrame(kind, since) {
-    const s = SEQ[kind], cs = ANIM_CELLS[kind]; let t = 0;
-    for (let i = 0; i < s.length; i++) { t += s[i]; if (since < t) return { cell: cs[i], rec: i >= s.length - 3 }; }
+  function seqFrame(act, since) {
+    const { cells: cs, seq: s, cannon } = cardAnim(sheet.meta.anims, act.k, act.card); let t = 0;
+    const hit = since - (T.hitOnStrike ? STRIKE[act.k] || 0 : 0), kick = cannon && hit >= 0 && hit < T.cannonRecoilMs ? (1 - hit / T.cannonRecoilMs) ** 2 * T.cannonRecoil : 0;
+    for (let i = 0; i < s.length; i++) { t += s[i]; if (since < t) return { cell: cs[i], rec: i >= s.length - 3, kick }; }
     return null;
   }
-  const idleCell = (time, off = 0) => A.idle.cells[Math.floor((time + off) / A.idle.ms) % A.idle.cells.length];
+  const idleCell = (A, time, off = 0) => A.idle.cells[Math.floor((time + off) / A.idle.ms) % A.idle.cells.length];
 
   function kitFrame(f, time) {
-    const P = f.P, m = f.mover, gt = f.gt, since = gt - (P.act ? P.act.t0 : -9e9), dfl = gt - P.deflT;
-    let cell = idleCell(time), lift = 0, dx = 0, dz = 0;
+    const A = sheet.meta.anims, P = f.P, m = f.mover, gt = f.gt, since = gt - (P.act ? P.act.t0 : -9e9), dfl = gt - P.deflT;
+    let cell = idleCell(A, time), lift = 0, dx = 0, dz = 0;
     if (P.dead) cell = A.kneel.cells[0];
     else if (P.inv > 680) cell = A.hurt.cells[0];
     else if (P.inv > 570) cell = A.hurt.cells[1];
@@ -252,8 +252,8 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     else if (dfl < 230) cell = A.deflect.cells[1];
     else if (P.gbrk > 0) cell = A.hurt.cells[(gt / 90 | 0) % 2];
     else {
-      const q = P.act && seqFrame(P.act.k, since), busy = m.mv || P.block || P.bstun > 0 || f.dodging || f.FL.drinkT >= 0 || f.focus >= 0;
-      if (q && !(q.rec && busy)) cell = q.cell;
+      const q = P.act && seqFrame(P.act, since), busy = m.mv || P.block || P.bstun > 0 || f.dodging || f.FL.drinkT >= 0 || f.focus >= 0;
+      if (q && !(q.rec && busy)) { cell = q.cell; dx = -q.kick; }
       else if (P.bstun > 0 || P.block) cell = A.guard.cells[0];
       else if (f.focus >= 0) cell = A.kneel.cells[(time / 220 | 0) % 2];
       else if (f.dodging) { cell = (A.dash || A.step).cells[A.dash ? 2 : 0]; dx = -.12; lift = 2; }
@@ -264,7 +264,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
     }
     return { cell, lift, dx, dz };
   }
-  const stepOf = m => (T.stepDirs && m.mv && { left: A.stepBack, up: A.stepUp, down: A.stepDown }[m.mv.dir]) || A.step;
+  const stepOf = m => { const A = sheet.meta.anims; return (T.stepDirs && m.mv && { left: A.stepBack, up: A.stepUp, down: A.stepDown }[m.mv.dir]) || A.step; };
   const deadAt = [-1, -1];
   function foeFrame(f, time, E = f.E, spr = foeSprite, k = 0) {
     const gt = f.gt, A = spr.sheet.meta.anims, ATTACK_LOOK = a => (a && a.fx === 'slash' ? { cs: A.kick.cells, wind: 0, from: 1 } : a && a.fx === 'thrust' ? { cs: A.palm.cells, wind: 1, from: 2 } : { cs: A.rising.cells, wind: 1, from: 3 });
@@ -351,7 +351,7 @@ export function createFightView({ scene, stage, air, rig, sheet, kitSprite, inpu
   }
   function setFoe(sprite, look, sprite2 = null, look2 = null) { foeSprite = sprite; foeLook = look || {}; auraT = 0; deadAt[0] = deadAt[1] = -1; sprite.shadow.visible = true; foe2 = sprite2 ? { sprite: sprite2, look: look2 || {} } : null; if (sprite2) sprite2.shadow.visible = true; }
   function place(f) {
-    kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(A.idle.cells[0]); kitSprite.lift = 0;
+    kitSprite.root.position.set(tileX(f.P.c), 0, tileZ(f.P.r)); kitSprite.setFrame(sheet.meta.anims.idle.cells[0]); kitSprite.lift = 0;
     if (foeSprite) { foeSprite.root.position.set(tileX(f.E.x), 0, tileZ(f.E.y)); foeSprite.setFrame(foeSprite.sheet.meta.anims.idle.cells[0]); deadAt[0] = -1; foeSprite.shadow.visible = true; }
     const F2 = f.foes && f.foes[1]; if (foe2 && F2) { foe2.sprite.root.position.set(tileX(F2.x), 0, tileZ(F2.y)); foe2.sprite.setFrame(foe2.sprite.sheet.meta.anims.idle.cells[0]); deadAt[1] = -1; foe2.sprite.shadow.visible = true; }
   }

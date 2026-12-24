@@ -183,6 +183,17 @@ else for (const k of ['rest', 'smith', 'dig', 'attune']) if (!SITES.campfire[k])
     else if (WHEN[a.when] && !(num(a[WHEN[a.when]]) && a[WHEN[a.when]] > 0)) err(`${at}: '${a.when}' needs a positive ${WHEN[a.when]}`);
   }
 }
+const { HEROES } = await import('../content/heroes.js'), hfs = await import('node:fs');
+for (const [id, h] of Object.entries(HEROES)) {
+  const w = `hero ${id}`, at = p => new URL('../' + p, import.meta.url);
+  if (h.id !== id) err(`${w}: id is "${h.id}"`); if (!h.n) err(`${w}: needs a name`);
+  for (const p of [h.cutin, `assets/${h.sheet}.png`, `assets/${h.sheet}.json`]) if (!p || !hfs.existsSync(at(p))) err(`${w}: ${p} isn't there`);
+  if (!hfs.existsSync(at(`assets/${h.sheet}.json`))) continue;
+  const { anims, frames } = JSON.parse(hfs.readFileSync(at(`assets/${h.sheet}.json`), 'utf8'));
+  for (const [k, n] of Object.entries({ idle: 1, step: 3, kick: 9, palm: 8, rising: 8, guard: 1, deflect: 2, hurt: 2, kneel: 2, sideKick: 7 })) if (!anims[k] || anims[k].cells.length < n) err(`${w}: ${k} needs ${n} frames`);
+  for (const [k, a] of Object.entries(anims)) if (a.cells.some(c => !frames[c])) err(`${w}: ${k} points at a frame that isn't there`);
+  if (anims.cannon && (anims.cannon.seq || []).length !== anims.cannon.cells.length) err(`${w}: cannon needs one time in seq per frame`);
+}
 for (const m of warns) console.log('warn:', m);
 for (const m of errs) console.log('ERROR:', m);
 console.log(errs.length ? `${errs.length} error(s), ${warns.length} warning(s)` : `content ok: ${Object.keys(CARDS).length} cards, ${FUSIONS.length} fusions, ${Object.keys(RELICS).length} relics, ${Object.keys(ENEMIES).length} enemies, ${Object.keys(EVENTS).length} events, ${scenesN} scenes; ${warns.length} warning(s)`);

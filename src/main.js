@@ -21,6 +21,7 @@ import { createPtView, loadPtArt } from './render/ptview.js';
 import { createHud } from './ui/hud.js';
 import { createScreens, gridFlat } from './ui/screens.js';
 import { createGridMap, tileOfNode } from './render/gridmap.js';
+import { createHero, heroPortrait } from './render/hero.js';
 import { chibiURL } from './render/chibi.js';
 import { createCardDemo } from './ui/carddemo.js';
 import { createWipe } from './ui/wipe.js';
@@ -40,6 +41,7 @@ import { ENEMIES, ENCOUNTERS } from '../content/enemies.js';
 import { ACTS } from '../content/acts.js';
 import { EVENTS, SITES } from '../content/events.js';
 import { VARIANTS } from '../content/variants.js';
+import { HEROES } from '../content/heroes.js';
 import { KIT, STARTER, PT_STARTER, PT_KITS, PT_BASIC, PT_FIRE, PT_NEEDS_FIRE, PT_MULTI, TRIAL_DECK, ATTRIBUTES, attrMods } from '../content/kit.js';
 import { CAST, SCRIPT } from '../content/scenes.js';
 import { MINIGAMES } from '../content/minigames.js';
@@ -75,18 +77,19 @@ document.getElementById('rackBtn').addEventListener('click', () => { rackEl.hidd
 const handEl = document.getElementById('hand'), pickEl = document.querySelector('.foe-pick'), legendEl = document.querySelector('.legend');
 writeLegend(legendEl, input.controls); input.controls.onChange(() => writeLegend(legendEl, input.controls));
 
-const sheet = await loadSheet('assets/kit'), baseSheet = await loadSheet('assets/foe_base');
-const SHEETS = { kit: sheet, foe_base: baseSheet };
+const baseSheet = await loadSheet('assets/foe_base'), SHEETS = { foe_base: baseSheet };
+for (const h of Object.values(HEROES)) SHEETS[h.sheet] = await loadSheet('assets/' + h.sheet);
+const hero = createHero({ heroes: HEROES, sheets: SHEETS }), sheet = hero.sheet;
 for (const v of Object.values(VARIANTS)) if (v.sheet && !SHEETS[v.sheet]) SHEETS[v.sheet] = await loadSheet('assets/' + v.sheet);
-const lookOf = id => { if (id === 'kit' || id === 'shadow' || !VARIANTS[id]) return { sheet, swap: null, left: false };
+const lookOf = id => { if (id === 'kit' || id === 'shadow' || !VARIANTS[id]) return { sheet, swap: null, left: false, hero: hero.id };
   const v = VARIANTS[id], s = SHEETS[v.sheet] || baseSheet; return { sheet: s, swap: v.swap || null, left: s.meta.faces === 'left' }; };
 const kitSprite = new Sprite(sheet); stage.scene.add(kitSprite.root);
 const doorSprite = new Sprite(doorSheet()); stage.scene.add(doorSprite.root); doorSprite.root.visible = false;
 const pupSprite = new Sprite(pupSheet()); stage.scene.add(pupSprite.root); pupSprite.root.visible = false; pupSprite.shadow.scale.set(.6, .6, .6);
 const cannonSheetOnce = cannonSheet(), cannonSprites = [0, 1, 2].map(() => { const s = new Sprite(cannonSheetOnce, { scale: 2 }); s.root.visible = false; stage.scene.add(s.root); return s; });
-const gridmap = createGridMap({ scene: stage.scene, air, palette: sheet.meta.palette }), chibi = chibiURL(sheet.meta.palette);
+const gridmap = createGridMap({ scene: stage.scene, air, sheet }), chibi = () => chibiURL(sheet.meta);
 const clash = createClash({ stageEl, lookOf, variants: VARIANTS, sfx: SFX });
-const cutin = createCutin({ stageEl, src: 'assets/kit_cutin.png' });
+const cutin = createCutin({ stageEl, src: hero.def.cutin });
 const died = createYouDied({ stageEl, sfx: SFX });
 const rewind = createRewind({ stageEl, canvas, sfx: SFX, clip: playClip });
 const view = createFightView({ scene: stage.scene, stage, air, rig, sheet, kitSprite, input, sfx: SFX });
@@ -112,15 +115,13 @@ function menuShown() {
   fire.level(1);
 }
 
-const portrait = (() => { const f = sheet.meta.frames[sheet.meta.anims.idle.cells[0]], c = document.createElement('canvas'), k = 4;
-  c.width = f.w * k; c.height = f.h * k; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(sheet.img, f.x, f.y, f.w, f.h, 0, 0, f.w * k, f.h * k); return c.toDataURL(); })();
 const content = { CARDS, RELICS, EVENTS, SITES, ENEMIES, ENCOUNTERS, KIT, STARTER, PT_STARTER, PT_KITS, PT_BASIC, PT_FIRE, PT_NEEDS_FIRE, PT_MULTI, BONUS_POOL, ATTRIBUTES, attrMods, CARD_ICONS, RELIC_ICONS, ACTS };
-const screens = createScreens({ stageEl, content, kitPortrait: portrait, demo: createCardDemo(sheet, baseSheet), chibi, sound: (e, v) => retro(e, v) });
+const screens = createScreens({ stageEl, content, hero: Object.assign(hero, { portrait: () => heroPortrait(sheet) }), demo: createCardDemo(sheet, baseSheet), chibi, sound: (e, v) => retro(e, v) });
 const achToast = createAchToast({ stageEl, sound: (e, v) => retro(e, v) }), achievements = createAchievements({ onUnlock: a => achToast.show(a) });
 const peekEl = document.createElement('div'); peekEl.className = 'gpeek'; peekEl.hidden = true; stageEl.append(peekEl);
 function peek(on) {
   const v = on && runner.run && runner.view(); peekEl.hidden = !(v && v.map);
-  if (!peekEl.hidden) peekEl.innerHTML = `<div class="pk"><span>The road</span><span>${v.act + 1} / ${v.acts}</span></div>${gridFlat(v.map, chibi)}`;
+  if (!peekEl.hidden) peekEl.innerHTML = `<div class="pk"><span>The road</span><span>${v.act + 1} / ${v.acts}</span></div>${gridFlat(v.map, chibi())}`;
 }
 
 const sprites = {};
@@ -239,6 +240,11 @@ stageSel.innerHTML = Object.entries(STAGES).map(([k, s]) => `<option value="${k}
 let labStage = ACTS[0].stage; try { const k = localStorage.getItem('ashenHD.stage'); if (STAGES[k]) labStage = k; } catch (e) {}
 stageSel.value = labStage;
 stageSel.addEventListener('change', () => { labStage = stageSel.value; try { localStorage.setItem('ashenHD.stage', labStage); } catch (e) {} stageSel.blur(); if (mode === 'lab') useStage(labStage); });
+const heroSel = document.getElementById('heroSel');
+heroSel.innerHTML = hero.list.map(h => `<option value="${h.id}">${h.n}</option>`).join(''); heroSel.value = hero.id;
+heroSel.addEventListener('change', () => { hero.pick(heroSel.value); heroSel.blur(); });
+hero.onChange(id => { kitSprite.reskin(); cutin.art(hero.def.cutin); gridmap.reskin(); heroSel.value = id; });
+window.__hd.hero = hero;
 window.__hd.setStage = id => { stageSel.value = id; stageSel.dispatchEvent(new Event('change')); };
 const kitSel = document.getElementById('kitSel');
 kitSel.innerHTML = '<option value="">Starters only</option>' + PT_KITS.map(k => `<option value="${k.id}">${k.n}</option>`).join('');
@@ -503,7 +509,6 @@ function tick(dt) {
 
 let last = performance.now(), acc = 0, time = 0, held = 0, menuCued = false;
 window.__hd.advance = ms => { held += ms; };
-const IA = sheet.meta.anims.idle;
 function frame(now) {
   let dt = Math.max(0, Math.min(100, now - last)) * (window.__hd.timeScale ?? 1); last = Math.max(last, now);
   if (window.__hd.timeScale === 0) { dt = Math.min(100, held); held -= dt; }
@@ -588,7 +593,7 @@ function frame(now) {
     if (doorSprite.root.visible) { doorSprite.setFrame(dr.hp >= dr.max ? 0 : 1); doorSprite.root.position.set(tileX(dr.c), 0, tileZ(dr.r)); doorSprite.update(rig.camera, pitch); } }
   else {
     doorSprite.root.visible = false;
-    kitSprite.setFrame(IA.cells[Math.floor(time / IA.ms) % IA.cells.length]); kitSprite.root.position.set(-1.5, 0, 0);
+    const IA = sheet.meta.anims.idle; kitSprite.setFrame(IA.cells[Math.floor(time / IA.ms) % IA.cells.length]); kitSprite.root.position.set(-1.5, 0, 0);
     const ks = gridmap.active ? gridmap.kitScale : 1;
     kitSprite.lift = 0; kitSprite.root.visible = ks > 0; kitSprite.pivot.scale.set(ks, ks, 1);
   }
