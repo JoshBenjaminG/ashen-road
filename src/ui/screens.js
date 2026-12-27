@@ -174,21 +174,26 @@ export function createScreens({ stageEl, content, hero, demo, chibi = () => '', 
   }
 
 
+  let menuPage = 'root';
   const S = {
     menu(p, L) {
       L.mount(`<div class="menu"><div class="title"><h1>Untitled: <span class="subt">You Can/not Die</span></h1></div>
-        <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
-        <button data-f data-a="new">New Run</button>
-        <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
-        <button data-f data-a="achievements">Achievements</button>
-        <button data-f data-a="minigames">Future Events</button>
-        <button data-f data-a="lab">Testing Grounds</button><button data-f data-a="settings">Settings</button></nav></div>`, { focusSel: p.focus ? `[data-a=${p.focus}]` : null });
-      L.on('[data-a=continue]', () => p.onContinue()); L.on('[data-a=new]', () => p.onNewRun()); L.on('[data-a=history]', () => p.onHistory()); L.on('[data-a=achievements]', () => p.onAchievements());
-      L.on('[data-a=lab]', () => p.onLab()); L.on('[data-a=settings]', () => p.onSettings()); L.on('[data-a=minigames]', () => p.onMinigames());
-      L.el.querySelectorAll('.menu nav button').forEach(b => {
-        const t = document.createElement('span'); t.className = 'mt'; t.append(...b.childNodes);
-        b.innerHTML = `<span class="msc" aria-hidden="true"><i class="glow"></i><i class="fl"></i>${pix('sconce', 'iron')}</span>`; b.append(t);
-      });
+        <nav></nav></div>`);
+      const PAGES = {
+        root: [['play', 'New Run', () => page('play')], ['options', 'Options', () => page('options')]],
+        play: [p.saved && ['continue', 'Continue', p.onContinue], ['new', 'Start New Run', p.onNewRun], ['minigames', 'Future Events', p.onMinigames]].filter(Boolean),
+        options: [['history', 'History', p.onHistory, !p.hasHistory], ['achievements', 'Achievements', p.onAchievements], ['minigames', 'Future Events', p.onMinigames], ['lab', 'Testing Grounds', p.onLab], ['settings', 'Settings', p.onSettings]],
+      };
+      const nav = L.el.querySelector('.menu nav');
+      function page(name, at) {
+        menuPage = name; const items = name === 'root' ? PAGES.root : [...PAGES[name], ['back', 'Back', () => page('root', name)]];
+        nav.innerHTML = items.map(([id, label, , off]) => `<button type="button" data-f data-a="${id}"${off ? ' disabled' : ''}><span class="msc" aria-hidden="true"><i class="glow"></i><i class="fl"></i>${pix('sconce', 'iron')}</span><span class="mt">${label}</span></button>`).join('');
+        for (const [id, , run] of items) L.on(`.menu nav [data-a=${id}]`, () => run());
+        L.back = name === 'root' ? null : () => page('root', name);
+        focus(L, (at && nav.querySelector(`[data-a=${at}]:not([disabled])`)) || focusables(L)[0]);
+      }
+      const holds = n => PAGES[n].some(x => x[0] === p.focus);
+      page(!p.focus ? 'root' : holds(menuPage) ? menuPage : ['play', 'options'].find(holds) || 'root', p.focus);
     },
     history(p, L) {
       const row = (r, i) => `<button class="hrow ${esc(r.result)}" data-f data-i="${i}"><span>${new Date(r.endedAt).toLocaleString()}</span><b>${r.result === 'victory' ? 'Victory' : r.result === 'defeat' ? 'Defeat' : 'Abandoned'}${r.asc ? ` <small>A${r.asc}</small>` : ''}</b>

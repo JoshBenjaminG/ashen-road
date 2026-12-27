@@ -159,7 +159,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   const ascState = () => { const a = load(ASC_KEY) || {}; const max = Math.max(0, Math.min(ASC_MAX, a.max | 0)); return { max, pick: Math.max(0, Math.min(max, a.pick | 0)) }; };
   function chooseAsc() {
     const a = ascState();
-    ui.show('ascension', { max: a.max, pick: a.pick, onBack: () => { run = null; menu(); }, onPick: k => { a.pick = Math.max(0, Math.min(a.max, k)); store(ASC_KEY, a); run.asc = a.pick; oath(); } });
+    ui.show('ascension', { max: a.max, pick: a.pick, onBack: () => { run = null; menu('new'); }, onPick: k => { a.pick = Math.max(0, Math.min(a.max, k)); store(ASC_KEY, a); run.asc = a.pick; oath(); } });
   }
   function unlockAsc() { const a = ascState(); if ((run.asc || 0) < a.max || a.max >= ASC_MAX) return 0; a.max++; a.pick = a.max; store(ASC_KEY, a); return a.max; }
 
@@ -168,8 +168,8 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
     ui.show('menu', { saved: saved && { floor: saved.floor, hp: saved.hp, maxHp: saved.maxHp, asc: saved.asc || 0 }, hasHistory: history().length > 0,
       stain: stain && stain.gold > 0 ? { ...stain, floor: (stain.act | 0) * (stain.rows || NROWS) + (stain.row | 0) + 1 } : null, focus: typeof focus === 'string' ? focus : null,
       onContinue: resume, onNewRun: newRun, onSettings: () => ui.settings && ui.settings(),
-      onHistory: () => ui.show('history', { runs: history(), onBack: menu }), onAchievements: () => ui.show('achievements', { list: ach.view(), onBack: () => menu('achievements') }),
-      onLab: () => ui.lab(menu), onMinigames: () => ui.minigames(() => menu('minigames')) });
+      onHistory: () => ui.show('history', { runs: history(), onBack: () => menu('history') }), onAchievements: () => ui.show('achievements', { list: ach.view(), onBack: () => menu('achievements') }),
+      onLab: () => ui.lab(() => menu('lab')), onMinigames: () => ui.minigames(() => menu('minigames')) });
   }
   function newRun() {
     const saved = load(RUN_KEY);
@@ -189,7 +189,7 @@ export function createRunner({ ui, startFight, content, rand = Math.random, cue 
   function finishSilently(result) { fileRun(result); }
   function oath() {
     const STARTER = starterNow(), bonus = pt() ? [] : shuffled(BONUS_POOL.filter(id => CARDS[id])).slice(0, 3).map(id => copy(id, CARDS, { rand }));
-    ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => (ascState().max ? chooseAsc() : (run = null, menu())), onConfirm: pick => {
+    ui.show('oath', { kit: KIT, starter: STARTER, bonus, asc: run.asc || 0, view: view(), onBack: () => (ascState().max ? chooseAsc() : (run = null, menu('new'))), onConfirm: pick => {
       run.deck = STARTER.deck.map(e => copyEntry(e, CARDS, { rand })); run.starter = STARTER.id;
       let txt = `${KIT.n} swore the ${STARTER.n} oath.`;
       if (STARTER.relic) { gainRelic(STARTER.relic); txt += ` Carries ${rname(STARTER.relic)}.`; }

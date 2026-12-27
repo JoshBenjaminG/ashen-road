@@ -88,8 +88,8 @@ with sync_playwright() as p:
         ip.wait_for_function('window.__hd && window.__hd.intro && __hd.intro.active', timeout=60000, polling=100); iev('__hd.noDraw = true'); ip.wait_for_timeout(400)
         ip.keyboard.press('ArrowDown'); ip.wait_for_timeout(200)
         if iev('__hd.intro.active') or iev('__hd.night.lit') != 3 or 'ph-ready' not in cls(): fails.append(f"a key should skip the opening: {cls()}, {iev('__hd.night.lit')} lit")
-        if iev("document.querySelector('.scr .is-focus')?.dataset.a") != 'new': fails.append('the key that skips the opening should not move the menu')
-        ip.keyboard.press('Enter'); ip.wait_for_timeout(700)
+        if iev("document.querySelector('.scr .is-focus')?.dataset.a") != 'play': fails.append('the key that skips the opening should not move the menu')
+        ip.keyboard.press('Enter'); ip.wait_for_timeout(150); ip.keyboard.press('Enter'); ip.wait_for_timeout(700)
         ip.keyboard.press('Escape'); ip.wait_for_timeout(700)
         if iev('__hd.screens.current') != 'menu' or iev('__hd.intro.active') or iev('__hd.fire.lvl') != 1: fails.append('back on the menu it should show finished, burning')
         iev("(() => { __hd.T.musicLead = 2000; __hd.T.musicFrom = 3; [...document.querySelectorAll('.rkbtn')].find(b => /Replay the opening/.test(b.textContent)).click(); })()"); ip.wait_for_timeout(300)
@@ -110,7 +110,7 @@ with sync_playwright() as p:
         pev = pp.evaluate
         pev('__hd.noDraw = true')
         def ptfail(m): fails.append('playtest run: ' + m)
-        pev("document.querySelector('.scr [data-a=new]').click()")
+        pev("document.querySelector('.scr [data-a=play]').click(); document.querySelector('.scr [data-a=new]').click()")
         pp.wait_for_function("__hd.screens.current === 'oath'", timeout=10000); pp.wait_for_timeout(300)
         pev("document.querySelector('.scr [data-a=swear]').click()")
         pp.wait_for_function("__hd.screens.current === 'map'", timeout=10000); pp.wait_for_timeout(300)
@@ -163,7 +163,7 @@ with sync_playwright() as p:
         if pg.evaluate('__hd.screens.current') != 'menu': fails.append('the game should open on the main menu')
         snap(pg, f'{QA}/menu.png', 'main')
         if ev('__hd.music.current') != 'menu': fails.append(f"the menu should play its song: {ev('__hd.music.current')}")
-        ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=new]').click()")
+        ev("__hd.T.wipeMs = 300; document.querySelector('.scr [data-a=play]').click(); document.querySelector('.scr [data-a=new]').click()")
         if not until("__hd.wipe.active && __hd.screens.current === 'menu'", 2000): fails.append('New Run should start the wipe with the menu still up')
         try: pg.wait_for_function("__hd.screens.current === 'oath' && !__hd.wipe.active", timeout=6000)
         except Exception: pass
@@ -173,6 +173,14 @@ with sync_playwright() as p:
         try: pg.wait_for_function("__hd.screens.current === 'menu' && !__hd.wipe.active", timeout=6000)
         except Exception: pass
         if ev('__hd.screens.current') != 'menu': fails.append('Esc on the Oath should go back to the menu')
+        items = lambda: ev("[...document.querySelectorAll('.scr .menu nav button')].map(b => b.textContent)")
+        if items() != ['Start New Run', 'Future Events', 'Back']: fails.append(f'coming back from the Oath should land on the New Run page: {items()}')
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
+        if items() != ['New Run', 'Options']: fails.append(f'the main menu should only offer New Run and Options: {items()}')
+        ev("document.querySelector('.scr [data-a=options]').click()"); pg.wait_for_timeout(100)
+        if items() != ['History', 'Achievements', 'Future Events', 'Testing Grounds', 'Settings', 'Back']: fails.append(f'the Options page has the wrong items: {items()}')
+        ev("document.querySelector('.scr [data-a=minigames]').click()"); until("__hd.screens.current === 'minigames'", 3000); pg.wait_for_timeout(200); pg.keyboard.press('Escape'); until("__hd.screens.current === 'menu'", 3000)
+        if len(items()) != 6 or ev("document.querySelector('.scr .is-focus')?.dataset.a") != 'minigames': fails.append(f'leaving Future Events should go back to the page it was opened from: {items()}')
         ev("document.querySelector('.scr [data-a=settings]').click()"); pg.wait_for_timeout(300)
         if ev('__hd.screens.overlay') != 'settings': fails.append('Settings should open over the menu')
         ev("document.querySelector('.ovl [data-act=dodge][data-kind=keys][data-slot=\"0\"]').click()"); pg.wait_for_timeout(100)
@@ -344,7 +352,8 @@ with sync_playwright() as p:
             if fid in ('captain', 'revenant'): shot(fid)
             if not seen: fails.append(f'{fid} never telegraphed an attack')
             if ev('__hd.fight.E.def.id') != fid: fails.append(f'the picker did not switch to {fid}')
-        ev('__hd.T.enemyAtk = 0; __hd.T.enemyMove = 0'); ev("__hd.setFoe('conscript')")
+        ev('__hd.T.enemyAtk = 0; __hd.T.enemyMove = 0'); ev("window.__old = __hd.fight; __hd.setFoe('conscript')")
+        until("__hd.fight && __hd.fight !== window.__old && __hd.fight.E.def.id === 'conscript'", 4000)
         hs = ev('''(() => { const f = __hd.fight; if (!f) return null; f.crack(0, 0); const cracked = f.panAt(0, 0)?.k; f.crack(0, 0); const r = { cracked, hole: f.isHole(0, 0), old: ['crackHits', 'holeHits', 'kitHits'].some(id => document.getElementById(id)) }; f.PAN[0][0] = null; return r; })()''')
         if not hs or hs['cracked'] != 'crack' or not hs['hole'] or hs['old']:
             fails.append(f"in the Testing Grounds a crack should crack a panel and a second should break it, with no hit-count controls left: {hs}")
@@ -361,7 +370,7 @@ with sync_playwright() as p:
     click = lambda sel: ev(f"(() => {{ const e = document.querySelector('.scr {sel}'); if (!e) return false; e.click(); return true; }})()")
     def play(lose=False):
         ev("__hd.achShown = []; if (!__hd.achToast._show) { __hd.achToast._show = __hd.achToast.show; __hd.achToast.show = a => { __hd.achShown.push(a.name); return __hd.achToast._show(a); }; } 0")
-        click('[data-a=new]'); pg.wait_for_timeout(300)
+        click('.menu [data-a=back]'); click('[data-a=play]'); click('[data-a=new]'); pg.wait_for_timeout(300)
         if lose:
             if ev('__hd.screens.current') != 'ascension': return f"with a tier unlocked, New Run should ask which Ascension, got {ev('__hd.screens.current')}"
             shot('ascension'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
@@ -381,8 +390,10 @@ with sync_playwright() as p:
             shot('map_grid')
             if not ev("!!document.querySelector('.scr .gmenu [data-a=menu]')"): return 'the grid map should have a Main menu button'
             click('.gmenu [data-a=menu]')
-            try: pg.wait_for_function("__hd.screens.current === 'menu' && !!document.querySelector('.scr [data-a=continue]')", timeout=5000)
+            try: pg.wait_for_function("__hd.screens.current === 'menu' && !!document.querySelector('.scr [data-a=play]')", timeout=5000)
             except Exception: return f"Main menu on the grid map should go to the menu with Continue, got {ev('__hd.screens.current')}"
+            click('[data-a=play]')
+            if ev("document.querySelector('.scr .is-focus')?.dataset.a") != 'continue': return 'with a run saved, New Run should open on Continue'
             click('[data-a=continue]')
             try: pg.wait_for_function("__hd.screens.current === 'map' && __hd.gridmap.active && __hd.runner.run.floor === 0", timeout=5000)
             except Exception: return f"Continue should come back to the grid map, got {ev('__hd.screens.current')}"
@@ -535,7 +546,7 @@ with sync_playwright() as p:
         if ev('__hd.screens.current') != 'menu': return 'a scene over the menu should leave the menu as it was'
         if ev("localStorage.getItem('ashenHD.scenes.seen.v1')"): return 'a preview should not count as played'
         pg.click('#sceneBtn'); pg.wait_for_timeout(200)
-        click('[data-a=new]'); pg.wait_for_timeout(300)
+        click('.menu [data-a=back]'); click('[data-a=play]'); click('[data-a=new]'); pg.wait_for_timeout(300)
         if ev('__hd.screens.current') == 'ascension': pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
         pg.keyboard.press('Enter'); pg.wait_for_timeout(250); pg.keyboard.press('Enter')
         try: pg.wait_for_function("__hd.scenes.player.active && __hd.screens.current === 'map'", timeout=5000)
