@@ -180,7 +180,7 @@ export function createScreens({ stageEl, content, hero, demo, chibi = () => '', 
       L.mount(`<div class="menu"><div class="title"><h1>Untitled: <span class="subt">You Can/not Die</span></h1></div>
         <nav></nav></div>`);
       const PAGES = {
-        root: [['play', 'New Run', () => page('play')], ['options', 'Options', () => page('options')]],
+        root: [['play', 'Play', () => page('play')], ['options', 'Options', () => page('options')]],
         play: [p.saved && ['continue', 'Continue', p.onContinue], ['new', 'Start New Run', p.onNewRun], ['minigames', 'Future Events', p.onMinigames]].filter(Boolean),
         options: [['history', 'History', p.onHistory, !p.hasHistory], ['achievements', 'Achievements', p.onAchievements], ['lab', 'Testing Grounds', p.onLab], ['settings', 'Settings', p.onSettings]],
       };

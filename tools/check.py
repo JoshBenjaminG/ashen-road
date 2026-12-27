@@ -174,11 +174,11 @@ with sync_playwright() as p:
         except Exception: pass
         if ev('__hd.screens.current') != 'menu': fails.append('Esc on the Oath should go back to the menu')
         items = lambda: ev("[...document.querySelectorAll('.scr .menu nav button')].map(b => b.textContent)")
-        if items() != ['Start New Run', 'Future Events', 'Back']: fails.append(f'coming back from the Oath should land on the New Run page: {items()}')
+        if items() != ['Start New Run', 'Future Events', 'Back']: fails.append(f'coming back from the Oath should land on the Play page: {items()}')
         ev("document.querySelector('.scr [data-a=minigames]').click()"); until("__hd.screens.current === 'minigames'", 3000); pg.wait_for_timeout(200); pg.keyboard.press('Escape'); until("__hd.screens.current === 'menu'", 3000)
-        if len(items()) != 3 or ev("document.querySelector('.scr .is-focus')?.dataset.a") != 'minigames': fails.append(f'leaving Future Events should go back to the New Run page: {items()}')
+        if len(items()) != 3 or ev("document.querySelector('.scr .is-focus')?.dataset.a") != 'minigames': fails.append(f'leaving Future Events should go back to the Play page: {items()}')
         pg.keyboard.press('Escape'); pg.wait_for_timeout(100)
-        if items() != ['New Run', 'Options']: fails.append(f'the main menu should only offer New Run and Options: {items()}')
+        if items() != ['Play', 'Options']: fails.append(f'the main menu should only offer Play and Options: {items()}')
         ev("document.querySelector('.scr [data-a=options]').click()"); pg.wait_for_timeout(100)
         if items() != ['History', 'Achievements', 'Testing Grounds', 'Settings', 'Back']: fails.append(f'the Options page has the wrong items: {items()}')
         ev("document.querySelector('.scr [data-a=settings]').click()"); pg.wait_for_timeout(300)
@@ -393,7 +393,7 @@ with sync_playwright() as p:
             try: pg.wait_for_function("__hd.screens.current === 'menu' && !!document.querySelector('.scr [data-a=play]')", timeout=5000)
             except Exception: return f"Main menu on the grid map should go to the menu with Continue, got {ev('__hd.screens.current')}"
             click('[data-a=play]')
-            if ev("document.querySelector('.scr .is-focus')?.dataset.a") != 'continue': return 'with a run saved, New Run should open on Continue'
+            if ev("document.querySelector('.scr .is-focus')?.dataset.a") != 'continue': return 'with a run saved, Play should open on Continue'
             click('[data-a=continue]')
             try: pg.wait_for_function("__hd.screens.current === 'map' && __hd.gridmap.active && __hd.runner.run.floor === 0", timeout=5000)
             except Exception: return f"Continue should come back to the grid map, got {ev('__hd.screens.current')}"
