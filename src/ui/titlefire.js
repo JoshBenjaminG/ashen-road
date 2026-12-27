@@ -12,12 +12,14 @@ export function createTitleFire() {
     measured = clock; tops = [];
     if (!layer || !h1 || !h1.isConnected) return;
     const lr = layer.getBoundingClientRect(), tr = h1.getBoundingClientRect(); if (!lr.width || !tr.width) return;
-    const k = W / lr.width, cs = getComputedStyle(h1);
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'); x.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`; x.textAlign = 'center';
-    const text = h1.textContent.trim(), m = x.measureText(text), asc = m.actualBoundingBoxAscent, desc = m.actualBoundingBoxDescent;
-    const cx = (tr.left - lr.left + tr.width / 2) * k, top = (tr.top - lr.top) * k, hh = tr.height * k;
-    x.fillStyle = '#fff'; x.fillText(text, cx, top + (hh - (asc + desc)) / 2 + asc);
+    const k = W / lr.width, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d'), walk = document.createTreeWalker(h1, NodeFilter.SHOW_TEXT), range = document.createRange(); x.fillStyle = '#fff';
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const text = n.data.trim(); if (!text) continue;
+      const cs = getComputedStyle(n.parentElement), at = n.data.indexOf(text); range.setStart(n, at); range.setEnd(n, at + text.length);
+      const r = range.getBoundingClientRect(); x.font = `${cs.fontWeight} ${parseFloat(cs.fontSize) * k}px ${cs.fontFamily}`;
+      x.fillText(text, (r.left - lr.left) * k, (r.top - lr.top) * k + x.measureText(text).fontBoundingBoxAscent);
+    }
     const d = x.getImageData(0, 0, W, H).data, on = (xx, yy) => d[(yy * W + xx) * 4 + 3] > 110;
     for (let xx = 0; xx < W; xx++) for (let yy = 1; yy < H - 1; yy++) if (on(xx, yy)) { tops.push([xx, yy]); break; }
   }

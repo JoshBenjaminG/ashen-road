@@ -176,7 +176,7 @@ export function createScreens({ stageEl, content, hero, demo, chibi = () => '', 
 
   const S = {
     menu(p, L) {
-      L.mount(`<div class="menu"><div class="title"><h1>Untitled Project</h1></div>
+      L.mount(`<div class="menu"><div class="title"><h1>Untitled: <span class="subt">You Can/not Die</span></h1></div>
         <nav>${p.saved ? `<button data-f data-a="continue">Continue</button>` : ''}
         <button data-f data-a="new">New Run</button>
         <button data-f data-a="history"${p.hasHistory ? '' : ' disabled'}>History</button>
