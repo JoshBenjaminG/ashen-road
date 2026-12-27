@@ -182,7 +182,7 @@ export function createScreens({ stageEl, content, hero, demo, chibi = () => '', 
       const PAGES = {
         root: [['play', 'New Run', () => page('play')], ['options', 'Options', () => page('options')]],
         play: [p.saved && ['continue', 'Continue', p.onContinue], ['new', 'Start New Run', p.onNewRun], ['minigames', 'Future Events', p.onMinigames]].filter(Boolean),
-        options: [['history', 'History', p.onHistory, !p.hasHistory], ['achievements', 'Achievements', p.onAchievements], ['minigames', 'Future Events', p.onMinigames], ['lab', 'Testing Grounds', p.onLab], ['settings', 'Settings', p.onSettings]],
+        options: [['history', 'History', p.onHistory, !p.hasHistory], ['achievements', 'Achievements', p.onAchievements], ['lab', 'Testing Grounds', p.onLab], ['settings', 'Settings', p.onSettings]],
       };
       const nav = L.el.querySelector('.menu nav');
       function page(name, at) {
